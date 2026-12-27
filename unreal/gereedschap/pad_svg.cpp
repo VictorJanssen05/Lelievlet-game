@@ -1,6 +1,6 @@
 // Tekent het actiewiel of de knoppenkaart van de controller als svg, om ze zonder Unreal te bekijken. In deze map:
 // g++ -std=c++20 pad_svg.cpp $(ls ../zeilkern/*/*.cpp | grep -v test_) -o /tmp/pad && /tmp/pad 1 3 > /tmp/wiel.svg
-// Eerste getal: 0 zeilen, 1 trim, 2 camera en wind, 3 RIB, 4 Thor, 5 kaart zeilen, 6 kaart RIB, 7 kaart Thor, 8 kaart lopen. Tweede: het aangewezen vak.
+// Eerste getal: 0 zeilen, 1 trim, 2 camera en wind, 3 RIB, 4 Thor, 5 kaart zeilen, 6 kaart RIB, 7 kaart Thor, 8 kaart lopen, 9 uitleg en meten. Tweede: het aangewezen vak.
 #include <cmath>
 #include <cstdlib>
 
@@ -28,13 +28,13 @@ int main(int argc, char** argv) {
 	Invoer in;
 	PadUit uit;
 	const auto beeld = [&] { pad.volg(0.1, nu, m, "volgen", in, uit); };
-	if (wat >= 5) {
+	if (wat >= 5 && wat < 9) {
 		nu.knop[PAD_VIEW] = true;
 		beeld();
 	} else {
 		nu.knop[PAD_L3] = true;
 		for (int i = 0; i < 4; i++) beeld();
-		for (int i = 0; i < (wat < 3 ? wat : 0); i++) {
+		for (int i = 0; i < (wat == 9 ? 3 : wat < 3 ? wat : 0); i++) {
 			nu.knop[PAD_RB] = true;
 			beeld();
 			nu.knop[PAD_RB] = false;

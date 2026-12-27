@@ -51,6 +51,7 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 
 - `zeilkern/spel/` is de laag tussen berekening en beeld: `VletSpel` neemt de besturing over, rekent in vaste stappen en vertelt waar
   elk onderdeel, elke lijn en het zeildoek staat. Ook zonder Unreal te testen: `sh unreal/zeilkern/spel/test.sh <pad naar Godot 4.8>`.
+- De levels bouwen duurt ongeveer tien minuten en gebruikt tot 17 GB geheugen. Op een pc met 32 GB blijft er dan weinig over: sluit eerst de browser en andere spellen.
 - `zeilkern/spel/plas.*` leest `data/plas.json`: oever, bodem, luwte en golven per plek. Ten westen van x = -1200 neemt `zeilkern/route/vaarroute.*` het over.
   Hoogte 0 is het water van de plas. Achter de sluis staat het hoger: teken alles wat op het water ligt met `plas.water_y`, niet met `env.water_height`.
 - `LelievletUnreal/Source/` tekent alleen: `VletPawn`, met per onderwerp een eigen `Vlet*.cpp`, `VletMenu` en `VletMeters`.

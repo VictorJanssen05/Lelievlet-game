@@ -69,6 +69,7 @@ def bouw_niveau(gebied, pad, s, assen):
         for n in stappen:
             balk.enter_progress_frame(1, "Bezig met: " + n)
             fout += probeer(n, stap, n, s, assen) is None
+            unreal.collect_garbage()      # het bouwen gebruikt veel geheugen: ruim na elk onderdeel op
     p = s["start"]["plek"]
     zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     niveau.save_current_level()
