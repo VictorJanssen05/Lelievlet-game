@@ -27,7 +27,9 @@ void PontonSpel::kies(int nr, const std::string& id, bool met_robot) {
 		if (met_robot) gekozen = static_cast<int>(geheel(o["wsa"]));
 		env.gust_enabled = !met_robot;      // de robot kan geen vlagen aan, net als in de lessen
 		robot = LesRobot();
+		was_beurt = true;
 		ronde();
+		if (meld) meld();
 		return;
 	}
 }
@@ -44,6 +46,12 @@ void PontonSpel::stop(const std::string& tekst) {
 	spullen.clear();
 	spullen_versie++;
 	bericht = tekst;
+	if (meld) meld();
+}
+
+int PontonSpel::oefening_nr() const {
+	for (int i = 0; bezig() && i < oefeningen.size(); i++) if (tekst(oefeningen[i]["id"]) == tekst(de_oefening["id"])) return i;
+	return -1;
 }
 
 void PontonSpel::opnieuw() {
@@ -146,6 +154,7 @@ void PontonSpel::klaar() {
 	uitslag_t = UITSLAG;
 	spullen.clear();
 	spullen_versie++;
+	if (meld) meld();      // de volgende is aan de beurt
 }
 
 void PontonSpel::roep(const std::string& tekst) {
@@ -172,17 +181,39 @@ void PontonSpel::verder(double dt, bool aan_boord) {
 	}
 }
 
+std::string PontonSpel::beurt() {
+	kop = tekst(de_les["titel"]);
+	const std::vector<OefenPlek> r = rij ? rij() : std::vector<OefenPlek>();
+	std::string voor_jou;
+	size_t mijn = 0;
+	while (mijn < r.size() && !r[mijn].jij) mijn++;
+	if (mijn > 0 && mijn < r.size()) voor_jou = r[0].naam;
+	if (r.size() > 1) {
+		constexpr size_t PAST = 4;      // namen naast elkaar in de balk
+		kop += "     Volgorde: ";
+		for (size_t i = 0; i < std::min(r.size(), PAST); i++) kop += (i ? ", " : "") + (r[i].jij ? std::string("jij") : r[i].naam);
+		if (r.size() > PAST) kop += " en nog " + std::to_string(r.size() - PAST);
+	}
+	if (voor_jou.empty() && !was_beurt) roep("Jij bent aan de beurt!");
+	was_beurt = voor_jou.empty();
+	return voor_jou;
+}
+
 std::string PontonSpel::wat_nu(double dt) {
 	const LesOpdracht& o = loop->opdracht();
 	const LesStand& s = loop->stand;
 	std::string uit = coach.stap(o, s, loop->hulp, loop->tot_steiger(), static_cast<int>(geheel(de_les["tips"])), dt);
+	const std::string voor_jou = beurt();
+	const bool aan_kant = s.p.length() < AAN_KANT;
 	if (waarom_t > 0.0) {
 		waarom_t -= dt;
 		uit = waarom;
 	} else if (reis(o) && s.anker) {
 		uit = "Je ligt nog voor anker. Haal het op ({anker}).";
 	} else if (reis(o) && s.groot_op < 0.5) {
-		uit = s.p.length() < AAN_KANT ? "Wrik eerst weg van het ponton: {schoot_aan} = vooruit, {schoot_los} = achteruit." : "Hijs je zeilen ({groot_strijk} en {fok_strijk}).";
+		uit = aan_kant ? "Wrik eerst weg van het ponton: {schoot_aan} = vooruit, {schoot_los} = achteruit." : "Hijs je zeilen ({groot_strijk} en {fok_strijk}).";
+	} else if (!voor_jou.empty() && !aan_kant && !reis(o)) {
+		uit = voor_jou + " is aan de beurt. Wacht even bij de boei en kijk mee.";
 	}
 	const size_t i = uit.find("{opnieuw}");      // met de controller zit dat hier in het actiewiel
 	return i == std::string::npos ? uit : uit.replace(i, 9, "{oefen_opnieuw}");

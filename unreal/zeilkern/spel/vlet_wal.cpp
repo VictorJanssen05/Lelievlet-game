@@ -70,6 +70,7 @@ void VletSpel::Binnen::laat_vlet_los() {
 	for (const char* k : {"rudder", "player", "wrik", "crew_hike_z"}) invoer[k] = 0.0;
 	invoer["sheet"] = invoer["jib_sheet"] = 1.0;
 	invoer["free_helm"] = invoer["wrikstand"] = false;
+	vast_roer = NAN;
 }
 
 /// Een beeld te voet: de toetsen zijn voor de schipper.

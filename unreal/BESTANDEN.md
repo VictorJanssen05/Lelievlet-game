@@ -63,13 +63,14 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `meterbeeld.h`, `meterbeeld.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
+- `bedien_paneel.h`, `bedien_paneel.cpp`: schuiven en knoppen voor de muis; `hud_maat.h`, `hud_maat.cpp`: blokken in beeld groter maken; `test_bedienen.cpp` sleept aan elke schuif en vaart met de turbo
 - `uitleg.h`, `uitleg_beeld.cpp`, `meetpaneel.cpp`: uitleg over het zeilen; `test_uitleg.cpp` zet alles aan en uit
 - `pad.h`, `pad.cpp`, `pad_namen.h`, `pad_namen.cpp`, `wiel_bladen.cpp`, `wiel_iconen.cpp`, `wiel_beeld.cpp`: de controller; `test_pad.cpp` drukt op de knoppen
 - `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.h`, `les_balk.cpp` (ook voor de pontons), `les_tekening.h`, `les_tekening.cpp`
 - `ponton_spel.h`, `ponton_spel.cpp`, `ponton_scherm.h`, `ponton_scherm.cpp`: oefenen bij de pontons van de zeilschool; `test_pontons.cpp` legt ze bij elke wind neer en laat de robot elke oefening uitvaren
 - `baan_spel.h`, `baan_spel.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
 - zelf een parkoers maken: `bouw_scherm.h`, `bouw_scherm.cpp`, `bouw_kaart.cpp`, `bouw_paneel.cpp`, `eigen_banen.h`, `eigen_banen.cpp`; `test_bouwen.cpp` klikt er een in elkaar en legt de punten naast die van Godot (`test_bouwen_godot.inc`, uit `gereedschap/meet_ontwerp.gd`)
-- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_pas.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok)
+- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_pas.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_ponton.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok)
 - `test_spel.cpp`, `test_film.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
 
 ## Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
@@ -159,7 +160,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py`, `gd2cpp_delen/pleister_motorboten.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
 - `laadfilm.sh`: beelden van `-laadfilm` omzetten naar de video van het laadscherm
-- `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, `uitleg_svg.cpp`, `instel_svg.cpp`, `vlet_svg.cpp`, `ponton_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen, het actiewiel, de uitleg over het zeilen, de instellingen, Mijn Vlet en het oefenen bij de pontons bekijken zonder Unreal
+- `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, `uitleg_svg.cpp`, `instel_svg.cpp`, `vlet_svg.cpp`, `ponton_svg.cpp`, `bedien_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen, het actiewiel, de uitleg over het zeilen, de instellingen, Mijn Vlet, het oefenen bij de pontons en het sturen met de muis bekijken zonder Unreal
 - `bouw_svg.cpp`: de schermen van zelf een parkoers maken bekijken zonder Unreal
 - `plaskaart.py`: de kaart van de plas onder een eigen parkoers, naar `Bron/menu/plaskaart.png`
 - `meet_ontwerp.gd`: hetzelfde parkoers in de editor van Godot, voor `test_bouwen.cpp`

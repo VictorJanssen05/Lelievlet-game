@@ -13,10 +13,20 @@
 
 namespace vletspel {
 
+/// Wie er bij samen zeilen aan dezelfde kant van het ponton oefenen, op volgorde.
+struct OefenPlek {
+	std::string naam;
+	bool jij = false;
+};
+
 class PontonSpel {
 public:
 	PontonSpel(zeil::BoatPhysics& boot, zeil::EnvState& weer, zeil::Variant& invoer, lessen::Leerlijn& leerlijn) : lijn(leerlijn), phys(boot), env(weer), inp(invoer) {}
 	std::function<double(const zeil::Vector2&)> vrij;      // m water rond een plek op de kaart
+	// bij samen zeilen (samen_ponton.cpp); alleen gebeurt er niets
+	std::function<void()> meld;                // hij begint, begint een nieuwe ronde of stopt: dan schuift de rij op
+	std::function<std::vector<OefenPlek>()> rij;
+	std::function<std::string(int, int)> wie;  // de namen van de anderen bij dit ponton en deze oefening
 	std::function<void()> anker_om;            // het anker uit, of weer op
 	zeil::Variant oefeningen;                  // uit data/leerlijn/ponton.json; leeg: hier liggen geen pontons
 	lessen::Leerlijn& lijn;
@@ -25,6 +35,7 @@ public:
 	int bij = -1;                              // het ponton waar je nu in de buurt vaart
 	int ponton = -1;                           // waar je oefent
 	const zeil::Variant& oefening() const { return de_oefening; }
+	int oefening_nr() const;                   // welke van oefeningen, of -1
 	const lessen::LesLoop& verloop() const { return *loop; }
 	/// robot: de computer vaart hem voor, alleen voor de tests en de foto's.
 	void kies(int nr, const std::string& id, bool robot = false);
@@ -67,6 +78,9 @@ private:
 	bool voordoen = false;
 	zeil::Vector2 pas;                         // zie lessen::passend
 	int gekozen = 0;
+	bool was_beurt = true;
+	/// De kop met de volgorde, en de naam van wie er voor jou is.
+	std::string beurt();
 	double uitslag_t = -1.0, waarom_t = 0.0, van_boord = 0.0;
 	std::string waarom;                        // na een mislukte poging: wat je nu anders doet
 	double laat_robot(double dt);

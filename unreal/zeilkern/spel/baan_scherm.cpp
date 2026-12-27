@@ -44,6 +44,15 @@ void BaanScherm::open_eigen() {
 	naar(LIJST, kies_);
 }
 
+/// Het gekozen eigen parkoers.
+void BaanScherm::gooi_weg() {
+	const std::string id = baan().id;
+	if (spel.bezig()) spel.stop();
+	bouw.eigen.gooi_weg(id);
+	nr = 0;
+	open_eigen();
+}
+
 void BaanScherm::open_bouwen(const std::string& van) {
 	const wedstrijd::Baan* b = nullptr;
 	for (const auto& q : spel.banen) if (q.id == van) b = &q;
@@ -120,6 +129,8 @@ const std::vector<MeterDing>& BaanScherm::beeld(double breed, double dt, const S
 }
 
 void BaanScherm::doe(int id) {
+	const bool nog_een_keer = zeker;
+	zeker = id == WEGGOOIEN && !nog_een_keer;
 	if (id >= BAAN) return kies(id - BAAN);
 	if (id >= GROEP) {
 		groep = id - GROEP;
@@ -149,6 +160,7 @@ void BaanScherm::doe(int id) {
 		case KIEZEN: open_lijst(); break;
 		case BOUW: open_bouwen(""); break;
 		case AANPASSEN: open_bouwen(baan().id); break;
+		case WEGGOOIEN: if (nog_een_keer) gooi_weg(); break;
 		case MEER: eerste += PER_BLAD; break;      // teken_lijst begint weer vooraan als dat te ver is
 		case UITLEG_KNOP: naar(UITLEG, VAREN); break;
 		case BOTEN:
@@ -221,6 +233,7 @@ void BaanScherm::teken_uitleg() {
 	if (groep == 1 && !spel.proef) knoppen.knop(doek, AANPASSEN, x + 260, onder, 240, 84, "Namaken", "route");
 	if (baan().groep == 3) knoppen.knop(doek, BOTEN, x + b - 720, onder, 330, 84, "Tegen " + std::to_string(spel.tegenstanders) + (spel.tegenstanders == 1 ? " boot" : " boten"), "voorrang");
 	if (groep == EIGEN_GROEP && !spel.proef) knoppen.knop(doek, AANPASSEN, x + b - 720, onder, 330, 84, "Veranderen", "route");
+	if (groep == EIGEN_GROEP && !spel.proef) knoppen.knop(doek, WEGGOOIEN, x + 260, onder, 240, 84, zeker ? "Zeker weten?" : "Weggooien", "", zeker ? Knoppen::HOOFD : Knoppen::GEWOON);
 	if (kan_voordoen()) knoppen.knop(doek, KIJK, x + b - 720, onder, 330, 84, "Doe het voor", "camera");
 	knoppen.knop(doek, VAREN, x + b - 370, onder, 330, 84, "Zelf varen", "zeilboot", Knoppen::HOOFD);
 }

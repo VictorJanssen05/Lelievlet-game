@@ -21,6 +21,7 @@ const VoorkeurSoort& soort(size_t i) {
 		{S::SCHUIF, "kijk_snelheid", INSTEL_KIJKEN, "Snelheid van rondkijken", "Hoe snel de camera draait met de muis of de rechterstick.", 1.0, 0.4, 2.0, 0.1},
 		{S::AANUIT, "kijk_omgekeerd", INSTEL_KIJKEN, "Op en neer omdraaien", "Omhoog bewegen is dan naar beneden kijken.", 0.0},
 		{S::AANUIT, "trillen", INSTEL_KIJKEN, "Controller laat je voelen", "Trillen bij een botsing, een gijp of in de RIB.", 1.0},
+		{S::AANUIT, "muis_sturen", INSTEL_KIJKEN, "Sturen met de muis", "Schuiven in beeld voor het roer en de schoten.", 0.0},
 		{S::SCHUIF, "vol_alles", INSTEL_GELUID, "Alles", "", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_natuur", INSTEL_GELUID, "Wind en water", "", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_motor", INSTEL_GELUID, "Motoren", "De RIB en de andere motorboten.", 1.0, 0.0, 1.0, 0.1},
@@ -31,8 +32,11 @@ const VoorkeurSoort& soort(size_t i) {
 		{S::AANUIT, "vaarregels", INSTEL_BEELD, "Hulp bij voorrang", "Zegt bij een wedstrijd wie er moet wijken.", 1.0},
 		{S::AANUIT, "spetters", INSTEL_BEELD, "Spetters", "Druppels als de boot door een golf slaat.", 1.0},
 		{S::AANUIT, "windstrepen", INSTEL_BEELD, "Windstrepen", "Dunne strepen in de lucht: zo zie je waar de wind heen gaat.", 1.0},
-		{S::AANUIT, "lessen_open", INSTEL_BEELD, "Alle zeillessen open", "Voor begeleiders: je hoeft niet eerst de lessen ervoor te halen.", 0.0},
-		{S::AANUIT, "fps", INSTEL_BEELD, "Beelden per seconde tonen", "", 0.0},
+		{S::KEUZE, "tekst", INSTEL_BEELD, "Grootte van tekst en meters", "Tijdens het varen.", 0.0, 0.0, 2.0, 1.0, {"Normaal", "Groot", "Extra groot"}},
+		{S::AANUIT, "lessen_open", INSTEL_BEGELEIDER, "Alle zeillessen open", "Je hoeft niet eerst de lessen ervoor te halen.", 0.0},
+		{S::AANUIT, "fps", INSTEL_BEGELEIDER, "Beelden per seconde tonen", "", 0.0},
+		{S::AANUIT, "ontwikkel", INSTEL_BEGELEIDER, "Ontwikkelmodus", "Schuiven en knoppen voor alles aan boord, om uit te proberen.", 0.0},
+		{S::AANUIT, "rib_turbo", INSTEL_BEGELEIDER, "Turbo voor de RIB (100 pk)", "Ongeveer 130 km per uur. Alleen als je in je eentje vaart.", 0.0, 0.0, 1.0, 1.0, {}, ONTWIKKEL},
 	};
 	return LIJST[i];
 }
@@ -52,6 +56,7 @@ bool vast(size_t i) { return std::fabs(nu()[i] - soort(i).vast) < 1e-6; }
 
 const VoorkeurSoort& voorkeur(Voorkeur v) { return soort(v); }
 double wil(Voorkeur v) { return nu()[v]; }
+bool voorkeur_te_zien(Voorkeur v) { return soort(v).alleen_bij < 0 || wil_aan(static_cast<Voorkeur>(soort(v).alleen_bij)); }
 
 void zet_voorkeur(Voorkeur v, double w) {
 	const VoorkeurSoort& s = soort(v);

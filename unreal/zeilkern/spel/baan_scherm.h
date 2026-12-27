@@ -23,11 +23,11 @@ public:
 
 private:
 	static constexpr int PER_BLAD = 6;                     // eigen parkoersen onder elkaar
-	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, BOUW, AANPASSEN, MEER, GROEP = 100, BAAN = 300 };
+	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, BOUW, AANPASSEN, WEGGOOIEN, MEER, GROEP = 100, BAAN = 300 };
 	Knoppen knoppen;
 	Doek doek;
 	int nr = 0, groep = 1, eerste = 0;
-	bool pad = false, record = false;
+	bool pad = false, record = false, zeker = false;      // zeker: bij de volgende klik op Weggooien gaat het echt weg
 	double t = 0.0, midden = 960.0;
 
 	void naar(Wat w, int eerste_knop);
@@ -37,6 +37,7 @@ private:
 	bool kan_voordoen() const { return groep == 1; }      // aanleggen gaat de computer niet elke keer goed af
 	int hierna() const;
 	void open_eigen();
+	void gooi_weg();
 	void teken_lijst();
 	void teken_uitleg();
 	void teken_uitslag();
@@ -48,6 +49,8 @@ private:
 	void kaartje(double x, double y, double b, double h, bool boot);
 	// race_beeld.cpp
 	void race_balk(double x, double y, double b);
+	void race_stand();
+	void race_tussen();
 	void race_uitleg(double x, double y);
 	void race_uitslag(double y, double b);
 };

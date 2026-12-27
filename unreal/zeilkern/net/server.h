@@ -92,7 +92,7 @@ private:
 	WedloopLeider leider;
 	double begin_t = 0.0, stand_t = 0.0, leeg_sinds = 0.0, sluit_t = 0.0;      // sluit_t > 0: dan gaat het dicht
 	bool ooit_iemand = false, ooit_beheerder = false;
-	int volgend_nr = 1;
+	int volgend_nr = 1, beurt = 0;                             // beurt: de laatst uitgedeelde plek in de rij bij de pontons
 
 	void bericht(int van, const Bytes& b, double nu);
 	void hallo(int van, const Bytes& b, double nu);

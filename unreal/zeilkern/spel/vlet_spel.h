@@ -31,6 +31,12 @@ namespace vletspel {
 enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MENSEN_BB, MENSEN_SB, MENS3_BB, MENS3_SB, MENS4_BB, MENS4_SB, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen. MENSEN is de fokkenmaat, dan de derde en de vierde aan boord
 extern const char* const DEEL_NAAM[DELEN];
 
+/// Een schuif die de speler met de muis verzet (bedien_paneel.h): meteen op deze waarde.
+struct Zet {
+	enum Wat { ROER, GROOT, FOK, SCOUTS, PLAATS, UITZITTEN, PIEKEVAL, ONDERLIJK, LEIOOG } wat;
+	double w;
+};
+
 /// Wat de speler dit beeld doet. Vasthouden is -1..1 of ja/nee, een tik geldt één keer.
 struct Invoer {
 	double roer = 0.0;           // toetsen: -1 bakboord .. 1 stuurboord
@@ -62,6 +68,7 @@ struct Invoer {
 	bool oefenen = false;        // bij een ponton een oefening kiezen (vlet_ponton.cpp)
 	bool scouts = false;         // een scout erbij aan boord, na vier weer twee
 	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
+	std::vector<Zet> zet;        // met de muis verzet; het roer blijft daar staan tot je weer zelf stuurt
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
 };
@@ -74,6 +81,7 @@ struct Meters {
 	double grootschoot = 0.0, fokkenschoot = 0.0, zwaard = 0.0, water_kg = 0.0;      // schoot 0 = strak, 1 = los
 	double giek = 0.0, fok_z = 0.0;      // rad en m, + = het eind staat aan stuurboord
 	double schijn_ms = 0.0, vaart_ms = 0.0, klap_ms = 0.0;      // schijnbare wind, vaart, en de hardste nieuwe botsing van dit beeld (0 = geen)
+	double roer = 0.0;           // -1 bakboord .. 1 stuurboord
 	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
 	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
@@ -84,6 +92,7 @@ struct Meters {
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
 	bool motor_vast = false, planeert = false, slaat_om = false;
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
+	bool turbo = false;          // de RIB met 100 pk
 	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
 	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
 	double motor_roer = 0.0;     // graden, + = stuurboord; alleen op de Avontuur (vlet_avontuur.cpp)
@@ -184,6 +193,7 @@ public:
 	bool begin_oefening(int ponton, const std::string& id, bool voordoen);      // meteen, zonder scherm
 	const std::vector<Houding>& pontons() const;      // waar ze liggen, volgorde van lessen/pontons.cpp; leeg als dit gebied ze niet heeft
 	static const char* ponton_model(int nr);
+	static Punt ponton_licht(int nr);           // het toplicht in zijn mast, in de assen van het ponton
 
 	// de dronevlucht voor het laadscherm (vlet_film.cpp)
 	void begin_film();

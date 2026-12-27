@@ -103,6 +103,17 @@ struct FLoper
 	FString Ding;                      // het model dat Vast nu toont
 };
 
+/// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).
+USTRUCT()
+struct FVletPontons
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lampen;     // het schijnsel op dek
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Gloed;  // de lamp zelf, ook van ver een punt
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Verf;   // van binnen naar buiten, voor alle drie dezelfde
+};
+
 /// De botenhelling en de botenloods (VletHelling.cpp).
 USTRUCT()
 struct FVletHelling

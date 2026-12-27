@@ -18,6 +18,7 @@ void VletSpel::Binnen::begin() {
 			{"crew_count", scouts}, {"auto_hike", true}, {"bailing", false}, {"wrik", 0.0}, {"wrikstand", false}, {"free_helm", false}});
 	schoot = SchootLoop();
 	koers_som = rest = 0.0;
+	vast_roer = NAN;
 	const Vector3 p = vec(start["plek"]);
 	vlet.crew_count = scouts;
 	vlet.reset_state(p.x, p.z, deg_to_rad(getal(start["koers"])));

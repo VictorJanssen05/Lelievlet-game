@@ -1,13 +1,14 @@
 // Samen zeilen zonder beeld: twee keer het hele spel, met een server ertussen. De klok loopt mee met de rekenstappen, niet met de echte tijd.
-//   test_samen <map van het spel> [vrij|race]
+//   test_samen <map van het spel> [vrij|race|ponton]
 #include "test_samen.h"
 
 namespace {
-void begin(bool race) {
+void begin(bool race, bool ponton) {
 	net::Instellingen i;
 	i.naam = "Proefspel";
 	i.spelversie = net::SPELVERSIE;
-	i.poort = 48950 + (race ? 20 : 0);
+	i.poort = 48950 + (race ? 20 : ponton ? 40 : 0);
+	i.gebied = ponton ? 1 : 0;
 	i.race = race;
 	i.wind = {4.0, 225.0};
 	i.keus.zelf_start = false;
@@ -231,19 +232,54 @@ void race() {
 	const int ronde = w->ronde;
 	kijk(tot(120.0, [&] { return w->ronde != ronde; }), "na de uitslag komt er vanzelf een nieuwe ronde");
 }
+
+/// Om de beurt oefenen bij het grote ponton. Allebei liggen ze stil voor anker in de buurt.
+void ponton() {
+	Invoer stil;
+	stil.hijs_groot = stil.hijs_fok = true;
+	const Punt p = a.pontons()[0].plek, langs = a.pontons()[0].x, weg = a.pontons()[0].z;
+	const auto leg = [&](VletSpel& s, double kant) { s.zet_start(p.x + weg.x * 30.0 + langs.x * kant, p.z + weg.z * 30.0 + langs.z * kant, 0.0); };
+	leg(a, -12.0);
+	leg(b, 12.0);
+	loop(1.0, stil, stil);
+	const auto staat_er = [&](VletSpel& s, const char* t) { return tekst(s).find(t) != std::string::npos; };
+	kijk(a.begin_oefening(0, "hogerwal", false), "Anna begint met hogerwal");
+	loop(0.5);
+	kijk(!staat_er(a, "Volgorde") && !staat_er(a, "aan de beurt"), "alleen: geen volgorde");
+	kijk(b.begin_oefening(0, "opschieter", false), "Bram ook aan de hogerwal, met de opschieter");
+	loop(0.5);
+	kijk(staat_er(a, "Volgorde: jij, Bram") && staat_er(b, "Volgorde: Anna, jij"), "allebei zien ze de volgorde");
+	b.open_oefenen();
+	kijk(b.scherm_open() && staat_er(b, "Anna"), "in het keuzescherm staat wie er bezig is");
+	klik(b, "Verder varen");
+	a.verder(0.0, [] { Invoer in; in.opnieuw = true; return in; }());
+	a.begin_oefening(0, "hogerwal", false);      // een nieuwe ronde: hij sluit achteraan
+	loop(0.5);
+	kijk(staat_er(a, "Volgorde: Bram, jij") && staat_er(b, "Volgorde: jij, Anna") && staat_er(b, "Jij bent aan de beurt!"), "na een ronde is de volgende aan de beurt");
+	a.begin_oefening(0, "overstag", false);
+	loop(0.5);
+	kijk(!staat_er(a, "Volgorde") && !staat_er(b, "Volgorde"), "overstag gaan hoeft niet om de beurt");
+	a.begin_oefening(0, "hogerwal", false);
+	loop(0.5);
+	kijk(staat_er(a, "Volgorde: Bram, jij"), "en weer achteraan");
+	b.zet_start(p.x + weg.x * 260.0, p.z + weg.z * 260.0, 0.0);
+	loop(0.7);
+	kijk(!b.oefent() && !staat_er(a, "Volgorde"), "Bram gaat weg: Anna mag");
+}
 }
 
 int main(int argc, char** argv) {
 	std::setvbuf(stdout, nullptr, _IOLBF, 0);
 	const std::string spel = argv[1];
-	const bool is_race = argc > 2 && std::string(argv[2]) == "race";
+	const std::string soort = argc > 2 ? argv[2] : "vrij";
+	const bool is_race = soort == "race", is_ponton = soort == "ponton";
 	for (VletSpel* s : {&a, &b}) {
-		const std::string fout = s->laad([&](const char* n) { return lees_los(spel, n); });
+		const std::string fout = s->laad([&](const char* n) { return lees_los(spel, n); }, is_ponton ? 1 : 0);
 		if (!fout.empty()) return std::printf("[FOUT] %s\n", fout.c_str()), 1;
 		s->samen_klok([] { return nu; });
 	}
-	begin(is_race);
-	if (mis == 0) is_race ? race() : vrij();
+	begin(is_race, is_ponton);
+	if (mis == 0) is_race ? race() : is_ponton ? ponton() : vrij();
 	const Punt hier = a.boot().plek;
 	a.sluit_samen();
 	loop(2.0);

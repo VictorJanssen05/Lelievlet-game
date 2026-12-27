@@ -8,7 +8,7 @@
 
 namespace net {
 
-constexpr int VERSIE = 5;
+constexpr int VERSIE = 6;
 constexpr const char* SPELVERSIE = "1";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
@@ -17,6 +17,7 @@ constexpr int KAMERS = 8, MAX_SPELERS = 8;
 constexpr double STAND_ELKE = 0.05;                      // s, zo vaak gaan de standen rond
 constexpr size_t NAAM_MAX = 14, SPELNAAM_MAX = 30;       // letters
 constexpr size_t MAX_BERICHT = 4096;                     // bytes
+constexpr int OEFENPONTONS = 3, OEFENINGEN = 32;          // hooguit; welke er zijn weet het spel (lessen/pontons.h)
 constexpr int MOTORBOTEN = 8;                            // hooguit zoveel motorboten in een gebied, met de extra RIB's
 
 enum Bericht : uint8_t {
@@ -73,6 +74,8 @@ struct Speler {
 	int boot = 0;                // welke van de vloot van dit gebied
 	int plek = 0;                // startplek, 0 is de eerste
 	bool beheerder = false;
+	// oefent bij een ponton van de zeilschool: welk, welke oefening, en zijn plek in de rij (laagste eerst)
+	int ponton = -1, oefening = 0, beurt = 0;
 };
 
 struct Hallo {
@@ -111,9 +114,9 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
-	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat
+	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt
 	int ronde = 0;               // bij VOORTGANG
 };
 

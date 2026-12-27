@@ -10,7 +10,7 @@ namespace vletspel {
 
 class InstelScherm {
 public:
-	enum Wat { DICHT, TOETSEN, KIJKEN, GELUID, BEELD, BLADEN };
+	enum Wat { DICHT, TOETSEN, KIJKEN, GELUID, BEELD, BEGELEIDER, BLADEN };
 	Wat wat = DICHT;
 
 	void open(Wat blad = TOETSEN);

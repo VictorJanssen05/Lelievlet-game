@@ -8,10 +8,9 @@
 #include "VletDelen.h"
 #include "VletEigen.h"
 #include "VletSchade.h"
+#include "bedien_paneel.h"
 #include "geluid.h"
 #include "pad.h"
-#include "toetsen.h"
-#include "vlet_spel.h"
 #include "voorkeuren.h"
 
 #include "VletPawn.generated.h"
@@ -59,6 +58,7 @@ public:
 	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
 	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
 	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
+	const vletspel::BedienPaneel& Bedienpaneel() const { return Paneel; }
 	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
 
 	// samen zeilen (VletSamen.cpp)
@@ -122,7 +122,7 @@ private:
 	void TekenMotorboten();
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
-	void LeesKijken(float DeltaSeconds);
+	void LeesKijken(float DeltaSeconds); void LeesPaneel();
 	double Houdt(vletspel::Actie A) const;
 	bool Drukt(vletspel::Actie A) const;
 	bool MetFotos() const;
@@ -145,7 +145,7 @@ private:
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
 	void TekenWol(); void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
-	void TekenSluis(); void TekenPontons();
+	void TekenSluis(); void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
 	void PontonFotos(float DeltaSeconds);
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
@@ -203,7 +203,7 @@ private:
 	UPROPERTY() FVletSchade Schade;
 	UPROPERTY() FVletKlus Klus;                                          // in de botenloods
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
+	UPROPERTY() FVletPontons Pontons;                                    // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> WaterGeluid;
 	UPROPERTY() TObjectPtr<UAudioComponent> MotorLaag;
@@ -226,6 +226,7 @@ private:
 	bool bHulp = true;
 	bool bGeluid = true;               // F7: even stil
 	vletspel::ToetsHulp Hulp;
+	vletspel::BedienPaneel Paneel;     // schuiven voor de muis
 	std::string InstelBewaard;
 	bool bInstellen = false;           // het vorige beeld: in het scherm Instellingen
 	std::string NieuweToets;           // net ingedrukt, voor dat scherm

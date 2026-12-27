@@ -1,7 +1,7 @@
 // Samen zeilen in het spel. Ieder rekent zijn eigen boot uit, precies zoals alleen; hier komt erbij waar de anderen zijn, dezelfde klok en
 // dezelfde wind. Het netwerk staat in net/. Verdeeld over vlet_samen.cpp (meedoen, klok, wind, je eigen stand), samen_anderen.cpp (boten,
 // lopers, motorboten en sluizen van anderen), samen_pas.cpp (eigen vlet en
-// zeiler), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
+// zeiler), samen_ponton.cpp (om de beurt oefenen), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
 #pragma once
 #include <optional>
 
@@ -83,6 +83,11 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void kies_boot(int nr);
 	void passen();
 	void eigen_terug();
+
+	// samen_ponton.cpp
+	void meld_oefening();
+	std::vector<OefenPlek> oefen_rij() const;
+	std::string wie_oefent(int ponton, int oefening) const;
 
 	// samen_race.cpp
 	void race_beeld();
