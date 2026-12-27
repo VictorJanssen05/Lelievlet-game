@@ -49,7 +49,7 @@ std::string VletSpel::Binnen::Samen::zet_open(net::Instellingen i) {
 	i.stop_zonder_beheerder = true;
 	i.boten = GEBIEDEN[i.gebied].vloot->aantal;
 	int poort = 0;
-	if (!gastheer().start(i, poort)) return "Het spel kan niet open. Er staan er al te veel open op deze computer.";
+	if (!gastheer().start(i, poort, filter)) return "Het spel kan niet open. Er staan er al te veel open op deze computer.";
 	verbind({"127.0.0.1", i.sleutel, poort, i.gebied});
 	return "";
 }
@@ -101,8 +101,10 @@ bool VletSpel::Binnen::Samen::plek_vrij(const Vector2& p) const {
 
 /// Naast elkaar bij de startplek, ieder zijn eigen plaats.
 void VletSpel::Binnen::Samen::ligplek() {
-	const Vector3 s = vec(b.start["plek"]);
-	const double koers = deg_to_rad(getal(b.start["koers"]));
+	// iedereen begint op dezelfde plek van de kaart, waar je zelf ook vandaan komt
+	const Startplek& hier = *std::find_if(std::begin(STARTPLEKKEN), std::end(STARTPLEKKEN), [&](const Startplek& p) { return p.gebied == gebied; });
+	const Vector3 s(hier.x, 0.0, hier.z);
+	const double koers = deg_to_rad(hier.koers);
 	const Vector2 langs(std::sin(koers), -std::cos(koers)), opzij(std::cos(koers), std::sin(koers));
 	int over = klant.ik() ? klant.ik()->plek : 0;
 	Vector2 p(s.x, s.z);
@@ -113,10 +115,12 @@ void VletSpel::Binnen::Samen::ligplek() {
 		p = q;
 		if (over-- <= 0) break;
 	}
-	const Variant toen = b.start["plek"];
+	const Variant toen = b.start["plek"], toen_koers = b.start["koers"];
 	b.start["plek"] = Variant::lijst({p.x, 0.0, p.y});
+	b.start["koers"] = hier.koers;
 	b.begin();
 	b.start["plek"] = toen;
+	b.start["koers"] = toen_koers;
 	b.op_nieuwe_plek();
 }
 
@@ -257,7 +261,14 @@ std::string VletSpel::samen_keuze() const { return b->samen->keuze.regel(); }
 void VletSpel::zet_samen_keuze(const std::string& regel) { b->samen->keuze.lees(regel); }
 void VletSpel::ook_server(const std::string& adres, const std::string& naam) { b->samen->scherm.ook(adres, naam); }
 void VletSpel::samen_klok(std::function<double()> klok) { b->samen->klok = std::move(klok); }
-void VletSpel::sluit_samen() { b->samen->weg(""); }
+void VletSpel::sluit_samen() {
+	b->samen->reis.reset();
+	b->samen->weg("");
+}
+void VletSpel::samen_blijf(const std::string& reden) {
+	sluit_samen();
+	b->samen->waarom = reden;
+}
 
 bool VletSpel::typt() const { return b->samen->scherm.typt(); }
 
@@ -265,13 +276,13 @@ bool VletSpel::samen_reis(int& gebied, std::string& doel) {
 	std::optional<Binnen::Samen::Doel>& r = b->samen->reis;
 	if (!r) return false;
 	gebied = r->gebied;
-	doel = r->ip + "/" + std::to_string(r->poort) + "/" + r->sleutel;
+	doel = r->ip + "," + std::to_string(r->poort) + "," + r->sleutel;
 	// reis blijft staan: het spel dat je zelf openzette mag niet dicht als deze kaart weggaat
 	return true;
 }
 
 void VletSpel::samen_verder(const std::string& doel) {
-	const size_t i = doel.find('/'), k = doel.find('/', i + 1);
+	const size_t i = doel.find(','), k = doel.find(',', i + 1);
 	if (i == std::string::npos || k == std::string::npos) return;
 	Binnen::Samen::Doel d;
 	d.ip = doel.substr(0, i);
@@ -279,6 +290,7 @@ void VletSpel::samen_verder(const std::string& doel) {
 	d.sleutel = doel.substr(k + 1);
 	d.gebied = b->samen->gebied;
 	b->samen->verbind(d);
+	b->samen->scherm.wacht();
 }
 
 }  // namespace vletspel

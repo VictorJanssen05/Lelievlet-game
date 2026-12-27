@@ -39,7 +39,7 @@ class Gastheer {
 public:
 	~Gastheer() { stop(); }
 	/// Zet een spel open op deze computer; poort: waar het draait.
-	bool start(const Instellingen& i, int& poort, std::function<std::string(const std::string&)> keur = {});
+	bool start(const Instellingen& i, int& poort, std::shared_ptr<const NaamFilter> filter = nullptr);
 	void stop();
 	bool draait() const { return loopt; }
 

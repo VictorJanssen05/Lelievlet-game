@@ -18,6 +18,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 
 	Binnen& b;
 	int gebied = 0;                        // de kaart die nu geladen is
+	std::shared_ptr<const net::NaamFilter> filter;
 	std::function<double()> klok;          // voor de tests; anders de klok van de computer
 	enum Stand { UIT, VERBINDEN, AAN } stand = UIT;
 	/// Dit spel is op een andere kaart: die moet eerst geladen worden.
@@ -29,6 +30,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	bool aan() const override { return stand == AAN; }
 	bool bezig() const override { return stand == VERBINDEN || reis; }
 	bool hier_open() const override;
+	std::string keur(const std::string& naam) const override { return filter && !naam.empty() ? filter->oordeel(naam) : ""; }
 	uint32_t kleur_van(int boot) const override { return boot < b.vloot->aantal ? (*b.vloot)[boot].scherm : kleur::WIT; }
 	std::string boot_naam(int boot) const override { return boot < b.vloot->aantal ? (*b.vloot)[boot].naam : ""; }
 	bool race() const { return aan() && klant.welkom.race; }

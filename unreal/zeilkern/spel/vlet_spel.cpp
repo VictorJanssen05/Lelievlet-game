@@ -109,6 +109,10 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->meng_motorboten(1.0);
 	b->lees_meters();
 	b->koppel_les();
+	const auto filter = std::make_shared<net::NaamFilter>();
+	const std::string lijst = filter->laad(lees);
+	if (!lijst.empty()) return lijst;
+	b->samen->filter = filter;
 	const std::string mis = b->les.lijn.laad(lees);
 	return mis.empty() ? b->baan.laad(lees) : mis;
 }

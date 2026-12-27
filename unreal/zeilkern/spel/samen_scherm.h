@@ -37,6 +37,7 @@ public:
 	virtual bool aan() const = 0;           // we doen mee
 	virtual bool bezig() const = 0;         // we zijn aan het verbinden of een kaart aan het laden
 	virtual bool hier_open() const = 0;     // het spel draait op deze computer
+	virtual std::string keur(const std::string& naam) const = 0;      // wat er mis is met je naam, of leeg
 	virtual uint32_t kleur_van(int boot) const = 0;
 	virtual std::string boot_naam(int boot) const = 0;
 	virtual void mee(const SamenDoel& d) = 0;
@@ -53,6 +54,7 @@ public:
 	Wat wat = DICHT;
 
 	void open();                            // de lijst, of als je al meedoet het spel zelf
+	void wacht() { naar(WACHTEN, TERUG); }  // we komen net van een andere kaart en gaan een spel in
 	void dicht() { naar(DICHT, -1); }
 	/// Elk beeld, ook als het scherm dicht is.
 	void werk();
@@ -79,6 +81,7 @@ private:
 	void doe(int id);
 	void typ(const SchermInvoer& in);
 	void klaar_met_typen();
+	bool naam_mag();                        // zo niet, dan staat de reden in fout
 	void draai(int keus);
 	void openen();
 	std::vector<Rij> rijen() const;

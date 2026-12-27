@@ -53,7 +53,7 @@ def _bootje(c, m, nr):
 
 def bomen(s, assen):
     per = {}
-    for t in s["bomen"]:
+    for t in s["bomen"] + s.get("route_bomen", []):
         per.setdefault(int(t[0]), []).append(t)
     for i, lijst in sorted(per.items()):
         soort = s["boomsoorten"][i]

@@ -131,8 +131,16 @@ void SamenScherm::typ(const SchermInvoer& in) {
 }
 
 void SamenScherm::klaar_met_typen() {
-	if (veld == NAAMVELD) spel.keuze.naam = net::nette_naam(spel.keuze.naam, "");
+	if (veld == NAAMVELD) {
+		spel.keuze.naam = net::nette_naam(spel.keuze.naam, "");
+		naam_mag();
+	}
 	veld = NIETS;
+}
+
+bool SamenScherm::naam_mag() {
+	fout = spel.keur(spel.keuze.naam);
+	return fout.empty();
 }
 
 bool SamenScherm::keus_er(int k) const {
@@ -205,6 +213,7 @@ void SamenScherm::openen() {
 
 void SamenScherm::doe(int id) {
 	if (id != ADRES) fout.clear();
+	if ((id >= GEVONDEN || id == MAAK || id == ADRES) && !naam_mag()) return;
 	if (id >= GEVONDEN) {
 		const auto r = rijen();
 		const size_t nr = static_cast<size_t>(id - GEVONDEN);

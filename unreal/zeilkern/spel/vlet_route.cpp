@@ -98,6 +98,26 @@ void VletSpel::Binnen::maak_mast(Beeld& uit) const {
 	}
 }
 
+OeverPlaat VletSpel::oeverplaat() const {
+	OeverPlaat uit;
+	if (!b->plas.route) return uit;
+	const route::Vaarroute& r = *b->plas.route;
+	uit.x0 = r.x0;
+	uit.z0 = r.z0;
+	uit.breed = static_cast<int>((route::BRUG_OOST - r.x0) / uit.cel);
+	uit.hoog = static_cast<int>(r.nz * r.cel / uit.cel);
+	uit.punten.reserve(static_cast<size_t>(uit.breed) * static_cast<size_t>(uit.hoog));
+	for (int j = 0; j < uit.hoog; j++)
+		for (int i = 0; i < uit.breed; i++) uit.punten.push_back(static_cast<uint8_t>(clampf(b->plas.land_sdf(uit.x0 + (i + 0.5) * uit.cel, uit.z0 + (j + 0.5) * uit.cel) / 64.0 + 0.5, 0.0, 1.0) * 255.0));
+	return uit;
+}
+
+void VletSpel::peilen(double uit[4]) const {
+	uit[0] = route::PEIL[route::BOEZEM];
+	uit[1] = route::PEIL[route::SCHIE];
+	for (int nr = 0; nr < 2; nr++) uit[2 + nr] = b->plas.route ? b->plas.route->sluizen.kolk_peil(nr, b->beeld.tijd) : 0.0;
+}
+
 /// Waar de vier paar sluisdeuren en hun lampen nu staan; leeg waar geen sluis is.
 const std::vector<SluisKant>& VletSpel::sluisdeuren() const {
 	std::vector<SluisKant>& uit = b->deuren;

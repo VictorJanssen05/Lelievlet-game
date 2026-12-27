@@ -45,6 +45,12 @@ std::vector<Gevonden> Huis::lijst() const {
 	return uit;
 }
 
+void Server::Gedeeld::neem(std::shared_ptr<const NaamFilter> f) {
+	if (!f) return;
+	keur = [f](const std::string& naam) { return f->oordeel(naam); };
+	ongepast = [f](const std::string& naam) { return f->ongepast(naam); };
+}
+
 std::string Huis::maak_kamer(Instellingen i, const std::string& ip, double nu) {
 	const std::string sleutel = i.sleutel;
 	int van_hem = 0;
@@ -56,7 +62,7 @@ std::string Huis::maak_kamer(Instellingen i, const std::string& ip, double nu) {
 	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second) return geopend_briefje(sleutel, 0, "De beheerder heeft je van deze server gehaald.");
 	if (i.spelversie != versie) return geopend_briefje(sleutel, 0, "De server heeft een andere versie van het spel. Werk het spel bij.");
 	if (static_cast<int>(eigenaars.size()) >= KAMERS || van_hem >= PER_IP) return geopend_briefje(sleutel, 0, "Er zijn al genoeg spellen open. Doe met een daarvan mee.");
-	if (i.naam.empty() || (gedeeld.keur && !gedeeld.keur(i.naam).empty())) i.naam = i.race ? "Wedstrijd" : "Vrij zeilen";
+	if (i.naam.empty() || (gedeeld.ongepast && gedeeld.ongepast(i.naam))) i.naam = i.race ? "Wedstrijd" : "Vrij zeilen";
 	i.boten = vloot ? vloot(i.gebied) : i.boten;
 	i.stop_als_leeg = true;
 	for (int k = 1; k <= KAMERS; k++) {
@@ -93,10 +99,10 @@ void Huis::verder(double nu) {
 	}
 }
 
-bool Gastheer::start(const Instellingen& i, int& poort, std::function<std::string(const std::string&)> keur) {
+bool Gastheer::start(const Instellingen& i, int& poort, std::shared_ptr<const NaamFilter> filter) {
 	stop();
 	huis.gedeeld = {};
-	huis.gedeeld.keur = std::move(keur);
+	huis.gedeeld.neem(std::move(filter));
 	if (!huis.begin(i, false, seconden())) return false;
 	poort = huis.spellen.front()->inst.poort;
 	klaar = false;

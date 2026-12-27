@@ -80,18 +80,19 @@ void AVletPawn::Teken()
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenStuurman(false);
 	TekenAnderen();
+	TekenAndereLopers();
 	TekenMotorboten();
 	TekenWater();
 }
 
 void AVletPawn::TekenZeil(int32 Nr, bool bEersteKeer)
 {
-	for (int32 Kant = 0; Kant < 2; Kant++) VulDoek(Zeilen[Nr * 2 + Kant], Spel->zeil(Nr), Nr, Kant, bEersteKeer);
+	for (int32 Kant = 0; Kant < 2; Kant++) VulDoek(Zeilen[Nr * 2 + Kant], Spel->zeil(Nr), Nr, Kant, Spel->schouw(), bEersteKeer);
 }
 
-void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bEersteKeer)
+void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bSchouw, bool bEersteKeer)
 {
-	const vletspel::ZeilVorm& Vorm = Spel->zeilvorm(Nr);
+	const vletspel::ZeilVorm& Vorm = Spel->zeilvorm(Nr, bSchouw);
 	const int32 N = static_cast<int32>(Z.punten.size());
 	TArray<FVector> Punten, Normalen;
 	TArray<FVector2D> Uv;

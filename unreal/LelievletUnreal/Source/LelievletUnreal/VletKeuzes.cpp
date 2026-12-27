@@ -44,7 +44,7 @@ int32 AVletPawn::KeuzeStand(int32 Nr) const
 {
 	switch (Nr)
 	{
-	case BOOT: return BootNr;
+	case BOOT: return bGeladen && Spel->samen() ? Spel->boot_nr() : BootNr;
 	case PLEK: return PlekNr;
 	case WIND: return bGeladen ? FMath::Clamp(FMath::RoundToInt32(Spel->meters().windkracht) - LICHTSTE_WIND, 0, Keuzes()[WIND].Standen.Num() - 1) : 0;
 	case TIJD: return Dag;
@@ -103,7 +103,7 @@ void AVletPawn::LeesKeuzes()
 	Lees(BEELD, BeeldNr);
 	Lees(GELUID, Klank);
 	bGeluid = Klank == 0;
-	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto && Gebied == 0 && PlekNr != 2)) PlekNr = 1;
+	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto && !bRouteFoto && Gebied == 0 && PlekNr != 2)) PlekNr = 1;
 	bHaven = PlekNr == 1;
 	// -kwaliteit=laag, midden of hoog
 	if (FParse::Value(FCommandLine::Get(), TEXT("-kwaliteit="), Kwaliteit))

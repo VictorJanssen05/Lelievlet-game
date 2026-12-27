@@ -10,7 +10,7 @@ namespace vletspel {
 inline std::string lees_los(const std::string& spel, const std::string& naam) {
 	const size_t streep = naam.find('/');      // harderhaven/scene.json staat in Bron/harderhaven, harderhaven/kaart.json in data
 	const std::string gebied = streep == std::string::npos ? "" : naam.substr(0, streep + 1), kaal = naam.substr(gebied.size());
-	if (!gebied.empty()) {
+	if (!gebied.empty() && gebied != "naamfilter/") {
 		std::ifstream g(spel + (kaal == "kaart.json" ? "/data/" : "/unreal/LelievletUnreal/Bron/") + naam, std::ios::binary);
 		std::ostringstream t;
 		t << g.rdbuf();

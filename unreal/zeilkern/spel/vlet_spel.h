@@ -141,6 +141,13 @@ struct SluisKant {
 	bool groen = false;
 };
 
+/// De oever ten westen van de plas als plaatje: 0..255 voor -32..32 m tot de oever, onder 0 is water. Leeg als er geen vaarroute is.
+struct OeverPlaat {
+	int breed = 0, hoog = 0;
+	double x0 = 0.0, z0 = 0.0, cel = 5.0;
+	std::vector<uint8_t> punten;
+};
+
 /// Vaste gegevens van een zeil.
 struct ZeilVorm {
 	std::vector<float> uv_bb, uv_sb;
@@ -154,6 +161,7 @@ struct Golfplaatjes {
 	std::vector<float> golven;      // elk beeld nieuw: [kx, kz, fase nu, k], [uitwijking x, z, bij de eerste: hoe ver de rimpelvlekken afdreven x, z], [rimpel x, z, k, fase nu]
 	std::vector<float> tabel, veld; // alleen nieuw als versie omhoog gaat: vorm per Tp; Hs, Tp en de vlaag (1 = gewone wind) per vak; de vlagen lopen steeds door
 	double tp_laag = 0.5, tp_hoog = 1.5, rimpel = 0.0;
+	double veld_x = -RAND, veld_z = -RAND;      // waar het veld begint; op de vaarroute schuift het mee
 	double kop = 10.0;              // zoveel keer steiler dan gewoon moet een golftop zijn om wit te worden
 	int versie = 0;                 // gaat omhoog als tabel en veld veranderd zijn
 };
@@ -162,7 +170,7 @@ class VletSpel {
 public:
 	VletSpel();
 	~VletSpel();
-	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
+	/// lees(naam) geeft de tekst van lelievlet.json, vlet_physics.json, vlet.json, stuurman.bin en die vier van de schouw, plas.json, scene.json, wsa1.json tot en met wsa4.json, oorzaken.json, de lijsten uit data/naamfilter, de parkoersen uit data/courses, kielzog.json, kielzog.bin, loopkaart.bin, motorboot_beeld.json, motorboten.json, te_voet.json of te_voet.bin. Leeg als het lukte, anders wat er mis is.
 	/// gebied: welke van GEBIEDEN (gebied.h); wat daar anders is, staat in een eigen map voor de naam.
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
@@ -186,6 +194,8 @@ public:
 	const ZeilVorm& zeilvorm(int nr) const;
 	const ZeilVorm& zeilvorm(int nr, bool schouw) const;
 	const std::vector<AndereBoot>& anderen() const;      // leeg als je alleen vaart
+	OeverPlaat oeverplaat() const;                // een keer nodig, bij het begin
+	void peilen(double uit[4]) const;             // m boven de plas: Boezem, Schie en de twee kolken nu
 	const std::vector<SluisKant>& sluisdeuren() const;   // leeg als dit gebied geen sluis heeft
 	/// De man aan de helmstok; stuurman_nieuw: hij bewoog in dit beeld.
 	const Stuurman& stuurman() const;
@@ -241,6 +251,7 @@ public:
 	/// Het gekozen spel is op een andere kaart: laad gebied, en geef doel daarna aan samen_verder.
 	bool samen_reis(int& gebied, std::string& doel);
 	void samen_verder(const std::string& doel);
+	void samen_blijf(const std::string& reden);      // die kaart is er niet: toch niet op reis
 	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot
 	void sluit_samen();                         // het spel gaat dicht
 	void samen_klok(std::function<double()> klok);      // voor de tests: s, in plaats van de klok van de computer

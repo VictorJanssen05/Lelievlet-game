@@ -15,6 +15,7 @@
 
 namespace
 {
+	const TCHAR* const SAMEN = TEXT("samen,");      // en dan het spel waar je in gaat, zie VletSpel::samen_verder
 	constexpr double BEDENKTIJD = 0.8;      // s: zo lang kun je in het menu nog verder klikken voor de andere kaart geladen wordt
 
 	FString LevelPad(int32 Nr) { return FString(TEXT("/Game/Plas/")) + UTF8_TO_TCHAR(vletspel::GEBIEDEN[Nr].level); }
@@ -47,7 +48,7 @@ const boten::Vloot& AVletPawn::Vloot() const { return *vletspel::GEBIEDEN[Gebied
 
 bool AVletPawn::PlekElders() const { return vletspel::STARTPLEKKEN[PlekNr].gebied != Gebied; }
 
-/// Laadt het level van deze plek. Doel: wat er daarna open moet, "lessen", "parkoersen", "varen" of niets.
+/// Laadt het level van deze plek. Doel: wat er daarna open moet, "lessen", "parkoersen", "varen", "samen," met een spel erachter, of niets.
 void AVletPawn::Reis(int32 Nr, const TCHAR* Doel)
 {
 	PlekNr = Nr;
@@ -61,6 +62,12 @@ void AVletPawn::Reis(int32 Nr, const TCHAR* Doel)
 /// Een andere plek gekozen in het menu.
 void AVletPawn::KiesPlek(int32 Nr)
 {
+	if (Spel->samen())      // iedereen ligt op dezelfde kaart
+	{
+		BerichtTekst = TEXT("Ga eerst uit het spel bij Samen zeilen");
+		BerichtTijd = 4.0;
+		return;
+	}
 	PlekNr = Nr;
 	bOnderweg = false;      // een andere plek is een nieuwe tocht
 	WisselTijd = PlekElders() ? BEDENKTIJD : 0.0;
@@ -81,6 +88,11 @@ void AVletPawn::KomAan()
 	if (ReisDoel == TEXT("lessen")) OpenLessen();
 	else if (ReisDoel == TEXT("parkoersen")) OpenParkoersen();
 	else if (ReisDoel == TEXT("varen")) SluitMenu();
+	else if (ReisDoel.StartsWith(SAMEN))
+	{
+		OpenSamen();
+		Spel->samen_verder(TCHAR_TO_UTF8(*ReisDoel.RightChop(FCString::Strlen(SAMEN))));
+	}
 }
 
 void AVletPawn::BeginPlek()
@@ -102,5 +114,12 @@ void AVletPawn::EndPlay(const EEndPlayReason::Type Reden)
 		if (Menu.IsValid()) Venster->RemoveViewportWidgetContent(Menu.ToSharedRef());
 		if (MeterVlak.IsValid()) Venster->RemoveViewportWidgetContent(MeterVlak.ToSharedRef());
 	}
+	if (bGeladen)
+	{
+		// een spel dat je zelf openzette blijft alleen open als je er voor een andere kaart in gaat
+		if (Reden != EEndPlayReason::LevelTransition) Spel->sluit_samen();
+		bGeladen = false;
+	}
+	Spel.Reset();
 	Super::EndPlay(Reden);
 }

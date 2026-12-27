@@ -7,6 +7,7 @@ import unreal
 from .basis import MP, PROJECT, eal, mel, zeg
 from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, kleur, knoop, naar_lokaal, nieuw_materiaal, vast
+from .water_route import INVOER, gebied_code, masker_code
 
 
 # gladde ruis; een Custom-knoop kent geen losse functies, wel een struct
@@ -25,10 +26,10 @@ def water_code(assen):
     """Dezelfde golven als in de berekening: shaders/plasgolven.gdshaderinc, met alle getallen uit VletSpel::golven.
 
     P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het water.
-    Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel, hoe steil een top moet zijn om wit te worden).
+    Veldplek = hoek van het plaatje Veld ten opzichte van het net. Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel, hoe steil een top moet zijn om wit te worden).
     """
     kop = "float3 p = %s;\nfloat ver = length(p - %s);\n" % (assen.hlsl_naar_spel("P"), assen.hlsl_naar_spel("C"))
-    kop += """float2 w = clamp((p.xz + Plek.xy + 1190.625) / 18.75, 0.0, 126.999);
+    kop += gebied_code() + """float2 w = clamp((p.xz - Veldplek.xy) / 18.75, 0.0, 126.999);
 int2 w0 = int2(w);
 float2 wf = w - float2(w0);
 float3 veld = lerp(lerp(Veld.Load(int3(w0, 0)).xyz, Veld.Load(int3(w0 + int2(1, 0), 0)).xyz, wf.x),
@@ -44,7 +45,7 @@ for (int b = 0; b < 4; b++) {
 }
 float4 rest = lerp(Tabel.Load(int3(4, r0, 0)), Tabel.Load(int3(4, r0 + 1, 0)), rf);
 float lam = min(1.0, 0.95 / max(hstp.x * rest.x, 0.0001));
-float3 d = float3(0.0, lam * hstp.x * hstp.x * rest.y, 0.0);
+float3 d = float3(0.0, p.y + lam * hstp.x * hstp.x * rest.y, 0.0);
 float2 h = float2(0.0, 0.0);
 float2 wind = float2(0.0, 0.0);
 float xx = 1.0, zz = 1.0, xz = 0.0;
@@ -122,7 +123,7 @@ return float4(%s, schuim);""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unre
   if (all(uv >= 0.0) && all(uv <= 1.0) && abs(b.z) < Romp#.SampleLevel(Romp#Sampler, uv, 0).r * Romp#Plek.z - 0.015) return 0.0;
 }
 """.replace("#", nr)
-    masker += droog_code() + "return 1.0;"
+    masker += masker_code() + droog_code() + "return 1.0;"
     return schuif, normaal, masker
 
 
@@ -166,12 +167,15 @@ def water(assen):
         return knoop(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=naam, texture=romp)
 
     def drie(naam, w, y):
-        return knoop(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=naam, default_value=unreal.LinearColor(*w, 0.0))
+        return knoop(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=naam, default_value=unreal.LinearColor(*w[:3], w[3] if len(w) > 3 else 0.0))
 
     golf = [("P", p, ""), ("C", c, ""), ("Golven", beeld("Golven", 300), ""), ("Tabel", beeld("Tabel", 400), ""), ("Veld", beeld("Veld", 500), ""),
             ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 10.0), 700), ""),
-            ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 1.0), 1400), "")]
-    boot = [("Q", q, ""), ("Plek", golf[5][1], ""), ("Droog", drie("Droog", (0.0, 0.0, 0.0), 1700), "")]
+            ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 1.0), 1400), ""),
+            ("Veldplek", drie("Veldplek", (-1190.625, -1190.625, 0.0), 1450), "")]
+    golf += [(naam, drie(naam, w, 1500 + 50 * i), "RGBA" if len(w) == 4 else "") for i, (naam, w) in enumerate(INVOER)]
+    boot = [("Q", q, ""), ("Plek", golf[5][1], ""), ("Droog", drie("Droog", (0.0, 0.0, 0.0), 1700), ""),
+            ("Route", golf[9][1], ""), ("Oever", beeld("Oever", 1650), ""), ("OeverMaat", drie("OeverMaat", (0.0, 0.0, 0.0), 1750), "")]
     for i, nr in enumerate(("", "2")):
         y = 800 + 1000 * i
         boot.append(("Romp" + nr, beeld("Romp" + nr, y), ""))

@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 
+#include "naam_filter.h"
 #include "verbinding.h"
 #include "wedloop.h"
 
@@ -25,7 +26,9 @@ public:
 	/// Wat voor alle spellen op deze computer samen geldt.
 	struct Gedeeld {
 		std::map<std::string, double> geblokkeerd;             // ip -> tot wanneer (s)
-		std::function<std::string(const std::string&)> keur;   // wat er mis is met een naam, of leeg
+		std::function<std::string(const std::string&)> keur;   // wat er mis is met een bijnaam, of leeg
+		std::function<bool(const std::string&)> ongepast;      // staat er iets in de naam van een spel dat niet kan
+		void neem(std::shared_ptr<const NaamFilter> f);        // allebei met dit filter
 		std::function<void(const std::string&)> noteer;        // logboek van de beheerder
 	};
 	Instellingen inst;

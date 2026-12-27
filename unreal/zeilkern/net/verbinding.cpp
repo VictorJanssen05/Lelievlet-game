@@ -1,6 +1,9 @@
 // De verbinding over het netwerk, met ENet (net/enet). Alleen dit bestand kent ENet.
 #include "verbinding.h"
 
+#ifdef _WIN32
+#define NOMINMAX
+#endif
 #include <map>
 #include <random>
 

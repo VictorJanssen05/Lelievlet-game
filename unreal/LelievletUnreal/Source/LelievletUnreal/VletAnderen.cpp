@@ -1,4 +1,4 @@
-// De computerboten van een wedstrijd: dezelfde modellen als de eigen vlet, met een naam erboven.
+// De computerboten van een wedstrijd en de boten van andere spelers: dezelfde modellen als de eigen boot, met een naam erboven.
 #include "VletPawn.h"
 
 #include "Components/StaticMeshComponent.h"
@@ -6,12 +6,13 @@
 #include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
 #include "meterbeeld.h"
+#include "../../../zeilkern/boten/vloot.h"
 
 namespace
 {
 	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Mast, Stagen, Aantal };
 	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mast"), TEXT("stagen") };
-	constexpr double NAAM_HOOG = 6.3;      // m boven het water, net boven de mast
+	constexpr double NAAM_HOOG = 6.3, LOPER_HOOG = 2.1;      // m boven het water, net boven de mast; en boven de voeten van wie loopt
 }
 
 void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
@@ -31,12 +32,24 @@ void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
 	}
 	Nieuw.Naam = MaakModel(TEXT("naam_3"), false);
 	Nieuw.Naam->AttachToComponent(Nieuw.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
-	for (int32 I = 0; I < 4; I++)
-	{
-		Nieuw.Zeilen.Add(MaakDoek(I / 2, I % 2, Nieuw.Wortel));
-		VulDoek(Nieuw.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, true);
-	}
+	for (int32 I = 0; I < 4; I++) Nieuw.Zeilen.Add(MaakDoek(I / 2, I % 2, Nieuw.Wortel));
+	MaakSoort(Nieuw, Boot);
 	Anderen.Add(Nieuw);
+}
+
+/// Vlet of schouw: andere modellen en een ander net voor de zeilen.
+void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
+{
+	A.bSchouw = Boot.schouw;
+	A.Vloot = -1;      // opnieuw verven
+	for (int32 I = 0; I < Aantal; I++)
+	{
+		const bool bGeen = Boot.schouw && I == Stagen;      // die zitten bij een schouw aan de mast vast
+		A.Delen[I]->EmptyOverrideMaterials();
+		A.Delen[I]->SetStaticMesh(bGeen ? nullptr : LaadModel(Boot.schouw ? FString(TEXT("schouw_")) + MODEL[I] : FString(MODEL[I])));
+	}
+	ZetFok(A.Zeilen, Boot.schouw);
+	for (int32 I = 0; I < 4; I++) VulDoek(A.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, Boot.schouw, true);
 }
 
 void AVletPawn::TekenAnderen()
@@ -50,6 +63,7 @@ void AVletPawn::TekenAnderen()
 		if (A.Wortel->IsVisible() != bEr) A.Wortel->SetVisibility(bEr, true);
 		if (!bEr) continue;
 		const vletspel::AndereBoot& B = Boten[I];
+		if (A.bSchouw != B.schouw) MaakSoort(A, B);
 		if (A.Vloot != B.vloot)
 		{
 			A.Vloot = B.vloot;
@@ -57,16 +71,18 @@ void AVletPawn::TekenAnderen()
 		}
 		A.Wortel->SetWorldTransform(Omzetten(B.boot));
 		A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
-		A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.giek));
+		A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.rijglijn));
 		A.Delen[Gaffel]->SetRelativeTransform(Omzetten(B.gaffel));
 		A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
-		A.Delen[Bakboord]->SetVisibility(!B.aan_stuurboord);
-		A.Delen[Stuurboord]->SetVisibility(B.aan_stuurboord);
-		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, false);
+		A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
+		A.Delen[Stagen]->SetVisibility(B.stagen);
+		A.Delen[Bakboord]->SetVisibility(B.bemand && !B.aan_stuurboord);
+		A.Delen[Stuurboord]->SetVisibility(B.bemand && B.aan_stuurboord);
+		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false);
 	}
 }
 
-/// De namen boven de computerboten, op een scherm van 1080 hoog.
+/// De namen boven de andere boten en boven wie er loopt, op een scherm van 1080 hoog.
 std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 {
 	std::vector<vletspel::MeterDing> Lijst;
@@ -75,13 +91,14 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 	if (!Speler || !bGeladen) return Lijst;
 	Speler->GetViewportSize(Breed, Hoog);
 	if (Hoog < 1) return Lijst;
-	const std::vector<vletspel::AndereBoot>& Boten = Spel->anderen();
-	for (int32 I = 0; I < static_cast<int32>(Boten.size()); I++)
+	const auto Bord = [&](const std::string& Naam, int32 BootVan, const Punt& Waar, double Boven)
 	{
 		FVector2D Op;
-		if (!Speler->ProjectWorldLocationToScreen(Plek(Boten[I].boot.plek) + FVector(0.0, 0.0, NAAM_HOOG * 100.0), Op, true)) continue;      // achter de camera
-		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Boten[I].naam, Boten[I].vloot, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
+		if (Naam.empty() || !Speler->ProjectWorldLocationToScreen(Plek(Waar) + FVector(0.0, 0.0, Boven * 100.0), Op, true)) return;      // achter de camera
+		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Vloot()[BootVan].scherm, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
 		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
-	}
+	};
+	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(B.naam, B.vloot, B.boot.plek, NAAM_HOOG);
+	for (const vletspel::AndereLoper& L : Spel->andere_lopers()) Bord(L.naam, L.vloot, L.plek, LOPER_HOOG);
 	return Lijst;
 }

@@ -34,3 +34,16 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 	if (Vlet->LesOpen()) Laag = TekenLijst(Vlet->LesBeeld(), Vlet, S, Vlak, Uit, Laag);
 	return Laag;
 }
+
+bool SVletMeters::SupportsKeyboardFocus() const { return Vlet.IsValid() && Vlet->Typt(); }
+
+FReply SVletMeters::OnKeyChar(const FGeometry& Vlak, const FCharacterEvent& Letter)
+{
+	if (Vlet.IsValid()) Vlet->TypLetter(Letter.GetCharacter());
+	return FReply::Handled();
+}
+
+FReply SVletMeters::OnKeyDown(const FGeometry& Vlak, const FKeyEvent& Toets)
+{
+	return Vlet.IsValid() && Vlet->TypToets(Toets.GetKey()) ? FReply::Handled() : FReply::Unhandled();
+}

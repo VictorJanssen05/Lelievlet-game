@@ -175,6 +175,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }
 	void zet_wind(double ms);
 	void reken_vlagen(int rijen);
+	void leg_veld(double x, double z);
+	void vul_veld();
 	void zoek_vormen();
 	Variant vormen_rond(const Vector2& p, double ruim) const;
 	int zoek_wal(std::vector<Landvast>& uit);
