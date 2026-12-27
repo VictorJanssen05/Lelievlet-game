@@ -1,10 +1,11 @@
 """Modellen, bomen, zon en lucht in het level zetten."""
+import json
 import os
 import re
 
 import unreal
 
-from .basis import PROJECT, eal, probeer, zeg
+from .basis import BRON, PROJECT, eal, probeer, zeg
 from .inlezen import KLAAR, mesh_eens, nanite, plaatje, slots
 from .materialen import doorschijnend, verf
 
@@ -57,7 +58,11 @@ def _bootje(c, m, nr):
 
 def bomen(s, assen):
     per = {}
-    for t in s["bomen"] + s.get("route_bomen", []):
+    struiken = []
+    if not s["gebied"]:      # langs de waterkant van de plas (gereedschap/grond/struiken.py)
+        with open(os.path.join(BRON, "struiken.json"), encoding="utf-8") as f:
+            struiken = json.load(f)
+    for t in s["bomen"] + s.get("route_bomen", []) + struiken:
         per.setdefault(int(t[0]), []).append(t)
     for i, lijst in sorted(per.items()):
         soort = s["boomsoorten"][i]

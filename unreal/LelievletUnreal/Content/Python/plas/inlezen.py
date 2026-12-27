@@ -42,8 +42,8 @@ def mesh_eens(naam):
     return KLAAR[naam]
 
 
-def plaatje(naam):
-    for a in importeer(naam + ".png", MAP + "/plaatjes"):
+def plaatje(naam, eind=".png"):
+    for a in importeer(naam + eind, MAP + "/plaatjes"):
         if isinstance(a, unreal.Texture2D) and a.get_name() == os.path.basename(naam):
             return a
     raise RuntimeError("plaatje niet gevonden: " + naam)

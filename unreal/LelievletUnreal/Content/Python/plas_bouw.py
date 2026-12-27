@@ -18,6 +18,7 @@ from plas.haven import jachtboten, spetters
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
 from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
+from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.water import water
 
@@ -108,6 +109,8 @@ def stap(n, s, assen):
         licht(s, assen)
     elif n == "bomen":
         bomen(s, assen)
+    elif n == "grond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
+        ondergrond(assen)
     elif n == "planten":
         planten(assen)
     elif n == "sier":
