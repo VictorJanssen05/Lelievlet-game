@@ -53,7 +53,7 @@ void pak(Schrijver& s, const Staat& v) {
 	plek(s, b.x, b.y, b.z);
 	for (const double h : {b.yaw, b.duik, b.helling, b.giek, b.fok, b.wind}) s.hoek(h);
 	s.klein(b.vx, SNEL).klein(b.vz, SNEL).klein(b.draai, 10.0).klein(b.roer, 1.0).klein(b.mast, 1.0);
-	s.u8(b.groot_op | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5);
+	s.u8(int(b.groot_op) | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5);
 	s.u8(v.sleper + 1);
 	if (v.te_voet) {
 		const LoperStaat& p = v.loper;
@@ -113,7 +113,7 @@ bool lees_hallo(const Bytes& b, Hallo& h) {
 	return klaar(l);
 }
 
-Bytes pak_welkom(const Welkom& w) { return begin(WELKOM).u8(w.id).u8(w.gebied).u8(w.race | w.beheerder << 1).tekst(w.spelnaam).f32(w.wind.bft).f32(w.wind.van).b; }
+Bytes pak_welkom(const Welkom& w) { return begin(WELKOM).u8(w.id).u8(w.gebied).u8(int(w.race) | w.beheerder << 1).tekst(w.spelnaam).f32(w.wind.bft).f32(w.wind.van).b; }
 bool lees_welkom(const Bytes& b, Welkom& w) {
 	Lezer l = open(b);
 	w.id = l.u8();
