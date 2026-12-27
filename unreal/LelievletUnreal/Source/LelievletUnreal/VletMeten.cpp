@@ -9,7 +9,7 @@
 #include "Misc/Parse.h"
 #include "VletHulp.h"
 
-/// Bijvoorbeeld -zonder=spetters,schroef. Mogelijk: spetters, strepen, schroef, hekgolf, rompen, boten (het deinen van wat afgemeerd ligt), vlaggen, groei en mensen (hun huid).
+/// Bijvoorbeeld -zonder=spetters,schroef. Mogelijk: spetters, strepen, schroef, hekgolf, rompen, boten (het deinen van wat afgemeerd ligt), vlaggen, groei en mensen (hun houding) en skelet (de mensen op de oude manier).
 bool vletunreal::Zonder(const TCHAR* Onderdeel)
 {
 	static const TArray<FString> Uit = []()
