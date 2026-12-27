@@ -104,6 +104,14 @@ int test_sluis(const std::string& spel) {
 			double laagst = 99.0;
 			for (const SluisMast& q : masten) laagst = std::fmin(laagst, q.lamp.y);
 			meld(masten.size() == (nr == 0 ? 3u : 6u) && laagst > 7.0, naam + ", lichtmasten (aantal, m hoog)", static_cast<double>(masten.size()), laagst);
+			double hoogte = 0.0, naast = 99.0;
+			const std::vector<SluisRaam> ramen = s.sluisramen();
+			for (const SluisRaam& q : ramen) {
+				hoogte = std::fmax(hoogte, q.hoek[2].y);
+				naast = std::fmin(naast, zeil::getal((zeil::Vector2(q.hoek[0].x, q.hoek[0].z) - sl.a).dot(sl.q)) - sl.half);
+			}
+			if (nr == 0) meld(ramen.size() == 9 && hoogte < 7.2 && naast > 1.5, naam + ", verlichte ramen (m hoog, m vanaf de kolk)", hoogte, naast);
+			else meld(ramen.empty(), naam + ", geen huis, geen ramen", static_cast<double>(ramen.size()), 0.0);
 			tik(vast);
 			meld(s.meters().vast == 0, naam + ", weer los", s.meters().vast, 0.0);
 		}
