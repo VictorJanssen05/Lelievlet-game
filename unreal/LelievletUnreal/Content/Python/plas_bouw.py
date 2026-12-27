@@ -22,9 +22,10 @@ from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.stand import VERDER, Stand
+from plas.straat import straat
 from plas.water import water
 
-VERSIE = 40      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 41      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
@@ -73,7 +74,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["planten"]) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
 
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
@@ -137,6 +138,8 @@ def stap(n, s, assen):
         bomen(s, assen)
     elif n == "ondergrond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
         ondergrond(assen)
+    elif n == "straat":
+        straat(assen)
     elif n == "planten":
         planten(assen)
     elif n == "sier":

@@ -10,9 +10,10 @@ from .inlezen import KLAAR
 # Staat een versie hier niet, dan wordt alles opnieuw gebouwd.
 ANDERS = {
     40: ("|ondergrond", "|grond_ver", "|bomen"),
+    41: ("|straat",),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
-HEET = {"bomen": ("Bomen ",), "ondergrond": ("ondergrond", "grond")}
+HEET = {"bomen": ("Bomen ",), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ",)}
 
 
 def anders(van, tot):

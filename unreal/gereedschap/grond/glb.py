@@ -20,8 +20,12 @@ def lees(pad):
             for m in j['meshes'] for p in m['primitives']]
 
 
-def schrijf(pad, naam, delen):
-    """delen: [(materiaal, punten, normalen, uv, driehoeken)]."""
+def _stof(s):
+    return dict(pbrMetallicRoughness=dict(baseColorFactor=[*s[0], 1.0], metallicFactor=s[1], roughnessFactor=s[2])) if s else {}
+
+
+def schrijf(pad, naam, delen, stoffen=None):
+    """delen: [(materiaal, punten, normalen, uv, driehoeken)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid)}."""
     buf, zicht, acc, prim = bytearray(), [], [], []
 
     def erbij(a, t, soort, doel):
@@ -37,7 +41,7 @@ def schrijf(pad, naam, delen):
         prim.append(dict(attributes=dict(POSITION=erbij(v, '<f4', 'VEC3', 34962), NORMAL=erbij(n, '<f4', 'VEC3', 34962), TEXCOORD_0=erbij(uv, '<f4', 'VEC2', 34962)),
                          indices=erbij(np.asarray(f).reshape(-1, 1), '<u4', 'SCALAR', 34963), material=i))
     j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=naam)], meshes=[dict(name=naam, primitives=prim)],
-             materials=[dict(name=d[0]) for d in delen], accessors=acc, bufferViews=zicht, buffers=[dict(byteLength=len(buf))])
+             materials=[dict(name=d[0], **_stof((stoffen or {}).get(d[0]))) for d in delen], accessors=acc, bufferViews=zicht, buffers=[dict(byteLength=len(buf))])
     k = json.dumps(j, separators=(',', ':')).encode()
     k += b' ' * (-len(k) % 4)
     with open(pad, 'wb') as f:
