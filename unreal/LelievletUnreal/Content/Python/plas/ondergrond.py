@@ -1,7 +1,7 @@
 """De grond van de Kralingse Plas: gras, bosgrond, schelpenpaden, asfalt, klinkers en tegels, elk op zijn echte plek.
 
 Het model (ondergrond.glb) en de kaart voor zachte grond komen uit gereedschap/grond; de foto's uit gereedschap/grond/texturen.py.
-Buiten de kaart, verder dan 1200 m, ligt de grove grond (grond_ver.glb).
+Buiten de kaart, verder dan 1200 m, ligt de grove grond (grond_ver.glb, een eigen onderdeel in plas_bouw.py).
 """
 import unreal
 
@@ -26,7 +26,7 @@ RUIS = ("struct S { float h(float2 p) { return frac(sin(dot(p, float2(127.1, 311
         "float n(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f);\n"
         "return lerp(lerp(h(i), h(i + float2(1, 0)), f.x), lerp(h(i + float2(0, 1)), h(i + 1.0), f.x), f.y); } } s;\n")
 MENG = ("float r = s.n(p * 0.9) * 0.5 + s.n(p * 3.7) * 0.3 + s.n(p * 11.0) * 0.2 - 0.5;\n"      # grillige randen
-        "float3 w = smoothstep(0.40, 0.60, M + r * 0.55);\n"
+        "float3 w = smoothstep((float3)0.40, (float3)0.60, M + r * 0.55);\n"
         "float wand = smoothstep(0.75, 0.45, abs(N.%s));\n"      # de rechte kant onder het gras is aarde
         "w.g = max(w.g, wand);\n")
 
@@ -130,6 +130,3 @@ def ondergrond(assen):
             m.set_material(i, q)
     probeer("nanite ondergrond", nanite, m)
     zet_model(m, "ondergrond")
-    ver = mesh("grond_ver")
-    probeer("nanite grond_ver", nanite, ver)
-    zet_model(ver, "grond_ver")

@@ -12,6 +12,7 @@ import shutil
 import unreal
 
 from plas.assen import Assen
+from plas import deel
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
@@ -23,7 +24,7 @@ from plas.sier import sier
 from plas.stand import VERDER, Stand
 from plas.water import water
 
-VERSIE = 38      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 39      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_")
@@ -37,6 +38,10 @@ def bouw(mag_herstarten=False):
         os.remove(LOG)
     zeg(("verder in " if stand.verder else "") + "Unreal " + unreal.SystemLibrary.get_engine_version())
     assen = Assen(mesh("ijk"))
+    anders = deel.anders(gebouwd(), VERSIE)      # None: alles
+    if anders is not None:
+        zeg("deelbouw: " + ", ".join(sorted(anders)))
+        deel.modellen_houden()
     scenes = []
     for gebied, _ in GEBIEDEN:
         with open(os.path.join(BRON, gebied, "scene.json"), encoding="utf-8") as f:
@@ -44,7 +49,7 @@ def bouw(mag_herstarten=False):
         scenes[-1]["bladtint"] = scenes[0]["bladtint"]
         scenes[-1]["gebied"] = gebied
     for (gebied, naam), s in zip(GEBIEDEN, scenes):
-        if not bouw_niveau(gebied, MAP + "/" + naam, s, assen, stand):
+        if not bouw_niveau(gebied, MAP + "/" + naam, s, assen, stand, anders):
             return False
     gegevens_mee()
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
@@ -67,13 +72,13 @@ def onderdelen(gebied, s):
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
-    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + alles("grond")
+    lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier"] + ([] if gebied else ["planten"]) + alles("route_", "sluis_") + ["start"]
 
 
-def bouw_niveau(gebied, pad, s, assen, stand):
-    """Een vaargebied. Geeft False als het geheugen vol raakt; dan is alles tot daar opgeslagen."""
-    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n)]
+def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
+    """Een vaargebied, of alleen wat er anders is (plas/deel.py). Geeft False als het geheugen vol raakt; dan is alles tot daar opgeslagen."""
+    te_doen = [n for n in onderdelen(gebied, s) if stand.moet_nog(gebied + "|" + n) and (anders is None or gebied + "|" + n in anders)]
     if not te_doen:
         return True
     niveau = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -82,8 +87,11 @@ def bouw_niveau(gebied, pad, s, assen, stand):
     elif not niveau.new_level(pad):
         raise RuntimeError("nieuw level maken lukte niet: " + pad)
     if not stand.al_begonnen(gebied):
-        acteurs = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-        acteurs.destroy_actors([a for a in acteurs.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))])
+        if anders is None:
+            acteurs = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+            acteurs.destroy_actors([a for a in acteurs.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))])
+        else:
+            deel.haal_weg(te_doen)
         stand.level_leeg(gebied)
     with unreal.ScopedSlowTask(len(te_doen), "%s bouwen..." % os.path.basename(pad)) as balk:
         balk.make_dialog(False)
@@ -127,7 +135,7 @@ def stap(n, s, assen):
         zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
     elif n == "bomen":
         bomen(s, assen)
-    elif n == "grond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
+    elif n == "ondergrond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
         ondergrond(assen)
     elif n == "planten":
         planten(assen)
@@ -179,15 +187,21 @@ def stap(n, s, assen):
     return True
 
 
-def nodig():
-    """Staat de scène er nog niet, of is hij van een oudere versie?"""
+def gebouwd():
+    """De versie van de levels die er nu staan, of None als er (nog) geen hele levels zijn."""
     if not all(eal.does_asset_exist(MAP + "/" + n) for _, n in GEBIEDEN):
-        return True
+        return None
     try:
         with open(MERK) as f:
-            return int(f.read()) < VERSIE
+            return int(f.read())
     except (OSError, ValueError):
-        return True
+        return None
+
+
+def nodig():
+    """Staat de scène er nog niet, of is hij van een oudere versie?"""
+    versie = gebouwd()
+    return versie is None or versie < VERSIE
 
 
 def start(daarna=None):
