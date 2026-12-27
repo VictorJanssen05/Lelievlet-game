@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "meterbeeld.h"
 #include "pad.h"
 
 using namespace vletspel;
@@ -121,6 +122,34 @@ int test_pad(VletSpel& s) {
 	kijk(kaart && dingen > 20 && !pad.kaart_open() && !in.fok_over, "de knoppenkaart, en elke knop doet hem weg");
 	druk(PAD_MENU);
 	kijk(uit.menu, "het menu");
+
+	// de toetsen links onder liggen nooit onder het wiel of de knoppenkaart, waar de boot ook in beeld is
+	const auto raakt = [&](bool open) {      // open: weten de meters dat het wiel openstaat
+		int n = 0;
+		MeterVraag v;
+		v.uitleg = v.controller = true;
+		v.pad_open = open;
+		for (int i = 0; i < 9; i++) {
+			std::vector<MeterDing> boven;
+			for (int k = 0; k < 60; k++) boven = pad.beeld(1920.0, (i % 3) * 960.0, (i / 3) * 540.0, s.meters());      // het wiel schuift rustig naar de boot
+			for (const MeterDing& a : meterbeeld(s.meters(), v)) {
+				if (a.soort != MeterDing::VAK || a.punten[0] > 28.0f || a.punten[1] < 200.0f) continue;      // alleen de lijst met toetsen
+				for (const MeterDing& b : boven)
+					if (b.soort == MeterDing::VAK && a.punten[0] < b.punten[0] + b.punten[2] && b.punten[0] < a.punten[0] + a.punten[2] && a.punten[1] < b.punten[1] + b.punten[3] && b.punten[1] < a.punten[1] + a.punten[3]) n++;
+			}
+		}
+		return n;
+	};
+	nu.knop[PAD_L3] = true;
+	beeld(0.5);
+	const bool los_wiel = pad.wiel_open() && raakt(false) > 0 && raakt(true) == 0;
+	druk(PAD_B);
+	nu.knop[PAD_L3] = false;
+	beeld();
+	druk(PAD_VIEW);
+	const bool los_kaart = pad.kaart_open() && raakt(false) > 0 && raakt(true) == 0;
+	druk(PAD_A);
+	kijk(los_wiel && los_kaart, "de lijst met toetsen maakt plaats voor het wiel en de kaart");
 
 	// aan de kant: X maakt vast, stapt uit en stapt weer in; losgooien zit in het wiel
 	s.zet_start(-530.6, -61.6, 335.6);

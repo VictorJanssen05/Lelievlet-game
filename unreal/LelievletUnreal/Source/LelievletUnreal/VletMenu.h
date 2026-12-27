@@ -32,7 +32,7 @@ private:
 	void Kies(int32 Nr, int32 Stap);
 
 	TWeakObjectPtr<AVletPawn> Vlet;
-	int32 Gekozen = 0;                 // eerst de keuzes van boven naar beneden, dan uitvaren, samen zeilen, zeillessen, parkoersen en stoppen
+	int32 Gekozen = 0;                 // eerst de keuzes van boven naar beneden, dan uitvaren, samen zeilen, zeillessen, parkoersen, instellingen en stoppen
 	int32 Aantal = 0;                  // keuzes
 	FSlateColorBrush Achtergrond;
 	FSlateRoundedBoxBrush Knop, KnopGekozen, Rood, RoodGekozen;

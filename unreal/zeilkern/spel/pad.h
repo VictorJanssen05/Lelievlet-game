@@ -42,7 +42,6 @@ bool heeft_icoon(const std::string& icoon);
 
 class Pad {
 public:
-	bool trillen = true;
 	/// Een beeld verder: vult in en uit aan met wat de controller doet. camera: naam van de camera van nu, voor in het wiel.
 	void volg(double dt, const PadStand& nu, const Meters& m, const std::string& camera, Invoer& in, PadUit& uit);
 	/// Alles loslaten: er ligt een ander scherm over het spel.

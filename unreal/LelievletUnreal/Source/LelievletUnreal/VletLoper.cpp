@@ -1,8 +1,6 @@
 // De schipper aan wal: tekenen, en de toetsen om te lopen. Waar hij is en hoe hij beweegt rekent de zeilkern uit (vlet_wal.cpp, wal/).
 #include "VletPawn.h"
 
-#include "GameFramework/PlayerController.h"
-#include "InputCoreTypes.h"
 #include "VletHuid.h"
 
 void AVletPawn::MaakLoper()
@@ -38,19 +36,16 @@ void AVletPawn::TekenLoper()
 
 void AVletPawn::LeesLopen(vletspel::Invoer& In) const
 {
-	const APlayerController* Speler = Cast<APlayerController>(GetController());
-	if (!Speler) return;
-	const auto Vast = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->IsInputKeyDown(K)) return true; return false; };
-	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
-	In.lopen.vooruit = (Vast({ EKeys::W, EKeys::Up }) ? 1.0 : 0.0) - (Vast({ EKeys::S, EKeys::Down }) ? 1.0 : 0.0);
-	In.lopen.opzij = (Vast({ EKeys::D, EKeys::Right }) ? 1.0 : 0.0) - (Vast({ EKeys::A, EKeys::Left }) ? 1.0 : 0.0);
+	using namespace vletspel;
+	In.lopen.vooruit = Houdt(LOOP_VOOR) - Houdt(LOOP_ACHTER);
+	In.lopen.opzij = Houdt(LOOP_RECHTS) - Houdt(LOOP_LINKS);
 	In.lopen.kijk = Stand == ECamera::Boven ? -UE_DOUBLE_HALF_PI : KijkRichting;      // van boven is vooruit het noorden
-	In.lopen.rennen = Vast({ EKeys::LeftShift, EKeys::RightShift });
-	In.lopen.bukken = Vast({ EKeys::LeftControl, EKeys::RightControl });
-	In.lopen.springen = Tik({ EKeys::SpaceBar });
-	In.in_uit = Tik({ EKeys::Enter });
-	In.vastmaken = Tik({ EKeys::Nine });
-	In.opnieuw = Tik({ EKeys::R });
+	In.lopen.rennen = Houdt(RENNEN) > 0.0;
+	In.lopen.bukken = Houdt(BUKKEN) > 0.0;
+	In.lopen.springen = Drukt(SPRINGEN);
+	In.in_uit = Drukt(IN_UIT);
+	In.vastmaken = Drukt(VASTMAKEN);
+	In.opnieuw = Drukt(OPNIEUW_TOETS);
 }
 
 /// -walfoto: legt aan bij Maasgroep 18, stapt uit, zwemt een stukje, en loopt en rent naar het terrein. Dezelfde punten als in wal/test_wal.cpp.

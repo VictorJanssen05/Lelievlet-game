@@ -1,6 +1,7 @@
 // Wat er bij een wedstrijd op het scherm komt: je plaats, wie voorrang heeft, en de uitslag.
 #include "baan_scherm.h"
 #include "scherm_delen.h"
+#include "voorkeuren.h"
 
 namespace vletspel {
 
@@ -32,7 +33,7 @@ void BaanScherm::race_balk(double x, double y, double b) {
 		doek.vak(x, y, b, 68, 0x1E5570F0, 18.0);
 		doek.blok(midden, y + 14, b - 40, samen->wacht, WIT, 28, 0);
 	}
-	if (spel.zin_t <= 0.0 && !raad.empty()) {
+	if (spel.zin_t <= 0.0 && !raad.empty() && wil_aan(VAARREGELS)) {
 		doek.vak(x, y, b, 68, wijken ? 0xA8621AF0 : 0x1E5570F0, 18.0);
 		doek.blok(midden, y + 14, b - 40, raad, WIT, 28, 0);
 	}
