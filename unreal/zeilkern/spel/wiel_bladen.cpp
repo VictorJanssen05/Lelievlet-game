@@ -54,7 +54,7 @@ WielBlad zeilen(const Meters& m) {
 
 WielBlad trimmen(const Meters& m) {
 	const std::string zit = m.vanzelf_uitzitten ? "vanzelf" : kant(m.uitzitten, "bakboord", "stuurboord");
-	return {"Trim en bemanning", {
+	WielBlad b{"Trim en bemanning", {
 		trim("piekeval", "Piekeval", &Invoer::piekeval, 1.25, procent(m.piekeval), m.piekeval),
 		trim("onderlijk", "Onderlijk", &Invoer::onderlijk, 1.25, procent(m.onderlijk), m.onderlijk),
 		trim("leioog", "Leioog fok", &Invoer::leioog, 1.25, procent(m.leioog), m.leioog),
@@ -62,6 +62,17 @@ WielBlad trimmen(const Meters& m) {
 		trim("uitzitten", "Uitzitten", &Invoer::uitzitten, 0.83, zit, m.uitzitten * 0.5 + 0.5),
 		knop("uitzitten_auto", "Vanzelf uitzitten", tik(&Invoer::vanzelf_uitzitten), m.vanzelf_uitzitten ? "aan" : "uit", m.vanzelf_uitzitten),
 	}};
+	if (!m.in_les) b.knoppen.push_back(knop("scouts", "Scouts aan boord", tik(&Invoer::scouts), std::to_string(m.scouts)));
+	return b;
+}
+
+WielBlad uitleg(const Meters& m) {
+	WielBlad b{"Uitleg en meten", {}};
+	for (const auto& [icoon, toon] : {std::pair{"pijlen", TOON_PIJLEN}, {"druk", TOON_DRUK}, {"stroom", TOON_STROOM}, {"punten", TOON_PUNTEN}, {"meten", TOON_METEN}, {"grafiek", TOON_GRAFIEKEN}}) {
+		const bool aan = (m.toon & toon) != 0;
+		b.knoppen.push_back(knop(icoon, toon_naam(toon), [toon](Invoer& in, PadUit&) { in.toon = toon; }, aan ? "aan" : "uit", aan));
+	}
+	return b;
 }
 
 WielBlad rib(const Meters& m) {
@@ -106,7 +117,7 @@ std::vector<WielBlad> wiel_bladen(const Meters& m, const std::string& camera) {
 	std::vector<WielBlad> b;
 	if (m.motor_soort == "rib") b = {rib(m), varen(m, camera)};
 	else if (!m.motorboot.empty()) b = {motorboot(m), varen(m, camera)};
-	else b = {zeilen(m), trimmen(m), varen(m, camera)};
+	else b = {zeilen(m), trimmen(m), varen(m, camera), uitleg(m)};
 	if (m.sluis_knop && !m.in_les) b[0].knoppen.insert(b[0].knoppen.begin(), knop("sluis", "Sluis", tik(&Invoer::sluis), "laten werken"));      // alleen bij de sluis, en dan bovenaan
 	return b;
 }

@@ -77,6 +77,11 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 		invoer["auto_hike"] = !ja(invoer["auto_hike"]);
 		zeg = ja(invoer["auto_hike"]) ? "Vanzelf uitzitten: aan" : "Zelf uitzitten";
 	}
+	if (in.scouts && !bezig()) {
+		scouts = scouts >= 4 ? 2 : scouts + 1;
+		zeg = "Met z'n " + std::string(scouts == 2 ? "tweeën" : scouts == 3 ? "drieën" : "vieren") + " aan boord";
+	}
+	if (!bezig()) invoer["crew_count"] = scouts;      // een les of wedstrijd kiest zelf
 	if (in.vastmaken) wissel_vast();
 }
 

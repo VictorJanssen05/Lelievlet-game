@@ -9,8 +9,8 @@
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Mast, Stagen, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mast"), TEXT("stagen") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Bakboord, Stuurboord, Bakboord3, Stuurboord3, Mast, Stagen, Aantal };
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mensen_bb"), TEXT("mensen_sb"), TEXT("mens3_bb"), TEXT("mens3_sb"), TEXT("mast"), TEXT("stagen") };
 	constexpr double NAAM_HOOG = 6.3;      // m boven het water, net boven de mast
 }
 
@@ -60,8 +60,8 @@ void AVletPawn::TekenAnderen()
 		A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.giek));
 		A.Delen[Gaffel]->SetRelativeTransform(Omzetten(B.gaffel));
 		A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
-		A.Delen[Bakboord]->SetVisibility(!B.aan_stuurboord);
-		A.Delen[Stuurboord]->SetVisibility(B.aan_stuurboord);
+		for (const int32 D : { Bakboord, Bakboord3 }) A.Delen[D]->SetVisibility(!B.aan_stuurboord);
+		for (const int32 D : { Stuurboord, Stuurboord3 }) A.Delen[D]->SetVisibility(B.aan_stuurboord);
 		for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, false);
 	}
 }

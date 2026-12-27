@@ -65,6 +65,7 @@ void AVletPawn::BeginPlay()
 	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
 	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
+	bUitlegFoto = FParse::Param(FCommandLine::Get(), TEXT("uitlegfoto"));
 	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
 	bWalFoto = bMotorFoto || bRouteFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	bHulp = !bProefvaart;
@@ -105,7 +106,7 @@ void AVletPawn::BeginPlay()
 	Teken();
 	ZetCamera(0.0f);
 	MaakMeters();
-	if (!bProefvaart && !bWalFoto && !bPadFoto) KomAan();
+	if (!bProefvaart && !bWalFoto && !bPadFoto && !bUitlegFoto) KomAan();
 }
 
 void AVletPawn::Tick(float DeltaSeconds)
@@ -130,6 +131,11 @@ void AVletPawn::Tick(float DeltaSeconds)
 		if (bMotorFoto) MotorFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
 		else WalFotos(DeltaSeconds);
+		In = WalIn;
+	}
+	if (bUitlegFoto)
+	{
+		UitlegFotos(DeltaSeconds);
 		In = WalIn;
 	}
 	Spel->verder(bMenu && bOnderweg ? 0.0 : DeltaSeconds, In);

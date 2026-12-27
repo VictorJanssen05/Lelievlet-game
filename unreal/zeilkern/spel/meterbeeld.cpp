@@ -92,7 +92,7 @@ void schoot(Doek& d, const char* naam, double los, bool op, double x, double ond
 /// Toetsenbord en controller naast elkaar; waar je nu mee stuurt, is geel.
 using Regel = std::array<const char*, 3>;      // toets, controller, wat het doet
 const std::vector<Regel> VAREN = {{"A  D", "stick", "sturen"}, {"W  S", "RT  RB", "grootschoot strak, los"}, {"Q  E", "LT  LB", "fokkenschoot strak, los"}, {"F", "A", "fok over"},
-			{"Z", "B", "zwaard"}, {"C", "Y", "camera"}, {"9", "X", "vastmaken, los"}, {"Enter", "X", "uitstappen als je vastligt"}, {"R", "L3", "opnieuw"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}, {"", "L3", "vasthouden: alle knoppen"}};
+			{"Z", "B", "zwaard"}, {"C", "Y", "camera"}, {"9", "X", "vastmaken, los"}, {"Enter", "X", "uitstappen als je vastligt"}, {"R", "L3", "opnieuw"}, {"B", "", "scouts aan boord"}, {"X", "", "krachtpijlen (en T G P O K)"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}, {"", "L3", "vasthouden: alle knoppen"}};
 const std::vector<Regel> LOPEN = {{"WASD", "stick", "lopen"}, {"Shift", "B", "rennen"}, {"Spatie", "A", "springen"}, {"Ctrl", "LT", "bukken"}, {"Enter", "X", "instappen bij je boot"},
 		{"Muis", "R stick", "rondkijken"}, {"C", "Y", "camera"}, {"Esc", "Menu", "menu"}, {"H", "", "uitleg weg"}};
 

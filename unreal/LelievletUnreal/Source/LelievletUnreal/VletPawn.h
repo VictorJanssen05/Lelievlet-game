@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten), VletUitleg (krachtpijlen en wolletjes), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -103,6 +103,8 @@ public:
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
 	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
 	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
+	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
+	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
 
 private:
 	enum class ECamera : uint8 { Volgen, Vrij, AanBoord, Boven, Aantal };
@@ -158,6 +160,9 @@ private:
 	void MaakWater();
 	void LegOever();
 	void MaakSluis();
+	void TekenWol();
+	void KleurZeilen();
+	void UitlegFotos(float DeltaSeconds);
 	void TekenSluis();
 	void RouteFotos(float DeltaSeconds);
 	void Teken();
@@ -196,6 +201,7 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NaamDeel;               // de letters op de boeg
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wol;                // de wolletjes in de zeilen: rood en groen
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stuurman;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Schipper;           // de speler aan wal
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Water;
@@ -268,6 +274,8 @@ private:
 
 	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
 	vletspel::PadStand PadNep;         // wat hij dan indrukt
+	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken
+	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bRouteFoto = false;           // -routefoto: foto's langs de vaarroute
 	bool bMotorFoto = false;             // -ribfoto: hetzelfde met de RIB

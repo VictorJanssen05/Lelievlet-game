@@ -2,9 +2,11 @@ extends "onderdeel.gd"
 # Een zeilboot: losse delen, bemanning, lijnen, zeildoek en vlet.json. De stuurman staat apart in stuurman.gd, wat anders is
 # aan de lelieschouw in schouw.gd.
 const Stuurman = preload("stuurman.gd")
+const MENSEN := ["mensen", "mens3", "mens4"]      # fokkenmaat, derde en vierde aan boord
 
 var soort := "vlet"      # zo beginnen de modellen
 var voor := ""           # en zo de plaatjes en stuurman.bin
+var zit := [0.35, -0.75, -0.25]      # x waar de fokkenmaat, de derde en de vierde willen zitten; MensZit kiest de doft
 var fok_oog := Vector3(0.95, 0.72, 0.72)      # leioog van de fokkenschoot aan stuurboord
 
 ## De mast met het stokje van het vaantje: die gaat plat onder een lage brug, om een scharnier dat het spel kent.
@@ -60,15 +62,16 @@ func boot(pal) -> void:
 	namen(grp, pal)
 	if soort == "vlet": lijn()
 
-	# de bemanning zittend aan bakboord en aan stuurboord
+	# de bemanning zittend aan bakboord en aan stuurboord, elk een eigen model: je vaart met twee, drie of vier.
+	# de derde zit op de andere doft dan de fokkenmaat en de vierde naast een van hen, zodat niemand verschuift als er een bij komt
+	for c in P["crew"]: (c["node"] as Sailor).visible = true
 	var handen := {}
 	var stuurman := Stuurman.new()
 	stuurman.naam = soort + "_stuurman"
 	stuurman.bestand = voor + "stuurman.bin"
 	v.camera.global_position = Vector3(0, 2, 6)      # ver van de camera bewegen de mensen niet
 	for kant in [-1.0, 1.0]:
-		var xs := []
-		for q in v.phys.hydro.crew_positions: xs.append(q.x)
+		var xs := [v.phys.hydro.crew_positions[0].x] + zit
 		var kanten := []
 		for q in xs: kanten.append(kant * 0.85)
 		grp.global_transform = Transform3D(Basis(Vector3.RIGHT, -kant * 0.16), Vector3.ZERO)
@@ -81,16 +84,16 @@ func boot(pal) -> void:
 		await Engine.get_main_loop().process_frame
 		await Engine.get_main_loop().process_frame
 		var nm := "bb" if kant < 0.0 else "sb"
-		var b := Bak.new()
 		var hand := []
 		for i in xs.size():
 			var c: Dictionary = P["crew"][i]
 			if i > 0:
+				var b := Bak.new()
 				for n: MeshInstance3D in c["node"].find_children("*", "MeshInstance3D", true, false): erin(b, n, grp.global_transform.affine_inverse(), pal)
+				bewaar(b, soort + "_%s_" % MENSEN[i - 1] + nm)
 			var ln: MeshInstance3D = c.get("lijn")
-			hand.append(arr3(ln.transform * Vector3(0, 0.5, 0)) if ln != null and ln.visible else [])
+			if i < 2: hand.append(arr3(ln.transform * Vector3(0, 0.5, 0)) if ln != null and ln.visible else [])
 		handen[nm] = hand
-		bewaar(b, soort + "_mensen_" + nm)
 		var t: float = 1000.0 * (2.0 + kant) + 499.0 / 30.0
 		var zet := func(r: float) -> void:
 			P["rud"].basis = Basis(P["rud_axis"], r * v.phys.rudder_max_angle_rad)

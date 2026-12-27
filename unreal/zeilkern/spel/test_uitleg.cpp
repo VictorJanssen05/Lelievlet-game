@@ -1,0 +1,87 @@
+// De uitleg over het zeilen: aan en uit, op de goede plek, en met hoeveel je aan boord bent.
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+
+#include "pad.h"
+#include "vlet_spel.h"
+
+using namespace vletspel;
+
+int test_uitleg(VletSpel& s) {
+	int mis = 0;
+	const auto kijk = [&](bool goed, const std::string& wat) {
+		if (!goed) mis++;
+		std::printf("%s uitleg: %s\n", goed ? "[GOED]" : "[FOUT]", wat.c_str());
+	};
+	Invoer stil;
+	stil.automaat = true;
+	stil.koers_doel = s.meters().wind_uit + 70.0;
+	const auto vaar = [&](int beelden) { for (int i = 0; i < beelden; i++) s.verder(1.0 / 60.0, stil); };
+	const auto druk = [&](uint32_t toon) {
+		Invoer in = stil;
+		in.toon = toon;
+		s.verder(1.0 / 60.0, in);
+	};
+	{
+		Invoer in;      // terug naar het begin, onder vol zeil
+		in.opnieuw = true;
+		s.verder(1.0 / 60.0, in);
+	}
+	vaar(600);
+	kijk(s.uitleg().merken.empty() && s.uitleg().meting.regels.empty() && s.zeil(0).kleuren.empty(), "eerst staat alles uit");
+	kijk(s.uitleg().wol[0].size() == 4 && s.uitleg().wol[1].size() == 4 && s.uitleg().wol[0][0].size() == 5, "wolletjes: twee per zeil, aan elke kant");
+
+	druk(TOON_PIJLEN);
+	kijk(s.meters().bericht == "Krachtpijlen: aan" && s.meters().toon == TOON_PIJLEN, "krachtpijlen aan");
+	const Merk* wind = nullptr;
+	bool dichtbij = true;
+	const Punt b = s.boot().plek;
+	for (const Merk& m : s.uitleg().merken) {
+		if (m.tekst.rfind("Ware wind", 0) == 0) wind = &m;
+		for (const Punt& p : m.punten) dichtbij = dichtbij && std::hypot(p.x - b.x, p.y - b.y, p.z - b.z) < 13.0;
+	}
+	kijk(dichtbij && s.uitleg().merken.size() >= 6, std::to_string(s.uitleg().merken.size()) + " pijlen, allemaal bij de boot");
+	if (wind) {      // de wind waait van de windroos naar de boot
+		const Punt &v = wind->punten[0], &n = wind->punten[1];
+		const double van = std::atan2(v.x - n.x, -(v.z - n.z)) * 57.2957795, scheef = std::remainder(van - s.meters().wind_van, 360.0);
+		kijk(std::fabs(scheef) < 3.0, "de windpijl klopt met de windroos: " + std::to_string(scheef) + " graden ernaast");
+	} else kijk(false, "geen pijl voor de ware wind");
+
+	druk(TOON_DRUK | TOON_STROOM | TOON_PUNTEN);
+	kijk(s.zeil(0).kleuren.size() == s.zeil(0).punten.size() && s.zeil(1).kleuren.size() == s.zeil(1).punten.size(), "elk punt van het zeil heeft een kleur");
+	vaar(20);
+	size_t lijnen = 0;
+	for (const Merk& m : s.uitleg().merken) lijnen += m.soort == Merk::LIJN;
+	kijk(lijnen >= 11, "de luchtstroom staat er na 20 beelden: " + std::to_string(lijnen) + " stukken");
+	const auto toen = std::chrono::steady_clock::now();
+	vaar(120);
+	const double met = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - toen).count() / 120.0;
+	kijk(met < 16.0, "alles aan kost " + std::to_string(met) + " ms per beeld, met de berekening erbij");
+
+	druk(TOON_METEN);
+	kijk(s.uitleg().meting.regels.size() > 20 && !meetpaneel(s.uitleg(), 1920.0).empty(), "de meetgegevens staan er");
+	druk(TOON_GRAFIEKEN);
+	kijk((s.meters().toon & (TOON_METEN | TOON_GRAFIEKEN)) == TOON_GRAFIEKEN && !meetpaneel(s.uitleg(), 1920.0).empty(), "de grafieken komen ervoor in de plaats");
+	// een camera die nergens iets ziet, en een die alles achter zich heeft op een punt na
+	Oog oog;
+	oog.op_scherm = [](const Punt&, double&, double&) { return false; };
+	bool raar = false;
+	for (const MeterDing& d : uitlegbeeld(s.uitleg(), oog)) raar = raar || d.soort == MeterDing::LIJN;
+	oog.op_scherm = [&](const Punt& p, double& x, double& y) { x = p.x; y = p.y; return p.x < b.x; };
+	for (const MeterDing& d : uitlegbeeld(s.uitleg(), oog)) for (const float w : d.punten) raar = raar || !std::isfinite(w);
+	kijk(!raar, "wat achter de camera ligt, blijft weg");
+
+	Invoer in = stil;
+	in.scouts = true;
+	const auto tel = [&] { int n = 1; for (int d = MENSEN_BB; d <= MENS4_SB; d++) n += s.deel(static_cast<Deel>(d)).zichtbaar; return n; };
+	std::string rij;
+	for (int i = 0; i < 3; i++) {
+		s.verder(1.0 / 60.0, in);
+		vaar(3);
+		rij += std::to_string(s.meters().scouts) + std::to_string(tel()) + " ";
+	}
+	kijk(rij == "44 22 33 ", "vier, twee en drie aan boord, en zoveel zie je er: " + rij);
+	druk(s.meters().toon);
+	return mis;
+}

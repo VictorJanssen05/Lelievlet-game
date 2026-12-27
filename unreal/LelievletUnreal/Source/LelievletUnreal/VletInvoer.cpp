@@ -15,7 +15,8 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return true; return false; };
 
 	In.roep_motorboot = Tik({ EKeys::F6 });
-	In.sluis = Tik({ EKeys::G });
+	bool bGrafieken = false;
+	(Spel->meters().sluis_knop ? In.sluis : bGrafieken) = Tik({ EKeys::G });      // bij de sluis is G de knop, anders de grafieken
 	bHoorn = false;
 	if (Spel->te_voet() || Spel->aan_stuur() >= 0)
 	{
@@ -47,6 +48,10 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	In.opnieuw = Tik({ EKeys::R });
 	In.wind_draai = Tik({ EKeys::V }) ? 1 : 0;
 	In.windkracht = (Tik({ EKeys::Equals, EKeys::Add }) ? 1 : 0) - (Tik({ EKeys::Hyphen, EKeys::Subtract }) ? 1 : 0);
+
+	In.scouts = Tik({ EKeys::B });
+	In.toon = (Tik({ EKeys::X }) ? vletspel::TOON_PIJLEN : 0u) | (Tik({ EKeys::K }) ? vletspel::TOON_PUNTEN : 0u) | (Tik({ EKeys::P }) ? vletspel::TOON_DRUK : 0u)
+		| (Tik({ EKeys::O }) ? vletspel::TOON_STROOM : 0u) | (Tik({ EKeys::T }) ? vletspel::TOON_METEN : 0u) | (bGrafieken ? vletspel::TOON_GRAFIEKEN : 0u);
 
 	LeesKijken();
 	LeesPad(DeltaSeconds, In);
