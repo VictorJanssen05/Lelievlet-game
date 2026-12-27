@@ -3,9 +3,32 @@
 #include <cmath>
 #include <cstdio>
 
+#include "../boten/motorboten.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
+
+/// Vol gas dwars tegen een afgemeerde boot: hoe diep zit de punt van de RIB erin (m)?
+static double rib_tegen_een_boot() {
+	const boten::Insteek water;
+	boten::RibBoot rib(water);
+	zeil::EnvState env;
+	const zeil::Variant boot = zeil::Variant::lijst({zeil::Variant::boek({{"a", zeil::Vector2(-1.85, 0.0)}, {"b", zeil::Vector2(1.85, 0.0)}, {"r", 0.9}})});
+	rib.leg(0.0, 25.0, 0.0);      // boeg naar het noorden
+	env.wind_speed = 1.0;
+	rib.vast = false;
+	boten::MotorInvoer in;
+	in.gas = 1.0;
+	double diepst = 0.0;
+	for (int i = 0; i < 60 * 12; i++) {
+		in.stuur = -3.0 * (rib.koers() + rib.plek().x * 0.1);      // recht vooruit
+		rib.stap(in, true, 0.0, env, nullptr, boot);
+		const zeil::Vector3 punt = rib.plek() + rib.houding().kolom(0) * 1.69;
+		if (std::fabs(punt.x) < 1.8) diepst = std::fmax(diepst, 0.9 - punt.z);
+		if (rib.botsingen() > 0) in.gas = 0.0;
+	}
+	return rib.botsingen() > 0 ? diepst : 99.0;
+}
 
 int test_motorvaart(VletSpel& s) {
 	int mis = 0;
@@ -123,5 +146,7 @@ int test_motorvaart(VletSpel& s) {
 	tik(roep);
 	meld(erin && s.aan_stuur() < 0 && std::hypot(a.x - c.x, a.z - c.z) < 9.0, "RIB oproepen op de plas, en terug in de vlet (m ernaast)", std::hypot(a.x - c.x, a.z - c.z), 0.0);
 	meld(!s.te_voet() && s.aan_stuur() < 0, "RIB opnieuw beginnen is aan boord van de vlet", 0.0, 0.0);
+	const double diep = rib_tegen_een_boot();
+	meld(diep < 0.15, "RIB vol gas tegen een boot: hij schuift er niet in (m)", diep, 0.0);
 	return mis;
 }

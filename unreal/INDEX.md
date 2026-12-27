@@ -51,6 +51,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
+| Golven van andere boten in beeld, en de vlet die erop deint | `spel/golfburen.cpp` | `volg`, `til` |
 | Geen water in de boten: welke rompen, en het plaatje met hun breedte | `spel/rompen.cpp`, `Python/plas/water.py`, `gereedschap/rompatlas.py` | `erbij`, `klaar`, `romp_code` |
 | Geen water op de weg van het aquaduct | `Python/plas/water.py` | `droog_code` |
 | Wit water achter een schroef: natuurkunde en kaart | `spel/schroefwater.cpp`, `spel/schroefkaart.cpp`, `Python/plas/schroef.py` | `straal`, `leg_lint`, `bellen_code` |
