@@ -28,8 +28,14 @@ std::vector<std::string> VletSpel::Binnen::Eigen::lessen() const {
 			alle++;
 			if (b.les.lijn.sterren(l["id"].tekst()) > 0) af++;
 		}
-		if (af > 0) uit.push_back("WSA " + std::to_string(n) + ": " + std::to_string(af) + " van de " + std::to_string(alle) + " lessen" + (b.les.lijn.heeft_diploma(n) ? ", examen gehaald" : ""));
+		if (af > 0) uit.push_back("WSA " + std::to_string(n) + ": " + std::to_string(af) + " van de " + std::to_string(alle) + " lessen");
 	}
+	return uit;
+}
+
+std::string VletSpel::Binnen::Eigen::diplomas() const {
+	std::string uit;
+	for (int n = 1; n <= lessen::Leerlijn::NIVEAUS; n++) if (b.les.lijn.heeft_diploma(n)) uit += (uit.empty() ? "WSA " : ", ") + std::to_string(n);
 	return uit;
 }
 
@@ -61,6 +67,7 @@ const eigen::Profiel& VletSpel::profiel(int* versie) const {
 std::string VletSpel::profiel_tekst() const { return eigen::profiel_tekst(b->eigen->p); }
 bool VletSpel::zet_profiel(const std::string& tekst) {
 	if (!eigen::lees_profiel(tekst, b->eigen->p)) return false;
+	eigen::geef_id(b->eigen->p);      // een profiel van voor er een id was
 	b->eigen->neem_over();
 	b->eigen->veranderd();
 	return true;

@@ -45,6 +45,8 @@ struct Schade {
 struct EigenVlet : Schade {
 	bool er = false;                                      // nog geen vlet in ontvangst genomen
 	std::string naam, nummer;
+	std::string id;                                       // 32 tekens, voor altijd: daaraan herkent een server deze vlet
+	int64_t gemaakt = 0;                                  // in ontvangst genomen, s sinds 1970
 	int beslag = 0;                                       // welke van KLEUREN
 	int plek = 0;                                         // van welke boot in de vloot hij de plaats inneemt
 	int versie = 1;                                       // gaat omhoog als er iets te zien verandert
@@ -60,6 +62,7 @@ struct Zeiler {
 };
 
 struct Profiel {
+	std::string geheim;                                   // 64 tekens, bewijst aan een server dat de vlet van jou is; nooit doorgeven aan andere spelers
 	EigenVlet vlet;
 	Zeiler zeiler;
 };
@@ -71,6 +74,8 @@ extern const Kleur KLEUREN[KLEUR_AANTAL];                 // van het beslag
 /// Het hele profiel als tekst, met een controlegetal vooraan. lees: nee als de tekst beschadigd is; p blijft dan zoals hij was.
 std::string profiel_tekst(const Profiel& p);
 bool lees_profiel(const std::string& tekst, Profiel& p);
+/// Geeft het profiel een id en een geheim als die er nog niet zijn. Ja: er veranderde iets.
+bool geef_id(Profiel& p);
 /// Alles binnen de grenzen, voor gegevens van buiten.
 void keur(Schade& s);
 /// Onderhoudsstaat in woorden, voor het paspoort.

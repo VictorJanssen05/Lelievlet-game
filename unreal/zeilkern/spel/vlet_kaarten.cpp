@@ -50,24 +50,31 @@ void VletScherm::teken_paspoort() {
 	char ver[24];
 	std::snprintf(ver, sizeof ver, "%.1f km", v.meters / 1000.0);
 	for (char& c : ver) if (c == '.') c = ',';
-	const std::pair<const char*, std::string> regels[] = {{"Zeilnummer", v.nummer}, {"Beslag", eigen::KLEUREN[v.beslag].naam}, {"Gevaren", eigen::uren_tekst(v.uren)}, {"Afstand", ver},
+	const std::pair<const char*, std::string> regels[] = {{"Zeilnummer", v.nummer}, {"Beslag", eigen::KLEUREN[v.beslag].naam}, {"In de vaart sinds", v.gemaakt > 0 ? eigen::dag_tekst(v.gemaakt) : "onbekend"},
+			{"Gevaren", eigen::uren_tekst(v.uren)}, {"Afstand", ver},
 			{"Botsingen", std::to_string(v.botsingen)}, {"Reparaties", std::to_string(v.reparaties)}};
 	for (const auto& [wat_, hoe] : regels) {
 		doek.tekst(X + 8, y, wat_, DIM, 26);
-		doek.tekst(X + 200, y, hoe, WIT, 26);
-		y += 38.0;
+		doek.tekst(X + 230, y, hoe, WIT, 26);
+		y += 34.0;
 	}
 	doek.tekst(X + 8, y, "Nu te doen", DIM, 26);
-	y += std::fmax(32.0, doek.blok(X + 200, y, B - 208, eigen::te_doen(v), WIT, 26)) + 14.0;
-	y += doek.blok(X + 8, y, B - 16, eigen::staat_tekst(v), GEEL, 28) + 16.0;
+	y += std::fmax(32.0, doek.blok(X + 230, y, B - 238, eigen::te_doen(v), WIT, 26)) + 8.0;
+	y += doek.blok(X + 8, y, B - 16, eigen::staat_tekst(v), GEEL, 28) + 10.0;
 	doek.tekst(X + 8, y, "Zeillessen", GEEL, 26);
-	y += 36.0;
+	y += 34.0;
 	const auto lessen = spel.lessen();
 	if (lessen.empty()) y += doek.blok(X + 8, y, B - 16, "Nog geen les gedaan. Begin bij Zeillessen.", DIM, 24);
 	for (const std::string& l : lessen) {
 		doek.tekst(X + 8, y, l, WIT, 24);
-		y += 31.0;
+		y += 29.0;
 	}
+	if (const std::string diplomas = spel.diplomas(); !diplomas.empty()) {
+		doek.tekst(X + 8, y + 6, "Speldiploma's", GEEL, 26);
+		doek.tekst(X + 230, y + 6, diplomas, WIT, 26);
+		y += 42.0;
+	}
+	y += doek.blok(X + 8, y + 4, B - 16, "Een echt WSA-diploma haal je op het water, bij een instructeur.", DIM, 22) + 4.0;
 	if (!melding.empty()) doek.blok(X + 8, y + 12, B - 16, melding, GROEN, 26);
 	if (kan_beurt() && (!v.plekken.empty() || !v.deuken.empty() || v.vuil >= 0.02)) knoppen.knop(doek, BEURT, X, 802, B, 76, "Volledige onderhoudsbeurt", "", Knoppen::HOOFD, 30);
 	knoppen.knop(doek, VERANDER, X, 892, B, 84, "Naam, nummer en beslag", "zeilboot", Knoppen::GEWOON, 30);

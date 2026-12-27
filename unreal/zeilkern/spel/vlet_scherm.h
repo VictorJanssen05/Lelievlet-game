@@ -21,6 +21,7 @@ struct EigenSpel {
 	virtual const net::NaamFilter* filter() const = 0;
 	virtual eigen::EigenVlet voorstel() const = 0;           // nummer, beslag en plek van de boot die je nu gekozen hebt
 	virtual std::vector<std::string> lessen() const = 0;     // hoe ver je bent, een regel per niveau
+	virtual std::string diplomas() const = 0;                // de speldiploma's die je hebt: "WSA 1, 2"
 	void veranderd() { versie++; }
 };
 

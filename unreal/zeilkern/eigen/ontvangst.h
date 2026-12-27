@@ -25,6 +25,8 @@ bool wijzig(Profiel& p, const net::NaamFilter* filter, const std::string& naam, 
 bool naam_goed(const EigenVlet& v, const net::NaamFilter* filter);
 std::string toon_naam(const EigenVlet& v, const net::NaamFilter* filter);
 
+/// "27-12-2026"
+std::string dag_tekst(int64_t tijd);
 /// "35 min", "3 uur 5 min"
 std::string uren_tekst(double uren);
 /// "2 deuken, 1 plek in de lak, wassen", of "niets"
