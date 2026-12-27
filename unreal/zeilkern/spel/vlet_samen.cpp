@@ -20,6 +20,11 @@ net::Gastheer& gastheer() {      // blijft draaien als het spel een andere kaart
 }
 }
 
+VletSpel::Binnen::Samen::~Samen() {
+	klant.stop();
+	if (!reis) gastheer().stop();
+}
+
 bool VletSpel::Binnen::Samen::hier_open() const { return gastheer().draait(); }
 
 void VletSpel::Binnen::Samen::mee(const Doel& d) {

@@ -39,6 +39,8 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 	}
 }
 
+int VletSpel::Binnen::Samen::vloot_nr(const net::Speler& s) const { return race() && (*b.vloot)[s.boot].schouw ? boten::DRAAK : s.boot; }
+
 void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt) {
 	size_t n = 0;
 	uit.resize(anderen.size());
@@ -48,7 +50,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		if (!a.er || !s || s->boot >= b.vloot->aantal) continue;
 		const net::BootStaat& q = a.toen.boot;
 		AndereBoot& u = uit[n++];
-		u.vloot = s->boot;
+		u.vloot = vloot_nr(*s);
 		u.naam = a.toen.te_voet ? "" : s->naam;      // dan staat zijn naam boven hemzelf
 		u.bemand = !q.onbemand && !a.toen.droog;
 		u.scouts = a.toen.droog ? 1 : q.scouts;      // op het droge zit er niemand in
@@ -57,7 +59,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		u.uiterlijk = a.uiterlijk;
 		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
 		const double hoger = a.toen.droog ? 0.0 : b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
-		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[s->boot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
+		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[u.vloot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
 		b.stuur_ander(u, q.roer, dt);
 		maak_sleeplijn(u, a, b.tuigen[u.schouw ? 1 : 0]);
 	}
@@ -88,7 +90,7 @@ void VletSpel::Binnen::Samen::hinder(const Vector2& bij, Variant& uit) const {
 		const Vector2 m(q.x, q.z);
 		if (!a.er || a.nu.droog || m.distance_to(bij) > DICHTBIJ) continue;
 		const net::Speler* s = klant.zoek(a.id);
-		const Tuig& t = b.tuigen[s && s->boot < b.vloot->aantal && (*b.vloot)[s->boot].schouw ? 1 : 0];
+		const Tuig& t = b.tuigen[s && s->boot < b.vloot->aantal && (*b.vloot)[vloot_nr(*s)].schouw ? 1 : 0];
 		const Vector2 half = Vector2(std::cos(q.yaw), -std::sin(q.yaw)) * (t.half_lang - t.half_breed);
 		uit.append(Variant::boek({{"a", m - half}, {"b", m + half}, {"r", t.half_breed}, {"v", Vector2(q.vx, q.vz)}, {"boot", true}}));
 	}

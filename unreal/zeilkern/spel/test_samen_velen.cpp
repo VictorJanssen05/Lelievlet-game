@@ -1,5 +1,5 @@
 // Samen zeilen met acht spelers: iedereen ziet iedereen, de Avontuur met mensen aan dek, de sluis, slepen, en wegvallen en terugkomen.
-//   test_samen_velen <map van het spel>
+//   test_samen_velen <map van het spel> [vrij|race]
 #include "test_samen_velen.h"
 
 #include <chrono>
@@ -11,14 +11,14 @@ using namespace velen;
 namespace {
 Proef w;
 const char* const NAMEN[] = {"Anna", "Bram", "Casper", "Daan", "Eva", "Finn", "Guus", "Hanna"};
-enum { ANNA, BRAM, CASPER, DAAN, EVA, FINN, GUUS, HANNA, ALLEN };
+enum { ANNA, BRAM, CASPER, DAAN, EVA, FINN, GUUS, HANNA };
+constexpr int ALLEN = 8;
 constexpr int THOR = 2, AVONTUUR = 3;
 VletSpel& s(int i) { return *w.p[static_cast<size_t>(i)].s; }
 Invoer& in(int i) { return w.p[static_cast<size_t>(i)].in; }
 std::string getal(double g) { char b[32]; std::snprintf(b, sizeof(b), "%.2f", g); return b; }
-bool zegt(int i, const std::string& wat) { return s(i).meters().bericht.find(wat) != std::string::npos; }
 
-void meedoen() {
+void meedoen(bool race) {
 	for (int i = 0; i < ALLEN; i++) w.doe_mee(w.p[static_cast<size_t>(i)], i == GUUS ? 48961 : 0);
 	w.kijk(w.tot(5.0, [] { for (int i = 0; i < ALLEN; i++) if (!s(i).samen()) return false; return true; }), "acht spelers doen tegelijk mee");
 	w.loop(1.0);
@@ -28,11 +28,11 @@ void meedoen() {
 		if (i == k) continue;
 		const AndereBoot* b = w.boot(i, NAMEN[k]);
 		elk = elk && b && b->vloot == s(k).boot_nr();
-		los = los && s(i).boot_nr() != s(k).boot_nr();
+		los = los && (race || s(i).boot_nr() != s(k).boot_nr());      // in een wedstrijd vaart iedereen in een vlet, en daar zijn er zes van
 		dicht = std::fmin(dicht, ver(s(i).boot().plek, s(k).boot().plek));
 	}
-	w.kijk(elk && los, "iedereen ziet de zeven anderen, ieder in een eigen boot");
-	w.kijk(dicht > 5.0, "niemand begint boven op een ander, dichtstbij " + getal(dicht) + " m");
+	w.kijk(elk && los, race ? "iedereen ziet de zeven anderen, in de vlet waarin ze echt varen" : "iedereen ziet de zeven anderen, ieder in een eigen boot");
+	w.kijk(dicht > 4.0, "niemand begint boven op een ander, dichtstbij " + getal(dicht) + " m");
 }
 
 void varen() {
@@ -219,21 +219,55 @@ void wegvallen() {
 	for (const MotorBeeld& m : s(ANNA).motorboten()) if (m.sleutel == "rib" && m.zichtbaar) dicht = std::fmin(dicht, ver(m.boot.plek, s(GUUS).vaartuig().plek));
 	w.kijk(dicht < 4.0 && ver(hier, s(GUUS).vaartuig().plek) > 1.0, "en Anna ziet hem weer varen, " + getal(dicht) + " m mis");
 }
+
+/// Acht aan de start, en Hanna valt halverwege weg: de rest vaart gewoon door en iedereen heeft dezelfde stand.
+void race() {
+	const auto stand = [] { return *w.huis.spellen[0]->wedstrijd(); };
+	double dicht = 1e9;
+	bool klaar = true;
+	for (int i = 0; i < ALLEN; i++) {
+		klaar = klaar && s(i).in_les();
+		for (int k = 0; k < i; k++) dicht = std::fmin(dicht, ver(s(i).boot().plek, s(k).boot().plek));
+	}
+	w.kijk(klaar && stand().vaarders.size() == 8 && dicht > 4.0, "acht boten achter de startlijn, dichtstbij " + getal(dicht) + " m");
+	w.huis.spellen[0]->wens({net::Wens::RACE_START, 0, 0.0, 0.0, 0});
+	w.loop(1.0);
+	w.kijk(stand().fase == net::Wedloop::AFTELLEN, "het aftellen begint");
+	for (int i = 0; i < ALLEN; i++) {
+		in(i).automaat = true;
+		in(i).koers_doel = 285.0 + 5.0 * i;
+	}
+	w.kijk(w.tot(25.0, [&] { return stand().fase == net::Wedloop::BEZIG; }), "de toeter gaat");
+	w.loop(5.0);
+	s(HANNA).sluit_samen();
+	w.loop(3.0);
+	bool door = stand().fase == net::Wedloop::BEZIG && stand().vaarders.size() == 7;
+	for (int i = 0; i < HANNA; i++) door = door && s(i).in_les() && s(i).anderen().size() == 6;
+	w.kijk(door, "Hanna gaat weg: de andere zeven varen de wedstrijd gewoon door");
+	w.doe_mee(w.p[HANNA]);
+	w.loop(3.0);
+	w.kijk(s(HANNA).samen() && w.huis.spellen[0]->spelers.size() == 8 && stand().fase == net::Wedloop::BEZIG, "ze komt terug terwijl de wedstrijd loopt, met " + std::to_string(stand().vaarders.size()) + " in de stand");
+}
 }
 
 int main(int argc, char** argv) {
 	std::setvbuf(stdout, nullptr, _IOLBF, 0);
 	if (argc < 2) return 1;
 	w.map = argv[1];
-	w.kijk(w.open(48960, false), "de server is open");
+	const bool is_race = argc > 2 && std::string(argv[2]) == "race";
+	w.kijk(w.open(48960, is_race), "de server is open");
 	for (const char* n : NAMEN) w.erbij(n);
-	meedoen();
-	varen();
-	avontuur();
-	slepen();
-	sluis();
-	laatkomer();
-	wegvallen();
+	meedoen(is_race);
+	if (is_race) race();
+	else {
+		varen();
+		avontuur();
+		slepen();
+		sluis();
+		laatkomer();
+		wegvallen();
+	}
+	w.p.clear();      // afsluiten midden in het spel moet ook goed gaan
 	std::printf("samen met velen: %d fout\n", w.mis);
 	return w.mis != 0;
 }

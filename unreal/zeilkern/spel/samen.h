@@ -15,7 +15,7 @@ namespace vletspel {
 
 struct VletSpel::Binnen::Samen : SamenSpel {
 	explicit Samen(Binnen& binnen) : b(binnen), scherm(*this) {}
-	~Samen() override { weg(""); }
+	~Samen() override;                     // hangt alleen op; het spel gaat dicht, dus er hoeft niets meer klaar te liggen
 
 	Binnen& b;
 	int gebied = 0;                        // de kaart die nu geladen is
@@ -73,6 +73,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void maak_lopers();
 	net::LoperStaat mijn_loper() const;
 	std::string op_plank() const;          // wie er op een sluisdeur in de buurt staat, of leeg
+	int vloot_nr(const net::Speler& s) const;      // waarin hij vaart: bij een wedstrijd is dat altijd een vlet, net als bij hemzelf
 	void maak_boten(std::vector<AndereBoot>& uit, double dt);
 	void hinder(const Vector2& bij, Variant& uit) const;
 	bool plek_vrij(const Vector2& p) const;
