@@ -21,7 +21,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	int gebied = 0;                        // de kaart die nu geladen is
 	std::shared_ptr<const net::NaamFilter> filter;
 	std::function<double()> klok;          // voor de tests; anders de klok van de computer
-	enum Stand { UIT, VERBINDEN, AAN } stand = UIT;
+	enum Stand { UIT, VERBINDEN, AAN, TERUG } stand = UIT;      // TERUG: de verbinding viel weg en we proberen er weer in te komen
 	/// Dit spel is op een andere kaart: die moet eerst geladen worden.
 	using Doel = SamenDoel;
 	std::optional<Doel> reis;
@@ -29,6 +29,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 
 	double nu() const override { return klok ? klok() : net::seconden(); }
 	bool aan() const override { return stand == AAN; }
+	bool doet_mee() const { return stand == AAN || stand == TERUG; }      // de haven blijft zoals bij samen zeilen, ook als de anderen even weg zijn
 	bool bezig() const override { return stand == VERBINDEN || reis; }
 	bool hier_open() const override;
 	std::string keur(const std::string& naam) const override { return filter && !naam.empty() ? filter->oordeel(naam) : ""; }
@@ -50,6 +51,12 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void kies_wind(double bft, double van) override;
 	void ligplek();
 
+	// samen_terug.cpp
+	bool viel_weg() const;
+	void begin_terug();
+	void probeer_terug();
+	void weer_binnen();
+
 	// samen_anderen.cpp
 	struct Ander {
 		int id = 0;
@@ -62,6 +69,10 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	std::vector<Ander> anderen;
 	std::vector<AndereLoper> lopers;
 	void kijk(double dt);
+	/// Wie er loopt, nadat de schepen op hun plek voor dit beeld liggen (samen_lopers.cpp).
+	void maak_lopers();
+	net::LoperStaat mijn_loper() const;
+	std::string op_plank() const;          // wie er op een sluisdeur in de buurt staat, of leeg
 	void maak_boten(std::vector<AndereBoot>& uit, double dt);
 	void hinder(const Vector2& bij, Variant& uit) const;
 	bool plek_vrij(const Vector2& p) const;
@@ -75,6 +86,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void zet_volgboot(int nr);             // voor elke rekenstap
 	void druk_sluis();
 	void neem_sluizen();
+	void nieuwe_sluizen();
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
 
 	// samen_kar.cpp
@@ -103,6 +115,8 @@ private:
 	int boot_was = 0, wind_gezien = 0, motor_gezien = 0, sluis_gezien = 0, spelers_gezien = 0;
 	bool geplaatst = false, was_te_voet = false;
 	bool met_eigen = false, had_vlet = false;      // je koos voor je eigen vlet; je had er al een
+	std::string zelfde = net::maak_sleutel();      // zie net::Hallo
+	double terug_tot = 0.0, probeer_t = 0.0;
 	std::string melding;                   // komt aan het eind van dit beeld onderin te staan
 	Doel doel;
 	int mijn_motor = -1;                   // die ik van de server heb of vroeg

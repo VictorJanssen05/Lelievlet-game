@@ -5,7 +5,9 @@
 
 #include "huis.h"
 #include "klant.h"
+#include "slecht_net.h"
 #include "zoeker.h"
+#include "../wal/lijf.h"
 
 using namespace net;
 
@@ -24,44 +26,6 @@ template <class F, class G> bool tot(double s, F&& stap, G&& klaar) {
 		if (klaar()) return true;
 	}
 	return false;
-}
-
-/// Geeft UDP-pakketjes te laat, door elkaar of niet door: speler <-> server.
-class SlechtNet {
-public:
-	SlechtNet(int naar, double kwijt, double traag) : server(naar), kans(kwijt), wacht(traag) {
-		buiten.open(0);
-		binnen.open(48990);
-	}
-	void stap();
-	int door = 0;
-private:
-	Roeper buiten, binnen;
-	int server, klant = 0;
-	double kans, wacht;
-	unsigned rij = 7;
-	struct P { double t; bool heen; std::string d; };
-	std::vector<P> onderweg;
-	double worp() { return ((rij = rij * 1103515245u + 12345u) >> 16 & 0x7fff) / 32768.0; }
-};
-void SlechtNet::stap() {
-	Roeper::Post p;
-	const double nu = seconden();
-	const auto erin = [&](bool heen) {
-		door++;
-		if (worp() > kans) onderweg.push_back({nu + wacht * (0.7 + 0.6 * worp()), heen, p.tekst});
-	};
-	while (binnen.haal(p)) {
-		klant = p.poort;
-		erin(true);
-	}
-	while (buiten.haal(p)) erin(false);
-	std::erase_if(onderweg, [&](const P& q) {
-		if (q.t > nu) return false;
-		if (q.heen) buiten.stuur("127.0.0.1", server, q.d);
-		else binnen.stuur("127.0.0.1", klant, q.d);
-		return true;
-	});
 }
 
 Hallo groet(const std::string& naam, int boot, const std::string& sleutel = "") {
@@ -97,7 +61,7 @@ Staat rondje(double t) {
 void berichten() {
 	Staat s = rondje(12.0), u;
 	s.te_voet = true;
-	s.loper.x = 3.5;
+	s.loper.x = 3.5, s.loper.dek = 3, s.loper.soort = vletspel::LijfStand::LAATSTE;
 	s.motor = 1;
 	s.vaartuig.x = -120.25;
 	s.vaartuig.w[2] = 4.0;
@@ -106,7 +70,7 @@ void berichten() {
 	Schrijver b;
 	pak(b, s);
 	Lezer l(b.b);
-	ok(lees(l, u) && l.op() && std::fabs(u.boot.x - s.boot.x) < 0.01 && std::fabs(u.boot.yaw - 0.6) < 1e-3 && u.te_voet && u.motor == 1 && u.sleper == 2 && u.boot.scouts == 4 && u.boot.stormfok && std::fabs(u.boot.rif - 0.42) < 0.01 && std::fabs(u.vaartuig.x + 120.25) < 0.01,
+	ok(lees(l, u) && l.op() && std::fabs(u.boot.x - s.boot.x) < 0.01 && std::fabs(u.boot.yaw - 0.6) < 1e-3 && u.te_voet && u.loper.dek == 3 && u.motor == 1 && u.sleper == 2 && u.boot.scouts == 4 && u.boot.stormfok && std::fabs(u.boot.rif - 0.42) < 0.01 && std::fabs(u.vaartuig.x + 120.25) < 0.01,
 		"een stand komt heel over (" + std::to_string(b.b.size()) + " bytes)");
 	bool heel = true;
 	for (size_t n = 0; n < b.b.size(); n++) {
@@ -180,7 +144,7 @@ void slecht_net() {
 	Server::Gedeeld d;
 	Server s(d);
 	s.begin(proefspel(), seconden() - 1000.0);
-	SlechtNet net(48900, 0.05, 0.06);
+	SlechtNet net(48900, 48990, 0.05, 0.06);
 	Klant a, b;
 	a.verbind("127.0.0.1", 48900, groet("Goed", 0), seconden());
 	b.verbind("127.0.0.1", 48990, groet("Slecht", 1), seconden());

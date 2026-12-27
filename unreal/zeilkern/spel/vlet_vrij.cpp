@@ -66,7 +66,7 @@ void VletSpel::Binnen::Vrij::erbij() {
 }
 
 void VletSpel::Binnen::Vrij::verder(double dt) {
-	const size_t aantal = mag && !b.bezig() && !b.samen->aan() && !b.film ? static_cast<size_t>(wil(ANDERE_BOTEN)) : 0;
+	const size_t aantal = mag && !b.bezig() && !b.samen->doet_mee() && !b.film ? static_cast<size_t>(wil(ANDERE_BOTEN)) : 0;
 	oordeel_t = maxf(0.0, oordeel_t - dt);
 	if (boten.size() > aantal) boten.resize(aantal);
 	if (aantal == 0) {      // vuile_wind_cb is dan van de wedstrijd of van samen zeilen, of vindt hier geen boten meer

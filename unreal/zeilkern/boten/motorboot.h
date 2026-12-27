@@ -58,6 +58,7 @@ public:
 	virtual Basis houding() const = 0;
 	virtual Vector3 snelheid() const = 0;
 	virtual double koers() const = 0;               // rad, kompas
+	virtual void neem_vaart(const Vector3&) {}      // zo hard voer hij toen iemand anders hem nog had (samen zeilen); alleen bij een schip met een dek
 	virtual double gas() const = 0;                 // -1..1, de hendel
 	virtual double toeren() const = 0;
 	virtual int64_t botsingen() const = 0;

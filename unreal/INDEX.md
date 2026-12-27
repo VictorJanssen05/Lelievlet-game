@@ -111,8 +111,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
-| Samen zeilen: boten, lopers, motorboten en sluizen van anderen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `volg_motorboten`, `vrije_rib` |
-| Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
+| Samen zeilen: boten, motorboten en sluizen van anderen, het stuur overnemen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `vraag_motor`, `volg_motorboten`, `vrije_rib`, `nieuwe_sluizen` |
+| Samen zeilen: wie er loopt, ook aan dek van een schip dat vaart, en wie er op een sluisdeur staat | `spel/samen_lopers.cpp` | `mijn_loper`, `maak_lopers`, `op_plank` |
+| Samen zeilen: de verbinding valt weg en je komt vanzelf terug | `spel/samen_terug.cpp`, op de server `net/server_spullen.cpp` (`ruim_oude`) | `viel_weg`, `probeer_terug`, `weer_binnen` |
+| Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server_spullen.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
 | Andere mensen te voet tekenen: spelers, helpers, klussers, en hoe vaak ze een nieuwe huid krijgen | `Source/VletLopers.cpp` | `TekenLopers`, `Tempo` |
 | Een mens te voet met skelet: maken, botten zetten, terugval zonder skelet | `Source/VletMens.cpp`, het model `gereedschap/mens_skelet.py`, inlezen `Python/plas/mensen.py` | `LeesMens`, `MaakMens`, `BeweegMens`, `lees_in` |
 | Samen zeilen: het gereedschap dat een ander vasthoudt | `spel/vlet_loods.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand` |
@@ -121,7 +123,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: het scherm Bootnamen | `spel/samen_namen.cpp` | `teken_namen`, `meld_naam` |
 | Samen zeilen in Unreal: openen, letters, naar de andere kaart | `Source/VletSamen.cpp` | `OpenSamen`, `WerkSamenBij`, `SamenFotos` |
 | Berichten tussen spelers en server, poorten, versienummer | `net/afspraken.h` | `VERSIE`, `SPELVERSIE`, `POORT` |
-| Server: wie mag erin, motorboten, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
+| Server: wie mag erin, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
+| Server: motorboten en botenkar teruggeven, het stuur overnemen, iemand die terugkomt | `net/server_spullen.cpp` | `laat_motor`, `neem_kar`, `stuur_vrij`, `ruim_oude` |
 | Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
 | Eigen vlet en zeiler naar de anderen: wat er meegaat, klein ingepakt | `net/pas.h`, `net/pas.cpp` | `pak_pas`, `lees_pas` |
 | Server: eigen vletten doorgeven, bootnamen nakijken, melden en afkeuren | `net/server_pas.cpp` | `neem_pas`, `kijk_naam`, `meld_bootnaam`, `keur_bootnaam_af` |

@@ -63,7 +63,7 @@ void VletSpel::Binnen::Loods::verder(double dt) {
 }
 
 int VletSpel::Binnen::Loods::vrije_plek() const {
-	if (!b.samen->aan()) return tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;
+	if (!b.samen->doet_mee()) return tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;
 	for (int i = VRIJE_PLEK; i < PLEKKEN; i++) if (!b.helling->buur(i)) return i;
 	return -1;
 }

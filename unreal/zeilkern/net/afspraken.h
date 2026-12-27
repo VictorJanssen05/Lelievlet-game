@@ -8,8 +8,8 @@
 
 namespace net {
 
-constexpr int VERSIE = 7;
-constexpr const char* SPELVERSIE = "1";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
+constexpr int VERSIE = 8;
+constexpr const char* SPELVERSIE = "2";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
 constexpr int ZOEK_POORTEN[] = {48790, 48791, 48792};    // "wie is er?" op de wifi
@@ -42,11 +42,12 @@ struct BootStaat {
 	bool stormfok = false;
 };
 
-/// Iemand die loopt of zwemt.
+/// Iemand die loopt of zwemt. Aan dek van een schip is zijn plek die in de assen van het schip: dan schuift hij niet over het dek als dat vaart.
 struct LoperStaat {
 	double x = 0.0, y = 0.0, z = 0.0, koers = 0.0, vaart = 0.0, buk = 0.0;
 	int soort = 0;               // vletspel::LijfStand::Soort
 	int spul = -1;               // gereedschap in de hand bij het klussen (eigen::Spul), of -1
+	int dek = -1;                // de motorboot waar hij op staat (koers dan ook vanaf de boeg), of -1 als hij aan wal is
 };
 
 /// De botenkar terwijl een speler hem heeft, in de assen van het terrein van Maasgroep 18 (helling/terrein.h).
@@ -95,6 +96,7 @@ struct Speler {
 struct Hallo {
 	int versie = VERSIE;
 	std::string spelversie, naam, sleutel;      // sleutel: van wie het spel opende, die is de beheerder
+	std::string zelfde;          // willekeurig, elke keer dat het spel start: hieraan ziet de server dat iemand terug is van wie de verbinding wegviel
 	int boot = 0;
 };
 

@@ -82,7 +82,7 @@ void VletSpel::Binnen::SluisGast::verder() {
 	const bool sprong = ik.distance_to(laatst) > SPRONG;
 	laatst = ik;
 	const bool vol = b.aan_stuur >= 0 && b.motorboten[b.aan_stuur].sleutel == "avontuur";      // naast dat schip past er niemand in de kolk
-	if (vol || !b.vrij->mag || !b.plas.route || b.bezig() || b.samen->aan() || b.film || wil(ANDERE_BOTEN) < 1.0) {
+	if (vol || !b.vrij->mag || !b.plas.route || b.bezig() || b.samen->doet_mee() || b.film || wil(ANDERE_BOTEN) < 1.0) {
 		vloot = -1;
 		geweest = false;
 		return;

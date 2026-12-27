@@ -39,6 +39,7 @@ void VletSpel::Binnen::Samen::verbind(const Doel& d) {
 	h.spelversie = net::SPELVERSIE;
 	h.naam = net::nette_naam(keuze.naam);
 	h.sleutel = d.sleutel;
+	h.zelfde = zelfde;
 	h.boot = b.loods->club_boot();
 	had_vlet = b.eigen->p.vlet.er;
 	met_eigen = had_vlet && gebied == 0 && h.boot == b.eigen->p.vlet.plek;
@@ -61,7 +62,7 @@ std::string VletSpel::Binnen::Samen::zet_open(net::Instellingen i) {
 
 /// Terug naar alleen varen. Uit een wedstrijd ga je naar je startplek, anders vaar je gewoon verder waar je bent.
 void VletSpel::Binnen::Samen::weg(const std::string& zin) {
-	const bool was_aan = aan(), was_race = race();
+	const bool was_aan = doet_mee(), was_race = race();
 	stand = UIT;
 	klant.stop();
 	if (!reis) gastheer().stop();
@@ -138,6 +139,7 @@ void VletSpel::Binnen::Samen::welkom() {
 	wind_was = b.env.wind_base_from;
 	kracht_was = b.windkracht;
 	b.loods->terug();      // de reservevlet doet niet mee
+	nieuwe_sluizen();
 	boot_was = b.gekozen;
 	stand = AAN;
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;
@@ -167,7 +169,8 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	scherm.werk();
 	if (stand == UIT) return;
 	klant.verder(beeld_nu);
-	if (klant.stand == net::Klant::UIT) return weg(klant.waarom);
+	if (stand == TERUG) return probeer_terug();
+	if (klant.stand == net::Klant::UIT) return viel_weg() ? begin_terug() : weg(klant.waarom);
 	if (stand == VERBINDEN && klant.stand == net::Klant::BINNEN && klant.klok_klaar()) {
 		// even wachten tot we weten waar de anderen liggen, dan beginnen we niet boven op iemand
 		kijk(0.0);
@@ -212,6 +215,7 @@ void VletSpel::Binnen::Samen::na() {
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();
 	meld_kar();
 	klant.stuur(mijn(), nu());
+	maak_lopers();
 	lopers.insert(lopers.end(), b.helling->helpers.begin(), b.helling->helpers.end());
 }
 
@@ -222,7 +226,7 @@ void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
 
 // ---- VletSpel naar buiten toe ----
 
-bool VletSpel::samen() const { return b->samen->aan(); }
+bool VletSpel::samen() const { return b->samen->doet_mee(); }
 void VletSpel::sluit_scherm() { b->samen->scherm.dicht(); }
 std::string VletSpel::samen_zet_open() { return b->samen->scherm.openen(0); }
 const std::vector<AndereLoper>& VletSpel::andere_lopers() const { return b->samen->aan() ? b->samen->lopers : b->helling->helpers; }

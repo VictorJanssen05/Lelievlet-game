@@ -1,5 +1,4 @@
 // Wat de anderen doen bij samen zeilen: hun boten in beeld en in de weg, wie er loopt, wie welke motorboot vaart, en de sluizen.
-#include "loods.h"
 #include "samen.h"
 #include "uiterlijk.h"
 
@@ -36,14 +35,6 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 			a->lijf->volg(dt, {static_cast<LijfStand::Soort>(a->toen.loper.soort), a->toen.loper.vaart, a->toen.loper.buk});
 			if (a->toen.loper.soort == LijfStand::TREK) a->lijf->grijp(-1.0);      // de voorste plaats aan het touw
 		}
-	}
-	lopers.clear();
-	for (const Ander& a : anderen) {
-		if (!a.er || !a.toen.te_voet) continue;
-		const net::LoperStaat& l = a.toen.loper;
-		const net::Speler* s = klant.zoek(a.id);
-		lopers.push_back({{l.x, l.y, l.z}, l.koers, a.lijf.get(), s->naam, s->boot, a.uiterlijk ? a.uiterlijk->zeiler : eigen::Zeiler(), "", {}});
-		if (l.spul >= 0 && l.vaart < 0.3) Loods::geef_in_hand(lopers.back(), l.spul, l.buk > 0.5);
 	}
 }
 
@@ -116,7 +107,9 @@ std::vector<wedstrijd::Vaartuig> VletSpel::Binnen::Samen::vaartuigen() const {
 bool VletSpel::Binnen::Samen::vraag_motor(int nr) {
 	if (!aan()) return true;
 	const int wie = nr < static_cast<int>(klant.vaartuigen.size()) ? klant.vaartuigen[nr].schipper : 0;
-	if (wie != 0 && wie != klant.welkom.id) {
+	bool over = false;      // hij liet het stuur los en staat nog op het dek: dan mag jij verder
+	for (const Ander& a : anderen) over = over || (a.id == wie && a.er && a.nu.te_voet && a.nu.motor == nr);
+	if (wie != 0 && wie != klant.welkom.id && !over) {
 		const net::Speler* s = klant.zoek(wie);
 		b.meters.bericht = (s ? s->naam : std::string("Iemand")) + " vaart al met de " + b.motorboten[nr].naam;
 		return false;
@@ -180,9 +173,15 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 		} else if (!ander && m.volgt) {
 			const Vector3 p = m.boot->plek();
 			const double koers = m.boot->koers();
+			const bool vast = m.boot->vast;
+			const Vector3 vaart = m.boot->snelheid();
 			m.boot = std::move(m.echt);
 			m.volgt = false;
 			m.boot->leg(p.x, p.z, koers);
+			if (i == mijn_motor && !vast) {      // je nam het stuur over terwijl hij vaart
+				m.boot->vast = false;
+				m.boot->neem_vaart(vaart);
+			}
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();
 		}
@@ -229,6 +228,14 @@ void VletSpel::Binnen::Samen::druk_sluis() {
 		const route::Sluizen::Stand& s = b.plas.route->sluizen.stand[i];
 		if (s.toen == b.env.sim_time) klant.wens({net::Wens::SLUIS, i, s.toen, static_cast<double>(s.kant), 0});
 	}
+}
+
+/// De tijd waarop jij alleen schutte is van een andere klok: begin zoals de server, tot die zegt hoe ze staan.
+void VletSpel::Binnen::Samen::nieuwe_sluizen() {
+	if (!b.plas.route) return;
+	const route::Sluizen begin;
+	std::copy(std::begin(begin.stand), std::end(begin.stand), b.plas.route->sluizen.stand);
+	sluis_gezien = 0;
 }
 
 void VletSpel::Binnen::Samen::neem_sluizen() {

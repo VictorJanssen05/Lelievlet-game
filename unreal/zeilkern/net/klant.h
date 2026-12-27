@@ -21,6 +21,7 @@ public:
 
 	enum Stand { UIT, VERBINDEN, BINNEN } stand = UIT;
 	std::string waarom;                 // waarom het niet lukte of ophield
+	bool geweigerd = false;             // de server wilde ons niet hebben; opnieuw proberen heeft geen zin
 	Welkom welkom;
 	std::vector<Speler> spelers;
 	std::vector<Vaartuig> vaartuigen;
