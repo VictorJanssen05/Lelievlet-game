@@ -170,7 +170,12 @@ void AVletPawn::EffectFotos(float DeltaSeconds)
 	};
 	const double T = ProefWacht - 22.0;
 	if (T < 0.0) return;
-	if (Nu(22.0)) { BeginPlek(); Spel->zet_windkracht(6.0); }
+	if (Nu(22.0))
+	{
+		BeginPlek();
+		if (Gebied == 0) Spel->zet_start(-283.0, -351.0, 73.0);      // open water: foto's beginnen anders in de luwte bij Maasgroep 18
+		Spel->zet_windkracht(6.0);
+	}
 	if (T < 26.0)
 	{
 		WalIn.automaat = true;
@@ -178,10 +183,11 @@ void AVletPawn::EffectFotos(float DeltaSeconds)
 	}
 	WalIn.stootwillen = Nu(24.0);
 	if (T < 9.0) Kijk(75.0, 0.25, 6.0);
-	else if (T < 26.0) Kijk(40.0, 0.08, 7.0);
+	else if (T < 26.0) Kijk(35.0, 0.22, 5.0);      // schuin voor de boeg, daar spat het op
 	if (Nu(30.0)) Foto(TEXT("effect_1_stootwillen"));
 	if (Nu(42.0)) Foto(TEXT("effect_2_spetters"));
 	if (Nu(47.0)) Foto(TEXT("effect_3_spetters"));
+	if (Nu(42.0) || Nu(47.0)) UE_LOG(LogVlet, Display, TEXT("Spetters: %.1f knopen, windkracht %.0f, %d druppels"), Spel->meters().vaart_kn, Spel->meters().windkracht, static_cast<int32>(Spel->effect().spatten.size()));      // hoort rond 5 knopen en 40 druppels te zijn
 	if (Nu(48.0)) { Spel->zet_windkracht(3.0); BeginPlek(); }
 	if (Nu(49.0)) WalIn.roep_motorboot = true;
 	if (T > 28.0 && T < 40.0) WalIn.gas = 1.0;
