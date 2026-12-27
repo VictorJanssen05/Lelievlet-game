@@ -267,7 +267,10 @@ public:
 	bool samen_reis(int& gebied, std::string& doel);
 	void samen_verder(const std::string& doel);
 	void samen_blijf(const std::string& reden);      // die kaart is er niet: toch niet op reis
-	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot
+	void open_instellingen();                   // instel_scherm.cpp; toetsen en voorkeuren gelden voor alle tochten (toetsen.h, voorkeuren.h)
+	bool instellen() const;                     // dat scherm is open
+	bool vraagt_toets() const;                  // er mag een nieuwe toets gekozen worden: geef die door in SchermInvoer::toets
+	bool typt() const;                          // de letters gaan naar je naam of een adres, niet naar de boot; ook als er een toets gevraagd wordt
 	void sluit_samen();                         // het spel gaat dicht
 	void samen_klok(std::function<double()> klok);      // voor de tests: s, in plaats van de klok van de computer
 

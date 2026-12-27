@@ -76,6 +76,7 @@ vletspel::SchermInvoer AVletPawn::LeesScherm()
 	const auto Tik = [&](std::initializer_list<FKey> Toetsen) { for (const FKey& K : Toetsen) if (Speler->WasInputKeyJustPressed(K)) return 1; return 0; };
 	if (Typt())      // de toetsen komen dan binnen via TypLetter en TypToets
 	{
+		In.toets = NieuweToets;
 		In.getypt = TCHAR_TO_UTF8(*Getypt);
 		In.wis = Gewist;
 		In.ok = bTypKlaar;
@@ -112,12 +113,19 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 		bLessen = false;
 		LesLijst.clear();
 		ZetMuis(false);
+		if (bInstellen)      // daar kom je uit het menu
+		{
+			bInstellen = false;
+			OpenMenu();
+			return;
+		}
 		if (bOnderweg) return;      // samen zeilen: gewoon verder waar je bent
 		BeginPlek();
 		OpenMenu();
 		return;
 	}
 	bLessen = true;
+	bInstellen = Spel->instellen();
 	int32 Breed = 1920, Hoog = 1080;
 	if (const APlayerController* Speler = Cast<APlayerController>(GetController())) Speler->GetViewportSize(Breed, Hoog);
 	FVector Kijk = Camera->GetForwardVector();
@@ -125,6 +133,7 @@ void AVletPawn::WerkLessenBij(float DeltaSeconds)
 	const vletspel::SchermInvoer In = LeesScherm();
 	LesLijst = Spel->scherm(Hoog > 0 ? Breed * 1080.0 / Hoog : 1920.0, DeltaSeconds, In, bController, Kijk.X, Kijk.Y);
 	ZetMuis(LesSchermOpen());
+	if (bInstellen) BewaarInstellingen();
 	const std::string Nu = Spel->voortgang();
 	if (Nu != Voortgang)
 	{

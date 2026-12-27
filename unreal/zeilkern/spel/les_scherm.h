@@ -3,11 +3,9 @@
 #pragma once
 #include "les_spel.h"
 #include "knoppen.h"
+#include "toetsen.h"
 
 namespace vletspel {
-
-/// Zet {schoot_aan} en zo om in de toets of de knop van de controller.
-std::string met_toetsen(std::string zin, bool controller);
 
 class LesScherm {
 public:

@@ -1,0 +1,121 @@
+// De lijst van instellingen met hun standaard, en bewaren als een regel tekst.
+#include "voorkeuren.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+
+#include "toetsen.h"
+
+namespace vletspel {
+
+namespace {
+
+constexpr double KORT = 25.0;      // s dat de toetsen in beeld blijven
+
+const VoorkeurSoort& soort(size_t i) {
+	using S = VoorkeurSoort;
+	static const S LIJST[VOORKEUREN] = {
+		{S::SCHUIF, "kijk_snelheid", INSTEL_KIJKEN, "Snelheid van rondkijken", "Hoe snel de camera draait met de muis of de rechterstick.", 1.0, 0.4, 2.0, 0.1},
+		{S::AANUIT, "kijk_omgekeerd", INSTEL_KIJKEN, "Op en neer omdraaien", "Omhoog bewegen is dan naar beneden kijken.", 0.0},
+		{S::AANUIT, "trillen", INSTEL_KIJKEN, "Controller laat je voelen", "Trillen bij een botsing, een gijp of in de RIB.", 1.0},
+		{S::SCHUIF, "vol_alles", INSTEL_GELUID, "Alles", "", 1.0, 0.0, 1.0, 0.1},
+		{S::SCHUIF, "vol_natuur", INSTEL_GELUID, "Wind en water", "", 1.0, 0.0, 1.0, 0.1},
+		{S::SCHUIF, "vol_motor", INSTEL_GELUID, "Motoren", "De RIB en de andere motorboten.", 1.0, 0.0, 1.0, 0.1},
+		{S::SCHUIF, "vol_effect", INSTEL_GELUID, "Botsen", "", 1.0, 0.0, 1.0, 0.1},
+		{S::KEUZE, "hud", INSTEL_BEELD, "Meters in beeld", "Rustig: alleen snelheid en wind.", 1.0, 0.0, 1.0, 1.0, {"Rustig", "Alles"}},
+		{S::KEUZE, "hints", INSTEL_BEELD, "Toetsen in beeld", "Kort: alleen als je net bent in- of uitgestapt.", 1.0, 0.0, 2.0, 1.0, {"Uit", "Kort", "Altijd"}},
+		{S::KEUZE, "snelheid", INSTEL_BEELD, "Snelheid in", "", 0.0, 0.0, 1.0, 1.0, {"Knopen", "km per uur"}},
+		{S::AANUIT, "vaarregels", INSTEL_BEELD, "Hulp bij voorrang", "Zegt bij een wedstrijd wie er moet wijken.", 1.0},
+		{S::AANUIT, "lessen_open", INSTEL_BEELD, "Alle zeillessen open", "Voor begeleiders: je hoeft niet eerst de lessen ervoor te halen.", 0.0},
+		{S::AANUIT, "fps", INSTEL_BEELD, "Beelden per seconde tonen", "", 0.0},
+	};
+	return LIJST[i];
+}
+
+std::vector<double>& nu() {
+	static std::vector<double> lijst = [] {
+		std::vector<double> l;
+		for (size_t i = 0; i < VOORKEUREN; i++) l.push_back(soort(i).vast);
+		return l;
+	}();
+	return lijst;
+}
+
+bool vast(size_t i) { return std::fabs(nu()[i] - soort(i).vast) < 1e-6; }
+
+}  // namespace
+
+const VoorkeurSoort& voorkeur(Voorkeur v) { return soort(v); }
+double wil(Voorkeur v) { return nu()[v]; }
+
+void zet_voorkeur(Voorkeur v, double w) {
+	const VoorkeurSoort& s = soort(v);
+	if (!std::isfinite(w)) w = s.vast;
+	nu()[v] = std::clamp(std::round(w / s.stap) * s.stap, s.min, s.max);
+}
+
+void stap_voorkeur(Voorkeur v, int stap) {
+	const VoorkeurSoort& s = soort(v);
+	if (s.vorm == VoorkeurSoort::SCHUIF) return zet_voorkeur(v, wil(v) + stap * s.stap);
+	const int n = static_cast<int>(s.max) + 1;
+	zet_voorkeur(v, (static_cast<int>(std::lround(wil(v))) + stap + n) % n);
+}
+
+std::string voorkeur_tekst(Voorkeur v) {
+	const VoorkeurSoort& s = soort(v);
+	const int w = static_cast<int>(std::lround(wil(v)));
+	if (s.vorm == VoorkeurSoort::SCHUIF) return std::to_string(std::lround(wil(v) * 100.0)) + "%";
+	return s.vorm == VoorkeurSoort::AANUIT ? (w ? "Aan" : "Uit") : s.opties[static_cast<size_t>(w)];
+}
+
+void herstel_voorkeuren(int groep) {
+	for (size_t i = 0; i < VOORKEUREN; i++) if (soort(i).groep == groep) nu()[i] = soort(i).vast;
+}
+
+void kijk_maat(double& opzij, double& op) {
+	opzij *= wil(KIJK_SNELHEID);
+	op *= wil(KIJK_SNELHEID) * (wil_aan(KIJK_OMGEKEERD) ? -1.0 : 1.0);
+}
+
+std::string instel_regel() {
+	std::string uit;
+	for (size_t i = 0; i < VOORKEUREN; i++) {
+		if (vast(i)) continue;
+		char w[32];
+		std::snprintf(w, sizeof w, "%d", static_cast<int>(std::lround(nu()[i] * 100.0)));      // in honderdsten: een komma hangt van de taal van de computer af
+		uit += std::string(soort(i).id) + "=" + w + " ";
+	}
+	return uit + "| " + toetsen_regel();
+}
+
+void lees_instellingen(const std::string& regel) {
+	for (int g = 0; g < INSTEL_GROEPEN; g++) herstel_voorkeuren(g);
+	const size_t streep = regel.find('|');
+	std::istringstream woorden(regel.substr(0, streep));
+	for (std::string w; woorden >> w;) {
+		const size_t is = w.find('=');
+		for (size_t i = 0; is != std::string::npos && i < VOORKEUREN; i++) if (w.compare(0, is, soort(i).id) == 0) zet_voorkeur(static_cast<Voorkeur>(i), std::atoi(w.c_str() + is + 1) / 100.0);
+	}
+	lees_toetsen(streep == std::string::npos ? "" : regel.substr(streep + 1));
+}
+
+bool ToetsHulp::volg(double dt, int waarin, bool druk) {
+	const int keuze = static_cast<int>(std::lround(wil(HULP_KORT)));
+	if (waarin != was) {
+		was = waarin;
+		t = KORT;
+		aan = uit = false;
+	}
+	const bool stond = aan || (!uit && (keuze == 2 || (keuze == 1 && t > 0.0)));
+	if (druk) {
+		aan = !stond;
+		uit = stond;
+	}
+	t -= dt;
+	return druk ? aan : stond;
+}
+
+}  // namespace vletspel

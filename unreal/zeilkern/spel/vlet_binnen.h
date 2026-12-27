@@ -9,6 +9,7 @@
 #include "../bron/boat_physics.h"
 #include "../wal/scheepsdek.h"
 #include "baan_scherm.h"
+#include "instel_scherm.h"
 #include "les_scherm.h"
 #include "plas.h"
 #include "vlet_spel.h"
@@ -162,6 +163,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int sleper = -1;               // achter welke motorboot je eigen boot hangt (vlet_sleep.cpp)
 	LesSpel les{vlet, env, plas, invoer};
 	LesScherm scherm{les};
+	InstelScherm instel;
 	BaanSpel baan{vlet, env, plas, invoer};
 	BaanScherm baan_scherm{baan};
 	struct Samen;                  // samen zeilen (samen.h)

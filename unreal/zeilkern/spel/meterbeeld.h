@@ -11,6 +11,7 @@ namespace vletspel {
 struct MeterVraag {
 	double breed = 1920.0;
 	bool uitleg = false;              // de toetsen erbij
+	bool pad_open = false;            // het actiewiel of de knoppenkaart staat eroverheen: dan geen toetsen
 	bool controller = false;          // de speler stuurt met een controller
 	bool les = false;                 // in een zeilles: de les zegt zelf wat je moet doen
 	std::string bericht;              // net veranderd
@@ -19,6 +20,8 @@ struct MeterVraag {
 
 /// Naam boven een computerboot (race_beeld.cpp); boot: welke van boten::VLOOT; x en y op het scherm, de naam komt er net boven.
 std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y);
+/// De uitleg van de toetsen links onder (toets_hulp.cpp).
+void toets_hulp(Doek& d, const Meters& m, bool controller);
 std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v);
 
 }  // namespace vletspel

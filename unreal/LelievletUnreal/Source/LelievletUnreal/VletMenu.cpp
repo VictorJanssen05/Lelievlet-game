@@ -67,7 +67,8 @@ void SVletMenu::Construct(const FArguments& InArgs, AVletPawn* InVlet)
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 1, TEXT("boten"), TEXT("Samen zeilen"))];
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 2, TEXT("roer"), TEXT("Zeillessen"))];
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 3, TEXT("beker"), TEXT("Parkoersen"))];
-	Kolom->AddSlot().AutoHeight()[MaakKlein(Aantal + 4, TEXT("stoppen"), TEXT("Stoppen"))];
+	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 4, TEXT("kompas"), TEXT("Instellingen"))];
+	Kolom->AddSlot().AutoHeight()[MaakKlein(Aantal + 5, TEXT("stoppen"), TEXT("Stoppen"))];
 
 	ChildSlot
 	[
@@ -184,6 +185,7 @@ void SVletMenu::Druk()
 	else if (Gekozen == Aantal + 1) Vlet->OpenSamen();
 	else if (Gekozen == Aantal + 2) Vlet->OpenLessen();
 	else if (Gekozen == Aantal + 3) Vlet->OpenParkoersen();
+	else if (Gekozen == Aantal + 4) Vlet->OpenInstellingen();
 	else Vlet->Stoppen();
 }
 
@@ -196,7 +198,7 @@ FReply SVletMenu::OnKeyDown(const FGeometry& Vlak, const FKeyEvent& Toets)
 {
 	const FKey K = Toets.GetKey();
 	const auto Is = [&](std::initializer_list<FKey> Lijst) { for (const FKey& L : Lijst) if (K == L) return true; return false; };
-	const int32 Regels = Aantal + 5;
+	const int32 Regels = Aantal + 6;
 	if (Is({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up })) Gekozen = (Gekozen + Regels - 1) % Regels;
 	else if (Is({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down })) Gekozen = (Gekozen + 1) % Regels;
 	else if (Is({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left })) { if (Gekozen < Aantal) Kies(Gekozen, -1); }

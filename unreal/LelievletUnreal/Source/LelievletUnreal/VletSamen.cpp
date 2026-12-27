@@ -97,9 +97,15 @@ void AVletPawn::TypLetter(TCHAR Letter)
 	if (Typt() && Letter >= 32 && Letter != 127) Getypt.AppendChar(Letter);
 }
 
-bool AVletPawn::TypToets(const FKey& Toets)
+bool AVletPawn::TypToets(const FKey& Toets, bool bHerhaling)
 {
 	if (!Typt()) return false;
+	if (Spel->vraagt_toets())      // het scherm Instellingen wacht op een nieuwe toets
+	{
+		if (Toets == EKeys::Escape || Toets == EKeys::Gamepad_FaceButton_Right) bTypTerug = true;
+		else if (!bHerhaling && !Toets.IsGamepadKey()) NieuweToets = TCHAR_TO_UTF8(*Toets.GetFName().ToString());
+		return true;
+	}
 	if (Toets == EKeys::BackSpace) Gewist++;
 	else if (Toets == EKeys::Enter || Toets == EKeys::Gamepad_FaceButton_Bottom) bTypKlaar = true;
 	else if (Toets == EKeys::Escape || Toets == EKeys::Gamepad_FaceButton_Right) bTypTerug = true;
@@ -111,6 +117,7 @@ bool AVletPawn::TypToets(const FKey& Toets)
 void AVletPawn::WerkSamenBij()
 {
 	Getypt.Reset();
+	NieuweToets.clear();
 	Gewist = 0;
 	bTypKlaar = bTypTerug = false;
 	const bool bTyptNu = Typt() && MeterVlak.IsValid();

@@ -70,6 +70,7 @@ void AVletPawn::BeginPlay()
 	bWalFoto = bMotorFoto || bRouteFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
+	LeesInstellingen();
 	LeesGebied();
 	LeesKeuzes();
 	if (PlekElders())      // de vorige keer op de andere kaart gestopt
