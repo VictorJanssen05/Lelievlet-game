@@ -50,9 +50,15 @@ struct Baan {
 	double boei_straf = 5.0;            // s
 	double drie = 0.0, twee = 0.0, een = 0.0, limiet = 900.0;      // s
 	std::string fout;                   // leeg = te varen
+	std::vector<std::string> fouten, let_op;      // alles wat er mis is, en boeien vlak bij de kant; voor wie zelf een parkoers maakt
 
 	/// thuis = de startplek van de kaart; de meeste parkoersen liggen daaromheen.
 	static Baan lees(const Variant& d, const Vector2& thuis, const LakeData* plas);
+	/// Van de boot langs alle punten, m.
+	double lengte() const;
+
+private:
+	void mis(const std::string& wat);
 };
 
 /// Kompaskoers (rad, 0 = noord) naar een richting op de kaart (x = oost, y = zuid), en terug.

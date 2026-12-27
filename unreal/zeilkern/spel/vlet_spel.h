@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -162,6 +163,10 @@ public:
 	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze
 	void open_lessen();
 	void open_parkoersen();                     // baan_spel.cpp en baan_scherm.cpp
+	void open_bouwen(const std::string& van = "");      // zelf een parkoers maken (bouw_scherm.cpp); van: begin met een kopie van dit parkoers
+	/// De zelfgemaakte parkoersen: bestandsnaam zonder map, en wat erin staat, zoals data/courses/*.json. versie gaat omhoog als er iets te bewaren is.
+	const std::map<std::string, std::string>& eigen_parkoersen(int& versie) const;
+	void zet_eigen_parkoersen(const std::map<std::string, std::string>& teksten);      // bij het begin, na laad
 	bool lessen_open() const;                   // in een les of parkoers, of in het scherm ervan
 	bool in_les() const;                        // de boot vaart of ligt klaar voor een les of parkoers
 	bool scherm_open() const;                   // er staan knoppen in beeld: toetsen gaan naar scherm(). In een les ligt de boot dan stil

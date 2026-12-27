@@ -63,6 +63,7 @@ int vergelijk(VletSpel& s, const zeil::Variant& goud) {
 int test_aanleggen(VletSpel& s);      // test_aanleggen.cpp
 int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
 int test_baanscherm(VletSpel& s);     // test_baanscherm.cpp
+int test_bouwen(VletSpel& s);         // test_bouwen.cpp
 int test_wedstrijd(VletSpel& s);      // test_wedstrijd.cpp
 int test_wal(VletSpel& s, const std::string& spel);      // wal/test_wal.cpp
 int test_groei(const VletSpel& s, const std::string& plaat);      // wal/test_groei.cpp
@@ -94,10 +95,11 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s);
+	if (argc > 3 && std::string(argv[3]) == "bouwen") return test_bouwen(s);
 	if (argc > 3 && std::string(argv[3]) == "schouw") return test_schouw(s, argv[2]);
 	if (argc > 3 && std::string(argv[3]) == "groei") return test_groei(s, std::string(argv[2]) + "/groei.ppm");
 	if (argc > 3 && std::string(argv[3]) == "wal") return test_wal(s, spel);
-	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_wedstrijd(s);      // alleen de schermen
+	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_bouwen(s) + test_wedstrijd(s);      // alleen de schermen
 	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
 	int mis = vergelijk(s, goud);
 	// de vlagen op het water: verschil tussen ruw en rustig te zien, en wat ze per beeld kosten
@@ -190,6 +192,7 @@ int main(int argc, char** argv) {
 	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_harderhaven(spel) + test_onderweg(spel);
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
+	mis += test_bouwen(s);
 	mis += test_wedstrijd(s);
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);

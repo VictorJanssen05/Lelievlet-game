@@ -62,7 +62,8 @@ void AVletPawn::BeginPlay()
 	Super::BeginPlay();
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
-	bLesFoto = FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
+	Bouw.bFoto = FParse::Param(FCommandLine::Get(), TEXT("bouwfoto"));
+	bLesFoto = Bouw.bFoto || FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
 	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
 	bAvontuurFoto = FParse::Param(FCommandLine::Get(), TEXT("avontuurfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));

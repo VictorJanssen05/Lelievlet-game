@@ -1,9 +1,10 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "VletBouw.h"
 #include "VletDelen.h"
 #include "geluid.h"
 #include "pad.h"
@@ -271,6 +272,7 @@ private:
 	std::vector<vletspel::MeterDing> LesLijst;
 	std::string Voortgang;             // zoals bewaard
 	int32 SpullenVersie = -1;
+	FVletBouw Bouw;                    // zelf een parkoers maken
 	bool bLessen = false;              // het vorige beeld: in de lessen
 	bool bLesMuis = false;
 	FVector2D MuisWas = FVector2D::ZeroVector;

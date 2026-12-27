@@ -47,6 +47,17 @@ void VletSpel::open_parkoersen() {
 	b->neem_vlet();
 	b->baan_scherm.open_lijst();
 }
+void VletSpel::open_bouwen(const std::string& van) {
+	b->samen->weg("");
+	b->neem_vlet();
+	b->baan_scherm.open_bouwen(van);
+}
+const std::map<std::string, std::string>& VletSpel::eigen_parkoersen(int& versie) const {
+	const EigenBanen& e = b->baan_scherm.bouw.eigen;
+	versie = e.versie;
+	return e.teksten;
+}
+void VletSpel::zet_eigen_parkoersen(const std::map<std::string, std::string>& teksten) { b->baan_scherm.bouw.eigen.lees(teksten); }
 void VletSpel::open_instellingen() { b->instel.open(); }
 bool VletSpel::instellen() const { return b->instel.wat != InstelScherm::DICHT; }
 bool VletSpel::vraagt_toets() const { return b->instel.vraagt_toets(); }

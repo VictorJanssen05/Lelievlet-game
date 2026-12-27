@@ -14,6 +14,8 @@
 
 namespace vletspel {
 
+constexpr int EIGEN_GROEP = 4;      // Baan::groep van een zelfgemaakt parkoers (eigen_banen.cpp)
+
 class BaanSpel {
 public:
 	BaanSpel(zeil::BoatPhysics& boot, zeil::EnvState& weer, const zeil::Plas& water, zeil::Variant& invoer) : phys(boot), env(weer), plas(water), inp(invoer) {}
@@ -30,12 +32,16 @@ public:
 	bool bezig() const { return loop != nullptr; }
 	/// Zet boot, wind en boeien klaar. Meteen daarna kan er gevaren worden.
 	void klaarzetten(int nr, bool voordoen = false);
-	void opnieuw() { klaarzetten(nr); }
+	/// Een parkoers dat nog niet in de lijst staat: om uit te proberen terwijl je het maakt (bouw_scherm.cpp). De tijd telt niet mee.
+	void klaarzetten_proef(const wedstrijd::Baan& b);
+	void opnieuw();
 	/// Een wedstrijd tegen andere spelers (samen_race.cpp): de baan volgt uit de wind van nu, de klok is die van de server.
 	void klaarzetten_samen(const wedstrijd::Baan& b, const zeil::Vector2& plek);
 	void stop();
 	bool afgelopen() const { return klaar_t == 0.0; }      // de uitslag mag in beeld
 	const wedstrijd::Baan& baan() const { return eigen ? *eigen : banen[static_cast<size_t>(nr)]; }
+	const zeil::Plas& water() const { return plas; }
+	double wind_van() const { return env.wind_base_from; }      // rad
 	const wedstrijd::BaanLoop& verloop() const { return *loop; }
 	int nummer() const { return nr; }
 	/// Liggen start en finish op dezelfde plek, dan is alleen de lijn te zien die nu telt.
@@ -66,6 +72,7 @@ public:
 	int sterren() const;                       // in een wedstrijd naar je plaats
 
 	bool voordoen = false;                     // de computer vaart
+	bool proef = false;                        // klaarzetten_proef
 	/// Voor elke rekenstap, na de toetsen.
 	void voor(double dt);
 	/// Na elke rekenstap.
@@ -87,6 +94,7 @@ public:
 	bool bewaar();
 	std::string voortgang() const;             // T1-01=3/202.6 T1-02=...
 	void lees_voortgang(const std::string& regel);
+	void vergeet_tijd(const std::string& id) { scores.erase(id); }      // het parkoers is veranderd
 
 private:
 	zeil::BoatPhysics& phys;
@@ -97,9 +105,10 @@ private:
 	std::unique_ptr<RaceSpel> race;
 	wedstrijd::Stuurautomaat automaat;
 	std::map<std::string, Score> scores;
-	std::optional<wedstrijd::Baan> eigen;      // de baan van samen
+	std::optional<wedstrijd::Baan> eigen;      // de baan van samen of van een proef
 	int nr = 0;
 	double t = 0.0, klaar_t = -1.0, wind_was = 0.0;
+	void begin_baan(bool voordoen);
 	void maak_klaar(const zeil::Vector2& plek);
 	void leg_spullen();
 };

@@ -16,6 +16,12 @@ struct SchermInvoer {
 	std::string toets;           // de toets die net ingedrukt is, alleen als VletSpel::vraagt_toets() ja zegt; namen als in toetsen.h
 	std::string getypt;          // letters, alleen als VletSpel::typt() ja zegt; in UTF-8
 	int wis = 0;                 // zo vaak op Backspace gedrukt
+	// alleen voor een scherm met een kaart (bouw_scherm.cpp)
+	bool vast = false;           // de linkermuisknop of de knop voor ok is nog ingedrukt
+	bool schuif = false;         // de rechtermuisknop is ingedrukt
+	bool weg = false;            // Delete
+	double wijs_x = 0.0, wijs_y = 0.0, duw_x = 0.0, duw_y = 0.0;      // linker en rechter stick, -1..1, + is rechts en omlaag
+	double zoom = 0.0;           // stappen van het muiswiel, + is dichterbij; van een controller een stukje per beeld
 };
 
 class Knoppen {

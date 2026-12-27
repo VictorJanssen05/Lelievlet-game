@@ -1,36 +1,42 @@
 // Het scherm van de parkoersen: kiezen, uitleg met kaartje, uitslag en pauze. Tijdens het varen: baan_balk.cpp.
 #pragma once
 #include "baan_spel.h"
+#include "bouw_scherm.h"
 #include "knoppen.h"
 
 namespace vletspel {
 
 class BaanScherm {
+	BaanSpel& spel;                                        // eerst: bouw gebruikt hem
 public:
 	explicit BaanScherm(BaanSpel& s) : spel(s) {}
-	enum Wat { VAART, LIJST, UITLEG, UITSLAG, PAUZE };
+	enum Wat { VAART, LIJST, UITLEG, UITSLAG, PAUZE, BOUWEN };
 	Wat wat = VAART;
+	BouwScherm bouw{spel};                                 // zelf een parkoers maken
 
 	void open_lijst();
 	bool begin(const std::string& id, bool voordoen);      // meteen varen
+	void open_bouwen(const std::string& van);             // verder waar je was, of een kopie van dit parkoers
+	bool typt() const { return wat == BOUWEN && bouw.typt(); }
 	void pauze() { naar(PAUZE, VAREN); }
 	const std::vector<MeterDing>& beeld(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);
 
 private:
-	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, GROEP = 100, BAAN = 300 };
-	BaanSpel& spel;
+	static constexpr int PER_BLAD = 6;                     // eigen parkoersen onder elkaar
+	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, BOUW, AANPASSEN, MEER, GROEP = 100, BAAN = 300 };
 	Knoppen knoppen;
 	Doek doek;
-	int nr = 0, groep = 1;
+	int nr = 0, groep = 1, eerste = 0;
 	bool pad = false, record = false;
 	double t = 0.0, midden = 960.0;
 
 	void naar(Wat w, int eerste_knop);
 	void doe(int id);
 	void kies(int i);
-	const wedstrijd::Baan& baan() const { return spel.samen ? spel.baan() : spel.banen[static_cast<size_t>(nr)]; }
+	const wedstrijd::Baan& baan() const { return spel.samen || spel.proef ? spel.baan() : spel.banen[static_cast<size_t>(nr)]; }
 	bool kan_voordoen() const { return groep == 1; }      // aanleggen gaat de computer niet elke keer goed af
-	int hierna() const { return nr + 1 < static_cast<int>(spel.banen.size()) ? nr + 1 : -1; }
+	int hierna() const;
+	void open_eigen();
 	void teken_lijst();
 	void teken_uitleg();
 	void teken_uitslag();
