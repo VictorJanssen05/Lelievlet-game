@@ -60,6 +60,10 @@ void VletSpel::Binnen::lees_meters() {
 	meters.kan_in = kan_in();
 	meters.kan_uit = !te_voet && !bezig() && uitstap(x, z);
 	meters_motorboot();
+	if (loods->bij_boot()) {
+		meters.kan_motorboot = loods->naam(loods->tweede.nr);
+		meters.kan_in = false;
+	}
 }
 
 VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), loods(new Loods(*this)) {}
@@ -137,6 +141,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->klus->begin(lees("vlet_huid.json"));
 	b->loods->begin();
 	b->begin();
+	b->loods->zet_boot();
 	b->meng_beeld(1.0, 0.0);
 	b->meng_motorboten(1.0);
 	b->lees_meters();

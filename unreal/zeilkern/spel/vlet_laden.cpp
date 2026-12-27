@@ -1,4 +1,5 @@
 // Beginnen op de startplek, en wat er in de buurt ligt om tegenaan te varen.
+#include "loods.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -19,6 +20,7 @@ void VletSpel::Binnen::begin() {
 	schoot = SchootLoop();
 	koers_som = rest = 0.0;
 	const Vector3 p = vec(start["plek"]);
+	loods->maak_ruimte(p.x, p.z);
 	vlet.crew_count = scouts;
 	vlet.reset_state(p.x, p.z, deg_to_rad(getal(start["koers"])));
 	vlet.pos.y += plas.peil(p.x, p.z, env.sim_time);      // achter de sluis staat het water hoger

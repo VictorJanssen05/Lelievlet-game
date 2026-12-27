@@ -1,5 +1,6 @@
 // VletSpel aan je profiel: jouw zeiler en jouw eigen vlet (eigen/eigen_staat.h).
 #include "eigen.h"
+#include "loods.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -68,11 +69,16 @@ const eigen::Profiel& VletSpel::profiel(int* versie) const {
 	if (versie) *versie = b->eigen->versie;
 	return b->eigen->p;
 }
-std::string VletSpel::profiel_tekst() const { return eigen::profiel_tekst(b->eigen->p); }
+std::string VletSpel::profiel_tekst() const {
+	eigen::Profiel p = b->eigen->p;
+	b->loods->bewaar(p);
+	return eigen::profiel_tekst(p);
+}
 bool VletSpel::zet_profiel(const std::string& tekst) {
 	if (!eigen::lees_profiel(tekst, b->eigen->p)) return false;
 	eigen::geef_id(b->eigen->p);      // een profiel van voor er een id was
 	b->eigen->neem_over();
+	b->loods->neem_over(b->eigen->p);
 	b->eigen->veranderd();
 	return true;
 }

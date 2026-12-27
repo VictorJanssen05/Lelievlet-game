@@ -34,7 +34,7 @@ namespace
 /// De verf van een boot, een keer gemaakt.
 FBootVerf& AVletPawn::Verf(int32 Nr)
 {
-	if (Verven.IsEmpty()) Verven.SetNum(Vloot().aantal);
+	if (Verven.IsEmpty()) Verven.SetNum(FMath::Max(Vloot().aantal, boten::RESERVE + 1));
 	FBootVerf& V = Verven[Nr];
 	if (V.Beslag) return V;
 	const boten::ClubBoot& B = Vloot()[Nr];
@@ -51,7 +51,8 @@ FBootVerf& AVletPawn::Verf(int32 Nr)
 		V.Doek.Add(Doek);
 	};
 	V.Beslag = Kleur(TEXT("M_bootkleur"), B.beslag);
-	for (const TCHAR* Kant : KANTEN) Zeildoek(FString::Printf(TEXT("M_%szeil_groot_%s"), Voor(B.schouw), Kant), FString::Printf(TEXT("%szeil_groot_%s_nr%s"), B.romp ? TEXT("bootje_") : Voor(B.schouw), Kant, UTF8_TO_TCHAR(B.nummer)));
+	const FString Eind = *B.nummer ? FString(TEXT("_nr")) + UTF8_TO_TCHAR(B.nummer) : FString();      // de reservevlet heeft geen nummer
+	for (const TCHAR* Kant : KANTEN) Zeildoek(FString::Printf(TEXT("M_%szeil_groot_%s"), Voor(B.schouw), Kant), FString::Printf(TEXT("%szeil_groot_%s%s"), B.romp ? TEXT("bootje_") : Voor(B.schouw), Kant, *Eind));
 	if (B.romp)
 	{
 		for (const TCHAR* Kant : KANTEN) Zeildoek(FString::Printf(TEXT("M_zeil_fok_%s"), Kant), FString::Printf(TEXT("bootje_zeil_fok_%s"), Kant));
@@ -92,7 +93,8 @@ void AVletPawn::VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>
 	}
 	for (int32 I = 0; I < V.Doek.Num(); I++) Doeken[I]->SetMaterial(0, V.Doek[I]);
 	if (V.Romp) VerfBootje(V, BootDelen, &BootDelen == &Delen);      // andere boten hebben geen los zwaard
-	Naam->SetStaticMesh(LaadModel(UTF8_TO_TCHAR(Vloot()[Nr].bord)));
+	const FString Bord = UTF8_TO_TCHAR(Vloot()[Nr].bord);      // de reservevlet heeft geen naam
+	Naam->SetStaticMesh(Bord.IsEmpty() ? nullptr : LaadModel(Bord));
 }
 
 /// De gewone fok van een vlet of schouw; een Bootje krijgt daarna van VerfBoot zijn eigen.

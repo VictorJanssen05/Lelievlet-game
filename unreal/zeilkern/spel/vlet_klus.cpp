@@ -125,13 +125,14 @@ void VletSpel::Binnen::Klus::neem_invoer(Invoer& i) {
 
 void VletSpel::Binnen::Klus::bewaar() {
 	b.eigen->bewaar_schade();
-	b.loods->schade.bewaar(b.loods->staat);
-	for (Hout& h : hout) h.schade->bewaar(h.staat);
+	bool anders = b.loods->schade.bewaar(b.loods->staat);
+	for (Hout& h : hout) anders |= h.schade->bewaar(h.staat);
+	if (anders) b.eigen->veranderd();      // dan wordt het profiel bewaard
 }
 
 void VletSpel::Binnen::Klus::verder(double dt) {
 	if (!beeld.er) return;
-	for (Hout& h : hout) h.schade->verder(dt);
+	for (Hout& h : hout) if (h.schade->verder(dt) > 0 && h.schade->bewaar(h.staat)) b.eigen->veranderd();
 	b.meters.klus = nullptr;
 	if (bezig() && (!in_loods() || b.bezig() || in.stop)) stop();
 	if (!bezig()) {

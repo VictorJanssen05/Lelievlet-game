@@ -1,4 +1,4 @@
-// Hoe de boot en de zeiler van een andere speler eruitzien: zijn eigen vlet met naam, nummer, beslag, schade en vuil, zijn kleren en zijn
+// Hoe de boot en de zeiler van een andere speler eruitzien, en de boot die jij liet staan (zeilkern/spel/loods.h): zijn eigen vlet met naam, nummer, beslag, schade en vuil, zijn kleren en zijn
 // stootwillen. Wat hij meestuurt staat in zeilkern/net/pas.h; het verven zelf in VletEigenVerf.cpp, de schade in VletSchade.cpp.
 #include "VletPawn.h"
 
@@ -23,13 +23,16 @@ void AVletPawn::TekenUiterlijk(FAndereVlet& A, const vletspel::AndereBoot& Boot,
 	FSchadeVan Van;
 	Van.Wortel = A.Wortel;
 	Van.Romp = A.Delen[0];
-	if (bEigen)
+	if (U && U->heeft_schade() && !Boot.schouw && Gebied == 0)
 	{
-		Van.Beeld = &U->schade.beeld();
-		Van.Kuil = &U->schade.kuil();
-		Van.Versie = U->schade.deuk_versie();
+		Van.Beeld = &U->toon().beeld();
+		Van.Kuil = &U->toon().kuil();
+		Van.Versie = U->toon().deuk_versie();
 		Van.Vuil = static_cast<float>(U->vuil);
 		if (bOpnieuw) A.Schade.bToont = false;      // de romp met deuken ook opnieuw verven
+	}
+	if (bEigen)
+	{
 		VerfVlet(A.Verf, U->boot, *Van.Kuil, Van.Versie, bOpnieuw, A.Delen, A.Zeilen, A.Naam);
 	}
 	else if (A.Verf.bOpBoot)

@@ -4,7 +4,7 @@
 
 namespace helling {
 
-constexpr int RESERVE_PLEK = 0, VRIJE_PLEK = 1;           // van LOODS_PLEK: daar staat altijd de reservevlet, en daar komt jouw boot
+constexpr int RESERVE_PLEK = 0, VRIJE_PLEK = 1;           // van LOODS_PLEK: hier staat in het begin de reservevlet, en hier komt jouw boot daarnaast
 constexpr int DUWERS = 5;                                 // zoveel scouts kunnen er meeduwen
 /// De kant van het sleepoog bij deze hoek.
 inline Plek voorkant(double hoek) { return {std::sin(hoek), -std::cos(hoek)}; }
@@ -34,7 +34,7 @@ public:
 	bool schuift() const { return doet != NIETS; }
 	void parkeer(int nr);
 	void op_rails();
-	void haal();
+	void haal(int nr);                                    // van deze plek
 	void stop() { doet = NIETS; vrij = false; }
 	/// Een stap schuiven. Zegt wat er klaar is.
 	Klaar schuif(double dt);
