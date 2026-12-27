@@ -72,5 +72,10 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	bKijkKlaar = true;
 	const FVector Van = Plek(Oog);
 	const FQuat Opzij(FVector::UpVector, (bMenu && !bOnderweg) || (LesSchermOpen() && !Spel->in_les()) ? -0.24 : 0.0);      // naast het startmenu staat de boot rechts van het midden
-	Camera->SetWorldLocationAndRotation(Van, Opzij * FRotationMatrix::MakeFromXZ(Plek(Doel) - Van, Boven).ToQuat());
+	// in een RIB: het beeld wordt breder als je harder gaat, en schudt mee (zeilkern/spel/rib_gevoel.cpp)
+	const vletspel::Meters& M = Spel->meters();
+	const FQuat Kijk = Opzij * FRotationMatrix::MakeFromXZ(Plek(Doel) - Van, Boven).ToQuat();
+	Camera->SetWorldLocationAndRotation(Van + Kijk.RotateVector(FVector(0.0, M.schud_opzij, M.schud_omhoog) * 100.0), Kijk);
+	const float Hoek = KIJKHOEK + static_cast<float>(M.kijk_breder) * 1.25f;      // Godot telt de hoek van boven naar beneden, Unreal van links naar rechts
+	if (!FMath::IsNearlyEqual(Camera->FieldOfView, Hoek, 0.01f)) Camera->SetFieldOfView(Hoek);
 }

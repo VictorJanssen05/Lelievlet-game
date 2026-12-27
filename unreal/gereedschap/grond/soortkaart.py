@@ -7,6 +7,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+import oeverlijn
+
 HIER = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HIER, '..', '..', '..', 'data')
 BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
@@ -57,6 +59,21 @@ class Gebied:
         return nd.map_coordinates(self._land, [(np.asarray(z) - self.z0) / 2, (np.asarray(x) - self.x0) / 2], order=1, mode='nearest')
 
 
+def peil(x):
+    """m boven de plas: de plas zelf, de Boezem en de Schie."""
+    return np.where(x > -850.0, 0.0, np.where(x > -3440.0, 1.35, 1.95))
+
+
+def droge_kant(g):
+    """Vlak achter een kade zakt de grond in de gegevens onder water, en soms ligt de kant een paar cm te laag: daar de hoogte van het land ernaast."""
+    s = g.waterlijn()
+    p = np.broadcast_to(peil(np.arange(g.hoogte.shape[1]) * 2.0 + g.x0), g.hoogte.shape)
+    laag = (s > 0) & (s < 6) & (g.hoogte < p + 0.06)
+    goed = (s > 0) & (g.hoogte > p + 0.1)
+    af, bij = nd.distance_transform_edt(~goed, return_indices=True)
+    g.hoogte = np.where(laag, np.where(af <= 4, g.hoogte[tuple(bij)] - 0.05, p + 0.2), g.hoogte).astype(np.float32)
+
+
 def route():
     g = Gebied()
     delen = {}
@@ -89,6 +106,8 @@ def route():
     dicht = np.abs(g.water) < 6
     g.water[dicht] = fijn.reshape(g.water.shape[0], 2, -1, 2).mean((1, 3))[dicht]
     g.fijn = fijn.astype(np.float32)
+    g.muren = oeverlijn.verfijn(g)      # stukken muur en beschoeiing, en aan welke kant het land ligt
+    droge_kant(g)
     return g
 
 

@@ -8,8 +8,53 @@
 #include "../bron/gd.h"
 #include "../spel/lees_los.h"
 #include "../spel/vlet_spel.h"
+#include "stappen.h"
 
 using namespace vletspel;
+
+/// Tien tellen lopen of rennen: hoeveel stappen je hoort, hoe hard, en waarop.
+static int stappen_test(const std::string& spel) {
+	Loopkaart kaart;
+	Lijf lijf;
+	kaart.lees(lees_los(spel, "loopkaart.bin"));
+	if (!lijf.lees(lees_los(spel, "te_voet.json"), lees_los(spel, "te_voet.bin")).empty()) return 1;
+	int mis = 0;
+	const auto proef = [&](const char* wat, bool ren, bool buk, bool kade, bool dek, int min, int max, double hard, Ondergrond op) {
+		Loper l;
+		Stappen s;
+		l.zet(kaart, 0.0, 0.0, 0.0, 0.0);
+		l.zwemt = false;
+		l.op_dek = dek;
+		l.vaart = ren ? 6.4 : buk ? 1.2 : 2.4;
+		l.buk = buk ? 1.0 : 0.0;
+		int n = 0;
+		double luid = 0.0;
+		for (int i = 0; i < 600; i++) {
+			lijf.volg(1.0 / 60.0, l.stand());
+			s.stap(l, lijf, kaart, kade);
+			n += s.sterkte > 0.0;
+			luid = std::fmax(luid, s.sterkte);
+		}
+		const bool goed = n >= min && n <= max && luid == hard && s.waarop == op;
+		if (!goed) mis++;
+		std::printf("%s voetstappen, %s: %d in tien tellen, %.2f hard\n", goed ? "[GOED]" : "[FOUT]", wat, n, luid);
+	};
+	proef("lopen op gras", false, false, false, false, 14, 40, 0.42, Ondergrond::GRAS);
+	proef("rennen op een dek", true, false, false, true, 22, 60, 0.6, Ondergrond::HOUT);
+	proef("sluipen", false, true, false, false, 8, 40, 0.25, Ondergrond::GRAS);
+	Loper stil;
+	Stappen s;
+	stil.vaart = 0.0;
+	int n = 0;
+	for (int i = 0; i < 300; i++) {
+		lijf.volg(1.0 / 60.0, stil.stand());
+		s.stap(stil, lijf, kaart, false);
+		n += s.sterkte > 0.0;
+	}
+	if (n > 0) mis++;
+	std::printf("%s voetstappen, stilstaan: %d\n", n == 0 ? "[GOED]" : "[FOUT]", n);
+	return mis;
+}
 
 static int kaart_test(const std::string& spel) {
 	std::ifstream f(spel + "/unreal/zeilkern/wal/plekken.json", std::ios::binary);
@@ -35,12 +80,15 @@ static int kaart_test(const std::string& spel) {
 }
 
 int test_wal(VletSpel& s, const std::string& spel) {
-	int mis = kaart_test(spel);
+	int mis = kaart_test(spel) + stappen_test(spel), klonk[3] = {};
 	const auto meld = [&](bool goed, const char* wat, double a, double b) {
 		if (!goed) mis++;
 		std::printf("%s aan wal, %s: %.2f, %.2f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
 	};
-	const auto tik = [&](const Invoer& in) { s.verder(1.0 / 60.0, in); };
+	const auto tik = [&](const Invoer& in) {
+		s.verder(1.0 / 60.0, in);
+		if (s.meters().stap > 0.0) klonk[s.meters().stap_op]++;
+	};
 	Invoer niets, vast, strijk, wissel;
 	vast.vastmaken = true;
 	strijk.hijs_groot = strijk.hijs_fok = true;
@@ -121,6 +169,7 @@ int test_wal(VletSpel& s, const std::string& spel) {
 		nat_geweest = nat_geweest || s.meters().zwemt;
 	}
 	meld(rest_ver < 0.3 && nat_geweest && !s.meters().zwemt, "van de boot naar het terrein (m ernaast, hoogte)", rest_ver, s.loper().y);
+	meld(klonk[0] > 0 && klonk[1] > 0, "stappen op hout en op steen", klonk[0], klonk[1]);
 	s.zet_start(-541.3, -73.7, 138.4);
 	tik(strijk);
 	for (int i = 0; i < 1200 && (s.meters().vaart_kn > 0.9 || s.meters().kan_vast == 0); i++) tik(niets);

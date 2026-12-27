@@ -196,10 +196,7 @@ void AVletPawn::VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const st
 	}
 	for (int32 I = 0; I + 2 < N; I += 3) Driehoeken.Append({ I, I + 2, I + 1 });      // Unreal telt de hoeken andersom
 	V.Naam->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
-	// het materiaal van de naam op een clubboot doet precies dit; kan zijn plaatje niet anders, dan dat van plas/eigen.py
-	UMaterialInterface* Stof = nullptr;
-	if (const UStaticMesh* Clubnaam = LaadModel(TEXT("naam_3"))) Stof = Clubnaam->GetMaterial(0);
-	if (!HeeftPlaatje(Stof)) Stof = Materiaal(TEXT("M_rompnaam"));
+	UMaterialInterface* Stof = Materiaal(TEXT("M_rompnaam"));      // uit plas/eigen.py; dat van een clubboot herhaalt zijn plaatje
 	if (!HeeftPlaatje(Stof))
 	{
 		UE_LOG(LogVlet, Warning, TEXT("Geen materiaal voor de naam op de boeg: het onderdeel 'eigen' moet gebouwd worden"));

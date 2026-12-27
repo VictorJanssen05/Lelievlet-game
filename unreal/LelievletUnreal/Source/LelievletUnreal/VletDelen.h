@@ -110,6 +110,16 @@ struct FLoper
 };
 
 /// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).
+/// Losse geluiden: een klap tegen de steiger en voetstappen (VletGeluid.cpp).
+USTRUCT()
+struct FVletKlappen
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
+	UPROPERTY() TObjectPtr<USoundWave> Dreun;
+	UPROPERTY() TArray<TObjectPtr<USoundWave>> Stappen;      // vier op hout, vier op steen, vier op gras
+};
+
 USTRUCT()
 struct FVletPontons
 {

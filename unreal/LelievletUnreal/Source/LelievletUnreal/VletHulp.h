@@ -4,8 +4,10 @@
 #include "CoreMinimal.h"
 #include "vlet_spel.h"
 
+class UProceduralMeshComponent;
 class USceneComponent;
 class UWorld;
+struct FProcMeshTangent;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogVlet, Log, All);
 
@@ -13,6 +15,8 @@ using vletspel::Punt;
 
 namespace vletunreal
 {
+constexpr float KIJKHOEK = 75.0f;      // graden, van links naar rechts
+
 // Het spel rekent in meters met y omhoog en z naar stuurboord, Unreal in centimeters met z omhoog en y naar rechts.
 inline FVector Richting(const Punt& P) { return FVector(P.x, P.z, P.y); }
 inline FVector Plek(const Punt& P) { return Richting(P) * 100.0; }
@@ -29,6 +33,10 @@ inline FTransform Omzetten(const vletspel::Houding& H)
 bool Zonder(const TCHAR* Onderdeel);
 void ZetAlsTeZien(USceneComponent* Deel, const FTransform& Nu, const FVector& Oog);
 FString SchaduwLijst(const UWorld* Wereld);
+
+// VletDoek.cpp
+void ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil = false);
+bool DoekBeweegt(UProceduralMeshComponent* Doek);
 }
 
 using namespace vletunreal;

@@ -84,7 +84,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "water", "geluid", "gevels"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
 
 def achterhuizen():
@@ -177,8 +177,8 @@ def stap(n, s, assen):
         bewaar_als(m, "water")
     elif n == "geluid":
         for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot",
-                     "klus_schuren", "klus_spons", "klus_kwast", "klus_brander", "klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4", "klus_bel_1"):
-            opname(naam, not naam.startswith(("bots_", "klus_hamer", "klus_bel")))
+                     "klus_schuren", "klus_spons", "klus_kwast", "klus_brander", "klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4", "klus_bel_1", *(f"stap_{grond}_{nr}" for grond in ("hout", "steen", "gras") for nr in range(1, 5))):
+            opname(naam, not naam.startswith(("bots_", "klus_hamer", "klus_bel", "stap_")))
     elif n == "zeildoek":
         for naam in MAAT:
             for kant in ("_bb", "_sb"):

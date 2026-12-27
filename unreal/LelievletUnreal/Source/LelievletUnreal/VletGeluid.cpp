@@ -1,4 +1,4 @@
-// Geluid: de lussen van wind, water en de motor, en de klap tegen een steiger. Hoe hard iets klinkt staat in zeilkern/spel/geluid.cpp.
+// Geluid: de lussen van wind, water en de motor, de klap tegen een steiger en voetstappen. Hoe hard iets klinkt staat in zeilkern/spel/geluid.cpp.
 #include "VletPawn.h"
 
 #include "Components/AudioComponent.h"
@@ -37,12 +37,17 @@ void AVletPawn::MaakGeluid()
 	Diesel = Lus(TEXT("diesel_klein"));
 	Hoorn = Lus(TEXT("hoorn_klein"));
 	for (const TCHAR* Naam : { TEXT("diesel_groot_laag"), TEXT("diesel_groot_hoog"), TEXT("hoorn_groot") }) SchipGeluid.Add(Lus(Naam));
-	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Tikken.Add(Laad(Naam));
-	Dreun = Laad(TEXT("bots_hard_1"));
+	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Klappen.Tikken.Add(Laad(Naam));
+	Klappen.Dreun = Laad(TEXT("bots_hard_1"));
+	for (const TCHAR* Grond : { TEXT("hout"), TEXT("steen"), TEXT("gras") })      // zelfde volgorde als vletspel::Ondergrond
+	{
+		for (int32 Nr = 1; Nr <= 4; Nr++) Klappen.Stappen.Add(Laad(*FString::Printf(TEXT("stap_%s_%d"), Grond, Nr)));
+	}
 	// een proefvaart draait terwijl iemand anders op de computer werkt: dan stil, behalve met -geluid
 	if (bProefvaart || bMenuFoto) bGeluid = FParse::Param(FCommandLine::Get(), TEXT("geluid"));
-	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + (Diesel->Sound ? 1 : 0) + (Hoorn->Sound ? 1 : 0) + SchipGeluid.FilterByPredicate([](const TObjectPtr<UAudioComponent>& S) { return S->Sound != nullptr; }).Num() + Tikken.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num() + (Dreun ? 1 : 0);
-	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 13 opnames geladen"), Aantal);
+	const auto Er = [](const TArray<TObjectPtr<USoundWave>>& Lijst) { return Lijst.FilterByPredicate([](const TObjectPtr<USoundWave>& T) { return T != nullptr; }).Num(); };
+	const int32 Aantal = (WindGeluid->Sound ? 1 : 0) + (WaterGeluid->Sound ? 1 : 0) + (MotorLaag->Sound ? 1 : 0) + (MotorHoog->Sound ? 1 : 0) + (Diesel->Sound ? 1 : 0) + (Hoorn->Sound ? 1 : 0) + SchipGeluid.FilterByPredicate([](const TObjectPtr<UAudioComponent>& S) { return S->Sound != nullptr; }).Num() + Er(Klappen.Tikken) + Er(Klappen.Stappen) + (Klappen.Dreun ? 1 : 0);
+	UE_LOG(LogVlet, Display, TEXT("Geluid: %d van 25 opnames geladen"), Aantal);
 }
 
 void AVletPawn::SpeelGeluid(float DeltaSeconds)
@@ -78,6 +83,7 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 		if (!Opname || Sterkte <= 0.0) return;
 		UGameplayStatics::PlaySound2D(this, Opname, Effect * Sterkte * FMath::FRandRange(0.8f, 1.25f), FMath::FRandRange(1.0f / Toon, Toon));
 	};
-	Klap(Tikken[FMath::RandHelper(Tikken.Num())], Geluid.tik, 1.08f);
-	Klap(Dreun, Geluid.dreun, 1.12f);
+	Klap(Klappen.Tikken[FMath::RandHelper(Klappen.Tikken.Num())], Geluid.tik, 1.08f);
+	Klap(Klappen.Dreun, Geluid.dreun, 1.12f);
+	Klap(Klappen.Stappen[M.stap_op * 4 + FMath::RandHelper(4)], M.stap, 1.08f);
 }

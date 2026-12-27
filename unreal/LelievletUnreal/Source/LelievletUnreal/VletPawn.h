@@ -60,6 +60,7 @@ public:
 	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
 	const vletspel::BedienPaneel& Bedienpaneel() const { return Paneel; }
 	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
+	std::vector<vletspel::MeterDing> Kaartje(double Breed) const { return Spel->kaartje(Breed); }
 
 	// samen zeilen (VletSamen.cpp)
 	void OpenSamen();
@@ -150,7 +151,7 @@ private:
 	void TekenSpatten(const FVector& Oog);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
-	void BootFotos(float DeltaSeconds);
+	void BootFotos(float DeltaSeconds); void SchaduwProef(double Tijd, double Toen); double ZonKant(double Graden) const;
 	bool VlagCamera();
 	void RouteFotos(float DeltaSeconds);
 	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);
@@ -210,8 +211,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Diesel;
 	UPROPERTY() TObjectPtr<UAudioComponent> Hoorn;
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> SchipGeluid;      // de Avontuur: stationair, op toeren, hoorn
-	UPROPERTY() TArray<TObjectPtr<USoundWave>> Tikken;
-	UPROPERTY() TObjectPtr<USoundWave> Dreun;
+	UPROPERTY() FVletKlappen Klappen;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;

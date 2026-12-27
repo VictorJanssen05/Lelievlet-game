@@ -17,7 +17,7 @@ struct Rand { Plaats p, n; };
 
 void vlak(Vel& uit, const Plaats (&q)[4], const Plaats (&n)[4]) {
 	for (const auto& d : {std::array<int, 3>{0, 1, 2}, std::array<int, 3>{0, 2, 3}}) {
-		const bool om = punt(kruis(q[d[1]] - q[d[0]], q[d[2]] - q[d[0]]), n[d[0]]) > 0.0;      // met de klok mee is de voorkant
+		const bool om = punt(kruis(q[d[1]] - q[d[0]], q[d[2]] - q[d[0]]), n[d[0]]) < 0.0;      // tegen de klok in is de voorkant, net als in vlet_romp.glb
 		for (const int j : om ? std::array<int, 3>{d[0], d[2], d[1]} : d) {
 			uit.p.push_back(q[j]);
 			uit.n.push_back(n[j]);

@@ -11,7 +11,7 @@ from .inlezen import slots
 from .materialen import bewaar, getal, hlsl, knoop, vast, ververs_materiaal
 from .ondergrond import F1, F2, F3, foto, monster, plek
 
-STEEN, PAN, PLEISTER = 1.0, 2.5, 2.0      # m per foto
+STEEN, PAN, PLEISTER, KLINKER = 1.0, 2.5, 2.0, 2.4      # m per foto
 
 HULP = """struct H {
 float h(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -106,24 +106,32 @@ return ruit * aan * 0.10 * lerp(float3(1.0, 0.56, 0.22), float3(1.0, 0.80, 0.55)
 PALET = HULP + """
 float2 c = floor(frac(U) * 64.0); float nr = c.x + c.y * 64.0;
 float3 verf = pow(float3(fmod(nr, 16.0), fmod(floor(nr / 16.0), 16.0), floor(nr / 256.0)) / 15.0, float3(2.2, 2.2, 2.2));
-bool warm = verf.x > verf.z * 1.25;
-bool dak = N.y > 0.3 && N.y < 0.96, muur = abs(N.y) <= 0.3;
+float3 vakje = float3(fmod(nr, 16.0), fmod(floor(nr / 16.0), 16.0), floor(nr / 256.0));
+float nat = P.y - (P.x > -850.0 ? 0.0 : P.x < -3440.0 ? 1.95 : 1.35);      // m boven het water: plas, Boezem, Schie
+bool warm = verf.x > verf.z * 1.25 && vakje.x > vakje.y + 0.5 && vakje.x > vakje.z + 1.5;      // baksteen; beton is lichtgeel
+// beschoeiing, steigers en leuningen (tools/route/maak_vakken.py en tools/omgeving/maak_bouwwerken.py), en de klinkers achter de kade
+bool hout = nat < 3.6 && vakje.x > vakje.z && (vakje.x < 5.5 ? vakje.y > vakje.x - 1.5 : vakje.x < 7.5 && vakje.y > 4.5 && vakje.x - vakje.z > 2.5);
+bool straat = N.y >= 0.96 && nat < 3.6 && abs(vakje.x - 7.0) + abs(vakje.y - 6.0) + abs(vakje.z - 6.0) < 0.5;
+bool dak = !hout && N.y > 0.3 && N.y < 0.96, muur = !hout && abs(N.y) <= 0.3;
 float3 zij = normalize(float3(N.z, 0.0, -N.x) + float3(0.00001, 0.0, 0.0));
 """
-PALET_UV = PALET + "return (dak || muur ? float2(dot(P, zij), -P.y / sqrt(max(1.0 - N.y * N.y, 0.05))) : P.xz) / %.2f;"
+PALET_UV = PALET + "return (dak || abs(N.y) <= 0.7 ? float2(dot(P, zij), -P.y / sqrt(max(1.0 - N.y * N.y, 0.05))) : P.xz) / %.2f;"
 PALET_KLEUR = PALET + """
 float grof = s.n(P.xz * 0.5 + P.y * 0.3);
+float alg = (1.0 - smoothstep(0.05, 0.75, nat + 0.35 * grof)) * step(N.y, 0.9) * step(-3.0, nat);
+if (hout) return lerp(verf * lerp(float3(1.0, 1.0, 1.0), Hk / float3(0.27, 0.22, 0.16), 0.8) * lerp(0.75, 1.25, grof), float3(0.022, 0.030, 0.014), alg * 0.75);
+if (straat) return Kk * lerp(0.84, 1.14, grof);
 if (dak) { float3 k = verf * lerp(float3(1.0, 1.0, 1.0), Dk * 2.0, 0.9) * lerp(0.78, 1.12, grof); return lerp(k, float3(0.075, 0.090, 0.030), smoothstep(0.62, 0.9, grof) * 0.4); }
-if (muur && warm) return lerp(verf, dot(verf, float3(0.35, 0.45, 0.20)) * float3(1.55, 0.98, 0.72), 0.5) * Bk * 2.0 * lerp(0.80, 1.16, grof);
+if (muur && warm) return lerp(lerp(verf, dot(verf, float3(0.35, 0.45, 0.20)) * float3(1.55, 0.98, 0.72), 0.5) * Bk * 2.0 * lerp(0.80, 1.16, grof), float3(0.026, 0.034, 0.017), alg * 0.7);
 if (muur) {
 float plaat = dot(P, zij) / 1.2, ver = length(O - P);
 float naad = s.in1(frac(plaat) - 0.5, 0.008, max(ver * 0.0012, 0.004));
 return max(verf, float3(0.055, 0.057, 0.060)) * lerp(float3(1.0, 1.0, 1.0), Pk * 2.0, 0.6) * lerp(0.94, 1.06, s.h(floor(float2(plaat, 1.0)))) * (1.0 - 0.6 * naad) * lerp(0.85, 1.12, grof);
 }
-return verf * lerp(float3(1.0, 1.0, 1.0), (warm && verf.x < 0.25 ? Hk / float3(0.27, 0.22, 0.16) : Pk * 2.0), 0.8) * lerp(0.85, 1.10, grof);
+return verf * lerp(float3(1.0, 1.0, 1.0), Pk * 2.0, 0.8) * lerp(0.85, 1.10, grof);
 """
 PALET_NORMAAL = PALET + """
-float3 d = dak ? Dn : muur ? (warm ? Bn : Pn * float3(0.6, 0.6, 1.0)) : float3(0.0, 0.0, 1.0);
+float3 d = straat ? Kn : hout ? Hn : dak ? Dn : muur ? (warm ? Bn : Pn * float3(0.6, 0.6, 1.0)) : float3(0.0, 0.0, 1.0);
 float3 op = normalize(cross(N, zij));
 return normalize(N + zij * d.x - op * d.y * (op.y < 0.0 ? -1.0 : 1.0));
 """
@@ -173,11 +181,12 @@ def _gevel(assen):
 def _palet(assen):
     m = _begin("M_palet")
     vaste = [("P", plek(m, assen), ""), ("N", _normaal(m, assen), ""), ("U", _uv(m, 0, 0), "")]
-    uvs = [hlsl(m, PALET_UV % maat, vaste, F2, 1300 + 100 * i) for i, maat in enumerate((STEEN, PAN, PLEISTER))]
+    uvs = [hlsl(m, PALET_UV % maat, vaste, F2, 1300 + 100 * i) for i, maat in enumerate((STEEN, PAN, PLEISTER, KLINKER))]
     foto_ = lambda naam, soort, i, y: (monster(m, foto(naam, soort), uvs[i], soort, y), "RGB")
     _uit(m, PALET_KLEUR, vaste + [("O", _oog(m, assen), ""), ("Bk", *foto_("baksteen", "kleur", 0, 0)), ("Dk", *foto_("dakpan", "kleur", 1, 200)), ("Pk", *foto_("pleister", "kleur", 2, 400)),
-                                  ("Hk", *foto_("steigerhout", "kleur", 2, 500))], MP.MP_BASE_COLOR, 0)
-    _uit(m, PALET_NORMAAL, vaste + [("Bn", *foto_("baksteen", "normaal", 0, 600)), ("Dn", *foto_("dakpan", "normaal", 1, 800)), ("Pn", *foto_("pleister", "normaal", 2, 1000))],
+                                  ("Hk", *foto_("steigerhout", "kleur", 2, 500)), ("Kk", *foto_("klinkers", "kleur", 3, 550))], MP.MP_BASE_COLOR, 0)
+    _uit(m, PALET_NORMAAL, vaste + [("Bn", *foto_("baksteen", "normaal", 0, 600)), ("Dn", *foto_("dakpan", "normaal", 1, 800)), ("Pn", *foto_("pleister", "normaal", 2, 1000)),
+                          ("Hn", *foto_("steigerhout", "normaal", 2, 1100)), ("Kn", *foto_("klinkers", "normaal", 3, 1150))],
          MP.MP_NORMAL, 300, assen)
     vast(getal(m, 0.85, 800), "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.35, 900), "", MP.MP_SPECULAR)

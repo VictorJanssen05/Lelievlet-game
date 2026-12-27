@@ -10,22 +10,26 @@
 #include "../bron/boat_physics.h"
 #include "../wal/avontuurdek.h"
 #include "../wal/scheepsdek.h"
+#include "../wal/stappen.h"
 #include "baan_scherm.h"
 #include "deining.h"
 #include "film.h"
 #include "instel_scherm.h"
+#include "klem.h"
 #include "les_scherm.h"
+#include "minikaart.h"
 #include "plas.h"
+#include "rib_gevoel.h"
 #include "ponton_scherm.h"
 #include "schootloop.h"
 #include "spetters.h"
 #include "stand3.h"
 #include "vlet_spel.h"
+#include "zeil_tips.h"
 
 namespace vletspel {
 
 using namespace zeil;
-
 constexpr double STAP = 1.0 / 60.0;
 constexpr int DOEK_NU = 18, DOEK_NV = 32;      // vakken van het zeildoek in beeld, langs het onderlijk en langs de mast
 
@@ -86,6 +90,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Variant invoer, start;
 	SchootLoop schoot;
 	Meters meters;
+	ZeilTips tips;
+	RibGevoel rib_gevoel;
+	MiniKaart minikaart;
 	Golfplaatjes water;
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
@@ -107,9 +114,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vorm { Vector2 a, b; double r; bool boot; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
-	struct Klem { Vector2 a, b; double kant; };      // een steiger waar de boot in steekt; kant: aan welke zijde hij eruit moet
-	std::vector<Klem> klemmen;
-	Variant vormen_hier = Variant::lijst({});        // zoals ze op de kaart staan, dicht bij de boot
+	Klemmen klemmen;
 	std::vector<Landvast> landvasten;
 	struct Doeknet { int nu = 0, nv = 0; std::vector<double> u, v; } doeknet[2];      // gewichten voor grootzeil en fok (vlet_doek.cpp)
 	bool zoals_godot = false;      // de zeilen precies zoals Godot ze tekent; alleen voor de test
@@ -118,6 +123,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Loopkaart kaart;
 	Groei groei;
 	Loper loper;
+	Stappen voeten;
 	Lijf lijf;
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;
@@ -204,7 +210,6 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void leg_veld(double x, double z);
 	void vul_veld();
 	void zoek_vormen();
-	void duw_uit_steiger();
 	Variant vormen_rond(const Vector2& p, double ruim) const;
 	int zoek_wal(std::vector<Landvast>& uit);
 	int kan_vast();
@@ -213,9 +218,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	double tot_boot();
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();
-	void in_uit();
+	void in_uit(), laat_vlet_los();
 	void loop(double dt, const Invoer& in);
-	void laat_vlet_los();
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
 	void volg_schroef(int nr, double dt);
@@ -251,10 +255,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_motorboot();
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
+	void kaart_verder(bool wissel);
 	void maak_pijlen(const Stand3& mee);
 	void maak_punten(const Stand3& mee);
-	void maak_druk();
-	void maak_wol();
+	void maak_druk(), maak_wol();
 	void maak_stroom(const Stand3& mee);
 	void trek_stroom(size_t nr);
 	void maak_meting();
@@ -275,6 +279,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
 	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
 	void maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const;
+	void maak_banden(Beeld& uit) const;
 	void langs_mast(std::vector<Vector3>& v, double mx) const;
 	static void zeil_af(Zeil& uit, const std::vector<Vector3>& v, const ZeilVorm& vorm);
 	void meet_doek(Tuig& t, BoatPhysics& boot);
