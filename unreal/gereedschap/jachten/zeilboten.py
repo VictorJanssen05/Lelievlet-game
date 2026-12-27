@@ -144,7 +144,7 @@ def onder_zeil(bt, l, b, k, g):
     p = np.stack(np.broadcast_arrays(r.x(t), r.dek(t) + 0.02 + hoog * (1 - np.abs(s) ** scherp), s * (r.half(t) + 0.055)), -1).copy()
     p[:, [0, -1], 1] -= 0.14 + 0.03 * np.sin(np.arange(21) * 1.9)[:, None]
     bt.net(p, k["doek"], p * [1, 1, 0] - [0, 1, 0])
-    bt.vlak(p[0, 1:-1], k["doek"], A([0, p[0, 5, 1], 0]))
+    bt.vlak([p[0, 1] * [1, 1, 0], *p[0, 1:-1]], k["doek"], A([0, p[0, 5, 1], 0]))      # vanuit het midden: de nok is hol
     if g.random() < 0.3:
         buitenboord(bt, r, "rzwart", 0.9)
     stootwillen(bt, r, (0.35, 0.6), k["wil"])

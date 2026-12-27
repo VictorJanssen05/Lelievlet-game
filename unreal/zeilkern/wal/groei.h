@@ -39,6 +39,8 @@ public:
 	bool lees_gras(const std::string& bin);
 	/// Leest Bron/grasstrook.bin (gereedschap/grond/groen_buiten.py): de laag WEI langs de vaarroute, voorbij de kaart. Leeg mag.
 	bool lees_strook(const std::string& bin);
+	/// Staat hier een rietkraag?
+	bool riet(double x, double z) const;
 	bool heeft_gras() const { return !gras.empty(); }
 	/// Alles in vak i, j van een laag; een vak begint op i * maat(laag) meter. Steeds hetzelfde voor hetzelfde vak.
 	void vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const;

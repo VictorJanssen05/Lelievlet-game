@@ -60,6 +60,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	};
 	if (!lees_hek(b->hek, "vlet")) return "kielzog.bin";
 	b->start = scene["start"];
+	b->tel_bomen(scene);
 	if (scene.has("obstakels")) {
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4]), v.size() > 5 && getal(v[5]) > 0.5});
 	}

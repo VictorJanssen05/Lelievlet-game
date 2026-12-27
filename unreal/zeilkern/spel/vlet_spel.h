@@ -17,6 +17,7 @@
 #include "hekgolf.h"
 #include "helling_beeld.h"
 #include "klus_beeld.h"
+#include "klanken.h"
 #include "knoppen.h"
 #include "rompen.h"
 #include "schroefwater.h"
@@ -202,6 +203,8 @@ public:
 	const Groei& groei() const;      // de planten; verandert na laad niet meer
 	void effecten(const Punt& oog);
 	const std::vector<float>& rompen(double x, double z);      // waar geen water hoort (rompen.h), ten opzichte van dit punt
+	/// Elk beeld na verder(): wat je om je heen hoort (klanken.h). oor: de camera; dag: 0 overdag, 1 avondzon, 2 schemering, 3 donker.
+	const Klanken& klanken(const Punt& oor, int dag);
 	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)
 	const EffectBeeld& effect() const;
 	const std::vector<VlagBeeld>& vlaggen() const;   // van dit beeld, op de kaart (vlaggen.h)
@@ -288,13 +291,10 @@ public:
 	bool tweede_te_zien() const;
 	const std::vector<AndereLoper>& klussers() const;     // scouts in de loods en op het terrein, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
-
 	double tijd() const;                        // s, van het beeld
 	int laatste_stappen() const;
-
 private:
 	struct Binnen;
 	std::unique_ptr<Binnen> b;
 };
-
 }  // namespace vletspel

@@ -68,6 +68,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wit water achter een schroef: natuurkunde en kaart | `spel/schroefwater.cpp`, `spel/schroefkaart.cpp`, `Python/plas/schroef.py` | `straal`, `leg_lint`, `bellen_code` |
 | Spetters en windstrepen | `spel/spetters.cpp`, `Source/VletEffect.cpp` | `TekenEffecten`, `EffectFotos` |
 | Soorten en kleuren van de boten in de jachthavens | `gereedschap/jachten/maak_jachten.py`, `gereedschap/jachten/kleuren.py`, `Python/plas/haven.py` | `keuze`, `KLEUREN`, `_deinend` |
+| Boten op de kant: stempels, schragen, trailers, zwaardboten op de vlonder | `gereedschap/jachten/maak_wal.py`, `gereedschap/jachten/onderstel.py`, `Python/plas/haven.py` | `op_de_kant`, `zwaardboot`, `stempels`, `walboten` |
 | Afgemeerde vletten deinen, jachthavenboten ook | `spel/deining.h`, `Python/plas/haven.py` | `Deining`, `jachtboten` |
 | Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `vlaag` in `water_code` |
 | Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
@@ -94,6 +95,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
+| Riet, vogels, oever, jachthaven, zeilen, gijp en golfklappen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `eenmalig` |
+| Wat er om je heen geluid maakt: riet, bomen, masten, motoren van anderen | `spel/vlet_klank.cpp` | `kijk_rond`, `luister` |
+| Welke vogel waar en wanneer roept | `spel/vogels.cpp` | `VOGELS`, `zoek` |
+| Die geluiden afspelen, van links en rechts | `Source/VletKlanken.cpp` | `MaakKlanken`, `SpeelKlanken` |
+| Waar de masten van de jachthavens staan | `gereedschap/masten.py` (`spel/masten.h`) | `masten` |
 | Voetstappen: wanneer, hoe hard en waarop | `wal/stappen.cpp` | `stap` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
 | Startplek, en inlezen van alle bestanden | `spel/vlet_laden.cpp`, `spel/vlet_inlezen.cpp` | `begin`, `laad` |

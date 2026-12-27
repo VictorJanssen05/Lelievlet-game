@@ -53,6 +53,14 @@ def jachtboten(m, naam, assen):
     eal.save_loaded_asset(m)
 
 
+def walboten(m, naam, assen):
+    """De boten op de kant (gereedschap/jachten/maak_wal.py): dezelfde stoffen, maar ze deinen niet."""
+    m.set_material(0, _deinend("M_" + naam, palet(), assen, True, False))
+    nanite(m)
+    schaduw_vast(zet_model(m, naam))
+    eal.save_loaded_asset(m)
+
+
 def palet():
     return instellen(plaatje("jachten_palet"), unreal.TextureCompressionSettings.TC_DEFAULT, True)
 
@@ -61,7 +69,7 @@ def _uv(m, nr, y):
     return knoop(m, unreal.MaterialExpressionTextureCoordinate, -900, y, coordinate_index=nr)
 
 
-def _deinend(naam, plaat, assen, soorten):
+def _deinend(naam, plaat, assen, soorten, deint=True):
     m = nieuw_materiaal(naam)
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("two_sided", True)      # de boten zijn van losse vlakken: anders zie je door de helft van de kuip en het dek heen het water
@@ -77,6 +85,8 @@ def _deinend(naam, plaat, assen, soorten):
     else:
         vast(hlsl(m, RUIS + "return T * lerp(0.90, 1.04, s.n(P * 0.9)) * lerp(0.95, 1.03, s.n(P * 7.0));", [("P", p, ""), ("T", t, "RGB")], F3, 100), "", MP.MP_BASE_COLOR)
         vast(hlsl(m, RUIS + "return 0.24 + 0.20 * s.n(P * 2.1);", [("P", p, "")], F1, 300), "", MP.MP_ROUGHNESS)
+    if not deint:
+        return bewaar(m)
     tijd = knoop(m, unreal.MaterialExpressionTime, -900, 600)
     code = ("float f = B.y * 6.2832;\nfloat rol = 0.012 * sin(T * 1.35 + f) + 0.006 * sin(T * 2.1 + f * 3.0);\n"
             "float3 d = float3(A.x, A.y, B.x) * rol + float3(0.0, 0.018 * sin(T * 1.05 + f * 2.0), 0.0);\nreturn %s;" % assen.hlsl_naar_unreal("d"))

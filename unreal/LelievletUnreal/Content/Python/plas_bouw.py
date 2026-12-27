@@ -13,14 +13,14 @@ import unreal
 
 from plas.assen import Assen
 from plas import deel, loods, sluis
-from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
+from plas.basis import BRON, GELUID, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.beschoeiing import beschoeiing
 from plas.bootverf import bekleed, bootkleur, romplak
 from plas.eigen import eigen
 from plas.groei import planten, soorten
 from plas.gegevens import gegevens_mee
 from plas.gevel import gevels, verf_stad
-from plas.haven import jachtboten, spetters
+from plas.haven import jachtboten, spetters, walboten
 from plas.haventerrein import haventerrein, sprieten, zeilschool
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
@@ -167,9 +167,10 @@ def stap(n, s, assen):
         m.set_material(0, water(assen))
         bewaar_als(m, "water")
     elif n == "geluid":
-        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot",
-                     "klus_schuren", "klus_spons", "klus_kwast", "klus_brander", "klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4", "klus_bel_1", "sluis_water", "sluis_deur", "sluis_klap_1", *(f"stap_{grond}_{nr}" for grond in ("hout", "steen", "gras") for nr in range(1, 5))):
-            opname(naam, not naam.startswith(("bots_", "klus_hamer", "klus_bel", "sluis_klap", "stap_")))
+        for bestand in sorted(os.listdir(GELUID)):      # losse geluiden eindigen op een nummer, de rest loopt door
+            naam, eind = os.path.splitext(bestand)
+            if eind == ".ogg":
+                opname(naam, not naam[-1].isdigit())
     elif n == "zeildoek":
         for naam in MAAT:
             for kant in ("_bb", "_sb"):
@@ -224,6 +225,8 @@ def stap(n, s, assen):
         steigers(n, assen)
     elif naam == "jachtboten":
         jachtboten(mesh(n), n, assen)
+    elif naam == "jachtboten_wal":
+        walboten(mesh(n), n, assen)
     elif n == "haven_boten":
         m = mesh(n)
         probeer("lak " + n, motorverf, m, n)

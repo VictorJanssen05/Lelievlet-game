@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletBemanning, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletSchade (krassen, deuken en vuil), VletKlus (klussen in de loods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletBemanning, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKlanken (riet, vogels, zeilen en haven), VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletSchade (krassen, deuken en vuil), VletKlus (klussen in de loods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -159,7 +159,7 @@ private:
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
 	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel();
-	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds);
+	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds); void MaakKlanken(); void SpeelKlanken(float DeltaSeconds);      // VletKlanken.cpp
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);
@@ -211,7 +211,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Diesel;
 	UPROPERTY() TObjectPtr<UAudioComponent> Hoorn;
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> SchipGeluid;      // de Avontuur: stationair, op toeren, hoorn
-	UPROPERTY() FVletKlappen Klappen;
+	UPROPERTY() FVletKlappen Klappen; UPROPERTY() FVletKlanken Klanken;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;

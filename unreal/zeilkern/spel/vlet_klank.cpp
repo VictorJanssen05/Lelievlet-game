@@ -1,0 +1,136 @@
+// Wat er om je heen is dat geluid maakt: riet, bomen, oever, masten, je eigen boot en andere motorboten. Hoe hard dat klinkt, staat in klanken.cpp.
+#include "helling.h"
+#include "klus.h"
+#include "masten.h"
+#include "samen.h"
+#include "vlet_binnen.h"
+
+namespace vletspel {
+
+namespace {
+constexpr double BOOMVAK = 20.0;      // m
+constexpr double RONDKIJK = 0.25;     // s tussen twee keer rondkijken: zo snel verandert het niet
+constexpr int64_t RIJ = 100000;
+int64_t boomvak(double x, double z) { return static_cast<int64_t>(std::floor(x / BOOMVAK)) * RIJ + static_cast<int64_t>(std::floor(z / BOOMVAK)); }
+
+void erbij(Rondom& w, double hoeveel, double x, double z, double ver) {
+	w.veel += hoeveel;
+	if (ver < 1e-6) return;
+	w.x += hoeveel * x / ver;
+	w.z += hoeveel * z / ver;
+}
+void klaar(Rondom& w) {
+	if (w.veel < 1e-9) return;
+	w.x /= w.veel;
+	w.z /= w.veel;
+}
+}  // namespace
+
+/// Telt de bomen van scene.json per vak; een struik ruist minder dan een boom.
+void VletSpel::Binnen::tel_bomen(const Variant& scene) {
+	bomen.clear();
+	for (const char* lijst : {"bomen", "route_bomen"}) {
+		if (!scene.has(lijst)) continue;
+		for (const Variant& v : scene[lijst]) bomen[boomvak(getal(v[1]), getal(v[3]))] += getal(v[0]) > 5.5 ? 0.3f : 1.0f;      // na de wilg (5) komen hazelaar en vlier
+	}
+}
+
+/// Vier keer per seconde: wat ligt er rond het oor?
+void VletSpel::Binnen::kijk_rond(KlankStand& s) {
+	const double x = s.oor.x, z = s.oor.z;
+	s.oever = plas.land_sdf(x, z);
+	const Vector2 weg = plas.land_grad(x, z);      // van het land af
+	const double nat = maxf(0.0, 4.0 - s.oever);
+	s.golf = plas.golf_at(x + weg.x * nat, z + weg.y * nat).x;
+	const double kant = s.oever > 0.0 ? 1.0 : -1.0, ver_kant = clampf(std::fabs(s.oever) / 6.0, 0.0, 1.0);
+	s.kant = {1.0, -weg.x * kant * ver_kant, -weg.y * kant * ver_kant};
+	s.riet = s.bomen = s.masten = {};
+	for (double r = 2.0; r < 90.0; r *= 1.45) {      // ringen, steeds wijder; elke stip staat voor zijn stuk van de ring
+		const double vlak = GD_TAU / 16.0 * r * r * 0.37;
+		for (int k = 0; k < 16; k++) {
+			const double h = GD_TAU * (k + 0.5 * (static_cast<int>(r) % 2)) / 16.0, dx = std::cos(h) * r, dz = std::sin(h) * r;
+			if (groei.riet(x + dx, z + dz)) erbij(s.riet, vlak / (r * r + 25.0), dx, dz, r);
+		}
+	}
+	klaar(s.riet);
+	for (int i = -6; i <= 6; i++) {
+		for (int j = -6; j <= 6; j++) {
+			const double mx = (std::floor(x / BOOMVAK) + i + 0.5) * BOOMVAK, mz = (std::floor(z / BOOMVAK) + j + 0.5) * BOOMVAK, dx = mx - x, dz = mz - z, r = std::hypot(dx, dz);
+			const auto v = bomen.find(boomvak(mx, mz));
+			if (v != bomen.end()) erbij(s.bomen, v->second / (r * r + 150.0), dx, dz, r);
+		}
+	}
+	klaar(s.bomen);
+	const int hier = s.stad ? 0 : 1;
+	for (const Mastplek& m : MASTPLEKKEN) {
+		const double dx = m.x - x, dz = m.z - z, r = std::hypot(dx, dz);
+		if (m.gebied == hier && r < 500.0) erbij(s.masten, m.masten / (r * r + 900.0), dx, dz, r);
+	}
+	klaar(s.masten);
+}
+
+void VletSpel::Binnen::luister(const Punt& oor, int dag) {
+	KlankStand& s = klankstand;
+	double dt = beeld.tijd - klank_tijd;
+	klank_tijd = beeld.tijd;
+	const Houding& ik = aan_stuur >= 0 ? motor_beeld[aan_stuur].boot : beeld.boot;
+	if (dt < 0.0 || dt > 2.0 || std::hypot(ik.plek.x - s.boot.x, ik.plek.z - s.boot.z) > 20.0) {      // opnieuw begonnen, ergens anders, of in een andere boot
+		dt = clampf(dt, 0.0, 0.1);
+		klanken.vergeet();
+		klank_wacht = 0.0;
+		s.boot = ik.plek;
+	}
+	s.oor = oor;
+	s.dag = dag;
+	s.stad = samen->gebied == 0;
+	klank_wacht -= dt;
+	if (klank_wacht <= 0.0) {
+		klank_wacht = RONDKIJK;
+		kijk_rond(s);
+	}
+	s.binnen = meters.in_kajuit || klus->bezig();
+	s.wind = env.wind_speed * clampf(env.gust_raw(oor.x, oor.z, beeld.tijd), 0.3, 1.8) * env.wind_vec_at(oor.x, oor.z, beeld.tijd).length();
+	s.op = dt > 0.0 ? clampf((ik.plek.y - s.boot.y) / dt, -5.0, 5.0) : s.op;
+	s.boot = ik.plek;
+	s.zeilt = aan_stuur < 0 && !te_voet;
+	s.droog = aan_stuur < 0 && helling->droog();
+	s.vaart = aan_stuur >= 0 ? motorboten[aan_stuur].boot->vaart() : std::hypot(vlet.u, vlet.v);
+	s.schijn = meters.schijn_ms;
+	const double op_groot = clampf(vlet.main_hoist, 0.0, 1.0), op_fok = clampf(vlet.jib_hoist, 0.0, 1.0);
+	s.killen_groot = s.killen_fok = 0.0;
+	if (aan_stuur < 0 && !s.droog) {
+		s.killen_groot = clampf(vlet.flap, 0.0, 1.0) * op_groot;
+		s.killen_fok = clampf(vlet.jflap, 0.0, 1.0) * op_fok;
+	}
+	s.giek = meters.giek;
+	s.schoot = getal(invoer["sheet"]) + getal(invoer["jib_sheet"]);
+	s.vast = aan_stuur >= 0 ? motorboten[aan_stuur].boot->vast : vast == 1;
+	s.vol = vlet.flooded;
+	s.vliegt = aan_stuur >= 0 ? motorboten[aan_stuur].boot->vliegt_s() : 0.0;
+	s.zwemt = te_voet && loper.zwemt;
+	s.loop = te_voet ? loper.vaart : 0.0;
+	for (KlankStand::Motor& m : s.motor) m = {};
+	for (int k = 0; k < static_cast<int>(motorboten.size()); k++) {
+		const Motorplek& m = motorboten[k];
+		const double toeren = k == aan_stuur || m.weg || !motor_beeld[k].zichtbaar ? 0.0 : m.boot->toeren();
+		if (toeren < 1.0) continue;
+		const Punt& p = motor_beeld[k].boot.plek;
+		KlankStand::Motor& luidst = s.motor[m.hut ? 2 : m.sleutel == "thor" ? 1 : 0];
+		const double ver = std::hypot(p.x - oor.x, p.y - oor.y, p.z - oor.z);
+		if (luidst.toeren < 1.0 || ver < luidst.ver) luidst = {toeren, ver, {p.x, p.y + 0.5, p.z}};
+	}
+	klanken.verder(s, [this](VogelPlek w, double x, double z) {
+		const double oever = plas.land_sdf(x, z);
+		if (w == V_RIET) return groei.riet(x, z);
+		if (w == V_BOOM) return bomen.count(boomvak(x, z)) > 0;
+		if (w == V_WATER) return oever > 1.0 && oever < 25.0;
+		return oever > -60.0;      // meeuwen en ganzen blijven bij het water
+	}, dt);
+}
+
+const Klanken& VletSpel::klanken(const Punt& oor, int dag) {
+	b->luister(oor, dag);
+	return b->klanken;
+}
+
+}  // namespace vletspel
