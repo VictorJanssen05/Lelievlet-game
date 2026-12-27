@@ -22,6 +22,12 @@ BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
 VOOR = 2.6                     # m: de voorste rij, brede struiken die over de beschoeiing hangen
 VER = 14.0                     # m van het water; verder naar achteren staan de bomen van scene.json al dicht genoeg
 STEIGER = 3.0                  # m vrij rond steigers en boten
+# wilgen en elzen die als struik tot in het water hangen: een boom die zo diep staat dat de kroon bij de grond begint.
+# (nummer, hoogte van het model, straal van de kroon, welk deel onder de grond zit); alleen waar het echte groen hoger is dan LAAG
+KROON = ((5, 17.5, 8.4, 0.42), (5, 17.5, 8.4, 0.46), (3, 15.7, 4.0, 0.34))
+LAAG, OM_DE = 2.8, 3.4         # m; en zoveel m uit elkaar
+# Het eiland voor de Maasgroep was net gesnoeid toen de hoogtes werden gemeten. Hoogte dus van de foto van Victor: overal struik, met een bult in het midden.
+EILAND = (-506.0, -472.0, -52.0, -11.0)      # x van, x tot, z van, z tot
 # soort: (nummer in scene.json, hoogte van het model in m, vanaf welke echte hoogte, tot welke, hoe vaak)
 SOORTEN = ((3, 15.7, 4.0, 9.0, 1.0), (5, 17.5, 3.0, 8.0, 1.6), (6, 4.2, 0.8, 4.5, 1.0), (7, 5.1, 0.8, 5.0, 0.6))
 
@@ -36,6 +42,39 @@ def plekken(toeval):
     return uit
 
 
+def eiland(p):
+    """Hoe hoog de struiken op het eiland zijn in m, en 0 daarbuiten."""
+    x0, x1, z0, z1 = EILAND
+    op = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1) & ~((p[:, 0] > -479.0) & (p[:, 1] < -45.0))
+    return op * (5.0 + 6.0 * np.exp(-((p[:, 1] + 35.0) / 5.0) ** 2))
+
+
+def kronen(toeval, H, bos, echt, vrij):
+    """De dichte rij wilgen en elzen aan het water: [soort, x, y, z, hoogte, breedte, draai]."""
+    g = np.arange(-1190, 1190, 0.9)
+    x, z = np.meshgrid(g, g)
+    p = np.column_stack([x.ravel(), z.ravel()]) + toeval.uniform(-0.4, 0.4, (x.size, 2))
+    s = H.sdf(p)
+    p = p[(s > 1.6) & (s < 7.0)]
+    p = p[shapely.contains_xy(bos, p[:, 0], p[:, 1]) | (eiland(p) > 0)]
+    h = echt(p)
+    goed = (h > LAAG) & vrij(p)
+    p, h = p[goed], h[goed]
+    rijen, plek_, vakken, op_eiland = [], {}, toeval.permutation(len(p)), eiland(p) > 0
+    for i in vakken:
+        a = tuple((p[i] // OM_DE).astype(int))
+        buren = [q for dx in (-1, 0, 1) for dz in (-1, 0, 1) for q in plek_.get((a[0] + dx, a[1] + dz), ())]
+        if any(np.hypot(*(p[i] - q)) < (2.6 if op_eiland[i] else OM_DE) for q in buren):
+            continue
+        plek_.setdefault(a, []).append(p[i])
+        nr, maat, straal, diep = KROON[toeval.integers(len(KROON))]
+        hoogte = min(h[i], 11.0 if op_eiland[i] else 8.5) * toeval.uniform(0.8, 1.05)
+        f = hoogte / (maat * (1 - diep))
+        breed = min(f * toeval.uniform(1.0, 1.25), (H.sdf(p[i][None])[0] + 1.6) / straal * 1.15)      # niet verder dan ongeveer 1,5 m over het water
+        rijen.append([nr, p[i][0], Hoogte.op(H.land, p[i][None])[0][0] - maat * f * diep, p[i][1], f, max(breed, f * 0.55), toeval.uniform(0, 360)])
+    return [[r[0]] + [round(float(q), 2) for q in r[1:]] for r in rijen]
+
+
 def main():
     toeval = np.random.default_rng(7)
     H = Hoogte(shapely.box(-9999, -9999, -9998, -9998))
@@ -48,13 +87,19 @@ def main():
     steiger = cKDTree(np.unique(steiger[(steiger[:, 1] > -0.5) & (steiger[:, 1] < 1.6)][:, [0, 2]].round(0), axis=0))
     with open(os.path.join(BRON, 'scene.json')) as f:
         al = cKDTree(np.array([(t[1], t[3]) for t in json.load(f)['bomen']]))
-    rijen, bezet = [], np.zeros((0, 2))
+
+
+    def echt(p):
+        q = ((p + plek.GROND) * 2).astype(int)
+        return np.maximum(hoog[q[:, 1], q[:, 0]], eiland(p))
+
+    rijen = kronen(np.random.default_rng(11), H, bos, echt, lambda p: steiger.query(p)[0] > STEIGER + 1.5)
+    print(len(rijen), 'wilgen en elzen tot in het water')
     for p, (van, tot) in zip(plekken(toeval), ((0.35, VOOR), (VOOR, 6.0), (6.0, VER))):
         s = H.sdf(p)
         p = p[(s > van) & (s < tot)]
-        p = p[shapely.contains_xy(bos, p[:, 0], p[:, 1])]
-        q = ((p + plek.GROND) * 2).astype(int)
-        h = hoog[q[:, 1], q[:, 0]]
+        p = p[shapely.contains_xy(bos, p[:, 0], p[:, 1]) | (eiland(p) > 0)]
+        h = echt(p)
         goed = (h > 0.8) & (steiger.query(p)[0] > STEIGER) & (al.query(p)[0] > 0.8)
         p, h = p[goed], h[goed]
         y = Hoogte.op(H.land, p)[0]
@@ -68,8 +113,8 @@ def main():
     with open(os.path.join(BRON, 'struiken.json'), 'w') as f:
         json.dump(rijen, f, separators=(',', ':'))
     n = np.bincount([r[0] for r in rijen], minlength=8)
-    eiland = sum(abs(r[1] + 490) < 20 and abs(r[3] + 31) < 25 for r in rijen)
-    print(len(rijen), 'struiken', n[[3, 5, 6, 7]], 'waarvan op het eiland', eiland)
+    daar = int((eiland(np.array([[r[1], r[3]] for r in rijen])) > 0).sum())
+    print(len(rijen), 'struiken', n[[3, 5, 6, 7]], 'waarvan op het eiland', daar)
 
 
 if __name__ == '__main__':

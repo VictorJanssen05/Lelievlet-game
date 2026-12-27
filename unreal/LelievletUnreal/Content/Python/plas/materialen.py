@@ -73,7 +73,9 @@ float n(float3 p) { float3 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f
 return lerp(lerp(lerp(h(i), h(i + float3(1, 0, 0)), f.x), lerp(h(i + float3(0, 1, 0)), h(i + float3(1, 1, 0)), f.x), f.y),
 lerp(lerp(h(i + float3(0, 0, 1)), h(i + float3(1, 0, 1)), f.x), lerp(h(i + float3(0, 1, 1)), h(i + float3(1, 1, 1)), f.x), f.y), f.z); } } s;
 float3 boom = R < 0.5 ? lerp(float3(0.74, 0.86, 0.90), float3(1.0, 1.0, 1.0), R * 2.0) : lerp(float3(1.0, 1.0, 1.0), float3(1.34, 1.16, 0.78), R * 2.0 - 1.0);
-return K * T * boom * lerp(0.76, 1.22, s.n(P * 0.013)) * lerp(0.88, 1.12, s.n(P * 0.05));"""
+float3 blad = K * T;
+blad = lerp(blad, dot(blad, float3(0.30, 0.59, 0.11)) * float3(0.86, 1.05, 0.72), 0.42);      // in het echt is blad grijzer groen dan op de foto's van losse blaadjes
+return blad * boom * lerp(0.76, 1.22, s.n(P * 0.013)) * lerp(0.88, 1.12, s.n(P * 0.05));"""
 
 
 def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
