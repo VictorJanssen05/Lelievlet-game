@@ -129,7 +129,7 @@ bool BouwScherm::op_kaart(const SchermInvoer& in) {
 }
 
 void BouwScherm::klik(const Vector2& p) {
-	static constexpr Poort::Soort SOORT[] = {Poort::POORT, Poort::START, Poort::POORT, Poort::BOEI, Poort::FINISH, Poort::POORT};      // per gereedschap
+	static constexpr Poort::Soort SOORT[] = {Poort::POORT, Poort::START, Poort::POORT, Poort::BOEI, Poort::FINISH, Poort::AANLEG, Poort::DRENKELING, Poort::POORT};      // per gereedschap
 	const double ver = maxf(3.0, 14.0 / schaal);
 	const int raak = ontwerp.pak(p, ver);
 	melding.clear();

@@ -37,9 +37,15 @@ int main(int argc, char** argv) {
 	teken("gegevens");
 	druk(300, 410 + 0);
 	druk(160, 116);
-	druk(200, 266);      // een boei, midden op de kaart, en een poortje op het land
+	druk(200, 256);      // een boei, midden op de kaart, en een poortje op het land
 	druk(1000, 300);
 	teken("gekozen");
+	druk(200, 320);      // een steiger, en iemand in het water
+	druk(1150, 620);
+	teken("steiger");
+	druk(440, 320);
+	druk(1350, 480);
+	teken("drenkeling");
 	druk(160, 940);
 	druk(440, 116);
 	druk(300, 520);      // sterrentijden zelf kiezen

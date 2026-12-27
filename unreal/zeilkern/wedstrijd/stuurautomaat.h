@@ -17,7 +17,7 @@ public:
 
 private:
 	struct Plan {      // voor aanleggen of oppikken
-		bool er = false, drijven = false, weg = false;
+		bool er = false, drijven = false, weg = false, opnieuw = false;
 		Vector2 bij, doel, van;
 		double rechtdoor = 0.0;             // koers waarmee hij door het poortje ging
 		double rest = 0.0, ruim = 0.0;      // m/s die er bij het doel nog in mag zitten, en m speling voor het opdraaien
@@ -39,6 +39,7 @@ private:
 	static Vector2 mik(const Poort& p, const Vector2& plek);
 	// stuurautomaat_aanleg.cpp
 	void maak_plan(const Poort& p, const Vector2& plek, double wind);
+	void nog_eens(const Poort& p, const Vector2& plek, double wind);      // mislukt: een drenkeling eerst weer een eind uitvaren
 	bool aanleg(const Poort& p, const Vector2& plek, double wind, double dt, Eind& uit);
 	Variant naar_steiger(const Eind& e, double koers, BoatPhysics& phys, double dt);
 };
