@@ -99,6 +99,7 @@ void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const 
 		z = nz;
 	}
 	const Grond hier = grond(x, z);
+	op_dek = dek && !std::isnan(dek->vloer(x, z, y, zwemt));
 	const double wh = water(x, z);
 	const bool sprong = lucht;
 	if (lucht) {

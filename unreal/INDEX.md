@@ -67,6 +67,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
+| Voetstappen: wanneer, hoe hard en waarop | `wal/stappen.cpp` | `stap` |
 | Hoe hard wind, water en een klap klinken | `spel/geluid.cpp` | `volg` |
 | Startplek, en inlezen van alle bestanden | `spel/vlet_laden.cpp`, `spel/vlet_spel.cpp` | `begin`, `laad` |
 | Welke lessen er zijn, voortgang en diploma's | `lessen/leerlijn.cpp`, inhoud in `data/leerlijn/*.json` | `laad`, `les_open`, `bewaar` |

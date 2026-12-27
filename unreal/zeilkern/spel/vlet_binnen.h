@@ -10,6 +10,7 @@
 #include "../bron/boat_physics.h"
 #include "../wal/avontuurdek.h"
 #include "../wal/scheepsdek.h"
+#include "../wal/stappen.h"
 #include "baan_scherm.h"
 #include "deining.h"
 #include "film.h"
@@ -117,6 +118,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Loopkaart kaart;
 	Groei groei;
 	Loper loper;
+	Stappen voeten;
 	Lijf lijf;
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;

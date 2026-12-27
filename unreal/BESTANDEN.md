@@ -134,7 +134,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 
 ## Aan wal: `zeilkern/wal/`
 
-- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`
+- `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`, `stappen.h`, `stappen.cpp`
 - `dek.h`: wat de schipper van een schip moet weten; `schipdek.h`, `schipdek.cpp`: wat voor elk dek gelijk is; `scheepsdek.h`, `scheepsdek.cpp`: het dek en de kajuit van de Thor; `avontuurdek.h`, `avontuurdek.cpp`: dat van de Avontuur
 - `groei.h`, `groei.cpp`: welke planten er rond de camera staan; `test_groei.cpp` telt ze en tekent een kaartje
 - `test_wal.cpp`: legt `plekken.json` (4000 plekken uit Godot) naast de loopkaart en loopt een rondje; draait mee in `spel/test_spel.cpp`

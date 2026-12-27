@@ -92,6 +92,8 @@ struct Meters {
 	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, stootwillen = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker; kan_vast: wat hier zou kunnen
+	double stap = 0.0;           // zo hard klinkt de voetstap van dit beeld, 0 = geen
+	int stap_op = 0;             // 0 hout, 1 steen, 2 gras
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen

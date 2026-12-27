@@ -170,6 +170,7 @@ void VletSpel::zet_windkracht(double bft) {
 
 void VletSpel::verder(double dt, const Invoer& speler) {
 	dt = clampf(dt, 0.0, 0.25);
+	b->meters.stap = 0.0;
 	Binnen::Samen& samen = *b->samen;
 	Invoer in = speler;
 	samen.voor(dt);

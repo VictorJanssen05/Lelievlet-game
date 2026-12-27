@@ -24,6 +24,7 @@ public:
 	double koers = 0.0;                     // rad, 0 = noord, met de klok mee
 	double vaart = 0.0, buk = 0.0;          // m/s; 0 staat rechtop, 1 zit laag
 	bool zwemt = false, lucht = false;
+	bool op_dek = false;                    // hij staat op een schip, niet op de grond
 
 	void zet(const Loopkaart& kaart, double px, double pz, double naar, double water);
 	/// Een beeld verder. water: hoogte van het water op een plek; dek: een schip in de buurt waar je op kunt lopen, of niets.
