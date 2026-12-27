@@ -10,6 +10,7 @@ from deuren import blad, schuif
 from kade import kade
 from kolk import kolk
 from maat import BRON, sluizen
+from voorhaven import botsen
 
 
 def meld(namen):
@@ -30,4 +31,5 @@ if __name__ == "__main__":
         for maak in (blad, schuif, kolk, kade):
             maak(s)
     route_sluis(sluizen()[0])
+    botsen(sluizen()[1])
     meld([soort % s.nr for soort in ("sluis_deur_%d", "sluis_schuif_%d", "sluis_kolk_%d", "route_kade_%d") for s in sluizen()] + ["route_sluis"])

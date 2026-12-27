@@ -177,6 +177,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
 | Sluis: kades, seinen, steigers, masten, reddingsboei | `gereedschap/sluis/kade.py` | `kades`, `lampen`, `steiger` |
 | Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
+| Bergsluis: kademuren ervoor en erachter, wachtsteigers, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `STEIGERS`, `GELEIDING`, `hekwerk`, `botsen` |
+| Bergsluis: waar je kunt lopen, en tot waar | `gereedschap/sluis/lopen.py`, `wal/loopkaart.cpp` | `berg`, `buiten`, `houdt_tegen` |
+| Sluis: loop je op hout, steen of gras | `spel/vlet_sluis.cpp` | `sluisvloer` |
 | Langepadbrug en de beschoeiing langs de vaargeul | `gereedschap/sluis/brug.py` | `brug`, `oever`, `oeverlijnen` |
 | Sluis: hoe steen en hout eruitzien, nat tot aan het water | `Python/plas/sluis.py` | `STOFFEN`, `stof`, `kade`, `beweegt` |
 | Oefenpontons: waar ze liggen, meedraaien met de wind, waar je ertegen botst, welke les erbij hoort | `lessen/pontons.cpp`, inhoud in `data/leerlijn/ponton.json` | `zet_wind`, `als_les`, `passend`, `ruimte` |
@@ -243,6 +246,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Steigers: waar je tegenaan vaart en waar je kunt lopen | `gereedschap/steigers/kaart.py` | `obstakels`, `loopkaart` |
 | Grond onder water bij de kade van Maasgroep 18 | `gereedschap/grond/haven_nat.py` | `VAKKEN` |
 | Overgang van land naar water: gras over de beschoeiing, riet ervoor, bloemen erachter | plekken en model: `gereedschap/grond/waterkant.py`; neerzetten: `Python/plas/waterkant.py` | `rand`, `kruiden`, `model`; `waterkant` |
+| Ramen in de huizen langs de vaarroute | `gereedschap/grond/route_ramen.py`; neerzetten: `Python/plas/sier.py` | `losse_ramen`, `raam_in`; `sier` |
 | Houten beschoeiing: planken, palen en dekplank, op de plas en de vaarroute | plekken en modellen: `gereedschap/grond/beschoeiing.py`; neerzetten: `Python/plas/beschoeiing.py` | `model`, `stukken`; `beschoeiing` |
 | Struiken langs de waterkant, volle wilgen en elzen tot in het water, het eiland voor de Maasgroep | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken`; `KROON`, `kronen`; `EILAND`, `eiland`; `TONG`, `lage_rand` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |

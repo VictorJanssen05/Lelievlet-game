@@ -1,6 +1,8 @@
 """Wat er op de kade van het Kralingseverlaat staat: het groene bedieningshuisje, de kas, bloembakken, borden. Hoort bij kade.py."""
 import numpy as np
 
+from voorhaven import letter_p
+
 
 def bedieningshuisje(k, l0=1.9, l1=5.9, hoog=2.45):
     """Groene planken, ramen naar het water, een plat dak met overstek en daarnaast een open afdak (foto's van Victor)."""
@@ -110,6 +112,7 @@ def borden(k):
         k.buis("zink", [(x, y, z), (x, y + 1.85, z)], 0.03, 10)
         k.balk("wit", (x, y + 1.55, z + 0.035), [(0.27, 0, 0), (0, 0.27, 0), (0, 0, 0.008)], af=0.004)
         k.balk("blauw", (x, y + 1.55, z + 0.037), [(0.25, 0, 0), (0, 0.25, 0), (0, 0, 0.008)])
+        letter_p(k, (x, y + 1.55, z + 0.048), (1, 0, 0), (0, 0, 1))
     k.blok("wit", (0.35, 0.40), (s.half + 2.0, s.half + 3.1), (s.kade + 0.9, s.kade + 1.6), af=0.006)      # het bord met de sluistijden
     for i in range(5):
         k.blok("zwart", (0.342, 0.350), (s.half + 2.1, s.half + 3.0 - 0.17 * (i % 3)), (s.kade + 1.02 + i * 0.10, s.kade + 1.045 + i * 0.10))

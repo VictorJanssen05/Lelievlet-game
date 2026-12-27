@@ -10,6 +10,7 @@ namespace vletspel {
 namespace {
 constexpr double WADEN = -0.45;      // m, tot hier kun je bij een strandje staan
 constexpr double LEUNING = 0.25, AAN_WAL = 0.6;      // m: zo dik telt een leuning; zo ver van de kade begint hij; in het midden sluiten de leuningen op elkaar aan
+constexpr double ONBEKEND = -2.0;                    // m: buiten de kaart telt alles zonder vakje als diep water
 int32_t nummer(int x, int z) { return x * 4096 + z; }
 }
 
@@ -39,7 +40,12 @@ int16_t Loopkaart::vakje(double x, double z) const {
 	return t == tegels.end() ? NIETS : t->second[static_cast<size_t>((j & 63) * TEGEL + (i & 63))];
 }
 
+bool Loopkaart::tegel(double x, double z) const {
+	return tegels.count(nummer(static_cast<int>(std::floor(x / VAK)) >> 6, static_cast<int>(std::floor(z / VAK)) >> 6)) > 0;
+}
+
 double Loopkaart::land(double x, double z) const {
+	if (buiten(x, z)) return ONBEKEND;
 	const double fx = std::clamp((x + HALF) / STAP, 0.0, N - 1.001), fz = std::clamp((z + HALF) / STAP, 0.0, N - 1.001);
 	const int i = static_cast<int>(fx), j = static_cast<int>(fz);
 	const auto h = [&](int a, int b) { return static_cast<double>(grond[static_cast<size_t>(b) * N + static_cast<size_t>(a)] & ~1) * 0.001; };
@@ -59,7 +65,7 @@ const Loopkaart::Plank* Loopkaart::plank_op(double x, double z) const {
 }
 
 bool Loopkaart::houdt_tegen(double x, double z) const {
-	if (muur(x, z)) return true;
+	if (muur(x, z) || (buiten(x, z) && !tegel(x, z))) return true;
 	if (planken.empty() || plank_op(x, z)) return false;
 	for (const Plank& p : planken) if (p.leuning && op_vlot(p, x, z, LEUNING, AAN_WAL, -LEUNING)) return true;
 	return false;

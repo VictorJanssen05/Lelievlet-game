@@ -45,4 +45,4 @@ class Sluis:
 
 
 def sluizen():
-    return [Sluis(0, 2.2, 2.15, (5.0, 2.6), (3.7, 4.6), -1, (BOEZEM, PLAS)), Sluis(1, 2.6, 2.5, (4.0, 4.0), (2.4, 2.4), 1, (BOEZEM, SCHIE))]
+    return [Sluis(0, 2.2, 2.15, (5.0, 2.6), (3.7, 4.6), -1, (BOEZEM, PLAS)), Sluis(1, 2.6, 2.5, (4.0, 6.1), (2.4, 2.4), 1, (BOEZEM, SCHIE))]
