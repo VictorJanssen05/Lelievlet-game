@@ -53,6 +53,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Route van een computerboot: starten, boeien, opnieuw na een misser | `wedstrijd/race_route.cpp` | `stuur`, `over_een_boeg`, `punten` |
 | Waar de wedstrijdbanen liggen | `wedstrijd/race_baan.cpp` | `race_baan`, `kruisbaan`, `rondje` |
 | Wie voorrang heeft, en of je het goed deed | `wedstrijd/voorrang.cpp` | `beslis`, `kijk` |
+| De boten van de club: naam, nummer, kleur | `boten/vloot.h` | `VLOOT`, `tegenstander` |
+| Die kleur, naam en dat nummer op een boot zetten | `Source/VletVloot.cpp` | `VerfBoot`, `ZetBoot` |
 | Hoe een computerboot kruist, wendt en trimt | `boten/schipper.cpp` | `doelkoers`, `trim` |
 | Hoe een computerboot vaart (lichte berekening) | `boten/lichte_boot.cpp`, zeilen `boten/zeilen.cpp` | `stap`, `krachten`, `zeilen` |
 | Wind achter en naast andere boten | `boten/vuile_wind.cpp` | `vuile_wind` |
@@ -67,7 +69,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botsen met steigers en palen | `spel/vlet_laden.cpp` | `zoek_vormen` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `bomen` |
-| Blad, zeildoek, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal` |
+| Blad, zeildoek, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal`, `bootkleur` |
 | Volgorde van het bouwen van het level | `Python/plas_bouw.py` | `bouw`, `stap`, `VERSIE` |
 | Zeilnummer op het grootzeil | `gereedschap/zeilnummer.py` | `cijfers` |
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `vlet` |
@@ -93,7 +95,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 ### In Unreal: `LelievletUnreal/Source/LelievletUnreal/`
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera
-- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletVloot.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
@@ -133,6 +135,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 
 ### Computerboten: `zeilkern/boten/`
 
+- `vloot.h`: de zes vletten waaruit je kiest
 - `profiel.h`, `profiel.cpp` (kracht op een zeil, zwaard of roer), `zeilen.h`, `zeilen.cpp`, `lichte_boot.h`, `lichte_boot.cpp`, `vuile_wind.h`, `vuile_wind.cpp`, `schipper.h`, `schipper.cpp`
 - `test_boten.cpp`: legt een lichte boot naast Godot. De schipper is bewust beter dan in Godot: daar stond de regel "te ver opzij, dus overstag" verkeerd om, en miste hij bij harde wind de boeien.
 
@@ -164,7 +167,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`
 - `menuplaatjes.gd`: plaatjes van het startmenu naar `Bron/menu/`
 - `meetvaarten.gd`, `meetspel.gd`, `meetboten.gd`: metingen in Godot voor de tests
-- `zeilnummer.py`: duidelijke cijfers op het grootzeil, na `export.gd` draaien
+- `zeilnummer.py`: het grootzeil met het nummer van elke boot uit `boten/vloot.h`, na `export.gd` draaien
 
 ### Overig
 

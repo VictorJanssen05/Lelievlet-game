@@ -27,6 +27,15 @@ struct FVletKeuze
 	TArray<FString> Standen;
 };
 
+/// De kleuren en het zeilnummer van een boot van de club (VletVloot.cpp).
+USTRUCT()
+struct FBootVerf
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Beslag;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Doek;      // grootzeil: bakboord- en stuurboordkant
+};
+
 /// De losse delen van een computerboot (VletAnderen.cpp).
 USTRUCT()
 struct FAndereVlet
@@ -35,6 +44,8 @@ struct FAndereVlet
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Naam;
+	int32 Vloot = -1;      // welke van boten::VLOOT hij nu is
 };
 
 UCLASS()
@@ -85,6 +96,10 @@ private:
 	void VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z, int32 Nr, int32 Kant, bool bEersteKeer);
 	void MaakAnder(const vletspel::AndereBoot& Boot);
 	void TekenAnderen();
+	FBootVerf& Verf(int32 Nr);
+	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
+	void ZetBoot(int32 Nr);
+	static TArray<FString> BootNamen();
 	void MaakStuurman();
 	void TekenStuurman(bool bEersteKeer);
 	void MaakLoper();
@@ -126,6 +141,8 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lijnen;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> NaamDeel;               // de letters op de boeg
+	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stuurman;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Schipper;           // de speler aan wal
@@ -167,7 +184,7 @@ private:
 	TSharedPtr<SVletMeters> MeterVlak;
 	bool bMenu = false, bOnderweg = false;
 	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
-	int32 PlekNr = 0, BeeldNr = 1, BeginWind = 2;
+	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 2;
 	double MenuTijd = 0.0;
 
 	// zeillessen

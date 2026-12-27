@@ -19,7 +19,7 @@ BootStand meng(const BootStand& a, const BootStand& b, double t);
 class RaceSpel {
 public:
 	static constexpr int MEESTE = 3;           // zoveel computerboten passen er rustig bij
-	RaceSpel(const wedstrijd::Baan& baan, int aantal, zeil::BoatPhysics& boot, zeil::EnvState& weer, const zeil::LakeData& plas);
+	RaceSpel(const wedstrijd::Baan& baan, int aantal, zeil::BoatPhysics& boot, zeil::EnvState& weer, const zeil::LakeData& plas, int eigen_boot);
 	~RaceSpel();
 	RaceSpel(const RaceSpel&) = delete;
 

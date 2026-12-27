@@ -39,6 +39,7 @@ public:
 	bool lijn_zichtbaar(size_t i) const;
 	const RaceSpel* wedstrijd() const { return race.get(); }      // niets bij een gewoon parkoers
 	int tegenstanders = 2;                     // bij de volgende wedstrijd
+	int mijn_boot = boten::DRAAK;              // boten::VLOOT; de tegenstanders krijgen een andere
 	double klok() const;                       // s met straf; in een wedstrijd vanaf de toeter
 	int sterren() const;                       // in een wedstrijd naar je plaats
 

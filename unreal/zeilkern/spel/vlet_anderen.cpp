@@ -53,6 +53,7 @@ void VletSpel::Binnen::maak_anderen(double t) {
 	const RaceSpel* r = baan.wedstrijd();
 	anderen.resize(r ? r->nieuw.size() : 0);
 	for (size_t i = 0; i < anderen.size(); i++) {
+		anderen[i].vloot = r->race.boten[i].boot;
 		anderen[i].naam = r->race.boten[i].naam;
 		maak_ander(anderen[i], meng(r->vorig[i], r->nieuw[i], t));
 	}

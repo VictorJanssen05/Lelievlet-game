@@ -8,19 +8,16 @@ using namespace zeil;
 using namespace kleur;
 using namespace wedstrijd;
 
-extern const uint32_t BOOT_KLEUR[];
-const uint32_t BOOT_KLEUR[Race::MAX_BOTEN] = {0xD8493AFF, 0x3D7FD6FF, 0xF08A2CFF, 0xEDE2CCFF};      // zelfde volgorde als hun namen
-
 static std::string plaats_tekst(int n) { return std::to_string(n) + "e"; }
 static uint32_t kleur_van(const std::string& naam, const Race& r) {
-	for (size_t i = 0; i < r.boten.size(); i++) if (r.boten[i].naam == naam) return BOOT_KLEUR[i];
+	for (size_t i = 0; i < r.boten.size(); i++) if (r.boten[i].naam == naam) return boten::VLOOT[r.boten[i].boot].scherm;
 	return WIT;
 }
 
-/// De naam van een computerboot op het scherm, midden boven (x, y). nr: de hoeveelste.
-std::vector<MeterDing> naambordje(const std::string& naam, int nr, double x, double y) {
+/// De naam van een computerboot op het scherm, midden boven (x, y). boot: welke van boten::VLOOT.
+std::vector<MeterDing> naambordje(const std::string& naam, int boot, double x, double y) {
 	Doek d;
-	d.pil(x, y - 52.0, naam, BOOT_KLEUR[nr % Race::MAX_BOTEN], 30);
+	d.pil(x, y - 52.0, naam, boten::VLOOT[boot].scherm, 30);
 	return d.uit;
 }
 

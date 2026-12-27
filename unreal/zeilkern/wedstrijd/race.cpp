@@ -8,13 +8,14 @@
 namespace wedstrijd {
 
 static constexpr double WIJK_M = 7.0, WIJK_S = 12.0;      // zo dichtbij en zo ver vooruit wijkt een computerboot
-static const char* const NAMEN[Race::MAX_BOTEN] = {"Rood", "Blauw", "Oranje", "Wit"};
+static_assert(Race::MAX_BOTEN < boten::VLETTEN, "elke tegenstander heeft een eigen boot");
 
-Race::Race(const Baan& b, int aantal, EnvState& e, const LakeData* p) : baan(b), env(e), plas(p) {
+Race::Race(const Baan& b, int aantal, EnvState& e, const LakeData* p, int eigen) : baan(b), env(e), plas(p) {
 	static const double OPZIJ[] = {-12.0, 12.0, -4.0, 4.0}, ACHTER[] = {18.0, 23.0, 28.0, 20.0};
 	for (int i = 0; i < std::min(aantal, MAX_BOTEN); i++) {
 		Tegenstander a;
-		a.naam = NAMEN[i];
+		a.boot = boten::tegenstander(eigen, i);
+		a.naam = boten::VLOOT[a.boot].naam;
 		a.opzij = OPZIJ[i];
 		a.achter = ACHTER[i];
 		a.loop = std::make_unique<BaanLoop>(baan, [](const std::string&, const std::string&) {});

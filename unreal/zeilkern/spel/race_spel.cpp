@@ -24,7 +24,7 @@ BootStand meng(const BootStand& a, const BootStand& b, double t) {
 	return u;
 }
 
-RaceSpel::RaceSpel(const Baan& baan, int aantal, BoatPhysics& boot, EnvState& weer, const LakeData& plas) : race(baan, aantal, weer, &plas), phys(boot), env(weer) {
+RaceSpel::RaceSpel(const Baan& baan, int aantal, BoatPhysics& boot, EnvState& weer, const LakeData& plas, int eigen_boot) : race(baan, aantal, weer, &plas, eigen_boot), phys(boot), env(weer) {
 	was = Vector2(phys.pos.x, phys.pos.z);
 	vorig = nieuw = standen();
 	leg_in_de_weg();

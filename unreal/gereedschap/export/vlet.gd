@@ -13,6 +13,7 @@ func vlet(pal) -> void:
 	var frames := [["vaan", P["vane"]["vane"]], ["gaffel", P["gaff_mi"]], ["rijglijn", P["rijglijn"]], ["giek", P["boom"]], ["roer", P["rud"]],
 		["hendel", P["loperpen"]], ["loper", P["zwaardstang"]], ["zwaard", P["board"]], ["romp", grp]]
 	var overslaan: Array = [P["main"]["node"], P["jib"]["node"], P["main_roll_node"], P["jib_roll_node"]]
+	overslaan.append(grp.get_node_or_null("vhull_naam"))      # die komt per boot, hieronder
 	for c in P["crew"]: overslaan.append(c["node"])
 	for rp in P["ropes"]: overslaan.append(rp["mi"])
 	var bakken := {}
@@ -23,7 +24,13 @@ func vlet(pal) -> void:
 				if not bakken.has(fr[0]): bakken[fr[0]] = Bak.new()
 				erin(bakken[fr[0]], n, fr[1].global_transform.affine_inverse(), pal)
 				break
+	std(BoatMaterials.in_kleur("beslag_rondhout", P["stijl"]["bak"])).resource_name = "bootkleur"      # die verft het spel per boot (VletVloot.cpp)
 	for k in bakken: bewaar(bakken[k], "vlet_" + k)
+	for i in Vloot.KEUS:      # de naam op de boeg; zelfde volgorde als unreal/zeilkern/boten/vloot.h
+		NaamPlaat.zet(grp, Vloot.BOTEN[i]["naam"])
+		var nb := Bak.new()
+		erin(nb, grp.get_node("vhull_naam"), grp.global_transform.affine_inverse(), pal)
+		bewaar(nb, "vlet_naam_%d" % i)
 	# lijn: 1 m lang, straal 1 m; het spel maakt hem op maat
 	var lb := Bak.new()
 	var cyl := CylinderMesh.new()

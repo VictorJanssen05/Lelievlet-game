@@ -61,13 +61,13 @@ def bewaar(m):
 
 
 def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
-    """Blad of zeildoek: het licht van de zon schijnt erdoorheen."""
+    """Blad of zeildoek: het licht van de zon schijnt erdoorheen. Het spel kan het plaatje wisselen (Doek)."""
     m = nieuw_materiaal(naam)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property("two_sided", dubbel)
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("used_with_instanced_static_meshes", True)
-    t = knoop(m, unreal.MaterialExpressionTextureSample, -900, 0, texture=tex)
+    t = knoop(m, unreal.MaterialExpressionTextureSampleParameter2D, -900, 0, texture=tex, parameter_name="Doek")
     k = knoop(m, unreal.MaterialExpressionMultiply, -500, 0)
     mel.connect_material_expressions(t, "RGB", k, "A")
     mel.connect_material_expressions(kleur(m, *tint, y=200), "", k, "B")
@@ -90,6 +90,16 @@ def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
         code = ("float3 q = P * 0.01;\nfloat a = dot(floor(q * 0.7), float3(1.7, 2.9, 2.3));\n"
                 "return %.3f * float3(sin(T * 1.9 + a), cos(T * 1.7 + a), 0.6 * sin(T * 2.3 + a * 1.3) + 0.5 * sin(T * 6.5 + dot(q, float3(3.1, 2.3, 4.7))));" % wind)
         vast(hlsl(m, code, [("P", n, ""), ("T", tijd, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 800), "", MP.MP_WORLD_POSITION_OFFSET)
+    return bewaar(m)
+
+
+def bootkleur():
+    """De verf van het beslag op mast en giek; het spel geeft elke boot zijn eigen kleur (VletVloot.cpp)."""
+    m = nieuw_materiaal("M_bootkleur")
+    m.set_editor_property("used_with_nanite", True)
+    k = knoop(m, unreal.MaterialExpressionVectorParameter, -300, 0, parameter_name="Kleur", default_value=unreal.LinearColor(0.578, 0.005, 0.027, 1.0))
+    vast(k, "", MP.MP_BASE_COLOR)
+    vast(getal(m, 0.3, 300), "", MP.MP_ROUGHNESS)
     return bewaar(m)
 
 

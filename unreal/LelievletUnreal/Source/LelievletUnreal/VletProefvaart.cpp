@@ -99,9 +99,9 @@ void AVletPawn::MenuFotos(float DeltaSeconds)
 	ProefWacht += DeltaSeconds;
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
 	if (Nu(25.0)) Foto(TEXT("menu_1_start"));
-	if (Nu(27.0)) { Kies(0, 1); Kies(1, 2); Kies(2, 1); }
+	if (Nu(27.0)) { Kies(0, 1); Kies(1, 1); Kies(2, 2); Kies(3, 1); }
 	if (Nu(33.0)) Foto(TEXT("menu_2_haven"));
-	if (Nu(35.0)) { Kies(0, 1); Kies(2, -1); SluitMenu(); }
+	if (Nu(35.0)) { Kies(1, 1); Kies(3, -1); SluitMenu(); }
 	if (Nu(43.0)) Foto(TEXT("menu_3_uitgevaren"));
 	if (Nu(44.0)) OpenMenu();
 	if (Nu(46.0)) Foto(TEXT("menu_4_pauze"));

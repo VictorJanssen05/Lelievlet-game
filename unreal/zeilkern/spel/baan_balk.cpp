@@ -10,7 +10,6 @@ using namespace zeil;
 using namespace kleur;
 using namespace wedstrijd;
 
-extern const uint32_t BOOT_KLEUR[];      // race_beeld.cpp
 constexpr uint32_t WATER = 0x1E5570FF, ORANJE = 0xF08A2CFF;
 
 /// Wat je bij dit punt moet doen, in een paar woorden.
@@ -110,10 +109,10 @@ void BaanScherm::kaartje(double x, double y, double b, double h, bool boot) {
 		}
 	}
 	if (boot && spel.wedstrijd()) {
-		int i = 0;
-		for (const BootStand& s : spel.wedstrijd()->nieuw) {
-			stip(s.plek, WIT, 9.0);
-			stip(s.plek, BOOT_KLEUR[i++], 7.0);
+		const RaceSpel& r = *spel.wedstrijd();
+		for (size_t i = 0; i < r.nieuw.size(); i++) {
+			stip(r.nieuw[i].plek, WIT, 9.0);
+			stip(r.nieuw[i].plek, boten::VLOOT[r.race.boten[i].boot].scherm, 7.0);
 		}
 	}
 	const bool vaart = boot && spel.bezig();

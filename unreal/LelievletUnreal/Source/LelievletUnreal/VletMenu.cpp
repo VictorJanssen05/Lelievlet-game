@@ -57,11 +57,11 @@ void SVletMenu::Construct(const FArguments& InArgs, AVletPawn* InVlet)
 	Aantal = AVletPawn::Keuzes().Num();
 	Gekozen = Aantal;
 	const TSharedRef<SVerticalBox> Kolom = SNew(SVerticalBox);
-	Kolom->AddSlot().AutoHeight().Padding(8.0f, 0.0f, 0.0f, 18.0f)
+	Kolom->AddSlot().AutoHeight().Padding(8.0f, 0.0f, 0.0f, 12.0f)
 	[
 		SNew(STextBlock).Text(FText::FromString(TEXT("Lelievlet"))).Font(VletLetter(true, 52.0f)).ColorAndOpacity(Verf(WIT))
 	];
-	for (int32 I = 0; I < Aantal; I++) Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKeuze(I)];
+	for (int32 I = 0; I < Aantal; I++) Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 10.0f)[MaakKeuze(I)];
 	Kolom->AddSlot().FillHeight(1.0f)[SNew(SSpacer)];
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakGroot()];
 	Kolom->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)[MaakKlein(Aantal + 1, TEXT("roer"), TEXT("Zeillessen"))];
@@ -92,7 +92,7 @@ TSharedRef<SWidget> SVletMenu::MaakPijl(int32 Nr, int32 Stap)
 TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
 {
 	const FVletKeuze& Keuze = AVletPawn::Keuzes()[Nr];
-	return SNew(SBox).HeightOverride(92.0f)
+	return SNew(SBox).HeightOverride(84.0f)
 	[
 		SNew(SBorder).Padding(FMargin(20.0f, 0.0f, 6.0f, 0.0f)).VAlign(VAlign_Center)
 			.BorderImage_Lambda([this, Nr]() -> const FSlateBrush* { return Gekozen == Nr ? &KnopGekozen : &Knop; })
@@ -105,7 +105,7 @@ TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
 					.OnClicked_Lambda([this, Nr]() { Gekozen = Nr; Kies(Nr, 1); return FReply::Handled(); })
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 22.0f, 0.0f)[MaakPlaatje(Keuze.Plaatje, 62.0f)]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 22.0f, 0.0f)[MaakPlaatje(Keuze.Plaatje, 56.0f)]
 					+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 					[
 						SNew(SVerticalBox)
@@ -129,7 +129,7 @@ TSharedRef<SWidget> SVletMenu::MaakKeuze(int32 Nr)
 
 TSharedRef<SWidget> SVletMenu::MaakGroot()
 {
-	return SNew(SBox).HeightOverride(118.0f)
+	return SNew(SBox).HeightOverride(110.0f)
 	[
 		SNew(SBorder).Padding(0.0f).BorderImage_Lambda([this]() -> const FSlateBrush* { return Gekozen == Aantal ? &RoodGekozen : &Rood; })
 		[

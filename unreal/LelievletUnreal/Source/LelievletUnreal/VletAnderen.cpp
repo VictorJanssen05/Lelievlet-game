@@ -29,6 +29,8 @@ void AVletPawn::MaakAnder(const vletspel::AndereBoot& Boot)
 		Deel->AttachToComponent(Nieuw.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
 		Nieuw.Delen.Add(Deel);
 	}
+	Nieuw.Naam = MaakModel(TEXT("naam_3"), false);
+	Nieuw.Naam->AttachToComponent(Nieuw.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
 	for (int32 I = 0; I < 4; I++)
 	{
 		Nieuw.Zeilen.Add(MaakDoek(I / 2, I % 2, Nieuw.Wortel));
@@ -48,6 +50,11 @@ void AVletPawn::TekenAnderen()
 		if (A.Wortel->IsVisible() != bEr) A.Wortel->SetVisibility(bEr, true);
 		if (!bEr) continue;
 		const vletspel::AndereBoot& B = Boten[I];
+		if (A.Vloot != B.vloot)
+		{
+			A.Vloot = B.vloot;
+			VerfBoot(A.Vloot, A.Delen, A.Zeilen, A.Naam);
+		}
 		A.Wortel->SetWorldTransform(Omzetten(B.boot));
 		A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
 		A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.giek));
@@ -73,7 +80,7 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 	{
 		FVector2D Op;
 		if (!Speler->ProjectWorldLocationToScreen(Plek(Boten[I].boot.plek) + FVector(0.0, 0.0, NAAM_HOOG * 100.0), Op, true)) continue;      // achter de camera
-		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Boten[I].naam, I, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
+		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Boten[I].naam, Boten[I].vloot, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
 		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
 	}
 	return Lijst;

@@ -71,7 +71,7 @@ void BaanSpel::klaarzetten(int i, bool doe_voor) {
 	leg_spullen();
 	verplaatst();
 	if (b.groep != 3) return;
-	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas);
+	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas, mijn_boot);
 	zin = "Blijf achter de startlijn tot de toeter.";
 }
 

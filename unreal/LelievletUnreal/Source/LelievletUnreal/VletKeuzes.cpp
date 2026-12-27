@@ -1,4 +1,4 @@
-// Wat je in het startmenu kiest: plek, wind, tijd, beeld en geluid. Uitvoeren, onthouden, en het menu openen en sluiten.
+// Wat je in het startmenu kiest: boot, plek, wind, tijd, beeld en geluid. Uitvoeren, onthouden, en het menu openen en sluiten.
 #include "VletPawn.h"
 
 #include "Engine/GameViewportClient.h"
@@ -18,7 +18,7 @@
 
 namespace
 {
-	enum { PLEK, WIND, TIJD, BEELD, GELUID };
+	enum { BOOT, PLEK, WIND, TIJD, BEELD, GELUID };
 	struct FStartplek { double X, Z, Koers; };
 	const FStartplek Plekken[] = { { -283.0, -351.0, 73.0 }, { -505.0, -48.0, 270.0 } };
 	constexpr int32 LICHTSTE_WIND = 2;                 // Beaufort bij de eerste stand
@@ -29,6 +29,7 @@ namespace
 const TArray<FVletKeuze>& AVletPawn::Keuzes()
 {
 	static const TArray<FVletKeuze> Lijst = {
+		{ TEXT("Boot"), TEXT("zeilboot"), BootNamen() },
 		{ TEXT("Plek"), TEXT("anker"), { TEXT("Kralingse Plas"), TEXT("Maasgroep 18") } },
 		{ TEXT("Wind"), TEXT("wind"), { TEXT("Weinig (2)"), TEXT("Gewoon (3)"), TEXT("Flink (4)"), TEXT("Hard (5)"), TEXT("Heel hard (6)") } },
 		{ TEXT("Tijd"), TEXT("zon"), { TEXT("Overdag"), TEXT("Avondzon"), TEXT("Schemering"), TEXT("Donker") } },
@@ -42,6 +43,7 @@ int32 AVletPawn::KeuzeStand(int32 Nr) const
 {
 	switch (Nr)
 	{
+	case BOOT: return BootNr;
 	case PLEK: return PlekNr;
 	case WIND: return bGeladen ? FMath::Clamp(FMath::RoundToInt32(Spel->meters().windkracht) - LICHTSTE_WIND, 0, Keuzes()[WIND].Standen.Num() - 1) : 0;
 	case TIJD: return Dag;
@@ -60,6 +62,7 @@ void AVletPawn::ZetKeuze(int32 Nr, int32 Waarde)
 {
 	switch (Nr)
 	{
+	case BOOT: ZetBoot(Waarde); break;
 	case PLEK:
 		PlekNr = Waarde;
 		bOnderweg = false;      // een andere plek is een nieuwe tocht
@@ -100,6 +103,7 @@ void AVletPawn::LeesKeuzes()
 		Waarde = FMath::Clamp(Waarde, 0, Keuzes()[Nr].Standen.Num() - 1);
 	};
 	int32 Klank = 0;
+	Lees(BOOT, BootNr);
 	Lees(PLEK, PlekNr);
 	Lees(WIND, BeginWind);
 	Lees(TIJD, Dag);

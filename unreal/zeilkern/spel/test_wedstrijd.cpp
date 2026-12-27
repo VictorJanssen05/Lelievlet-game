@@ -57,7 +57,7 @@ int test_wedstrijd(VletSpel& s) {
 	const Punt eg = s.zeil(0).punten.back(), ag = s.anderen()[0].zeil[0].punten.back();
 	std::printf("       top van het grootzeil: %.2f %.2f en %.2f %.2f\n", eg.x, eg.y, ag.x, ag.y);
 	vaar(30);
-	kijk(staat_er("1e") && staat_er("4e") && staat_er("Rood"), "na de toeter staat de stand in beeld");
+	kijk(staat_er("1e") && staat_er("4e") && staat_er("Hercules"), "na de toeter staat de stand in beeld");
 	Invoer weer;
 	weer.opnieuw = true;
 	s.verder(1.0 / 60.0, weer);

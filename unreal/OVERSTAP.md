@@ -27,11 +27,11 @@ Het werk staat in de map `unreal/` op een eigen branch. `main` blijft de speelba
 - [~] **2. Eén vlet die zeilt** op de Kralingse Plas: sturen, schoten, overstag, gijpen, toetsen en controller. **Hier meten we de fps op een gewone laptop.**
       Vaart sinds 2026-12-26 op Victors pc (RTX 2080 SUPER): gemiddeld 63 fps op 1920x1080, traagste 1% 51 fps. Laptop en controller nog niet geprobeerd.
       Losse versie op dezelfde pc: midden 101 fps, laag 200 fps.
-- [ ] **3. De hele plas:** alle bomen, gebouwen en steigers, dag en nacht, weer, aanleggen, lopen en in- en uitstappen.
-- [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
-- [~] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.** De lessen zitten erin: kiezen, uitleg, vragen, voordoen, varen, uitslag en diploma. Ook de acht parkoersen en drie wedstrijden tegen computerboten (aftellen, voorrang, straf, uitslag) zitten erin. Nog niet in Unreal bekeken.
-      Getest zonder Unreal, nog niet op de pc gebouwd. Foto's: starten met `-game -lesfoto`.
-- [ ] **6. De andere boten,** Mijn Vlet met schade, de vaarroute en Harderhaven.
+- [~] **3. De hele plas.** Gebouwen, steigers, dag en nacht, aanleggen, lopen en in- en uitstappen zitten erin. Nog te doen: alle bomen en het weer.
+- [~] **4. Menu's, opslaan en geluid.** Er is een startmenu (boot, plek, wind, tijd, beeld, geluid) dat je keuzes onthoudt, en geluid.
+- [~] **5. Lessen (WSA 1 tot 4), parkoersen en wedstrijden.** De lessen zitten erin: kiezen, uitleg, vragen, voordoen, varen, uitslag en diploma. Ook de acht parkoersen en drie wedstrijden tegen computerboten (aftellen, voorrang, straf, uitslag) zitten erin. Bekeken in Unreal op 2026-12-27: 86 tot 93 fps.
+      Foto's: starten met `-game -lesfoto`.
+- [~] **6. De andere boten.** De zes vletten van de club zijn te kiezen, elk met eigen kleur, naam en nummer. Nog te doen: lelieschouwen en motorboten, Mijn Vlet met schade, de vaarroute en Harderhaven.
 - [ ] **7. Samen zeilen** met een nieuwe clubserver, en de beheerpagina.
 - [ ] **8. Installeren en bijwerken** voor spelers. Pas daarna vervangt Unreal de Godot-versie.
 

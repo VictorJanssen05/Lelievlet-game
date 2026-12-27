@@ -14,11 +14,11 @@ import unreal
 from plas.assen import Assen
 from plas.basis import BRON, LOG, MAP, NIVEAU, PROJECT, eal, probeer, zeg
 from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
-from plas.materialen import doorschijnend, lijnen_dikker
+from plas.materialen import bootkleur, doorschijnend, lijnen_dikker
 from plas.neerzetten import bomen, licht, zet, zet_model
 from plas.water import water
 
-VERSIE = 22      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 23      # hoger maken als de scène opnieuw gebouwd moet worden
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -93,6 +93,10 @@ def stap(n, s, assen):
         for naam in ("groot_bb", "groot_sb", "fok_bb", "fok_sb"):
             # voor- en achterkant liggen op dezelfde plek en zijn elk maar van een kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen
             doorschijnend("M_zeil_" + naam, plaatje("zeil_" + naam), (1.0, 1.0, 1.0), (0.5, 0.42, 0.34), 0.62, False, dubbel=False)
+        for bestand in os.listdir(BRON):      # het grootzeil met het nummer van elke boot (gereedschap/zeilnummer.py)
+            if bestand.startswith("zeil_groot_") and bestand.count("_") == 3:
+                plaatje(bestand[:-len(".png")])
+        bootkleur()
     elif n.startswith("vlet_"):
         m = mesh(n)
         if n != "vlet_lijn":      # lijnen worden uitgerekt en zijn te dun voor nanite

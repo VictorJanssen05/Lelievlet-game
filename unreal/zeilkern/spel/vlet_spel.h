@@ -79,6 +79,7 @@ struct Voorwerp {
 
 /// Een computerboot in een wedstrijd, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
 struct AndereBoot {
+	int vloot = 0;                             // welke van boten::VLOOT
 	std::string naam;
 	Houding boot, giek, gaffel, roer;
 	bool aan_stuurboord = false;               // daar zit de bemanning
@@ -110,6 +111,8 @@ public:
 	std::string laad(const std::function<std::string(const char*)>& lees);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
+	/// In welke boot van boten::VLOOT je vaart. Alle vletten varen hetzelfde; tegenstanders krijgen een andere.
+	void zet_boot(int nr);
 	/// Windkracht in Beaufort, 0 tot 8.
 	void zet_windkracht(double bft);
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.

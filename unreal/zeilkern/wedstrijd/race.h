@@ -3,12 +3,14 @@
 #include <memory>
 
 #include "../boten/schipper.h"
+#include "../boten/vloot.h"
 #include "baanloop.h"
 #include "voorrang.h"
 
 namespace wedstrijd {
 
 struct Tegenstander {
+	int boot = 0;                              // welke van boten::VLOOT
 	std::string naam;
 	boten::Schipper schipper;
 	std::unique_ptr<BaanLoop> loop;
@@ -21,7 +23,8 @@ class Race {
 public:
 	static constexpr int MAX_BOTEN = 4;
 	static constexpr double AFTELLEN = 30.0;   // s
-	Race(const Baan& b, int aantal, EnvState& env, const LakeData* plas);
+	/// eigen: de boot van de speler (boten::VLOOT); de tegenstanders krijgen de andere.
+	Race(const Baan& b, int aantal, EnvState& env, const LakeData* plas, int eigen = boten::DRAAK);
 
 	/// De computerboten een stap verder. speler doet mee met uitwijken.
 	void stap(double dt, const Vaartuig& speler);
