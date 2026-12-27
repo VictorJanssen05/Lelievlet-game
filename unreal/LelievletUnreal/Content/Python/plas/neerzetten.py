@@ -65,8 +65,10 @@ def bomen(s, assen):
     erbij = _rijen("harderhaven/struiken") + _rijen("harderhaven/bos") if s["gebied"] else _rijen("struiken") + _rijen("bos")
     _soorten(s["bomen"] + s.get("route_bomen", []) + erbij, "Bomen ", s, assen)
     if s["gebied"]:      # op de plas hoort dit bij "planten"; hier pas laden, want waterkant.py gebruikt dit bestand ook
+        from .beschoeiing import beschoeiing
         from .waterkant import oever_ver
         probeer("oever in de verte", oever_ver, s["gebied"], assen, "Bomen oever ")
+        probeer("beschoeiing", beschoeiing, assen, s["gebied"], "Bomen beschoeiing ")
 
 
 def struiken_route(s, assen):
