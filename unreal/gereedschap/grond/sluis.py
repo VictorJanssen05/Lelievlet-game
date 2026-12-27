@@ -17,6 +17,7 @@ from maat import BRON, sluizen      # noqa: E402
 
 MUUR = 1.25                    # m: tot hier is het achter de voorkant van de muur; daar liggen de dekstenen en de nis van de deur
 DIEP = -2.6                    # m
+IN_MUUR, ZAK = 0.43, 0.45      # m: zo ver achter de voorkant is de muur zeker dicht; m onder de kade
 STAM = 0.8                     # m: zo ver achter de kade staat een boom minstens
 STROOK, ONDER_GRAS = 2.1, 0.25      # m: zo breed is de strook gras achter de beschoeiing, en zo hoog boven het water mag de grond eronder komen
 
@@ -42,6 +43,9 @@ def kolk(v, s):
     voorbij = TOT if s.nr == 0 else s.voorbij
     k = (langs > -s.voor) & (langs < s.lang + voorbij) & (dwars < s.half + np.where(langs > s.lang + s.voorbij, 0.45, MUUR)) & (v[:, 1] > DIEP)
     v[k, 1] = DIEP
+    if s.nr:      # smalle kades: binnenin de muur zakt de grond maar weinig, anders zie je naast de kade een kuil
+        k = (langs > -s.voor) & (langs < s.lang + s.voorbij) & (dwars > s.half + IN_MUUR) & (dwars < s.half + MUUR)
+        v[k & (v[:, 1] < s.kade - ZAK - 0.01), 1] = s.kade - ZAK
     return int(k.sum())
 
 

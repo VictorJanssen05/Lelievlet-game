@@ -9,6 +9,7 @@ import huisjes
 from huis import huis
 from kolk import DEK, DIK, MUUR, Kolk
 from maat import BOEZEM, KAS, PLAS
+from voorhaven import voorhaven
 
 TEGEL, PAAL, BAKSTEEN = "sluis_tegel", "sluis_paalhout", "sluis_baksteen"
 
@@ -166,4 +167,5 @@ def kade(s):
             boei(k, s.lang * i, s.half + 1.9)
         for l, op in ((-2.4, -1), (s.lang + 2.4, -1)):
             bedieningskast(k, l, s.half + 1.5, op)
+        voorhaven(k)
     k.bewaar("route_kade_%d" % s.nr)

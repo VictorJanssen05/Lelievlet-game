@@ -73,8 +73,9 @@ void Loper::stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const 
 	draai = naar_toe(draai, std::clamp(af * 8.0, -DRAAI, DRAAI), dt * DRAAI_OP);
 	koers += draai * dt;
 	vaart += (wil - vaart) * std::fmin(1.0, dt * (wil > vaart ? 6.0 : 9.0));
-	double nx = std::clamp(x + std::sin(koers) * vaart * dt, -Loopkaart::RAND, Loopkaart::RAND);
-	double nz = std::clamp(z - std::cos(koers) * vaart * dt, -Loopkaart::RAND, Loopkaart::RAND);
+	const double grens = Loopkaart::buiten(x, z) ? 1e9 : Loopkaart::RAND;      // buiten de kaart houdt de rand van de vakjes je tegen
+	double nx = std::clamp(x + std::sin(koers) * vaart * dt, -grens, grens);
+	double nz = std::clamp(z - std::cos(koers) * vaart * dt, -grens, grens);
 	if (kaart.houdt_tegen(nx, nz) && !kaart.houdt_tegen(x, z)) {      // langs de muur schuiven
 		if (!kaart.houdt_tegen(nx, z)) nz = z;
 		else if (!kaart.houdt_tegen(x, nz)) nx = x;

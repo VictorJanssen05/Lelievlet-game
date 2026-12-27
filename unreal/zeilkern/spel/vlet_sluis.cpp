@@ -6,6 +6,7 @@
 namespace vletspel {
 
 namespace {
+constexpr double STEIGER_R = 0.45, KADE_BREED = 2.4;      // m: een muur is smaller dan een steiger; de kade van de Bergsluis (gereedschap/sluis/maat.py)
 constexpr double OP_KADE = 0.4, PUNT = 0.12;              // m: zover telt de loopplank door op de kade, en voorbij de punt waar de deuren elkaar raken
 constexpr double MAST_ZICHT = 250.0, MAST_ARM = 0.72, MAST_HOOG[2] = {5.42, 6.02};      // m: zover zie je ze branden; het kapje hangt zover naar de kolk en zo hoog boven de kade
 constexpr double PLANK_HALF = 0.28, PLANK_HOOG = 0.10;    // m: halve breedte van de loopplank en zijn hoogte boven de deur (gereedschap/sluis/deuren.py)
@@ -39,6 +40,20 @@ void VletSpel::Binnen::leg_planken(const Vector2& ik) {
 			kaart.planken.push_back({{m.x, m.y, r.x, r.y, (lang + OP_KADE + PUNT) * 0.5, PLANK_HALF, DEUR_BOVEN[nr] + PLANK_HOOG}, open <= 0.0});
 		}
 	}
+}
+
+/// Waar je op loopt langs de route: hout op een steiger of de loopplank van een deur, steen op de kades, en verder gras.
+Ondergrond VletSpel::Binnen::sluisvloer(double x, double z) const {
+	const Vector2 p(x, z);
+	if (kaart.plank_op(x, z)) return Ondergrond::HOUT;
+	for (const Vorm& v : vormen) {
+		const Vector2 ab = v.b - v.a;
+		const double l2 = ab.dot(ab);
+		if (!v.boot && v.r > STEIGER_R && l2 > 1.0 && p.distance_to(v.a + ab * clampf((p - v.a).dot(ab) / l2, 0.0, 1.0)) < v.r) return Ondergrond::HOUT;
+	}
+	const route::Sluizen& s = plas.route->sluizen;
+	const route::Sluis& sl = s.lijst[1];
+	return x < -Loopkaart::RAND && absf((p - sl.a).dot(sl.q)) > sl.half + KADE_BREED ? Ondergrond::GRAS : Ondergrond::STEEN;
 }
 
 /// Dezelfde plekken als masten() in gereedschap/sluis/kade.py.
