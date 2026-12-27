@@ -153,10 +153,10 @@ void AVletPawn::KlaarSchade(FVletSchade& S)
 void AVletPawn::KlaarSchade()
 {
 	KlaarSchade(Schade);
-	for (FAndereVlet& A : Anderen) KlaarSchade(A.Schade);
+	for (TArray<FAndereVlet>* Boten : { &Anderen, &Tweede }) for (FAndereVlet& A : *Boten) KlaarSchade(A.Schade);
 }
 
-/// De schade aan je eigen vlet; die van anderen gaat via VletUiterlijk.cpp.
+/// De schade aan de boot waar je in vaart: je eigen vlet of de reservevlet; die van anderen gaat via VletUiterlijk.cpp.
 void AVletPawn::TekenSchade()
 {
 	FSchadeVan Van;
@@ -170,6 +170,20 @@ void AVletPawn::TekenSchade()
 		Van.Kuil = &Spel->kuilen(Versie);
 		Van.Versie = Versie;
 		Van.Vuil = static_cast<float>(Spel->profiel().vlet.vuil);
+	}
+	else if (Spel->in_reserve())
+	{
+		static const std::vector<eigen::Kuil> GeenDeuken;
+		Van.Beeld = &Spel->reserve_schade();
+		Van.Kuil = &GeenDeuken;
+	}
+	if (Van.Beeld && Van.Beeld != Schade.Bron)
+	{
+		// je zit nu in een andere boot: de versienummers van de vorige zeggen niets meer
+		KlaarSchade(Schade);
+		Schade.Krassen.Vorm = Schade.Krassen.Plaat = Schade.Deuken = -1;
+		Schade.bDeuken = Schade.bToont = false;
+		Schade.Bron = Van.Beeld;
 	}
 	WerkSchade(Schade, Van);
 }

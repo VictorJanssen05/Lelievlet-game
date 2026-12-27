@@ -15,6 +15,16 @@ def nieuw_materiaal(naam):
     return unreal.AssetToolsHelpers.get_asset_tools().create_asset(naam, MAP + "/materialen", unreal.Material, unreal.MaterialFactoryNew())
 
 
+def ververs_materiaal(naam):
+    """Hetzelfde materiaal leeg terug: modellen en varianten die het al gebruiken, houden het ook als alleen dit onderdeel gebouwd wordt."""
+    pad = MAP + "/materialen/" + naam
+    if not eal.does_asset_exist(pad):
+        return nieuw_materiaal(naam)
+    m = eal.load_asset(pad)
+    mel.delete_all_material_expressions(m)
+    return m
+
+
 def knoop(m, soort, x=0, y=0, **eig):
     e = mel.create_material_expression(m, soort, x, y)
     for k, w in eig.items():

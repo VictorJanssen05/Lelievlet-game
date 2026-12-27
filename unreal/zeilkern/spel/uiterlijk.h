@@ -13,6 +13,9 @@ struct Uiterlijk {
 	double vuil = 0.0;
 	int stoot = 0;                         // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	eigen::BootSchade schade;              // van beeld() en kuil() teken je de krassen en de deuken
+	eigen::BootSchade* leen = nullptr;     // of van deze: de boot die jij hebt laten staan (loods.h)
+	bool heeft_schade() const { return boot.er || leen; }
+	eigen::BootSchade& toon() { return leen ? *leen : schade; }
 };
 
 }  // namespace vletspel

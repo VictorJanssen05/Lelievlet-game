@@ -62,7 +62,6 @@ void AVletPawn::MaakKlus()
 	Klus.Krassen.SetNum(Klus.Hout.Num());
 	for (int32 I = 0; I < Klus.Hout.Num(); I++) ZetNeer(Klus.Hout[I], K.hout[I]);
 	for (const TCHAR* Naam : { TEXT("loods_hand_r"), TEXT("loods_hand_l"), TEXT("loods_hand_arm"), TEXT("loods_hand_arm") }) Klus.Handen.Add(MaakLos(Naam, false));
-	MaakReserve();
 	Klus.Vast = MaakLos(TEXT(""), false);
 	Klus.Pot = MaakLos(TEXT(""), false);
 	Klus.Schuim = MaakLos(TEXT("loods_hand_schuim"), false);

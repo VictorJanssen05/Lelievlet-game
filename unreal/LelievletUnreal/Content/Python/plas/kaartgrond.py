@@ -7,7 +7,7 @@ import unreal
 
 from .basis import MAP, MP, eal, mel, zeg
 from .inlezen import plaatje, slots
-from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
+from .materialen import bewaar, getal, hlsl, knoop, vast, ververs_materiaal
 from .ondergrond import F1, F2, F3, RUIS, foto, instellen, monster, plek
 
 NAAM = "M_kaartgrond"
@@ -25,15 +25,6 @@ WEEG = ("float2 p = P.xz;\n"
         "float4 w = saturate(float4(1.0 - h, 1.0 - abs(h - 1.0), 1.0 - abs(h - 2.0), h - 2.0));\n")      # asfalt, klinkers, tegels, schelpen
 
 
-def _leeg():
-    """Hetzelfde materiaal opnieuw vullen: de varianten blijven er dan aan vast zitten, ook als alleen dit onderdeel gebouwd wordt."""
-    m = eal.load_asset(MAP + "/materialen/" + NAAM) if eal.does_asset_exist(MAP + "/materialen/" + NAAM) else None
-    if m:
-        mel.delete_all_material_expressions(m)
-        return m
-    return nieuw_materiaal(NAAM)
-
-
 def kaart(m, naam, tex, uv, y):
     k = knoop(m, unreal.MaterialExpressionTextureSampleParameter2D, -900, y, texture=tex, parameter_name=naam,
               sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
@@ -47,7 +38,7 @@ def plaat(naam, eind):
 
 
 def kaartgrond(assen):
-    m = _leeg()
+    m = ververs_materiaal(NAAM)
     m.set_editor_property("used_with_nanite", True)
     p = plek(m, assen)
     vak = knoop(m, unreal.MaterialExpressionVectorParameter, -1800, 300, parameter_name="Vak", default_value=unreal.LinearColor(-1200.0, -1200.0, 2400.0, 0.0))

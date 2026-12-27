@@ -84,6 +84,25 @@ void AVletPawn::LegOever()
 	WaterMateriaal->SetVectorParameterValue(TEXT("OeverMaat"), FLinearColor(1.0 / (O.breed * O.cel), 1.0 / (O.hoog * O.cel), 0.0f, 0.0f));
 }
 
+/// De golf achter de boot kost veel rekenwerk: dat gebeurt op de achtergrond, en komt een of twee beelden later op het water.
+void AVletPawn::TekenHekgolf(FVletEffecten& E)
+{
+	if (E.HekBezig && E.HekWerk.IsCompleted())
+	{
+		E.HekBezig->klaar();
+		VulPlaatje(HekPlaatje, E.HekBezig->veld());
+		E.HekPlek = FVector2D(E.HekBezig->hoek_x(), E.HekBezig->hoek_z());
+		E.HekBezig = nullptr;
+	}
+	vletspel::Hekgolf& Hek = Spel->hekgolf();      // elk beeld, zodat hij de boot blijft volgen
+	if (E.HekBezig || Zonder(TEXT("hekgolf")) || !Hek.begin()) return;
+	E.HekBezig = &Hek;
+	E.HekWerk = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&Hek]()
+	{
+		ParallelFor(vletspel::Hekgolf::BLOKKEN, [&Hek](int32 Nr) { Hek.blok(Nr); }, EParallelForFlags::BackgroundPriority);
+	}, UE::Tasks::ETaskPriority::BackgroundHigh);
+}
+
 void AVletPawn::TekenWater()
 {
 	if (!WaterMateriaal) return;
@@ -100,16 +119,11 @@ void AVletPawn::TekenWater()
 		VulPlaatje(TabelPlaatje, G.tabel);
 		VulPlaatje(VeldPlaatje, G.veld);
 	}
-	vletspel::Hekgolf& Hek = Spel->hekgolf();
-	if (Hek.begin())
-	{
-		ParallelFor(vletspel::Hekgolf::BLOKKEN, [&Hek](int32 Nr) { Hek.blok(Nr); });
-		VulPlaatje(HekPlaatje, Hek.veld());
-	}
+	TekenHekgolf(Effecten);
 	// alles hieronder in meters en in de assen van het spel; het materiaal rekent ook zo
 	const auto Drie = [&](const TCHAR* Naam, double A, double C, double E) { WaterMateriaal->SetVectorParameterValue(Naam, FLinearColor(A, C, E, 0.0f)); };
 	Drie(TEXT("Plek"), X, Z, G.rimpel);
-	Drie(TEXT("Hek"), Hek.hoek_x() - X, Hek.hoek_z() - Z, vletspel::Hekgolf::TEXEL);
+	Drie(TEXT("Hek"), Effecten.HekPlek.X - X, Effecten.HekPlek.Y - Z, vletspel::Hekgolf::TEXEL);
 	Drie(TEXT("Veldplek"), G.veld_x - X, G.veld_z - Z, 0.0);
 	double Peil[4];
 	Spel->peilen(Peil);

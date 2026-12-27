@@ -61,10 +61,13 @@ struct Zeiler {
 	bool gekozen = false;                                 // nee: de kleren van het model
 };
 
+constexpr int LOODS_STUKKEN = 3;                          // de reservevlet, de giek en de riem
+
 struct Profiel {
 	std::string geheim;                                   // 64 tekens, bewijst aan een server dat de vlet van jou is; nooit doorgeven aan andere spelers
 	EigenVlet vlet;
 	Zeiler zeiler;
+	Schade loods[LOODS_STUKKEN];                          // wat daar nog aan te doen is
 };
 
 struct Kleur { const char* naam; uint32_t rgb; };

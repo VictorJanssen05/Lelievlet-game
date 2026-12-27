@@ -56,6 +56,7 @@ struct FVletSchade
 	bool bDeuken = false;
 	int32 Deuken = -1;                 // de versie van de deuken die er nu staat
 	bool bFoto = false;                // -schadefoto
+	const void* Bron = nullptr;        // het beeld van de boot die er nu staat, alleen bij de boot waar je in vaart
 };
 
 USTRUCT()
@@ -66,8 +67,6 @@ struct FVletKlus
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // eigen::Spul
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Hout;         // de giek en de riem
 	UPROPERTY() TArray<FSchadeLaag> Krassen;                           // daarop
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Reserve;              // de reservevlet, alleen de romp
-	UPROPERTY() FSchadeLaag ReserveKrassen;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Handen;       // twee handen en twee armen
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Vast;                 // rechts
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Pot;                  // links
