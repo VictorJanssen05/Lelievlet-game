@@ -182,7 +182,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
-	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0));
+	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
 	const zeil::RibPhysics* const rib = b->aan_stuur >= 0 && b->motorboten[b->aan_stuur].sleutel == "rib" ? b->motorboten[b->aan_stuur].boot->romp() : nullptr;
 	if (rib) b->rib_gevoel.stap(*rib, b->motorboten[b->aan_stuur].boot->gas(), dt);
@@ -207,8 +207,8 @@ const std::vector<Houding>& VletSpel::leuvers() const { return b->beeld.leuvers;
 const Zeil& VletSpel::zeil(int nr) const { return b->beeld.zeil[nr]; }
 const ZeilVorm& VletSpel::zeilvorm(int nr) const { return b->vorm[nr]; }
 const ZeilVorm& VletSpel::zeilvorm(int nr, bool schouw) const { return b->tuigen[schouw ? 1 : 0].vorm[nr]; }
-const Stuurman& VletSpel::stuurman() const { return b->man; }
-bool VletSpel::stuurman_nieuw() const { return b->man_nieuw; }
+const std::vector<Opvarende>& VletSpel::opvarenden() const { return b->mensen.wie; }
+bool VletSpel::aan_stuurboord() const { return b->beeld.kant == 1; }
 const Meters& VletSpel::meters() const { return b->meters; }
 const Uitleg& VletSpel::uitleg() const { return b->uitleg; }
 double VletSpel::waterhoogte(double x, double z) const { return b->plas.water_y(b->env, x, z, b->beeld.tijd); }

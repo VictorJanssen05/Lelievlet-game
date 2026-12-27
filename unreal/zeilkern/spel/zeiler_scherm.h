@@ -1,4 +1,4 @@
-// Het scherm Jouw zeiler: huidskleur, haar, kleren en je naam (scripts/ui/wardrobe.gd). Elke keuze is meteen te zien; rechts sta jij zelf.
+// Het scherm Jouw zeiler: wie je bent, huidskleur, haar, kleren en je naam (scripts/ui/wardrobe.gd). Elke keuze is meteen te zien; rechts sta jij zelf.
 #pragma once
 #include <string>
 #include <vector>
@@ -19,7 +19,7 @@ public:
 	uint32_t zaad = 95;                                      // voor Willekeurig; gaat vanzelf verder
 
 private:
-	enum Knop { KLAAR = 0, WILLEKEURIG, TERUG, NAAMVELD, BLAD = 10, HUIDKLEUR = 100, HAARKLEUR = 200, JAS = 300, BROEK = 400 };
+	enum Knop { KLAAR = 0, WILLEKEURIG, TERUG, NAAMVELD, BLAD = 10, HUIDKLEUR = 100, HAARKLEUR = 200, JAS = 300, BROEK = 400, WIE = 500 };
 	EigenSpel& spel;
 	Knoppen knoppen;
 	Doek doek;
@@ -33,6 +33,7 @@ private:
 	void zet(const eigen::Zeiler& z);
 	void klaar_met_typen();
 	void teken();
+	double mensen(double y, int gekozen);
 	double vakken(int eerste, const std::string& kop, double y, const uint32_t* rgb, int aantal, int gekozen);
 };
 

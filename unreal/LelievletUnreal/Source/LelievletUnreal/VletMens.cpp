@@ -1,11 +1,12 @@
-// Een mens te voet maken en laten bewegen. Met het model met skelet (plas/mensen.py) rekent de videokaart zijn huid uit en gaan er per beeld 27 botten
-// heen; zonder dat model, of met -zonder=skelet, gaan alle 18.000 punten naar de videokaart, zoals bij de stuurman (VletHuid.h).
+// Een mens maken en laten bewegen. Met de modellen met skelet (plas/mensen.py) rekent de videokaart zijn huid uit en gaan er per beeld 27 botten
+// heen; zonder die modellen, of met -zonder=skelet, gaan alle 18.000 punten naar de videokaart (VletHuid.h).
 #include "VletPawn.h"
 
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "ReferenceSkeleton.h"
 #include "VletHuid.h"
+#include "../../../zeilkern/eigen/zeiler.h"
 
 namespace
 {
@@ -20,58 +21,80 @@ namespace
 	}
 }
 
-/// Een keer, bij het laden: het model zoeken en onthouden waar elk bot in rust staat.
+/// Een keer, bij het laden: de zes modellen zoeken en onthouden waar elk bot in rust staat. Ze hebben allemaal hetzelfde skelet.
 void AVletPawn::LeesMens()
 {
 	Mens = FVletMens();
 	if (Zonder(TEXT("skelet"))) return;
-	USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Plas/vlet/mens.mens"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	if (!Model)
-	{
-		UE_LOG(LogVlet, Warning, TEXT("Het model 'mens' ontbreekt: mensen te voet worden op de trage manier getekend. Bouw het onderdeel 'eigen'"));
-		return;
-	}
-	const FReferenceSkeleton& Skelet = Model->GetRefSkeleton();
-	TArray<FTransform> Rust = Skelet.GetRefBonePose();      // eerst ten opzichte van zijn ouder; ouders staan altijd voor hun kinderen
-	for (int32 I = 0; I < Rust.Num(); I++) if (const int32 Ouder = Skelet.GetParentIndex(I); Ouder != INDEX_NONE) Rust[I] = Rust[I] * Rust[Ouder];
 	const int32 Aantal = static_cast<int32>(Spel->lijf().stand_nu().size()) / PER_BOT;
-	for (int32 I = 0; I < Aantal; I++)
+	TArray<TObjectPtr<USkeletalMesh>> Modellen;
+	for (int32 Wie = 0; Wie < eigen::MENSEN; Wie++)
 	{
-		const int32 Nr = Skelet.FindBoneIndex(FName(*FString::Printf(TEXT("bot_%d"), I)));
-		const int32 Ouder = Nr == INDEX_NONE ? INDEX_NONE : Skelet.GetParentIndex(Nr);
-		if (Nr == INDEX_NONE || (Ouder != INDEX_NONE && Skelet.GetBoneName(Ouder).ToString().StartsWith(TEXT("bot_"))))
+		USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Plas/vlet/mens_%d.mens_%d"), Wie, Wie), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		TArray<int32> Bot;
+		TArray<FTransform> Rust, Terug;
+		if (Model)
 		{
-			UE_LOG(LogVlet, Error, TEXT("Het skelet van 'mens' klopt niet bij bot %d van %d (%d in het model)"), I, Aantal, Rust.Num());
-			return;
+			const FReferenceSkeleton& Skelet = Model->GetRefSkeleton();
+			TArray<FTransform> Alle = Skelet.GetRefBonePose();      // eerst ten opzichte van zijn ouder; ouders staan altijd voor hun kinderen
+			for (int32 I = 0; I < Alle.Num(); I++) if (const int32 Ouder = Skelet.GetParentIndex(I); Ouder != INDEX_NONE) Alle[I] = Alle[I] * Alle[Ouder];
+			for (int32 I = 0; I < Aantal; I++)
+			{
+				const int32 Nr = Skelet.FindBoneIndex(FName(*FString::Printf(TEXT("bot_%d"), I)));
+				const int32 Ouder = Nr == INDEX_NONE ? INDEX_NONE : Skelet.GetParentIndex(Nr);
+				if (Nr == INDEX_NONE || (Ouder != INDEX_NONE && Skelet.GetBoneName(Ouder).ToString().StartsWith(TEXT("bot_")))) break;
+				Bot.Add(Nr);
+				Rust.Add(Alle[Nr]);
+				Terug.Add(Ouder == INDEX_NONE ? FTransform::Identity : Alle[Ouder].Inverse());
+			}
+			if (Bot.Num() != Aantal || (Wie > 0 && (Bot != Mens.Bot || Alle.Num() != Mens.Botten))) Model = nullptr;
+			else if (Wie == 0)
+			{
+				Mens.Botten = Alle.Num();
+				Mens.Bot = Bot;
+				Mens.Rust = Rust;
+				Mens.Terug = Terug;
+			}
 		}
-		Mens.Bot.Add(Nr);
-		Mens.Rust.Add(Rust[Nr]);
-		Mens.Terug.Add(Ouder == INDEX_NONE ? FTransform::Identity : Rust[Ouder].Inverse());
+		if (!Model) UE_LOG(LogVlet, Warning, TEXT("Het model 'mens_%d' ontbreekt of zijn skelet klopt niet. Bouw het onderdeel 'eigen'"), Wie);
+		if (!Model && Wie == 0) return;      // dan iedereen op de trage manier
+		Modellen.Add(Model ? Model : Modellen[0].Get());
 	}
-	Mens.Botten = Rust.Num();
-	Mens.Model = Model;
+	Mens.Modellen = Modellen;
 }
 
-/// Een mens die los van de boot staat, in de kleren van het model.
-UMeshComponent* AVletPawn::MaakMens()
+/// Een mens in de kleren van het model: vast aan zijn plek in een boot, of los op de kaart.
+UMeshComponent* AVletPawn::MaakMens(USceneComponent* Boot)
 {
 	UMeshComponent* M = nullptr;
-	if (Mens.Model) M = NewObject<UPoseableMeshComponent>(this);
+	if (Mens.Er()) M = NewObject<UPoseableMeshComponent>(this);
 	else M = NewObject<UProceduralMeshComponent>(this);
 	M->SetMobility(EComponentMobility::Movable);
 	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	M->SetupAttachment(Wortel);
-	M->SetUsingAbsoluteLocation(true);
-	M->SetUsingAbsoluteRotation(true);
+	M->SetupAttachment(Boot ? Boot : Wortel.Get());
+	M->SetUsingAbsoluteLocation(!Boot);
+	M->SetUsingAbsoluteRotation(!Boot);
 	if (UPoseableMeshComponent* Pop = Cast<UPoseableMeshComponent>(M))
 	{
-		Pop->SetSkinnedAssetAndUpdate(Mens.Model);
-		Pop->BoundsScale = 2.2f;      // de maat is die in rust; zwemmend en met gestrekte armen steekt hij daarbuiten
+		Pop->SetSkinnedAssetAndUpdate(Mens.Modellen[0]);
+		Pop->BoundsScale = 2.2f;      // de maat is die in rust; zwemmend, zittend en met gestrekte armen steekt hij daarbuiten
 		Pop->AddTickPrerequisiteActor(this);      // eerst zet Tick de botten, dan pas gaan ze naar de videokaart
 	}
 	M->RegisterComponent();
 	if (UProceduralMeshComponent* Huid = Cast<UProceduralMeshComponent>(M)) if (KleedHuid(Huid, Spel->lijf(), TEXT("te_voet"))) TekenHuid(Huid, Spel->lijf(), true);
+	ToonMensdeel(M, eigen::ZWEMVEST, false);
 	return M;
+}
+
+/// Een deel van een mens (eigen::MensDeel) laten zien of weglaten, in elke versie van het model.
+void AVletPawn::ToonMensdeel(UMeshComponent* M, int32 Deel, bool bZien)
+{
+	if (UProceduralMeshComponent* Huid = Cast<UProceduralMeshComponent>(M)) return Huid->SetMeshSectionVisible(Deel, bZien);
+	UPoseableMeshComponent* Pop = Cast<UPoseableMeshComponent>(M);
+	if (!Pop) return;
+	const int32 Vak = Pop->GetMaterialIndex(FName(*FString::Printf(TEXT("mat_%d"), Deel)));
+	if (Vak == INDEX_NONE) return;
+	for (int32 Lod = 0; Lod < Pop->GetNumLODs(); Lod++) Pop->ShowMaterialSection(Vak, INDEX_NONE, bZien, Lod);
 }
 
 /// Zijn houding van dit beeld.

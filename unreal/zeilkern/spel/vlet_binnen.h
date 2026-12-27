@@ -34,7 +34,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	EffectBeeld effect;
 	double effect_tijd = 0.0, boot_y = 0.0;
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
-	bool man_nieuw = false;
+	AanBoord houdingen;            // hoe je in elke boot zit
+	Bemanning mensen;              // in je eigen boot
 	PackedFloat32Array rimpel;
 	double rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
 	int stappen = 0, vlaag_rij = 0;
@@ -51,7 +52,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Groei groei;
 	Loper loper;
 	Stappen voeten;
-	Lijf lijf;
+	Lijf lijf;                     // van jou, te voet; ieder ander begint als een kopie
 	bool te_voet = false;
 	std::vector<AndereBoot> anderen;
 	int scouts = 3;                // aan boord, met de stuurman erbij; in lessen en wedstrijden altijd drie
@@ -185,7 +186,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_sleeplijn(std::vector<Houding>& uit);
 	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
 	void meters_sleep();
-	void meng_motorboten(double t);
+	void meng_motorboten(double t, double dt);
+	void zet_schipper(MotorBeeld& uit, int nr, double dt);
 	void meters_motorboot();
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);

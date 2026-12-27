@@ -49,28 +49,30 @@ std::string Lijf::lees(const std::string& json, const std::string& bin) {
 		std::memcpy(doel.data(), p, bytes);
 		p += bytes;
 	};
-	haal(rust, n * 3);
-	haal(rust_n, n * 3);
-	haal(plaatje, n * 2);
-	haal(bot, n * 4);
-	haal(gewicht, n * 4);
-	haal(hoeken, nh);
-	haal(standen, ns);
-	for (const uint8_t b : bot) if (b >= botten) return "te_voet.bin";
+	const auto w = std::make_shared<Vast>();
+	haal(w->rust, n * 3);
+	haal(w->rust_n, n * 3);
+	haal(w->plaatje, n * 2);
+	haal(w->bot, n * 4);
+	haal(w->gewicht, n * 4);
+	haal(w->hoeken, nh);
+	haal(w->standen, ns);
+	for (const uint8_t b : w->bot) if (b >= botten) return "te_voet.bin";
 	size_t h = 0;
-	for (const Deel& q : delen) for (int i = 0; i < q.hoeken; i++, h++) if (hoeken[h] < 0 || hoeken[h] >= q.punten) return "te_voet.bin";
-	midden.assign(static_cast<size_t>(botten) * 3, 0.0f);
+	for (const Deel& q : delen) for (int i = 0; i < q.hoeken; i++, h++) if (w->hoeken[h] < 0 || w->hoeken[h] >= q.punten) return "te_voet.bin";
+	w->midden.assign(static_cast<size_t>(botten) * 3, 0.0f);
 	std::vector<float> som(static_cast<size_t>(botten), 1e-6f);
 	for (size_t i = 0; i < n * 4; i++) {
-		const float w = static_cast<float>(gewicht[i]);
-		som[bot[i]] += w;
-		for (size_t k = 0; k < 3; k++) midden[bot[i] * 3u + k] += w * rust[i / 4 * 3 + k];
+		const float g = static_cast<float>(w->gewicht[i]);
+		som[w->bot[i]] += g;
+		for (size_t k = 0; k < 3; k++) w->midden[w->bot[i] * 3u + k] += g * w->rust[i / 4 * 3 + k];
 	}
-	for (size_t i = 0; i < midden.size(); i++) midden[i] /= som[i / 3];
-	maat = std::hypot(standen[0], standen[1], standen[2]);
-	plek.assign(n * 3, 0.0f);
-	normaal.assign(n * 3, 0.0f);
-	zoek_armen();
+	for (size_t i = 0; i < w->midden.size(); i++) w->midden[i] /= som[i / 3];
+	maat = std::hypot(w->standen[0], w->standen[1], w->standen[2]);
+	vast = w;
+	plek.clear();
+	normaal.clear();
+	zoek_gewrichten();
 	soort = -1;
 	volg(0.0, {});
 	return "";
@@ -83,8 +85,8 @@ void Lijf::pak(Botten& uit, Naam k, double f) const {
 	f = (f - std::floor(f)) * q.beelden;
 	const int a = std::min(static_cast<int>(f), q.beelden - 1), b = (a + 1) % q.beelden;
 	const float w = static_cast<float>(f - a);
-	const float* pa = &standen[static_cast<size_t>(q.eerste + a) * maat];
-	const float* pb = &standen[static_cast<size_t>(q.eerste + b) * maat];
+	const float* pa = &vast->standen[static_cast<size_t>(q.eerste + a) * maat];
+	const float* pb = &vast->standen[static_cast<size_t>(q.eerste + b) * maat];
 	uit.resize(maat);
 	for (size_t i = 0; i < maat; i++) uit[i] = pa[i] + (pb[i] - pa[i]) * w;
 }
@@ -98,7 +100,8 @@ void Lijf::meng(Botten& a, const Botten& b, double w) {
 /// worden en een model met skelet (dat alleen draaien kan) precies hetzelfde laat zien.
 void Lijf::recht() {
 	for (size_t b = 0; b < static_cast<size_t>(botten); b++) {
-		float *m = &nu[b * PER_BOT], *c = &midden[b * 3];
+		float* m = &nu[b * PER_BOT];
+		const float* c = &vast->midden[b * 3];
 		double a[9], was[3];
 		for (size_t k = 0; k < 9; k++) a[k] = m[k] / maat;
 		for (size_t k = 0; k < 3; k++) was[k] = m[k] * c[0] + m[3 + k] * c[1] + m[6 + k] * c[2] + m[9 + k];
@@ -203,12 +206,15 @@ std::array<double, 3> Lijf::hand() const {
 
 void Lijf::vorm() const {
 	oud = false;
+	const std::vector<float>&rust = vast->rust, &rust_n = vast->rust_n;
+	plek.resize(rust.size());
+	normaal.resize(rust.size());
 	for (size_t i = 0; i * 3 < rust.size(); i++) {
 		float m[PER_BOT] = {};
 		for (size_t q = i * 4; q < i * 4 + 4; q++) {
-			if (gewicht[q] == 0) continue;
-			const float w = static_cast<float>(gewicht[q]) / 255.0f;
-			const float* b = &nu[bot[q] * PER_BOT];
+			if (vast->gewicht[q] == 0) continue;
+			const float w = static_cast<float>(vast->gewicht[q]) / 255.0f;
+			const float* b = &nu[vast->bot[q] * PER_BOT];
 			for (size_t k = 0; k < PER_BOT; k++) m[k] += b[k] * w;
 		}
 		const float *p = &rust[i * 3], *r = &rust_n[i * 3];

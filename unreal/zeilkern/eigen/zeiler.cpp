@@ -9,8 +9,10 @@ namespace eigen {
 const uint32_t HUID[HUIDEN] = {0xF7D5BB, 0xEAB792, 0xCD9064, 0x94613F, 0x5E3B27};
 const uint32_t HAAR[HAREN] = {0x2A1C13, 0x5B3A1F, 0x9C6330, 0xD8B26A, 0xC0442C, 0xE7E2D8};
 const uint32_t STOF[STOFFEN] = {0xC0392B, 0x1F5FA8, 0x2E8B57, 0xF1C40F, 0xE67E22, 0x8E44AD, 0x1D2B3A, 0xECF0F1, 0x16A085, 0xD35480};
+const char* const MENS[MENSEN] = {"Joe", "Kort haar", "Paardenstaart", "Lang haar", "Jongste", "Vlecht"};
 
 namespace {
+const uint32_t VEST[VESTEN] = {0xE8501E, 0x24406E, 0xF0B71C};      // oranje, donkerblauw, geel
 constexpr Tint HAARPLAATJE{0.16, 0.14, 0.12};      // gemiddelde kleur
 constexpr int LICHT = 1;                           // de huid van het model
 
@@ -26,6 +28,7 @@ void keur(Zeiler& z) {
 	binnen(z.haar, HAREN);
 	binnen(z.jas, STOFFEN);
 	binnen(z.broek, STOFFEN);
+	binnen(z.wie, MENSEN);
 }
 
 Zeiler willekeurig(const Zeiler& nu, uint32_t zaad) {
@@ -39,6 +42,20 @@ Zeiler willekeurig(const Zeiler& nu, uint32_t zaad) {
 	z.haar = volgende(HAREN);
 	z.jas = volgende(STOFFEN);
 	z.broek = volgende(STOFFEN);
+	z.wie = volgende(MENSEN);
+	return z;
+}
+
+Zeiler iemand(int nummer) {
+	constexpr int N = 9, HUIDEN_VAN[N] = {1, 0, 3, 1, 2, 0, 4, 1, 2}, HAREN_VAN[N] = {1, 3, 0, 2, 0, 4, 0, 3, 1}, SHIRTS[N] = {1, 6, 2, 0, 4, 3, 5, 7, 1}, BROEKEN[N] = {6, 6, 8, 6, 9, 6, 8, 6, 9};
+	const int n = nummer < 0 ? -nummer : nummer, i = n % N;
+	Zeiler z;
+	z.huid = HUIDEN_VAN[i];
+	z.haar = HAREN_VAN[i];
+	z.jas = SHIRTS[(n + n / N) % N];
+	z.broek = BROEKEN[i];
+	z.wie = (n + n / 4 + 1) % MENSEN;
+	z.gekozen = true;
 	return z;
 }
 
@@ -59,6 +76,7 @@ Tint tint(const Zeiler& gegeven, MensDeel deel) {
 		}
 		case BROEK: return lineair(meng(rgb(STOF[z.broek]), rgb(0xB9A27C), 0.15));
 		case SHIRT: case SHIRT_RAND: return lineair(rgb(STOF[z.jas]));
+		case ZWEMVEST: return lineair(rgb(VEST[(z.wie + z.jas) % VESTEN]));
 		default: return {};
 	}
 }

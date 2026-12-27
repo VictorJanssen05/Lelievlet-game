@@ -70,7 +70,8 @@ void ZeilerScherm::doe(int id) {
 	if (id >= HUIDKLEUR || id == WILLEKEURIG) {
 		eigen::Zeiler z = spel.p.zeiler;
 		z.gekozen = true;
-		if (id >= BROEK) z.broek = id - BROEK;
+		if (id >= WIE) z.wie = id - WIE;
+		else if (id >= BROEK) z.broek = id - BROEK;
 		else if (id >= JAS) z.jas = id - JAS;
 		else if (id >= HAARKLEUR) z.haar = id - HAARKLEUR;
 		else if (id >= HUIDKLEUR) z.huid = id - HUIDKLEUR;
@@ -94,6 +95,15 @@ void ZeilerScherm::doe(int id) {
 	} else if (id == KLAAR) wat = DICHT;
 }
 
+/// Zes mensen, twee naast elkaar. Hoe ze eruitzien zie je rechts zodra je er een kiest.
+double ZeilerScherm::mensen(double y, int gekozen) {
+	doek.tekst(X + 8, y, "Wie ben jij?", GEEL, 28);
+	y += 46.0;
+	const double b = (B - 12.0) * 0.5;
+	for (int i = 0; i < eigen::MENSEN; i++) knoppen.knop(doek, WIE + i, X + (i % 2) * (b + 12.0), y + (i / 2) * 76.0, b, 64, eigen::MENS[i], "", i == gekozen ? Knoppen::HOOFD : Knoppen::GEWOON, 28);
+	return y + 3 * 76.0 + 18.0;
+}
+
 double ZeilerScherm::vakken(int eerste, const std::string& kop, double y, const uint32_t* rgb, int aantal, int gekozen) {
 	doek.tekst(X + 8, y, kop, GEEL, 28);
 	return y + 46.0 + kleurvakken(doek, knoppen, eerste, X, y + 46.0, B, {rgb, rgb + aantal}, gekozen) + 18.0;
@@ -109,7 +119,7 @@ void ZeilerScherm::teken() {
 		knoppen.knop(doek, BLAD + i, X + (k % 2) * (b + 12.0), 108.0 + (k / 2) * 82.0, b, 70, BLADNAAM[i], "", i == wat ? Knoppen::HOOFD : Knoppen::GEWOON, 30);
 	}
 	double y = 300.0;
-	if (wat == GEZICHT) vakken(HUIDKLEUR, "Huidskleur", y, eigen::HUID, eigen::HUIDEN, z.huid);
+	if (wat == GEZICHT) y = mensen(y, z.wie), vakken(HUIDKLEUR, "Huidskleur", y, eigen::HUID, eigen::HUIDEN, z.huid);
 	else if (wat == HAAR) vakken(HAARKLEUR, "Haarkleur", y, eigen::HAAR, eigen::HAREN, z.haar);
 	else if (wat == KLEDING) {
 		y = vakken(JAS, "Shirt", y, eigen::STOF, eigen::STOFFEN, z.jas);

@@ -31,7 +31,7 @@ Bytes pak_pas(Bericht soort, int id, const Pas& p) {
 	Schrijver s;
 	s.u8(soort).u8(id);
 	const eigen::Zeiler& z = p.zeiler;
-	s.u8(z.gekozen).u8(z.huid).u8(z.haar).u8(z.jas).u8(z.broek).u8(p.stoot);
+	s.u8(z.gekozen).u8(z.huid).u8(z.haar).u8(z.jas).u8(z.broek).u8(z.wie).u8(p.stoot);
 	const eigen::EigenVlet& v = p.vlet;
 	s.u8(v.er);
 	if (!v.er) return s.b;
@@ -58,7 +58,7 @@ bool lees_pas(const Bytes& b, int& id, Pas& p) {
 	p = {};
 	eigen::Zeiler& z = p.zeiler;
 	z.gekozen = l.u8() != 0;
-	for (int* k : {&z.huid, &z.haar, &z.jas, &z.broek}) *k = l.u8();
+	for (int* k : {&z.huid, &z.haar, &z.jas, &z.broek, &z.wie}) *k = l.u8();
 	eigen::keur(z);
 	p.stoot = std::min(l.u8(), 2);
 	eigen::EigenVlet& v = p.vlet;

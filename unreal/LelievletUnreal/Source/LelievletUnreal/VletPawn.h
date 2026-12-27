@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletSchade (krassen, deuken en vuil), VletKlus (klussen in de loods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletBemanning, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletSchade (krassen, deuken en vuil), VletKlus (klussen in de loods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -91,7 +91,7 @@ private:
 	void NeemServers(const FString& Regel);
 	void WerkSamenBij();
 	void SamenFotos(float DeltaSeconds, vletspel::Invoer& In);
-	void LeesMens(); UMeshComponent* MaakMens(); void BeweegMens(UMeshComponent* M, const vletspel::Lijf& Lijf); void TekenAndereLopers(); void TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::AndereLoper>& Lopers);
+	void LeesMens(); UMeshComponent* MaakMens(USceneComponent* Boot = nullptr); void ToonMensdeel(UMeshComponent* M, int32 Deel, bool bZien); void BeweegMens(UMeshComponent* M, const vletspel::Lijf& Lijf); void TekenAndereLopers(); void TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::AndereLoper>& Lopers);
 	bool Pauze() const;
 	FBootVerf& Verf(int32 Nr);
 	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
@@ -109,13 +109,12 @@ private:
 	double PlekKoers() const;
 	void MaakKeuzes();
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
-	void MaakStuurman(); void KleedStuurman(const TCHAR* Model);
+	void TekenBemanning(TArray<FLoper>& Wie, const std::vector<vletspel::Opvarende>* Mensen, USceneComponent* Boot, bool bIk);      // VletBemanning.cpp
 	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
-	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
+	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze, bool bVest = false);      // VletEigenVerf.cpp
 	void MaakSchade(); void TekenSchade(); void WerkSchade(FVletSchade& S, const FSchadeVan& Van); void BuigRomp(FVletSchade& S, const FSchadeVan& Van); void VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp); void KlaarSchade(); void KlaarSchade(FVletSchade& S); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil); void GeefSamenVlet();      // VletSchade.cpp en VletSchadeFoto.cpp
 	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
 	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenLoods(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp en VletLoods.cpp
-	void TekenStuurman(bool bEersteKeer);
 	void MaakLoper(); void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
 	void LeesZeilen(vletspel::Invoer& In) const;
@@ -189,8 +188,8 @@ private:
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wol;                // de wolletjes in de zeilen: rood en groen
-	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stuurman;
-	UPROPERTY() TObjectPtr<UMeshComponent> Schipper; UPROPERTY() FVletMens Mens;           // de speler aan wal, en het model van iedereen te voet
+	UPROPERTY() TArray<FLoper> Bemanning;                                // in je eigen boot
+	UPROPERTY() TObjectPtr<UMeshComponent> Schipper; UPROPERTY() FVletMens Mens;           // de speler aan wal, en de modellen van iedereen
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Water;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WaterMateriaal;
 	UPROPERTY() TObjectPtr<UTexture2D> GolfPlaatje;

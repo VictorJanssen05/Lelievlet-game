@@ -1,4 +1,5 @@
 // Waar de kar, de deuren, de bokken, het touw en de helpers staan (scripts/world/helling_kar.gd, botenloods.gd en gameplay/helling_beeld.gd).
+#include "../eigen/zeiler.h"
 #include "helling.h"
 #include "loods.h"
 
@@ -8,18 +9,6 @@ using namespace helling;
 
 namespace {
 constexpr double TOUW_DIK = 0.010, TOUW_EIND = 2.4;      // m; zoveel touw achter de laatste trekker
-// de helpers in hun eigen kleren (eigen/zeiler.h: nummers uit HUID, HAAR en STOF)
-constexpr int MENSEN = 9, HUIDEN[MENSEN] = {1, 0, 3, 1, 2, 0, 4, 1, 2}, HAREN[MENSEN] = {1, 3, 0, 2, 0, 4, 0, 3, 1}, SHIRTS[MENSEN] = {1, 6, 2, 0, 4, 3, 5, 7, 1}, BROEKEN[MENSEN] = {6, 6, 8, 6, 9, 6, 8, 6, 9};
-eigen::Zeiler kleren(size_t i) {
-	eigen::Zeiler z;
-	i %= MENSEN;
-	z.huid = HUIDEN[i];
-	z.haar = HAREN[i];
-	z.jas = SHIRTS[i];
-	z.broek = BROEKEN[i];
-	z.gekozen = true;
-	return z;
-}
 constexpr double DEUR_TIJD = 1.25;                                          // s
 double stuk(double van, double tot, double w) { return clampf((w - van) / (tot - van), 0.0, 1.0); }
 }
@@ -129,7 +118,7 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 		const Vector3 voeten(x, g.water ? KADE : g.hoogte, z);
 		const double koers = t.koers(h.kijk_a, h.kijk_d);
 		if (helpt && !erf.vrij) pak_vast(*lijven[i], h.plaats, voeten, koers);
-		helpers.push_back({{voeten.x, voeten.y, voeten.z}, koers, lijven[i].get(), h.zegt, b.boot_nr, kleren(i), "", {}});
+		helpers.push_back({{voeten.x, voeten.y, voeten.z}, koers, lijven[i].get(), h.zegt, b.boot_nr, eigen::iemand(static_cast<int>(i)), "", {}});
 	}
 	zet_hun_helpers(dt);
 }
@@ -149,7 +138,7 @@ void VletSpel::Binnen::Helling::zet_hun_helpers(double dt) {
 		double x = 0.0, z = 0.0;
 		t.naar_kaart(p, x, z);
 		if (!ander.vrij) pak_vast(*l, i + 1, {x, KADE, z}, t.koers(f.a, f.d));
-		helpers.push_back({{x, KADE, z}, t.koers(f.a, f.d), l.get(), "", b.boot_nr, kleren(static_cast<size_t>(i)), "", {}});
+		helpers.push_back({{x, KADE, z}, t.koers(f.a, f.d), l.get(), "", b.boot_nr, eigen::iemand(i), "", {}});
 	}
 }
 

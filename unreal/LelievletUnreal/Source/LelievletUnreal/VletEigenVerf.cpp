@@ -2,7 +2,9 @@
 // de stuurman en de schipper aan wal. De plaatjes worden tijdens het spelen gemaakt met de letters en cijfers uit Bron (zeilkern/eigen).
 #include "VletPawn.h"
 
+#include "Components/PoseableMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "ImageCore.h"
@@ -208,13 +210,20 @@ void AVletPawn::VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const st
 	V.Naam->SetMaterial(0, Lak);
 }
 
-/// Huid, haar, shirt en broek zoals gekozen bij Jouw zeiler, van jou of van een ander. Zonder keuze houdt hij de kleren van het model.
-void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
+/// Wie hij is, en huid, haar, shirt en broek zoals gekozen bij Jouw zeiler, van jou of van een ander. Zonder keuze houdt hij de kleren van het model.
+void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze, bool bVest)
 {
 	const UProceduralMeshComponent* Huid = Cast<UProceduralMeshComponent>(Wie);
-	if (!Wie || (Huid ? Huid->GetNumSections() : Wie->GetNumMaterials()) != eigen::MENSDELEN) return;
-	const eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
-	for (int32 I = 0; I < eigen::MENSDELEN; I++)
+	eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
+	eigen::keur(Z);
+	if (UPoseableMeshComponent* Pop = Cast<UPoseableMeshComponent>(Wie); Pop && Mens.Modellen.IsValidIndex(Z.wie) && Pop->GetSkinnedAsset() != Mens.Modellen[Z.wie].Get())
+	{
+		Pop->EmptyOverrideMaterials();      // iemand anders, met zijn eigen gezicht en haar
+		Pop->SetSkinnedAssetAndUpdate(Mens.Modellen[Z.wie]);
+	}
+	const int32 Aantal = !Wie ? 0 : FMath::Min<int32>(Huid ? Huid->GetNumSections() : Wie->GetNumMaterials(), eigen::MENSDELEN);
+	if (Aantal < eigen::ZWEMVEST) return;      // zonder skelet heeft hij geen zwemvest
+	for (int32 I = 0; I < Aantal; I++)
 	{
 		const eigen::MensDeel Deel = static_cast<eigen::MensDeel>(I);
 		if (Deel == eigen::OGEN || Deel == eigen::MOND || Deel == eigen::SCHOENEN) continue;
@@ -223,7 +232,7 @@ void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
 		UMaterialInstanceDynamic* Tintverf = Cast<UMaterialInstanceDynamic>(Wie->GetMaterial(Vak));
 		if (!Tintverf)
 		{
-			if (!Z.gekozen) continue;
+			if (!Z.gekozen && Deel != eigen::ZWEMVEST) continue;
 			UMaterialInterface* Stof = Wie->GetMaterial(Vak);
 			if (!HeeftTint(Stof)) Stof = Materiaal(FString::Printf(TEXT("M_zeiler_%d"), I));
 			if (!HeeftTint(Stof))
@@ -237,4 +246,5 @@ void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
 		const eigen::Tint T = eigen::tint(Z, Deel);
 		Tintverf->SetVectorParameterValue(TINT, FLinearColor(T.r, T.g, T.b, 1.0f));
 	}
+	for (int32 I = 0; I < Aantal; I++) ToonMensdeel(Wie, I, I != eigen::ZWEMVEST || bVest);
 }

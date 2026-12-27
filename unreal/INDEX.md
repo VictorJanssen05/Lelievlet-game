@@ -45,7 +45,12 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zeilen en vlaggen vegen uit of krijgen vlekken in de schaduw | `Source/VletDoek.cpp`, `Python/plas/zeildoek.py` | `ZetDoek`, `doekbeweging` |
 | Schaduwinstellingen naast elkaar proberen (`-bootfoto -schaduwproef`) | `Source/VletBootfoto.cpp` | `SchaduwProef` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil`, `TekenLijnen` |
-| Stuurman die met de helmstok meebeweegt | `spel/stuurman.cpp`, `Source/VletStuurman.cpp` | `volg`, `TekenStuurman` |
+| Stuurman die met de helmstok meebeweegt en van hand wisselt | `spel/stuurman.cpp` | `volg`, `OVERPAK` |
+| Bemanning: rondkijken, ademen, tegen de helling in hangen, wie er zit | `spel/bemanning.cpp`, `Source/VletBemanning.cpp` | `Blik::volg`, `Bemanning::volg`, `kleed`, `TekenBemanning` |
+| Zittende houding laten leven zonder dat de handen loslaten | `wal/lijf_zit.cpp` | `zit`, `tussen` |
+| Houdingen van iedereen in de boten (json en bin inlezen) | `spel/aan_boord.cpp`, gemaakt met `gereedschap/mensen/aan_boord.py` | `lees`, `Zoeker` |
+| De zes mensen: gezicht, haar, zwemvest, skelet | `gereedschap/mensen/maak_mensen.py`, `gereedschap/mensen/gezichten.py`, `gereedschap/mensen/haardos.py`, `gereedschap/mensen/huidplaat.py`, `gereedschap/mensen/zwemvest.py` | `MENSEN`, `Vorm`, `maak` |
+| Stoffen van mensen: huid, haar, kleren, zwemvest | `Python/plas/mensverf.py` | `verfstof`, `verf`, `stof_van` |
 | Uitstappen, instappen, wat de boot dan doet | `spel/vlet_wal.cpp` | `in_uit`, `uitstap`, `loop` |
 | Hoe snel je loopt, springen, zwemmen, muren | `wal/loper.cpp` | `stap`, `uit_rompen` |
 | Hoogte van grond en steigers, waar muren staan | `wal/loopkaart.cpp` | `op`, `droog`, `muur` |
@@ -113,7 +118,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: boten, lopers, motorboten en sluizen van anderen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `volg_motorboten`, `vrije_rib` |
 | Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
 | Andere mensen te voet tekenen: spelers, helpers, klussers, en hoe vaak ze een nieuwe huid krijgen | `Source/VletLopers.cpp` | `TekenLopers`, `Tempo` |
-| Een mens te voet met skelet: maken, botten zetten, terugval zonder skelet | `Source/VletMens.cpp`, het model `gereedschap/mens_skelet.py`, inlezen `Python/plas/mensen.py` | `LeesMens`, `MaakMens`, `BeweegMens`, `lees_in` |
+| Een mens met skelet: maken, botten zetten, delen verbergen, terugval zonder skelet | `Source/VletMens.cpp`, inlezen `Python/plas/mensen.py` | `LeesMens`, `MaakMens`, `BeweegMens`, `ToonMensdeel`, `lees_in` |
 | Samen zeilen: het gereedschap dat een ander vasthoudt | `spel/vlet_loods.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
@@ -259,7 +264,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Regels voor de naam en het nummer van je vlet, wat er te doen is | `eigen/ontvangst.cpp` | `bootnaam_oordeel`, `nummer_mag`, `ontvang`, `wijzig` |
 | Mijn Vlet: het formulier en het paspoort | `spel/vlet_scherm.cpp`, uiterlijk in `spel/vlet_kaarten.cpp` | `teken_formulier`, `teken_paspoort`, `klopt` |
 | Jouw zeiler: het scherm | `spel/zeiler_scherm.cpp` | `vakken`, `doe` |
-| Jouw zeiler: welke kleuren er zijn | `eigen/zeiler.h`, `eigen/zeiler.cpp` | `HUID`, `HAAR`, `STOF`, `willekeurig`, `tint` |
+| Jouw zeiler: welke mensen en kleuren er zijn, en hoe scouts van de groep eruitzien | `eigen/zeiler.h`, `eigen/zeiler.cpp` | `MENS`, `iemand`, `HUID`, `HAAR`, `STOF`, `willekeurig`, `tint` |
 | Je eigen naam op de boeg | `eigen/naam_plaat.cpp` | `beeld`, `vorm` |
 | Je eigen nummer in het zeil | `eigen/zeilnummer.cpp` | `zet` |
 | Je profiel bewaren (`Saved`), camera en foto's (`-vletfoto`) | `Source/VletEigen.cpp` | `LeesEigen`, `BewaarEigen`, `KijkEigen`, `EigenFotos` |
@@ -291,8 +296,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |
 | Helling en loods in het spel: boot op de kar, droog, RIB opzij | `spel/vlet_helling.cpp` | `stap`, `probeer_vast`, `zet_boot`, `kleed`, `ruim_rib` |
 | Helling en loods: wat de toets Gebruiken (E) doet, tips in beeld | `spel/helling_doen.cpp` | `wat_kan`, `gebruik`, `bedien`, `tips` |
-| Helling en loods: waar kar, deuren, touw en helpers staan | `spel/helling_beeld.cpp` | `maak_beeld`, `maak_touw`, `pak_vast`, `zet_mij`, `zet_helpers`, `kleren` |
-| Handen op het touw: armen buigen | `wal/lijf_greep.cpp` | `grijp`, `reik`, `zoek_armen` |
+| Helling en loods: waar kar, deuren, touw en helpers staan | `spel/helling_beeld.cpp` | `maak_beeld`, `maak_touw`, `pak_vast`, `zet_mij`, `zet_helpers` |
+| Handen op het touw: armen buigen | `wal/lijf_greep.cpp` | `grijp`, `reik`, `buig_arm`, `zoek_gewrichten` |
 | Helling en loods in Unreal: tekenen, lampen, camera, foto's (`-loodsfoto`) | `Source/VletHelling.cpp` | `MaakHelling`, `TekenHelling`, `HellingFotos` |
 | Botenloods en helling: het gebouw als model, de oude eruit knippen | `gereedschap/loods/maak_loods.py` | `oud`, `meld`, `main` |
 | Botenloods van binnen: vloer, wanden, staal, ramen, deuren | `gereedschap/loods/binnenkant.py` | `wanden`, `staal`, `raam`, `glasdeur` |

@@ -48,7 +48,7 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 		if (bEr && !vletunreal::Zonder(TEXT("mensen")))
 		{
 			const FVector Waar = Plek(Lopers[I].plek);
-			const double Wacht = Mens.Model ? 0.0 : Tempo(Oog, Kijk, Waar);
+			const double Wacht = Mens.Er() ? 0.0 : Tempo(Oog, Kijk, Waar);
 			if (!W.bWasEr || (W.Sinds >= Wacht && FVector::Dist(Oog, Waar) < VER))
 			{
 				Beurt.Add(I);
@@ -57,7 +57,7 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 		}
 		W.bWasEr = bEr;
 	}
-	if (!Mens.Model) ParallelFor(Beurt.Num(), [&](int32 Nr) { Lopers[Beurt[Nr]].lijf->punten(); });
+	if (!Mens.Er()) ParallelFor(Beurt.Num(), [&](int32 Nr) { Lopers[Beurt[Nr]].lijf->punten(); });
 	for (const int32 I : Beurt) BeweegMens(Wie[I].Mens, *Lopers[I].lijf);
 	for (int32 I = 0; I < Wie.Num(); I++)
 	{
@@ -67,11 +67,10 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 		if (W.Vast) W.Vast->SetVisibility(bEr && !Lopers[I].vast.empty());
 		if (!bEr) continue;
 		const vletspel::AndereLoper& L = Lopers[I];
-		const eigen::Zeiler &Wil = L.kleren, &Nu = W.Kleren;
-		if (Wil.gekozen != Nu.gekozen || Wil.huid != Nu.huid || Wil.haar != Nu.haar || Wil.jas != Nu.jas || Wil.broek != Nu.broek)
+		if (L.kleren != W.Kleren)
 		{
-			W.Kleren = Wil;
-			KleedZeiler(W.Mens, Wil);
+			W.Kleren = L.kleren;
+			KleedZeiler(W.Mens, L.kleren);
 		}
 		const FVector Waar = Plek(L.plek);
 		W.Mens->SetWorldLocationAndRotation(Waar, FRotator(0.0, FMath::RadiansToDegrees(L.koers) - 90.0, 0.0));      // zoals in TekenLoper

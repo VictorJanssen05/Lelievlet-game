@@ -22,7 +22,7 @@ void ok(bool goed, const std::string& wat) {
 Pas vol() {
 	Pas p;
 	p.stoot = 2;
-	p.zeiler = {"Anna", 3, 2, 4, 1, true};
+	p.zeiler = {"Anna", 3, 2, 4, 1, true, 5};
 	eigen::EigenVlet& v = p.vlet;
 	v.er = true;
 	v.naam = "Zilver meeuw";
@@ -42,7 +42,7 @@ void inpakken() {
 	int id = -1;
 	const bool heel = lees_pas(b, id, q);
 	const eigen::EigenVlet& v = q.vlet;
-	ok(heel && v.er && v.naam == p.vlet.naam && v.nummer == "0071" && v.beslag == 11 && std::fabs(v.vuil - 0.6) < 0.01 && q.stoot == 2 && q.zeiler.gekozen && q.zeiler.huid == 3 && q.zeiler.jas == 4 && q.zeiler.naam.empty(),
+	ok(heel && v.er && v.naam == p.vlet.naam && v.nummer == "0071" && v.beslag == 11 && std::fabs(v.vuil - 0.6) < 0.01 && q.stoot == 2 && q.zeiler.gekozen && q.zeiler.huid == 3 && q.zeiler.jas == 4 && q.zeiler.wie == 5 && q.zeiler.naam.empty(),
 		"alles komt over (" + std::to_string(b.size()) + " bytes met 40 plekken en 14 deuken)");
 	bool gelijk = v.plekken.size() == 40 && v.deuken.size() == 14;
 	for (size_t i = 0; gelijk && i < 40; i++) {

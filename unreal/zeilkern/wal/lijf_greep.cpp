@@ -40,13 +40,13 @@ void beweeg(float* m, const P3& a, const P3& b, const P3& van, const P3& naar) {
 std::array<double, 3> Lijf::gewricht(int a, int c) const {
 	P3 som{};
 	double alles = 1e-9;
-	for (size_t i = 0; i < bot.size(); i += 4) {
+	for (size_t i = 0; i < vast->bot.size(); i += 4) {
 		double wa = 0.0, wc = 0.0;
 		for (size_t k = i; k < i + 4; k++) {
-			if (bot[k] == a) wa += gewicht[k];
-			if (bot[k] == c) wc += gewicht[k];
+			if (vast->bot[k] == a) wa += vast->gewicht[k];
+			if (vast->bot[k] == c) wc += vast->gewicht[k];
 		}
-		for (size_t k = 0; k < 3; k++) som[k] += wa * wc * rust[i / 4 * 3 + k];
+		for (size_t k = 0; k < 3; k++) som[k] += wa * wc * vast->rust[i / 4 * 3 + k];
 		alles += wa * wc;
 	}
 	for (double& s : som) s /= alles;
@@ -54,7 +54,9 @@ std::array<double, 3> Lijf::gewricht(int a, int c) const {
 }
 
 /// De botten van de export: schouder, bovenarm, onderarm, hand en vier vingers, eerst links en tien verder rechts (gereedschap/export/te_voet.gd).
-void Lijf::zoek_armen() {
+void Lijf::zoek_gewrichten() {
+	scharnier.clear();
+	for (int b = 0; b < botten && botten == MENS_BOTTEN; b++) scharnier.push_back(gewricht(OUDER[b], b));
 	for (int kant = 0; kant < 2; kant++) {
 		Arm& q = arm[kant];
 		q.hand = palm_bot - (kant == 0 ? 10 : 0);
@@ -68,12 +70,12 @@ void Lijf::zoek_armen() {
 	}
 }
 
-std::array<double, 3> Lijf::reik(int kant, const std::array<double, 3>& doel) {
+/// Buigt boven- en onderarm tot de pols op naar zit, of zo dichtbij als kan; de hand moet daarna zelf nog mee. Geeft waar de pols kwam.
+std::array<double, 3> Lijf::buig_arm(int kant, std::array<double, 3> naar) {
 	const Arm& q = arm[kant];
 	const auto m = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
-	const P3 s = punt(m(q.hand - 2), q.schouder), e = punt(m(q.hand - 2), q.elleboog), w = punt(m(q.hand - 1), q.pols), p = punt(m(q.hand), q.palm);
+	const P3 s = punt(m(q.hand - 2), q.schouder), e = punt(m(q.hand - 2), q.elleboog), w = punt(m(q.hand - 1), q.pols);
 	const double boven = std::sqrt(in(min(e, s), min(e, s))), onder = std::sqrt(in(min(w, e), min(w, e)));
-	P3 naar = plus(doel, min(w, p));      // de pols; de hand zelf houdt zijn stand
 	P3 lijn = min(naar, s);
 	const double ver = std::clamp(std::sqrt(in(lijn, lijn)), std::fabs(boven - onder) + 0.02, (boven + onder) * 0.985);
 	lijn = een(lijn);
@@ -85,6 +87,14 @@ std::array<double, 3> Lijf::reik(int kant, const std::array<double, 3>& doel) {
 	const P3 knik = plus(plus(s, lijn, langs), opzij, std::sqrt(std::fmax(0.0, boven * boven - langs * langs)));
 	beweeg(m(q.hand - 2), een(min(e, s)), een(min(knik, s)), s, s);
 	beweeg(m(q.hand - 1), een(min(w, e)), een(min(naar, knik)), e, knik);
+	return naar;
+}
+
+std::array<double, 3> Lijf::reik(int kant, const std::array<double, 3>& doel) {
+	const Arm& q = arm[kant];
+	const auto m = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
+	const P3 w = punt(m(q.hand - 1), q.pols), p = punt(m(q.hand), q.palm);
+	const P3 naar = buig_arm(kant, plus(doel, min(w, p)));      // de hand zelf houdt zijn stand
 	for (int nr = q.hand; nr < q.hand + 5; nr++) beweeg(m(nr), {1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, w, naar);
 	return punt(m(q.hand), q.palm);
 }

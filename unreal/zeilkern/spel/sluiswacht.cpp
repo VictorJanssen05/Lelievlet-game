@@ -13,7 +13,7 @@ constexpr double LOOP = 1.5, DRAF = 3.0, DRAAI = 5.0;     // m/s, rad/s
 constexpr double NAAST = 0.45, BIJ_DEUR = 1.6;            // m van de rand van de kade, en van de deur
 constexpr double NABLIJF = 12.0;                          // s dat hij nog bij de open deuren blijft staan
 constexpr double POST[2] = {11.0, 40.0};                  // m van deur a: hier staat hij als er niets te doen is
-constexpr int HUID[2] = {1, 2}, HAAR[2] = {3, 0}, JAS[2] = {6, 6};
+constexpr int HUID[2] = {1, 2}, HAAR[2] = {3, 0}, JAS[2] = {6, 6}, WIE[2] = {0, 1};
 }
 
 void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, double t, const Lijf& model, int vloot, std::vector<AndereLoper>& uit) {
@@ -49,6 +49,7 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		l.kleren.huid = HUID[nr];
 		l.kleren.haar = HAAR[nr];
 		l.kleren.jas = l.kleren.broek = JAS[nr];
+		l.kleren.wie = WIE[nr];
 		l.kleren.gekozen = true;
 		uit.push_back(l);
 	}

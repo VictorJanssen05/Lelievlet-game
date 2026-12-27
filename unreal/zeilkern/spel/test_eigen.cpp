@@ -134,6 +134,8 @@ void zeiler(VletSpel& s) {
 	ik.kleur(eigen::HUID[3]);
 	s.profiel(&nu);
 	kijk(s.profiel().zeiler.huid == 3 && s.profiel().zeiler.gekozen && nu > toen, "huidskleur gekozen, en er is iets te bewaren");
+	ik.klik("Vlecht");
+	kijk(s.profiel().zeiler.wie == 5 && s.profiel().zeiler.huid == 3, "je bent nu het meisje met de vlecht");
 	ik.klik("Haar");
 	ik.kleur(eigen::HAAR[4]);
 	ik.klik("Kleding");
@@ -144,7 +146,7 @@ void zeiler(VletSpel& s) {
 	ik.klik("Terug");
 	const eigen::Zeiler& na = s.profiel().zeiler;
 	kijk(na.huid == voor.huid && na.haar == voor.haar && na.jas == voor.jas && na.broek == voor.broek, "Terug na Willekeurig");
-	for (int i = 0; i < 5; i++) ik.klik("Terug");
+	for (int i = 0; i < 6; i++) ik.klik("Terug");
 	kijk(!s.profiel().zeiler.gekozen && s.eigen_open(), "helemaal terug: weer de kleren van het model");
 	ik.klik("Willekeurig");
 	ik.klik("Naam");
@@ -222,11 +224,11 @@ void naast_godot(const std::string& spel, const std::string& map) {
 	eigen::Zeiler z;
 	alle = 0;
 	while (kleuren >> z.huid >> z.haar >> z.jas >> z.broek) {
-		for (int d = 0; d < eigen::MENSDELEN; d++, alle++) {
+		for (int d = 0; d < eigen::ZWEMVEST; d++, alle++) {
 			double r = 0, g = 0, b = 0;
 			kleuren >> r >> g >> b;
 			// Godot onthoudt de verf van het haar per naam en kleur, maar maakt van alles boven 1 wit: elke haarkleur wordt daar de eerste
-			if (d == eigen::HAARDOS && alle > eigen::MENSDELEN) continue;
+			if (d == eigen::HAARDOS && alle > eigen::ZWEMVEST) continue;
 			const eigen::Tint t = eigen::tint(z, static_cast<eigen::MensDeel>(d));
 			ergst = std::fmax(ergst, std::fmax(std::fabs(t.r - r), std::fmax(std::fabs(t.g - g), std::fabs(t.b - b))));
 		}

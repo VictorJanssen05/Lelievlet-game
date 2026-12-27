@@ -106,7 +106,7 @@ std::string profiel_tekst(const Profiel& p) {
 	std::ostringstream uit;
 	uit.precision(9);
 	const Zeiler& z = p.zeiler;
-	uit << KOP << "\nzeiler " << z.gekozen << ' ' << z.huid << ' ' << z.haar << ' ' << z.jas << ' ' << z.broek << "\nzeilernaam " << plat(z.naam) << '\n';
+	uit << KOP << "\nzeiler " << z.gekozen << ' ' << z.huid << ' ' << z.haar << ' ' << z.jas << ' ' << z.broek << "\nzeilerwie " << z.wie << "\nzeilernaam " << plat(z.naam) << '\n';
 	if (!p.geheim.empty()) uit << "geheim " << p.geheim << '\n';
 	const EigenVlet& v = p.vlet;
 	if (v.er) {
@@ -139,6 +139,7 @@ bool lees_profiel(const std::string& tekst, Profiel& p) {
 		const std::string rest = regel.size() > wat.size() ? regel.substr(wat.size() + 1) : "";
 		EigenVlet& v = uit.vlet;
 		if (wat == "zeiler") in >> uit.zeiler.gekozen >> uit.zeiler.huid >> uit.zeiler.haar >> uit.zeiler.jas >> uit.zeiler.broek;
+		else if (wat == "zeilerwie") in >> uit.zeiler.wie;
 		else if (wat == "zeilernaam") uit.zeiler.naam = rest;
 		else if (wat == "vlet") v.er = static_cast<bool>(in >> v.beslag >> v.plek >> v.versie >> v.vuil >> v.uren >> v.meters >> v.botsingen >> v.reparaties >> v.teller);
 		else if (wat == "naam") v.naam = rest;
