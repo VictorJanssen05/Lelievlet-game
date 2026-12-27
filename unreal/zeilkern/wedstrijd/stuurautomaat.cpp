@@ -6,7 +6,8 @@ namespace wedstrijd {
 static constexpr double WEND_VERSCHIL = 22.0;     // graden, zo ver aan de andere kant van de wind voor een nieuwe slag
 static constexpr double SLAG = 22.0;              // s, zo lang minstens over een boeg
 static constexpr double LIJN_BIJ = 45.0;          // m, dichterbij alleen nog wenden als je het in een keer haalt
-static constexpr double WEND_VAART = 0.9, WEND_DUUR = 18.0;
+// zo hard moet hij gaan voor een wending, als deel van de windsnelheid: langzamer blijft hij in de wind steken
+static constexpr double WEND_VAART = 0.15, WEND_DUUR = 18.0;
 static constexpr double BOEI_RUIMTE = 12.0;       // m
 
 double Stuurautomaat::schoot(double h) {
@@ -34,7 +35,7 @@ Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics
 	if (plan.er) wil = langs_boeien(plek, wil);
 	const double rel = wrapf(koers - env.wind_from, -GD_PI, GD_PI), wil_rel = wrapf(wil - env.wind_from, -GD_PI, GD_PI);
 	if (!wendt && absf(rel) > 0.1 && signf(wil_rel) != signf(rel) && absf(rel) + absf(wil_rel) < GD_PI) {
-		if (vaart >= WEND_VAART) {
+		if (vaart >= WEND_VAART * wind_ms) {
 			wendt = true;
 			wend_t = slag_t = 0.0;
 			wendingen++;
@@ -94,7 +95,7 @@ double Stuurautomaat::koers_naar(const Poort& p, const Vector2& plek, double koe
 	const double andere = -verschil * boeg_kant;
 	const bool haalt = andere > hoog - deg_to_rad(6.0);
 	const bool om = p.midden.distance_to(plek) < LIJN_BIJ || haalt ? haalt : andere > deg_to_rad(WEND_VERSCHIL) && slag_t > SLAG;
-	if (om && !wendt && vaart >= WEND_VAART) {
+	if (om && !wendt && vaart >= WEND_VAART * wind_ms) {
 		boeg_kant = -boeg_kant;
 		slag_t = wend_t = 0.0;
 		wendingen++;

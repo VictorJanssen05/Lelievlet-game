@@ -12,8 +12,9 @@ using namespace zeil;
 using namespace kleur;
 using namespace wedstrijd;
 
+static constexpr uint32_t HOUT = 0xC79A62FF, ORANJE = 0xF08A2CFF;
 static constexpr double X = 36.0, B = 614.0 - 72.0;
-static const char* const PAKNAAM[] = {"Verplaatsen", "Startlijn", "Poortje", "Boei", "Finish", "Jouw boot"};
+static const char* const PAKNAAM[] = {"Verplaatsen", "Startlijn", "Poortje", "Boei", "Finish", "Steiger", "Drenkeling", "Jouw boot"};
 
 void BouwScherm::klein(Doek& doek, int id, double x, double y, double b, const std::string& naam, bool aan, double h) {
 	knoppen.vlak(doek, id, x, y, b, h, aan ? Knoppen::HOOFD : Knoppen::GEWOON);
@@ -36,16 +37,18 @@ void BouwScherm::teken_paneel(Doek& doek) {
 double BouwScherm::teken_tekenen(Doek& doek, double y) {
 	const double b = (B - 12.0) * 0.5;
 	for (int i = 0; i < GEREEDSCHAPPEN; i++) {
-		static constexpr int VOLGORDE[] = {STARTLIJN, POORTJE, BOEI, FINISH, BOOT, SLEPEN};
+		static constexpr int VOLGORDE[] = {STARTLIJN, POORTJE, BOEI, FINISH, STEIGER, DRENKELING, BOOT, SLEPEN};
 		const int g = VOLGORDE[i];
-		const double kx = X + (i % 2) * (b + 12.0), ky = y + i / 2 * 72.0, my = ky + 31.0;
-		knoppen.vlak(doek, K_PAK + g, kx, ky, b, 62, g == pak ? Knoppen::HOOFD : Knoppen::GEWOON);
+		const double kx = X + (i % 2) * (b + 12.0), ky = y + i / 2 * 64.0, my = ky + 28.0;
+		knoppen.vlak(doek, K_PAK + g, kx, ky, b, 56, g == pak ? Knoppen::HOOFD : Knoppen::GEWOON);
 		const auto stip = [&](double sx, uint32_t k) { doek.vlak(boog(kx + sx, my, 10.0, 0.0, 360.0, 16), k); };
 		switch (g) {
 			case STARTLIJN: stip(24, 0xF08A2CFF); stip(50, 0xF08A2CFF); break;
 			case POORTJE: stip(24, 0xFF6B5CFF); stip(50, GROEN); break;
 			case BOEI: stip(37, GEEL); break;
 			case FINISH: stip(24, WIT); stip(50, WIT); break;
+			case STEIGER: doek.lijn({static_cast<float>(kx + 18), static_cast<float>(my), static_cast<float>(kx + 56), static_cast<float>(my)}, HOUT, 11.0); break;
+			case DRENKELING: stip(37, ORANJE); break;
 			case BOOT: {
 				std::vector<float> p;
 				for (const auto& [hoek, r] : {std::pair{0.0, 18.0}, {145.0, 15.0}, {215.0, 15.0}}) rond(p, kx + 37, my + 2, r, hoek);
@@ -56,9 +59,9 @@ double BouwScherm::teken_tekenen(Doek& doek, double y) {
 				doek.lijn({static_cast<float>(kx + 21), static_cast<float>(my), static_cast<float>(kx + 53), static_cast<float>(my)}, WIT, 4.0);
 				doek.lijn({static_cast<float>(kx + 37), static_cast<float>(my - 16), static_cast<float>(kx + 37), static_cast<float>(my + 16)}, WIT, 4.0);
 		}
-		doek.tekst(kx + 76, ky + 16, PAKNAAM[g], WIT, 25);
+		doek.tekst(kx + 76, ky + 13, PAKNAAM[g], WIT, 25);
 	}
-	return teken_gekozen(doek, y + 228.0);
+	return teken_gekozen(doek, y + 266.0);
 }
 
 /// Wat je met het gekozen punt kunt doen, of met de boot als er niets gekozen is.
@@ -77,6 +80,16 @@ double BouwScherm::teken_gekozen(Doek& doek, double y) {
 		if (p.soort == Poort::BOEI) {
 			doek.tekst(X + B - 8, y + 2, std::string("houd hem ") + (p.bakboord ? "links" : "rechts") + " van je", DIM, 22, 1);
 			klein(doek, K_ANDERSOM, X, y + 40, B, "Andersom ronden");
+		} else if (p.soort == Poort::DRENKELING) {
+			doek.blok(X + 8, y + 44, B - 16.0, "Hier ligt iemand in het water. Wie dit vaart, komt langzaam langszij en ligt dan stil.", DIM, 23);
+		} else if (p.soort == Poort::AANLEG) {
+			doek.tekst(X + B - 8, y + 2, p.wal == "langs" ? "wind langs de steiger" : p.wal + " wal", DIM, 22, 1);
+			const double b = (B - 24.0) / 3.0;
+			klein(doek, K_SMALLER, X, y + 40, half, "Korter");
+			klein(doek, K_BREDER, X + half + 12.0, y + 40, half, "Langer");
+			klein(doek, K_LINKSOM, X, y + 106, b, "Linksom");
+			klein(doek, K_RECHTSOM, X + b + 12.0, y + 106, b, "Rechtsom");
+			klein(doek, K_ANDERSOM, X + 2.0 * (b + 12.0), y + 106, b, "Andere kant");
 		} else {
 			doek.tekst(X + B - 8, y + 2, komma(q.breed, 0) + " m breed", DIM, 22, 1);
 			klein(doek, K_SMALLER, X, y + 40, half, "Smaller");

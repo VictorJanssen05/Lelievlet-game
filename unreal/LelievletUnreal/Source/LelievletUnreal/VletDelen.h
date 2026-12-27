@@ -14,12 +14,14 @@ namespace vletspel { class Hekgolf; class Lijf; }
 class AActor;
 class AVletGroei;
 class AVletVlaggen;
+class AVletZwanen;
 class UAudioComponent;
 class UCameraComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMeshComponent;
 class UPointLightComponent;
+class UPoseableMeshComponent;
 class URectLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
@@ -109,6 +111,7 @@ struct FVletEffecten
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Spat;           // druppels en windstrepen
 	UPROPERTY() TObjectPtr<AVletGroei> Groei;                        // riet, gras en varens (VletGroei.cpp)
 	UPROPERTY() TObjectPtr<AVletVlaggen> Vlaggen;                    // VletVlaggen.cpp
+	UPROPERTY() TObjectPtr<AVletZwanen> Zwanen;                      // VletZwanen.cpp
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
 	UPROPERTY() TArray<TObjectPtr<AActor>> Wieken;                   // van de molens in het level
 	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
@@ -116,7 +119,7 @@ struct FVletEffecten
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
 };
 
-/// Het model van iedereen, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.
+/// Een model met een skelet, van iedereen in het spel of van een zwaan, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.
 USTRUCT()
 struct FVletMens
 {
@@ -127,6 +130,8 @@ struct FVletMens
 	TArray<int32> Bot;                 // per bot van de zeilkern zijn nummer in het model
 	TArray<FTransform> Rust;           // idem, zijn stand in rust in de assen van het model
 	TArray<FTransform> Terug;          // idem, van de assen van het model naar die van zijn ouder
+	void Lees(const TCHAR* Naam, int32 Aantal);      // het model in /Game/Plas/vlet, met de botten bot_0 tot en met Aantal - 1; klopt er iets niet, dan blijft het leeg
+	void Buig(UPoseableMeshComponent* Pop, const float* Standen) const;      // per bot drie assen en het nulpunt, vanuit rust (wal/lijf.h)
 };
 
 /// De oefenpontons van Harderhaven, met het licht in hun mast (VletPonton.cpp).

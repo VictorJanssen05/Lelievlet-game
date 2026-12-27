@@ -207,7 +207,7 @@ public:
 	const Klanken& klanken(const Punt& oor, int dag);
 	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)
 	const EffectBeeld& effect() const;
-	const std::vector<VlagBeeld>& vlaggen() const;   // van dit beeld, op de kaart (vlaggen.h)
+	const std::vector<VlagBeeld>& vlaggen() const; const std::vector<ZwaanBeeld>& zwanen() const;      // van dit beeld, op de kaart (vlaggen.h, zwanen.h)
 	const std::vector<Houding>& liggers() const;      // waar de afgemeerde vletten nu liggen; volgorde van haven_vletten in scene.json
 
 	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze

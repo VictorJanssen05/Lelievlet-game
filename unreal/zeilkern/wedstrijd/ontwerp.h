@@ -9,16 +9,18 @@
 namespace wedstrijd {
 
 struct Bouwpunt {
-	Poort::Soort soort = Poort::POORT;      // START, POORT, BOEI of FINISH
+	Poort::Soort soort = Poort::POORT;      // elke soort uit baan.h
 	Vector2 plek;
-	double breed = 18.0;
-	bool bakboord = true;                   // boei: hij blijft links van je
+	double breed = 18.0;                    // m; bij een steiger de lengte van de plek waar je moet liggen
+	bool bakboord = true;                   // boei: hij blijft links van je; steiger: hij ligt links als je langs de richting kijkt
 	std::optional<double> richting;         // graden; leeg = vanaf het vorige punt
 	std::string naam;                       // leeg = vanzelf
+	double steiger_lang = 0.0, max_hoek = 35.0;      // steiger: 0 = tien meter langer dan de plek; graden dat je scheef mag liggen
+	bool beide_kanten = true;               // steiger: je boeg mag ook de andere kant op
 };
 
 struct Ontwerp {
-	static constexpr double SMALST = 6.0, BREEDST = 60.0;      // m
+	static constexpr double SMALST = 6.0, BREEDST = 60.0, STEIGER_MIN = 8.0, STEIGER_MAX = 20.0;      // m
 	std::string id, naam = "Mijn parkoers", uitleg;
 	double wind_van = 225.0, koers = 135.0;                    // graden
 	Vector2 start;                                             // hier begint de boot
@@ -45,7 +47,7 @@ struct Ontwerp {
 	std::string json(const Vector2& anker) const;
 	/// Zoals het spel hem straks vaart; met plas staat erin wat er mis is.
 	Baan baan(const Vector2& anker, const LakeData* plas) const;
-	/// Een bestaand parkoers om te veranderen. Aanlegplekken en drenkelingen kan de bouwer niet maken: dan nee.
+	/// Een bestaand parkoers om te veranderen. Nee als er iets in staat wat de bouwer niet kan maken: een losse steiger, of een aanlegplek zonder.
 	bool neem(const Baan& b);
 
 private:
