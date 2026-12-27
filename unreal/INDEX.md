@@ -184,6 +184,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Struiken langs de waterkant | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |
 | Zeilnummer op het grootzeil | `gereedschap/zeildoek.py` | `teken` |
+| Naden, latten, hoeken en lelie op het zeil | `gereedschap/zeildoek.py` | `NADEN`, `LATTEN`, `banen`, `latzak`, `hoeklap`, `lelie` |
 | Model van de vlet uit Godot halen | `gereedschap/export/vlet.gd` | `boot`, `scharnieren`, `namen` |
 | Model van de lelieschouw uit Godot halen, waar zijn bemanning zit | `gereedschap/export/schouw.gd`, `gereedschap/export_schouw.gd` | `scharnieren`, `ANDERS` |
 | Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |
