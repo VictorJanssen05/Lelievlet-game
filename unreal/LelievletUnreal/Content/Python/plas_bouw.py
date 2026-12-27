@@ -16,7 +16,7 @@ from plas import deel
 from plas.basis import BRON, LOG, MAP, PROJECT, eal, probeer, zeg
 from plas.groei import planten
 from plas.haven import jachtboten, spetters
-from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje
+from plas.inlezen import bewaar_als, mesh, nanite, opname, plaatje, vinkjes
 from plas.materialen import bootkleur, doorschijnend, lijnen_dikker, romplak
 from plas.neerzetten import bomen, havenvletten, licht, zet, zet_model
 from plas.ondergrond import ondergrond
@@ -74,7 +74,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "water", "geluid"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") if gebied else ["ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier"] + ([] if gebied else ["straat", "planten"]) + alles("route_", "sluis_") + ["start"] + (["vinkjes"] if gebied else [])      # als allerlaatste
 
 
 def bouw_niveau(gebied, pad, s, assen, stand, anders=None):
@@ -138,6 +138,8 @@ def stap(n, s, assen):
         bomen(s, assen)
     elif n == "ondergrond":      # de Kralingse Plas; Harderhaven heeft nog zijn eigen grove grond
         ondergrond(assen)
+    elif n == "vinkjes":
+        vinkjes()
     elif n == "straat":
         straat(assen)
     elif n == "planten":
