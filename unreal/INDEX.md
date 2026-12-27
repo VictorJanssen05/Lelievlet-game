@@ -182,6 +182,21 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Je eigen nummer in het zeil | `eigen/zeilnummer.cpp` | `zet` |
 | Je profiel bewaren (`Saved`), camera en foto's (`-vletfoto`) | `Source/VletEigen.cpp` | `LeesEigen`, `BewaarEigen`, `KijkEigen`, `EigenFotos` |
 | Je vlet en je zeiler verven in Unreal | `Source/VletEigenVerf.cpp` | `VerfEigen`, `KleedZeiler` |
+| Schade: hoe hard je ergens tegenaan kwam, klap of langsschuren | `eigen/schade_meter.cpp` | `contact`, `stap`, `haal` |
+| Schade: wat een klap aanricht, uitleg in beeld, verbrande verf | `eigen/schade_regels.cpp` | `verwerk`, `niveau`, `uitleg`, `verbrand` |
+| Schade: meeluisteren in het spel, vuil, vaaruren, wie iets overhoudt | `spel/vlet_schade.cpp` | `begin`, `na_stap`, `verder`, `demo` |
+| Schade: alle plekken en deuken van een boot, heet stoken en kloppen | `eigen/boot_schade.cpp` | `neem_over`, `bewaar`, `raak`, `stook`, `sla` |
+| Schade: het vel over de romp en de plaatjes voor Unreal | `eigen/schade_vel.cpp` | `maak_vel`, `teken`, `beeld` |
+| Deuken in de romp duwen | `eigen/romp_vorm.cpp` | `kuilen`, `duw`, `vervorm`, `op_huid` |
+| De vorm van de romp inlezen en erop mikken | `eigen/romp.cpp` | `lees_glb`, `onder`, `raak`, `buitenkant` |
+| Klussen: een plek schuren, wassen, spoelen, drogen en verven | `eigen/klus_plek.cpp`, vorm van de kras in `eigen/klus_vorm.cpp` | `werk`, `wacht`, `nodig`, `bezwaar`, `opdracht`, `vorm_van` |
+| Klussen: welke spullen er zijn, met hun toets en kleur | `eigen/klus_spullen.cpp` | `SPUL`, `korrel_tip` |
+| Schade in Unreal: krassen, deuken en vuil tekenen, foto's (`-schadefoto`) | `Source/VletSchade.cpp` | `TekenLaag`, `BuigRomp`, `TekenSchade`, `SchadeFotos` |
+| Hoe kapotte lak, schuurplekken, natte verf en vuil eruitzien | `Python/plas/schade.py` | `KLEUR`, `RUW`, `GLOED`, `DEKKING`, `VUIL` |
+| Klussen in Unreal: verfhoek, handen, stof, geluid, toetsen, camera | `Source/VletKlus.cpp` | `MaakKlus`, `TekenKlus`, `SpeelKlus`, `LeesKlus` |
+| Klussen: foto's (`-klusfoto`) | `Source/VletKlusFoto.cpp` | `KlusFotos` |
+| Klussen met de controller | `spel/pad.cpp` | `klussen` |
+| Schade in Godot meten, om naast de C++ te leggen | `gereedschap/meet_schade.gd` | |
 | Botenhelling: de kar op de rails, hoe zwaar hij trekt | `helling/kar.cpp` | `nodig`, `rij`, `gelicht`, `boven_de_kar` |
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen, en hun weg erheen | `helling/hulp.cpp` | `roep`, `naar_huis`, `pad`, `verder` |

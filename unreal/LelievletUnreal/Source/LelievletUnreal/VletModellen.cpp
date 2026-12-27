@@ -59,9 +59,11 @@ void AVletPawn::Teken()
 	for (int32 I = 0; I < Delen.Num(); I++)
 	{
 		const vletspel::Houding H = Spel->deel(static_cast<vletspel::Deel>(I));
-		Delen[I]->SetVisibility(H.zichtbaar);
+		const bool bGebogen = I == vletspel::ROMP && Schade.bToont && Schade.bDeuken;      // dan staat er een romp met deuken (VletSchade.cpp)
+		Delen[I]->SetVisibility(H.zichtbaar && !bGebogen);
 		if (H.zichtbaar) Delen[I]->SetRelativeTransform(Omzetten(H));
 	}
+	TekenSchade();
 	TekenLijnen(Lijnen, Spel->lijnen(), Wortel);
 	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);

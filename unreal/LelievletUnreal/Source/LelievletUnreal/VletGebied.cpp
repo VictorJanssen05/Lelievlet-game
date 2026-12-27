@@ -123,6 +123,7 @@ void AVletPawn::EndPlay(const EEndPlayReason::Type Reden)
 		BewaarEigen(0.0f, true);
 		bGeladen = false;
 	}
+	KlaarSchade();
 	if (Effecten.Groei) Effecten.Groei->Klaar();      // rekent misschien nog met de kaart van dit spel
 	Spel.Reset();
 	Super::EndPlay(Reden);

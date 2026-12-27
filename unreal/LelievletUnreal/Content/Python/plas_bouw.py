@@ -151,8 +151,9 @@ def stap(n, s, assen):
         m.set_material(0, water(assen))
         bewaar_als(m, "water")
     elif n == "geluid":
-        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot"):
-            opname(naam, not naam.startswith("bots_"))
+        for naam in ("wind", "water", "bots_zacht_1", "bots_zacht_2", "bots_zacht_3", "bots_hard_1", "rib_laag", "rib_hoog", "diesel_klein", "hoorn_klein", "diesel_groot_laag", "diesel_groot_hoog", "hoorn_groot",
+                     "klus_schuren", "klus_spons", "klus_kwast", "klus_brander", "klus_hamer_1", "klus_hamer_2", "klus_hamer_3", "klus_hamer_4", "klus_bel_1"):
+            opname(naam, not naam.startswith(("bots_", "klus_hamer", "klus_bel")))
     elif n == "zeildoek":
         for naam in ("zeil_groot_bb", "zeil_groot_sb", "zeil_fok_bb", "zeil_fok_sb", "schouw_zeil_groot_bb", "schouw_zeil_groot_sb", "schouw_zeil_fok_bb", "schouw_zeil_fok_sb"):
             # voor- en achterkant liggen op dezelfde plek en zijn elk maar van een kant te zien, anders schijnt de 95 er in spiegelbeeld doorheen

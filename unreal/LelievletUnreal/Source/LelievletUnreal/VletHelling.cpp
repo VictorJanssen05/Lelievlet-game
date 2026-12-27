@@ -136,6 +136,7 @@ void AVletPawn::HellingFotos(float DeltaSeconds)
 		WalIn.lopen.vooruit = FMath::Abs(Mis) < 0.12 ? 1.0 : 0.0;
 	};
 	const double Opzij = Ik.X > 20.9 ? 23.6 : 17.4;
+	if (Klus.bFoto && Toen < 20.0 && ProefWacht >= 20.0) GeefVlet(0.6);
 	switch (ProefStap)
 	{
 	case 0:
@@ -186,13 +187,14 @@ void AVletPawn::HellingFotos(float DeltaSeconds)
 		break;
 	case 12: Loop(8.6, -15.7); break;
 	default:
+		if (Klus.bFoto && ProefWacht < 330.0) return KlusFotos(DeltaSeconds);
 		KijkRichting = Kijkend(-1.0, 0.15);
 		KijkHoogte = 0.12;
 		KijkRust = 0.0;
 		if (Nu(3.0)) Foto(TEXT("loods_6_geparkeerd"));
 		break;
 	}
-	if ((ProefStap > 12 && ProefTijd > 4.0) || (Toen < 260.0 && ProefWacht >= 260.0))
+	if ((ProefStap > 12 && ProefTijd > 4.0) || (ProefStap <= 12 && ProefWacht >= 260.0))
 	{
 		UE_LOG(LogVlet, Display, TEXT("Foto's van de loods klaar na %.0f s, bij stap %d, boot op %.1f, %.1f"), ProefWacht, ProefStap, Boot.X, Boot.Y);
 		Stoppen();

@@ -74,8 +74,11 @@ void AVletPawn::BeginPlay()
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
 	Eigen.bFoto = FParse::Param(FCommandLine::Get(), TEXT("vletfoto"));
 	Helling.bFoto = FParse::Param(FCommandLine::Get(), TEXT("loodsfoto"));
+	Schade.bFoto = FParse::Param(FCommandLine::Get(), TEXT("schadefoto"));
+	Klus.bFoto = FParse::Param(FCommandLine::Get(), TEXT("klusfoto"));
+	Helling.bFoto = Helling.bFoto || Klus.bFoto;      // begint met dezelfde rit
 	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
-	bWalFoto = bLaadfilm || Eigen.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bWalFoto = bLaadfilm || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bNatuurFoto || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -111,6 +114,8 @@ void AVletPawn::BeginPlay()
 	MaakEffecten();
 	MaakSluis();
 	MaakHelling();
+	MaakSchade();
+	MaakKlus();
 	MaakGeluid();
 	MaakSpullen();
 	LeesSamen();
@@ -152,6 +157,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else if (bEffectFoto) EffectFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
 		else if (Eigen.bFoto) EigenFotos(DeltaSeconds);
+		else if (Schade.bFoto) SchadeFotos(DeltaSeconds);
 		else if (Helling.bFoto) HellingFotos(DeltaSeconds);
 		else if (bRouteFoto) RouteFotos(DeltaSeconds);
 		else if (bPontonFoto) PontonFotos(DeltaSeconds);
@@ -167,13 +173,14 @@ void AVletPawn::Tick(float DeltaSeconds)
 	if (!Spel->meters().bericht.empty())
 	{
 		BerichtTekst = UTF8_TO_TCHAR(Spel->meters().bericht.c_str());
-		BerichtTijd = 2.5;
+		BerichtTijd = FMath::Max(2.5, BerichtTekst.Len() * 0.06);      // een lange uitleg blijft langer staan
 	}
 	BerichtTijd -= DeltaSeconds;
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
 	TekenSluis();
 	TekenHelling();
+	TekenKlus();
 	TekenPontons();
 	TekenLoper();
 	TekenSpullen();

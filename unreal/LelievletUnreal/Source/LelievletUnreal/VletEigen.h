@@ -25,6 +25,7 @@ struct FVletEigen
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Kleren;   // van de stuurman en van de schipper aan wal
 
 	vletspel::EigenBeeld Toont;        // zo is de boot nu geverfd
+	int32 NaamDeuk = -1;               // de versie van de deuken waarmee de letters gebogen zijn
 	bool bOpBoot = false;              // de boot waar je in vaart is je eigen vlet
 	std::shared_ptr<FEigenBron> Bron;  // de letters en cijfers uit Bron (VletEigenVerf.cpp)
 

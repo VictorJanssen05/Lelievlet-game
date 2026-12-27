@@ -1,4 +1,4 @@
-// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
+// De vlet die je bestuurt. Elk onderwerp heeft een eigen .cpp: VletPawn (opstarten), VletInvoer (toetsen), VletPad (controller), VletModellen, VletStuurman, VletLoper (aan wal), VletWater, VletCamera, VletDag, VletGeluid, VletKeuzes (menu), VletGebied (welke kaart), VletLessen (zeillessen en parkoersen), VletAnderen (computerboten en andere spelers), VletSamen (samen zeilen), VletBouw (zelf een parkoers maken), VletInstellen (toetsen en voorkeuren), VletUitleg (krachtpijlen en wolletjes), VletEigen (Mijn Vlet en Jouw zeiler), VletHelling (botenhelling en botenloods), VletSchade (krassen, deuken en vuil), VletKlus (klussen in de loods), VletEffect (spetters en schroefwater), VletNatuur (foto's van de oever), VletPonton (oefenpontons), VletProefvaart.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -7,6 +7,7 @@
 #include "VletBouw.h"
 #include "VletDelen.h"
 #include "VletEigen.h"
+#include "VletSchade.h"
 #include "geluid.h"
 #include "pad.h"
 #include "toetsen.h"
@@ -111,6 +112,9 @@ private:
 	void MaakStuurman(); void KleedStuurman(const TCHAR* Model);
 	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
 	void VerfEigen(bool bOpnieuw); void KleedZeiler(UProceduralMeshComponent* Mens);      // VletEigenVerf.cpp
+	void MaakSchade(); void TekenSchade(); void BuigRomp(); void VerfRomp(); void KlaarSchade(); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil);      // VletSchade.cpp
+	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
+	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp
 	void TekenStuurman(bool bEersteKeer);
 	void MaakLoper(); void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
@@ -139,27 +143,20 @@ private:
 	void MaakWater();
 	void LegOever();
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
-	void TekenWol();
-	void KleurZeilen();
+	void TekenWol(); void KleurZeilen();
 	void UitlegFotos(float DeltaSeconds);
-	void TekenSluis();
-	void TekenPontons();
+	void TekenSluis(); void TekenPontons();
 	void PontonFotos(float DeltaSeconds);
 	void LaadFilm(float DeltaSeconds);
 	bool FilmCamera();
 	void RouteFotos(float DeltaSeconds);
-	void Teken();
-	void TekenZeil(int32 Nr, bool bEersteKeer);
-	void TekenWater();
+	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater();
 	void MaakEffecten(); void TekenEffecten();
 	void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
-	void BeginDag();
-	void ZetDag(int32 Nr);
-	void VolgendDagdeel();
-	void MaakGeluid();
-	void SpeelGeluid(float DeltaSeconds);
+	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel();
+	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds);
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);
@@ -199,6 +196,8 @@ private:
 	UPROPERTY() FVletEffecten Effecten;
 	UPROPERTY() FVletHelling Helling;
 	UPROPERTY() FVletEigen Eigen;                                        // je eigen vlet en je zeiler
+	UPROPERTY() FVletSchade Schade;
+	UPROPERTY() FVletKlus Klus;                                          // in de botenloods
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SluisDelen;      // per kant van een sluis zes (VletSluis.cpp)
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pontons;         // de oefenpontons van Harderhaven
 	UPROPERTY() TObjectPtr<UAudioComponent> WindGeluid;

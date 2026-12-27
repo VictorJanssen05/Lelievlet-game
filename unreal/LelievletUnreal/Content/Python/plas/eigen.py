@@ -10,6 +10,7 @@ import unreal
 from .basis import BRON, MAP, MP, PROJECT, eal, mel, zeg
 from .inlezen import plaatje
 from .materialen import bewaar, getal, knoop, nieuw_materiaal, vast
+from .schade import schade
 
 MODEL = "vlet_te_voet"      # alle mensen hebben dezelfde delen in dezelfde volgorde (zeilkern/eigen/zeiler.h)
 
@@ -60,5 +61,6 @@ def eigen():
     beelden, maskers = plaatjes_uit_glb()
     for i, (beeld, masker) in enumerate(zip(beelden, maskers)):
         verfstof("M_zeiler_%d" % i, beeld or wit, 0.75, masker)
+    schade()
     zeg("verf voor je eigen vlet en je zeiler: %d delen in %s" % (len(beelden), MAP))
     return eal.does_asset_exist(MAP + "/materialen/M_rompnaam")

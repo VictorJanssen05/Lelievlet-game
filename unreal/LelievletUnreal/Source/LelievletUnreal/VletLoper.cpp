@@ -20,7 +20,7 @@ void AVletPawn::MaakLoper()
 void AVletPawn::TekenLoper()
 {
 	const bool bNu = Spel->te_voet();
-	Schipper->SetVisibility(bNu && !Spel->meters().in_kajuit);
+	Schipper->SetVisibility(bNu && !Spel->meters().in_kajuit && !Spel->klus().bezig);
 	if (bNu != bTeVoet)
 	{
 		// net uit- of ingestapt: de camera erachter, dichterbij als je loopt
@@ -48,6 +48,7 @@ void AVletPawn::LeesLopen(vletspel::Invoer& In) const
 	In.in_uit = Drukt(IN_UIT);
 	In.vastmaken = Drukt(VASTMAKEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
+	LeesKlus(In);
 }
 
 /// -walfoto: legt aan bij Maasgroep 18, stapt uit, zwemt een stukje, en loopt en rent naar het terrein. Dezelfde punten als in wal/test_wal.cpp.

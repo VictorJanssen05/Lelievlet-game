@@ -8,6 +8,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
 - `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletStuurman.cpp`, `VletLoper.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletGeluid.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletSamen.cpp`, `VletLaadscherm.h`, `VletLaadscherm.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
+- `VletSchade.h`, `VletSchade.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
@@ -22,6 +23,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `plas_bouw.py`: volgorde en `VERSIE`
 - `plas/basis.py` paden en verslag, `plas/stand.py` hoe ver het bouwen is, `plas/inlezen.py` modellen en plaatjes, `plas/assen.py` assen, `plas/materialen.py`, `plas/water.py`, `plas/water_route.py`, `plas/schroef.py`, `plas/haven.py`, `plas/groei.py`, `plas/sier.py`, `plas/neerzetten.py`
 - `plas/eigen.py`: verf voor de naam op de boeg en voor je zeiler, onderdeel `eigen`
+- `plas/schade.py`: verf voor krassen, vuil en de gasbrander, ook onderdeel `eigen`
 - `plas/ondergrond.py`: de grond van de plas en zijn materialen; `plas/straat.py`: lantaarns, banken en stoplichten; `plas/deel.py`: alleen bouwen wat veranderd is
 
 ## Je eigen vlet: `zeilkern/eigen/` en `zeilkern/helling/`
@@ -30,6 +32,10 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `ontvangst.h`, `ontvangst.cpp`: een vlet krijgen, naam en nummer keuren; `zeiler.h`, `zeiler.cpp`: huid, haar en kleren
 - `naam_plaat.h`, `naam_plaat.cpp`: de naam op de boeg; `zeilnummer.h`, `zeilnummer.cpp`: het nummer in het grootzeil
 - `spel/vlet_scherm.h`, `spel/vlet_scherm.cpp`, `spel/vlet_kaarten.cpp`: het formulier en het paspoort; `spel/zeiler_scherm.h`, `spel/zeiler_scherm.cpp`: Jouw zeiler; `spel/tikveld.h`: het invulveld en de kleurvakken
+- schade: `schade_meter.h`, `schade_meter.cpp`, `schade_regels.h`, `schade_regels.cpp`, `boot_schade.h`, `boot_schade.cpp`, `schade_vel.cpp`, en in het spel `spel/vlet_schade.cpp`
+- de romp: `romp.h`, `romp.cpp`, `romp_vorm.h`, `romp_vorm.cpp`, met `plaats.h` voor het rekenen met punten
+- een plek opknappen: `klus_plek.h`, `klus_plek.cpp`, `klus_vorm.cpp`, `klus_spullen.h`, `klus_spullen.cpp`
+- `spel/test_schade.cpp`: legt klappen, krassen, deuken en klussen naast Godot, met de metingen van `gereedschap/meet_schade.gd`
 - `spel/test_eigen.cpp`: de test van dit alles, met de metingen van `gereedschap/naamplaat.gd`
 - `spel/helling.h`: de helling en de botenloods in het spel
 - klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`

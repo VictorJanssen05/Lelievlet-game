@@ -67,6 +67,7 @@ private:
 	void varen(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit);
 	void motorboot(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit);
 	void lopen(const PadStand& nu, Invoer& in);
+	void klussen(double dt, const PadStand& nu, Invoer& in, PadUit& uit);
 	void tril(const Meters& m, PadUit& uit);
 	bool tik(const PadStand& nu, PadKnop k) const { return nu.knop[k] && !was[k]; }
 	void teken_wiel(Doek& d, double breed, double boot_x, double boot_y);

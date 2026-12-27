@@ -122,7 +122,11 @@ void AVletPawn::VerfEigen(bool bOpnieuw)
 		return;
 	}
 	const bool bAlles = bOpnieuw || !Eigen.bOpBoot;
-	if (!bAlles && Wil == Eigen.Toont) return;
+	int Deuk = 0;
+	const std::vector<eigen::Kuil>& Kuil = Spel->kuilen(Deuk);      // de letters buigen mee met een deuk in de boeg
+	const bool bBuig = Deuk != Eigen.NaamDeuk;
+	if (!bAlles && !bBuig && Wil == Eigen.Toont) return;
+	Eigen.NaamDeuk = Deuk;
 	if (!Eigen.Bron) Eigen.Bron = LeesBron();
 	const vletspel::EigenBeeld Was = Eigen.Toont;
 	Eigen.bOpBoot = true;
@@ -165,7 +169,7 @@ void AVletPawn::VerfEigen(bool bOpnieuw)
 		Eigen.Naam->RegisterComponent();
 	}
 	Eigen.Naam->SetVisibility(true);
-	if (!bAlles && Wil.naam == Was.naam) return;
+	if (!bAlles && !bBuig && Wil.naam == Was.naam) return;
 	Eigen.Naam->ClearAllMeshSections();
 	if (Wil.naam.empty() || !Eigen.Bron->Plaat.er()) return;
 	const eigen::LetterBeeld Letters = Eigen.Bron->Plaat.beeld(Wil.naam);
@@ -173,7 +177,7 @@ void AVletPawn::VerfEigen(bool bOpnieuw)
 	Verflaag.Reserve(static_cast<int32>(Letters.punten.size()) * 4);
 	for (const uint8_t P : Letters.punten) Verflaag.Append({ static_cast<uint8>(GEEL & 255), static_cast<uint8>((GEEL >> 8) & 255), static_cast<uint8>(GEEL >> 16), P });
 	Eigen.Letters = MaakBeeld(Verflaag.GetData(), Letters.breed, Letters.hoog);
-	const eigen::NaamVorm Vorm = Eigen.Bron->Plaat.vorm(Wil.naam);
+	const eigen::NaamVorm Vorm = Eigen.Bron->Plaat.vorm(Wil.naam, Kuil);
 	TArray<FVector> Punten, Normalen;
 	TArray<FVector2D> Uv;
 	TArray<int32> Driehoeken;
