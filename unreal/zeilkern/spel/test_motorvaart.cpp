@@ -145,6 +145,21 @@ int test_motorvaart(VletSpel& s) {
 	const bool erin = s.aan_stuur() == 0;
 	tik(roep);
 	meld(erin && s.aan_stuur() < 0 && std::hypot(a.x - c.x, a.z - c.z) < 9.0, "RIB oproepen op de plas, en terug in de vlet (m ernaast)", std::hypot(a.x - c.x, a.z - c.z), 0.0);
+	// op volle vaart recht op een smalle steiger af: hij stuit, en zakt er niet diep in
+	s.zet_start(-419.0, -199.0, 292.6);
+	tik(roep);
+	double voor = 99.0, top = 0.0;
+	for (int i = 0; i < 60 * 8; i++) {
+		Invoer in;
+		in.gas = 1.0;
+		tik(in);
+		const Punt p = s.vaartuig().plek;
+		voor = std::fmin(voor, 0.923 * (p.x + 444.46) + 0.385 * (p.z + 254.06));
+		top = std::fmax(top, s.meters().vaart_ms * 3.6);
+	}
+	tik(roep);
+	meld(voor > 0.9 && voor < 3.0 && top > 40.0, "RIB stuit op een smalle steiger (m ervoor, km per uur)", voor, top);
+	s.zet_start(-283.0, -351.0, 73.0);
 	meld(!s.te_voet() && s.aan_stuur() < 0, "RIB opnieuw beginnen is aan boord van de vlet", 0.0, 0.0);
 	const double diep = rib_tegen_een_boot();
 	meld(diep < 0.15, "RIB vol gas tegen een boot: hij schuift er niet in (m)", diep, 0.0);
