@@ -61,6 +61,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[u.vloot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
 		b.stuur_ander(u, q.roer, dt);
 		maak_sleeplijn(u, a, b.tuigen[u.schouw ? 1 : 0]);
+		if (q.vast && u.sleeplijn.empty()) b.kolk_lijnen(u.sleeplijn, vletspel::stand(u.boot), b.tuigen[u.schouw ? 1 : 0]);
 	}
 	uit.resize(n);
 }
@@ -77,9 +78,7 @@ void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, co
 		s.plek = Vector3(v.x, v.y, v.z);
 		s.basis = Basis(x, y, x.cross(y)).orthonormalized();
 	}
-	const Houding& h = uit.boot;
-	const Stand3 boot{Basis(Vector3(h.x.x, h.x.y, h.x.z), Vector3(h.y.x, h.y.y, h.y.z), Vector3(h.z.x, h.z.y, h.z.z)), Vector3(h.plek.x, h.plek.y, h.plek.z)};
-	b.span_lijn(uit.sleeplijn, boot, t.boeg, s.basis * m.sleep.beting + s.plek, 0.0, 0.0);
+	b.span_lijn(uit.sleeplijn, vletspel::stand(uit.boot), t.boeg, s.basis * m.sleep.beting + s.plek, 0.0, 0.0);
 }
 
 /// De rompen van de anderen in de buurt van een punt, zoals BoatPhysics.obstacles ze wil.

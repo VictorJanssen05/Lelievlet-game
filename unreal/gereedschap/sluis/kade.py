@@ -7,9 +7,11 @@ import numpy as np
 
 import bergkade
 import huisjes
+from bouw import Bouw
 from huis import huis
 from kolk import DEK, DIK, MUUR, Kolk
 from maat import BOEZEM, KAS, PLAS, STEIGER, STEIGER_BREED
+from tuin import tuin
 from voorhaven import voorhaven
 
 TEGEL, PAAL, BAKSTEEN = "sluis_tegel", "sluis_paalhout", "sluis_baksteen"
@@ -39,7 +41,7 @@ def kades(k):
 def lampen(k):
     """Palen met de seinen: het spel zet er een rood licht boven en een groen licht onder in (VletSluis.cpp)."""
     s = k.s
-    for l in (-1.2, s.lang + 1.2):
+    for l in (-1.2 if s.nr else -2.6, s.lang + 1.2):      # SEIN in vlet_sluis.cpp
         for kant in (-1, 1):
             d, y = kant * (s.half + 0.55), s.deur_boven + 2.5
             k.pijp("zink", [(l, d, s.kade), (l, d, y - 0.42)], 0.05, 12)
@@ -96,7 +98,7 @@ def bedieningskast(k, l, d, op):
 
 
 def deurkasten(k):
-    """Bij elke deur een kast met de motor en de duwstang naar de deur."""
+    """Bij elke deur een kast met de besturing van de cilinder."""
     s = k.s
     for l0 in (0.0, s.lang):
         l = l0 - s.hoog * 0.75
@@ -107,6 +109,34 @@ def deurkasten(k):
             k.blok(DEK, (l - 0.5, l + 0.5), (d - 0.35, d + 0.35), (s.kade - 0.02, s.kade + 0.06), af=0.012)
             for i in range(4):
                 k.blok("zink", (l - 0.25, l + 0.25), (d - kant * 0.274, d - kant * 0.268), (s.kade + 0.62 + i * 0.05, s.kade + 0.645 + i * 0.05))
+
+
+CILINDER = (2.2, 2.0)         # m van het scharnier tot het achterste punt, langs en dwars; KAST_LANGS en KAST_AF in zeilkern/spel/vlet_sluis.cpp
+
+
+def cilinder():
+    """De witte cilinder die een deur van het Kralingseverlaat duwt, naar de lucht- en dronefoto: hij draait om x = 0 en ligt naar -x. De stang is sluis_stang."""
+    b = Bouw(62)
+    p = lambda x, y=0.0, z=0.0: np.array([x, y, z], float)
+    b.buis("wit", [p(-1.86), p(-0.16)], 0.085, 22)
+    for x0, x1, r, stof in ((-1.98, -1.84, 0.098, "zink"), (-0.18, -0.06, 0.098, "zink"), (-2.02, -1.97, 0.055, "zwart")):
+        b.buis(stof, [p(x0), p(x1)], r, 22)
+    b.buis("ijzer", [p(0, -0.055), p(0, 0.055)], 0.05, 14)
+    b.balk("ijzer", p(-0.05), [(0.05, 0, 0), (0, 0.03, 0), (0, 0, 0.03)])
+    b.balk("wit", p(-0.42, 0.13), [(0.20, 0, 0), (0, 0.055, 0), (0, 0, 0.055)], af=0.01)      # de motor en het oliebakje erbovenop
+    b.buis("zwart", [p(-0.30, 0.16, 0.05), p(-0.16, 0.12, 0.12), p(0.02, -0.02, 0.13), p(0.08, -0.12, 0.13)], 0.011, 7)      # de slang de kade in
+    b.bewaar("sluis_cilinder")
+
+
+def cilindervoeten(k):
+    """Een stalen stoel op een betonnen blok onder het draaipunt van elke cilinder."""
+    s = k.s
+    for l0 in (0.0, s.lang):
+        for kant in (-1, 1):
+            l, d, y = l0 + s.hoog * CILINDER[0], kant * (s.half + CILINDER[1]), s.kade
+            k.blok(DEK, (l - 0.22, l + 0.22), (d - 0.22, d + 0.22), (y - 0.02, y + 0.05), af=0.015)
+            k.pijp("ijzer", [(l, d, y + 0.04), (l, d, y + 0.11)], 0.06, 14)
+            k.pijp("ijzer", [(l, d, y + 0.10), (l, d, y + 0.24)], 0.02, 10)
 
 
 def hek(k, van, tot, d, hoog=1.2, om=1.5):
@@ -151,9 +181,11 @@ def kade(s):
     lampen(k)
     if s.nr == 0:
         deurkasten(k)
+        cilindervoeten(k)
         huisjes.alles(k)
         k.s = s.godot()      # het huis blijft op zijn plek
         huis(k)
+        tuin(k)
         k.s = s
         masten(k, ((1.5, -(s.half + 1.5)), (s.lang - 1.6, -(s.half + 1.5)), (s.lang * 0.55, s.half + 4.3)))
         boei(k, s.lang - 3.4, s.half + 1.5)

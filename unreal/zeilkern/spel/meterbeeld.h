@@ -20,7 +20,7 @@ struct MeterVraag {
 };
 
 /// Naam boven een computerboot (race_beeld.cpp); boot: welke van boten::VLOOT; x en y op het scherm, de naam komt er net boven.
-std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y);
+std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y, double breed = 0.0);
 /// De uitleg van de toetsen links onder (toets_hulp.cpp).
 void toets_hulp(Doek& d, const Meters& m, bool controller);
 /// De boot van boven met de wind erbij, midden op mx, my; schijnbaar: ook de wind die je aan boord voelt (windroos.cpp).
