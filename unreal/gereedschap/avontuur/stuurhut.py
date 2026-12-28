@@ -92,6 +92,8 @@ def onderkant():
     b.plaat(ONDER, box(-BREED + 0.03, 1.0, BREED - 0.03, RAAM), (VOOR, 0, 0), (0, 0, -1), (0, 1, 0), dik=0.03)
     b.plaat(ONDER, box(-BREED + 0.03, 1.0, BREED - 0.03, RAAM), (ACHTER, 0, 0), (0, 0, 1), (0, 1, 0), dik=0.03)
     b.net(ONDER, np.array([[(ACHTER - 0.002, 2.10, z), (ACHTER - 0.13, 1.72, z)] for z in (-BREED, BREED)]))      # schuine voet achter
+    for z in (-BREED, BREED):      # en de zijkanten daarvan
+        b.erbij(ONDER, [(ACHTER, 2.10, z), (ACHTER - 0.13, 1.72, z), (ACHTER, 1.72, z)], [[0, 1, 2] if z > 0 else [2, 1, 0]])
     b.doos(ONDER, (VOOR, 1.95, -0.30), (VOOR + 0.05, 1.98, 0.05))
     b.doos(ONDER, (VOOR, 1.42, -0.26), (VOOR + 0.03, 1.95, 0.01))
     return b
