@@ -13,7 +13,7 @@
 using namespace wedstrijd;
 
 static constexpr double WIND = 250.0;      // graden, waar hij vandaan komt
-static constexpr double AFSTAND_START = 110.0, DUUR = 400.0, DT = 1.0 / 60.0;
+static constexpr double AFSTAND_START = 110.0, DT = 1.0 / 60.0;
 
 static std::string lees(const std::string& pad) {
 	std::ifstream f(pad, std::ios::binary);
@@ -51,7 +51,8 @@ static bool vaart(const Baan& baan, Plas& plas, const Variant& model_fys, ModelD
 	boot.reset_state(baan.start.x, baan.start.y, baan.koers);
 	BaanLoop loop(baan, [](const std::string&, const std::string&) {});
 	Stuurautomaat schipper;
-	for (tijd = 0.0; !loop.af() && tijd < DUUR;) {
+	const double duur = baan.wind < 3.5 ? 600.0 : 400.0;      // s; bij windkracht 2 haalt hij maar 0,75 m/s
+	for (tijd = 0.0; !loop.af() && tijd < duur;) {
 		env.wind_from = env.wind_base_from + 0.07 * std::sin(env.sim_time / 47.0) + 0.04 * std::sin(env.sim_time / 13.7 + 1.0);
 		const int64_t klappen = boot.impact_count;
 		boot.step(schipper.stuur(loop.doel(), Vector2(boot.pos.x, boot.pos.z), boot, env, DT), env, &plas, DT);

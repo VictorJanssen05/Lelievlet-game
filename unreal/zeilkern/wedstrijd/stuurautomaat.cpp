@@ -8,7 +8,13 @@ static constexpr double SLAG = 22.0;              // s, zo lang minstens over ee
 static constexpr double LIJN_BIJ = 45.0;          // m, dichterbij alleen nog wenden als je het in een keer haalt
 // zo hard moet hij gaan voor een wending, als deel van de windsnelheid: langzamer blijft hij in de wind steken
 static constexpr double WEND_VAART = 0.15, WEND_DUUR = 18.0;
+static constexpr double WEND_ZWAK = 0.24, WEND_GENOEG = 0.8;      // bij weinig wind een groter deel, tot zoveel m/s
 static constexpr double BOEI_RUIMTE = 12.0;       // m
+
+double Stuurautomaat::wend_vaart() const {
+	const double gewoon = WEND_VAART * wind_ms;
+	return zoals_godot ? gewoon : maxf(gewoon, minf(WEND_ZWAK * wind_ms, WEND_GENOEG));
+}
 
 double Stuurautomaat::schoot(double h) {
 	static constexpr double T[][2] = {{40, 0.12}, {55, 0.16}, {90, 0.56}, {135, 0.85}, {160, 0.96}, {180, 0.98}};
@@ -44,11 +50,11 @@ Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics
 	}
 	const bool kruisen = doel && !plan.er && !zoals_godot && tegen_de_wind(*doel, env.wind_from);
 	double wil = kruisen ? door_poort(*doel, plek, koers, env.wind_from, dt) : doel ? koers_naar(*doel, plek, koers, env.wind_from, dt) : koers;
-	if (plan.er || (kruisen && !lijn.recht)) wil = langs_boeien(boeien, plek, wil);
-	if (kruisen) wil = langs_boeien(vorige, plek, wil);
+	if (plan.er || (kruisen && !lijn.recht)) wil = langs_boeien(boeien, plek, wil, env.wind_from);
+	if (kruisen) wil = langs_boeien(vorige, plek, wil, env.wind_from);
 	const double rel = wrapf(koers - env.wind_from, -GD_PI, GD_PI), wil_rel = wrapf(wil - env.wind_from, -GD_PI, GD_PI);
 	if (!wendt && absf(rel) > 0.1 && signf(wil_rel) != signf(rel) && absf(rel) + absf(wil_rel) < GD_PI) {
-		if (vaart >= WEND_VAART * wind_ms) {
+		if (vaart >= wend_vaart()) {
 			wendt = true;
 			wend_t = slag_t = 0.0;
 			wendingen++;
@@ -90,7 +96,7 @@ Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics
 	if (kant != 0.0) vorige_kant = kant;
 	const double s = schoot(rad_to_deg(absf(rel)));
 	return Variant::boek({{"rudder", phys.pilot_helm(roer)}, {"sheet", hangt ? 1.0 : s}, {"jib_sheet", s}, {"jib_mode", fok}, {"board", 1.0}, {"piekeval", 0.55}, {"outhaul", 0.5}, {"jib_lead", 0.45},
-			{"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", 2}, {"auto_hike", true}, {"bailing", false}});
+			{"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", zoals_godot ? 2 : 3}, {"auto_hike", true}, {"bailing", false}});
 }
 
 double Stuurautomaat::koers_naar(const Poort& p, const Vector2& plek, double koers, double wind, double dt) {
@@ -108,7 +114,7 @@ double Stuurautomaat::koers_naar(const Poort& p, const Vector2& plek, double koe
 	const double andere = -verschil * boeg_kant;
 	const bool haalt = andere > hoog - deg_to_rad(6.0);
 	const bool om = p.midden.distance_to(plek) < LIJN_BIJ || haalt ? haalt : andere > deg_to_rad(WEND_VERSCHIL) && slag_t > SLAG;
-	if (om && !wendt && vaart >= WEND_VAART * wind_ms) {
+	if (om && !wendt && vaart >= wend_vaart()) {
 		boeg_kant = -boeg_kant;
 		slag_t = wend_t = 0.0;
 		wendingen++;
@@ -118,14 +124,17 @@ double Stuurautomaat::koers_naar(const Poort& p, const Vector2& plek, double koe
 }
 
 /// Terug langs het poortje waar je net doorheen ging: met ruimte om de boeien heen.
-double Stuurautomaat::langs_boeien(const std::vector<Vector2>& boeien, const Vector2& plek, double wil) {
-	static constexpr double RUIMTE = 5.0, KIJK = 22.0;      // m
+double Stuurautomaat::langs_boeien(const std::vector<Vector2>& boeien, const Vector2& plek, double wil, double wind) const {
+	static constexpr double RUIMTE = 5.0, KIJK = 22.0, TE_HOOG = 45.0;      // m, m en graden van de wind
 	for (const Vector2& b : boeien) {
 		const Vector2 naar = b - plek;
 		const double ver = naar.length(), opzij = wrapf(kompas_van(naar) - wil, -GD_PI, GD_PI);
 		if (ver > KIJK || ver < 0.1 || absf(opzij) > GD_PI * 0.5) continue;
 		const double nodig = std::asin(minf(1.0, RUIMTE / ver));
-		if (absf(opzij) < nodig) return fposmod(wil - (opzij >= 0.0 ? 1.0 : -1.0) * (nodig - absf(opzij)), GD_TAU);
+		if (absf(opzij) >= nodig) continue;
+		const double weg = opzij >= 0.0 ? -1.0 : 1.0, om = fposmod(wil + weg * (nodig - absf(opzij)), GD_TAU);
+		if (zoals_godot || absf(wrapf(om - wind, -GD_PI, GD_PI)) > deg_to_rad(TE_HOOG)) return om;
+		return fposmod(wil - weg * (nodig + absf(opzij)), GD_TAU);      // zo hoog kan hij niet varen: aan de andere kant langs de boei
 	}
 	return wil;
 }

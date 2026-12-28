@@ -30,6 +30,7 @@ private:
 		bool uit = false;                   // steiger: eerst ruim uitvaren naar het begin van de aanloop
 		Vector2 begin;
 		Aanlegmanier manier;                // alleen bij hoger wal
+		Uitdrijven uitdrijven;              // alleen bij lager wal
 		double aanloop_hoek = 0.0;          // rad van de wind
 	};
 	struct Eind {
@@ -48,7 +49,7 @@ private:
 	std::vector<Vector2> boeien, vorige;      // van het laatste poortje, en van dat ervoor
 
 	double koers_naar(const Poort& p, const Vector2& plek, double koers, double wind, double dt);
-	static double langs_boeien(const std::vector<Vector2>& boeien, const Vector2& plek, double wil);
+	double langs_boeien(const std::vector<Vector2>& boeien, const Vector2& plek, double wil, double wind) const;
 	static Vector2 mik(const Poort& p, const Vector2& plek);
 	// stuurautomaat_poort.cpp
 	static bool tegen_de_wind(const Poort& p, double wind);
@@ -57,6 +58,7 @@ private:
 	void maak_plan(const Poort& p, const Vector2& plek, double wind);
 	void nog_eens(const Poort& p, const Vector2& plek, double wind);      // mislukt: een drenkeling eerst weer een eind uitvaren
 	double remming(double wind) const;
+	double wend_vaart() const;
 	bool vaar_uit(const Poort& p, const Vector2& plek, double wind);      // ja als hij nog naar het begin van de aanloop moet
 	bool aanleg(const Poort& p, const Vector2& plek, double wind, double dt, Eind& uit);
 	Variant naar_steiger(const Eind& e, double koers, BoatPhysics& phys, double dt);

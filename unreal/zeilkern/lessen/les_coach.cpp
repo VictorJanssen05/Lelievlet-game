@@ -12,6 +12,8 @@ using Zin = std::string;
 static bool heeft(const Zin& z, const char* stuk) { return z.find(stuk) != Zin::npos; }
 static bool begint(const Zin& z, const char* stuk) { return z.rfind(stuk, 0) == 0; }
 
+static constexpr double VOOR_OVERSTAG = 0.95;      // m/s; met drie man blijft hij met minder in de wind steken
+
 /// De kant waar je heen stuurt om naar de wind toe of van de wind af te draaien.
 static Zin kant(const LesStand& s, bool naar_wind) { return (s.rel < 0.0) == naar_wind ? "rechts" : "links"; }
 static Zin naar_de_wind(const LesStand& s) { return "naar " + kant(s, true); }
@@ -45,9 +47,13 @@ static Zin over_weg(const LesOpdracht& o, const LesStand& s, int niveau) {
 	const double naast = wrapf(b - s.rel, -180.0, 180.0);      // + = doel ligt rechts van de punt
 	if (absf(b) < 50.0) {      // doel ligt in de wind
 		if (s.hoek > 72.0) return "De boei ligt in de wind. Stuur naar de wind toe: " + naar_de_wind(s) + ".";
-		if (-b * signf(s.rel) > 40.0 || absf(naast) > 88.0) return s.u < 0.8 ? "Maak eerst vaart: even rechtdoor." : "Nu overstag: stuur " + naar_de_wind(s) + ", door de wind heen.";
+		if (-b * signf(s.rel) > 40.0 || absf(naast) > 88.0) return s.u < VOOR_OVERSTAG ? "Maak eerst vaart: even rechtdoor." : "Nu overstag: stuur " + naar_de_wind(s) + ", door de wind heen.";
 		if (s.hoek < 46.0) return "Niet recht naar de boei: stuur een beetje " + kant(s, false) + ".";      // daar komt de wind vandaan
 		return niveau >= 3 ? "Houd deze koers. Straks ga je overstag." : "";
+	}
+	if (b * s.rel < 0.0 && absf(b) < 100.0 && absf(b) + s.hoek < 170.0) {      // aan de andere kant van de wind: zonder vaart blijf je daar steken
+		if (s.u >= VOOR_OVERSTAG) return "Nu overstag: stuur " + naar_de_wind(s) + ", door de wind heen.";
+		return s.hoek < 50.0 ? "Maak eerst vaart. Stuur van de wind af: " + van_de_wind(s) + "." : "Maak eerst vaart: even rechtdoor.";
 	}
 	if (niveau >= 3 && absf(naast) > 12.0) return Zin("De boei ligt ") + (naast > 0.0 ? "rechts" : "links") + ".";
 	return "";
@@ -175,7 +181,7 @@ std::string LesCoach::bij(const LesOpdracht& o, const LesStand& s, const ZeilHul
 	} else if (o.soort == "stop") {
 		if (s.schoot < 0.7) return "Laat de zeilen los ({schoot_los}).";
 		if (fok_vol(s, h)) return FOK_LOS;
-		if (s.hoek > 75.0 && std::isnan(h.stuur_vast)) return "Stuur naar de wind toe: " + naar + ".";
+		if (s.hoek > (s.v > 0.35 ? 50.0 : 75.0) && std::isnan(h.stuur_vast)) return "Stuur naar de wind toe: " + naar + ".";
 	} else if (o.soort == "vaart") {
 		if (s.schoot > goed + 0.15) return "Trek de zeilen aan ({schoot_aan}).";
 		if (s.schoot < goed - 0.12 || s.schoot < goed * SUPERSTRAK) return "Te strak! Laat een klein beetje los ({schoot_los}).";
