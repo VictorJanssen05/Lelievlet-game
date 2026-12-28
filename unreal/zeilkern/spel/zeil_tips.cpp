@@ -73,8 +73,13 @@ std::string zeiltip_tekst(const Meters& m, const MeterVraag& v) {
 		case ZeilTip::KLEM: 
 			if (m.wrikt) return "Je ligt klem. Houd " + (v.controller ? pad_tekst("LT") : toets_naam(GROOT_VIER)) + " vast om af te duwen";
 			return "Je ligt klem. Strijk de zeilen om af te duwen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast en kies Wrikken" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK));
-		case ZeilTip::IN_WIND_LINKS: return "Je ligt stil in de wind. Houd links vast" + (v.controller ? std::string() : ": " + toets_naam(ROER_BB));
-		case ZeilTip::IN_WIND_RECHTS: return "Je ligt stil in de wind. Houd rechts vast" + (v.controller ? std::string() : ": " + toets_naam(ROER_SB));
+		case ZeilTip::IN_WIND_LINKS:
+		case ZeilTip::IN_WIND_RECHTS: {      // met de fok bak draait de boeg het snelst weg
+			const bool links = m.zeiltip == ZeilTip::IN_WIND_LINKS;
+			const std::string stuur = std::string("naar ") + (links ? "links" : "rechts") + (v.controller ? std::string() : ": " + toets_naam(links ? ROER_BB : ROER_SB));
+			if (!m.fok_op || m.fok_bak) return "Je ligt stil in de wind. Stuur " + stuur;
+			return "Je ligt stil in de wind. Fok bak: " + (v.controller ? pad_tekst("A") : toets_naam(FOK_OVER)) + ", en stuur " + stuur;
+		}
 		case ZeilTip::TE_LOS: return doe("Je zeil staat te los. Schoot aantrekken", GROOT_AAN, "RT");
 		case ZeilTip::TE_STRAK: return doe("Je zeil staat te strak. Schoot vieren", GROOT_VIER, "RB");
 		case ZeilTip::GEEN: break;

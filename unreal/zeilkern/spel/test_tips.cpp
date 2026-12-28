@@ -3,7 +3,6 @@
 #include <cstdio>
 
 #include "meterbeeld.h"
-#include "toetsen.h"
 #include "zeil_tips.h"
 
 using namespace vletspel;
@@ -93,12 +92,14 @@ int test_tips(VletSpel& s) {
 			for (int i = 0; i < 90 * 60 && weg_na < 0.0; i++) {
 				const ZeilTip t = s.meters().zeiltip;
 				if (tip_na < 0.0 && (t == ZeilTip::IN_WIND_LINKS || t == ZeilTip::IN_WIND_RECHTS)) tip_na = i / 60.0;
+				const bool in_wind = t == ZeilTip::IN_WIND_LINKS || t == ZeilTip::IN_WIND_RECHTS;
+				in.fok_over = in_wind != s.meters().fok_bak;      // bak zolang de tip er staat, en daarna weer terug
 				in.roer = t == ZeilTip::IN_WIND_LINKS ? -1.0 : t == ZeilTip::IN_WIND_RECHTS ? 1.0 : 0.0;
 				s.verder(1.0 / 60.0, in);
 				in.zet.clear();
 				if (i > 600 && std::fabs(s.meters().wind_hoek) > 45.0 && s.meters().vaart_kn > 0.9) weg_na = i / 60.0;
 			}
-			meld(weg_na > 0.0 && weg_na < (tip_na < 0.0 ? 40.0 : 60.0), "uit de wind komen bij windkracht " + std::to_string(static_cast<int>(bft)) + " (tip na, weg na)", tip_na, weg_na);
+			meld(weg_na > 0.0 && weg_na < (tip_na < 0.0 ? 40.0 : tip_na + 35.0), "uit de wind komen bij windkracht " + std::to_string(static_cast<int>(bft)) + " (tip na, weg na)", tip_na, weg_na);
 		}
 	}
 
@@ -134,7 +135,10 @@ int test_tips(VletSpel& s) {
 	};
 	meld(staat_er("Je helt te veel. Grootschoot vieren: S") && staat_er("Zwaard omhoog, rif 1"), "in beeld", 1.0, 1.0);
 	m.zeiltip = ZeilTip::IN_WIND_LINKS;
-	meld(staat_er("Je ligt stil in de wind. Houd links vast: " + toets_naam(ROER_BB)), "in beeld als je in de wind ligt", 1.0, 1.0);
+	const bool eerst = staat_er("Je ligt stil in de wind. Fok bak: F, en stuur naar links: A");
+	m.fok_bak = true;
+	meld(eerst && staat_er("Je ligt stil in de wind. Stuur naar links: A") && !staat_er("Fok staat bak: druk op F"), "in beeld als je in de wind ligt", eerst, 1.0);
+	m.fok_bak = false;
 	m.zeiltip = ZeilTip::KLEM;
 	const bool strijk = staat_er("Je ligt klem. Strijk de zeilen om af te duwen: 7 en 8");
 	m.wrikt = true;

@@ -124,8 +124,9 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 ## Parkoersen en wedstrijden: `zeilkern/wedstrijd/`
 
-- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`, `aanlegmanier.h`, `aanlegmanier.cpp`
+- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`, `stuurautomaat_poort.cpp`, `aanlegmanier.h`, `aanlegmanier.cpp`
 - `ontwerp.h`, `ontwerp.cpp`: een parkoers dat de speler zelf maakt, in hetzelfde formaat als `data/courses/*.json`
+- `test_kruisen.cpp`: poortjes tegen de wind in, zoals een speler ze zelf neerzet
 - `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat, met de wind van het spel (windkracht 5) of met `godot` erachter de wind uit het bestand; `spel/test.sh` legt de tijden naast Godot
 - `voorrang.h`, `voorrang.cpp`, `uitwijken.h`, `uitwijken.cpp` (proef: `spel/test_uitwijken.cpp`), `race_baan.h`, `race_baan.cpp`, `race.h`, `race.cpp`, `race_route.cpp`: wedstrijden
 - `test_aanleg.cpp`: laat de computer aanleggen bij een zelf neergezette steiger, uit acht richtingen

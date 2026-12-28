@@ -55,6 +55,7 @@ int main(int argc, char** argv) {
 	std::string verslag;
 	BaanLoop loop(baan, [&](const std::string& soort, const std::string& zin) { verslag += "    " + soort + ": " + zin + "\n"; });
 	Stuurautomaat automaat;
+	automaat.zoals_godot = godot;
 	const double dt = 1.0 / 60.0;
 	double t = 0.0;
 	while (!loop.af() && t < baan.limiet + 1.0) {

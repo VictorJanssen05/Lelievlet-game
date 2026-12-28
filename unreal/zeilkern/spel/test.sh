@@ -15,7 +15,7 @@ fi
 for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/route/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/net/*.cpp "$spel"/unreal/zeilkern/eigen/*.cpp "$spel"/unreal/zeilkern/helling/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
 	[ -f "$f" ] && echo "$f" || true
 done | xargs -P 4 -I{} sh -c '${CXX:-g++} -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable $(case "$1" in (*/enet_alles.cpp) echo -w ;; esac) -I"$0/unreal/zeilkern/net/enet/include" -c "$1" -o "$2/$(basename "$1" .cpp).o"' "$spel" {} "$map/spel"
-los="test_lessen test_parkoers test_race test_aanleg test_boten test_rib test_motorboten test_route test_net test_pas test_samen test_samen_eigen test_samen_loods test_samen_velen test_samen_wifi test_namen test_avontuur test_eigen test_schade test_klus test_loods test_reserve"      # programma's op zich
+los="test_lessen test_parkoers test_race test_aanleg test_kruisen test_boten test_rib test_motorboten test_route test_net test_pas test_samen test_samen_eigen test_samen_loods test_samen_velen test_samen_wifi test_namen test_avontuur test_eigen test_schade test_klus test_loods test_reserve"      # programma's op zich
 for t in $los; do mv "$map/spel/$t.o" "$map/"; done
 ${CXX:-g++} "$map"/spel/*.o -o "$map/test_spel" &
 for t in $los; do ${CXX:-g++} "$map/$t.o" $(ls "$map"/spel/*.o | grep -v '/test_') -o "$map/$t" & done
@@ -33,6 +33,8 @@ grep -h FAIL "$map"/baan_t*.txt "$map"/spelbaan_t*.txt && exit 1
 echo "De computer haalt elk parkoers."
 # aanleggen bij een steiger die een speler zelf neerzet; het laatste getal is hoe vaak het van de acht keer moet lukken
 printf '%s\n' "3 30 hoger 8" "3 -30 hoger 8" "3 75 hoger 7" "2 30 hoger 6" "4 30 hoger 7" "4 50 hoger 6" "4 -75 hoger 6" "2 75 hoger 5" "5 30 hoger 6" "5 50 hoger 5" "3 -90 lager 7" "3 75 lager 7" "4 90 lager 7" "5 90 lager 7" "5 -75 lager 7" "5 100 lager 6" | xargs -P 4 -L 1 sh -c '"$1/test_aanleg" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
+# poortjes tegen de wind in, ook smalle: graden van de wind, m tot het poortje, m breed en m/s
+{ for h in 0 10 -20 40 -55; do for w in 4.5 10.5; do echo "$h 60 18 $w"; echo "$h 120 18 $w"; done; done; printf '%s\n' "0 80 12 10.5" "-30 80 12 10.5" "30 80 12 10.5" "-10 80 18 4.5" "30 35 18 10.5" "65 80 18 10.5"; } | xargs -P 4 -L 1 sh -c '"$1/test_kruisen" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
 # de losse tests naast elkaar, alles met netwerkpoorten achter elkaar; de uitvoer komt per test bij elkaar, en bij een fout stopt alles
 cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map"
