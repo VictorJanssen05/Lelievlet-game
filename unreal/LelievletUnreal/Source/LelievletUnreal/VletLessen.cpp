@@ -227,6 +227,11 @@ void AVletPawn::LesFotos(float DeltaSeconds)
 {
 	if (vletredding::Aan())
 	{
+		const double Eerst = ProefWacht;
+		ProefWacht += DeltaSeconds;
+		if (ProefWacht > 19.0) OpenLessen();      // zolang het startmenu open staat, stuurt dat de boot
+		if (FMath::FloorToInt(ProefWacht / 10.0) > FMath::FloorToInt(Eerst / 10.0))
+			UE_LOG(LogVlet, Display, TEXT("Reddingfoto na %.0f s: %s, menu %d, pauze %d"), ProefWacht, *vletredding::Stand(*Spel), bMenu ? 1 : 0, Pauze() ? 1 : 0);
 		const TCHAR* Naam = vletredding::Foto(DeltaSeconds, *Spel, KijkRichting);
 		KijkRust = 0.0;
 		KijkAfstand = 6.0;
