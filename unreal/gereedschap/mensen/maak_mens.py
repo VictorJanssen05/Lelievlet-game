@@ -15,6 +15,7 @@ import json
 import os
 import struct
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
@@ -27,6 +28,7 @@ from lijfmodel import BOTTEN, BRON, BROEK, GEZICHT, HAARDOS, SHIRT, SHIRT_RAND, 
 MATERIAAL = ["Hand", "Torso", "Eyes", "Face", "Hair", "Feet", "Legs", "Mouth", "Shoes", "Shorts", "T-shirt", "T-shirt_0"]
 ERNAAST = 0.012      # m: zo ver mag het lichte model hooguit van het origineel af liggen
 ONDER = 0.004        # m onder de stof
+MEE = (-0.065, -0.006)      # m onder de rand van de kraag (min is erboven): vanaf waar de nek met het shirt meebeweegt, en waar helemaal
 FLOAT, U8, U32 = 5126, 5121, 5125
 
 
@@ -78,22 +80,28 @@ class Origineel:
         return Image.open(io.BytesIO(self.inhoud[begin:begin + blik["byteLength"]]))
 
 
-def gewichten(p, licht):
-    """Van de drie dichtstbijzijnde punten van het lichtere model; hooguit vier botten per punt."""
+def per_bot(p, licht):
+    """Hoe hard elk bot aan deze punten trekt, van de drie dichtstbijzijnde punten van een ander model."""
     ver, bij = cKDTree(licht.p).query(p, k=3)
     deel = 1.0 / np.maximum(ver, 1e-5) ** 2
     deel /= deel.sum(1, keepdims=True)
-    per_bot = np.zeros((len(p), BOTTEN))
+    uit = np.zeros((len(p), BOTTEN))
     for k in range(3):
         for j in range(4):
-            np.add.at(per_bot, (np.arange(len(p)), licht.bot[bij[:, k], j]), deel[:, k] * licht.gewicht[bij[:, k], j])
-    bot = np.argsort(-per_bot, axis=1)[:, :4]
-    g = np.take_along_axis(per_bot, bot, 1)
+            np.add.at(uit, (np.arange(len(p)), licht.bot[bij[:, k], j]), deel[:, k] * licht.gewicht[bij[:, k], j])
+    return uit
+
+
+def vier(trekt):
+    """Hooguit vier botten per punt."""
+    bot = np.argsort(-trekt, axis=1)[:, :4]
+    g = np.take_along_axis(trekt, bot, 1)
     return bot.astype("u1"), np.round(g / g.sum(1, keepdims=True) * 255.0)
 
 
 def onder_shirt(huid, kleren):
-    """De hals steekt bij Joe op een paar plekken door zijn kraag: wat onder het shirt hoort gaat er een paar millimeter onder."""
+    """De hals steekt bij Joe op een paar plekken door zijn kraag: wat onder het shirt hoort gaat er een paar millimeter onder,
+    en beweegt met het shirt mee. Anders komt zijn nek er alsnog doorheen als hij bukt of omkijkt."""
     p, n, hoek = np.vstack([k.p for k in kleren]), np.vstack([k.n for k in kleren]), np.vstack([k.hoek + s for k, s in zip(kleren, (0, len(kleren[0].p)))])
     _, zelfde = np.unique(np.round(p, 5), axis=0, return_inverse=True)      # punten op dezelfde plek zijn een punt, anders is elke naad een rand
     kant = np.sort(zelfde.ravel()[np.vstack([hoek[:, [0, 1]], hoek[:, [1, 2]], hoek[:, [2, 0]]])], axis=1)
@@ -106,7 +114,44 @@ def onder_shirt(huid, kleren):
     ver, bij = cKDTree(fijn).query(huid.p)
     boven = np.einsum("nc,nc->n", huid.p - fijn[bij], richting[bij])
     diep = np.where((ver < 0.02) & ~aan_rand[bij], np.maximum(0.0, boven + ONDER), 0.0)
-    huid.p = huid.p - richting[bij] * diep[:, None]
+    ver_rand = cKDTree(p[rand]).query(huid.p)[0]
+    mee = np.clip((np.where((boven < 0.0) & ~aan_rand[bij], ver_rand, -ver_rand) - MEE[0]) / (MEE[1] - MEE[0]), 0.0, 1.0)
+    mee = (mee * mee * (3.0 - 2.0 * mee))[:, None]
+    kleding = SimpleNamespace(p=p, bot=np.vstack([k.bot for k in kleren]), gewicht=np.vstack([k.gewicht / k.gewicht.sum(1, keepdims=True) for k in kleren]))
+    zelf = np.zeros((len(huid.p), BOTTEN))
+    np.add.at(zelf, (np.arange(len(zelf))[:, None], huid.bot), huid.gewicht / huid.gewicht.sum(1, keepdims=True))
+    huid.bot, huid.gewicht = vier(zelf * (1.0 - mee) + per_bot(huid.p, kleding) * mee)
+    huid.p = huid.p - zonder_vouw(huid, richting[bij] * diep[:, None])
+
+
+def zonder_vouw(huid, duw):
+    """Waar buurpunten verschillend verschuiven klapt een driehoek om, en dan zie je daar een zwart streepje. Die punten schuiven evenveel als hun buren."""
+    _, een = np.unique(np.round(huid.p, 5), axis=0, return_inverse=True)
+    hoek = een.ravel()[huid.hoek]
+    aantal = np.zeros(hoek.max() + 1)
+    np.add.at(aantal, hoek, 1.0)
+    vlak = lambda p: np.cross(p[huid.hoek[:, 1]] - p[huid.hoek[:, 0]], p[huid.hoek[:, 2]] - p[huid.hoek[:, 0]])
+    was = vlak(huid.p)
+    for _ in range(40):
+        om = np.einsum("nc,nc->n", vlak(huid.p - duw), was) < 0.2 * np.einsum("nc,nc->n", was, was)
+        if not om.any():
+            break
+        som = np.zeros((len(aantal), 3))
+        np.add.at(som, hoek, duw[huid.hoek].mean(1)[:, None])
+        raak = np.isin(een.ravel(), hoek[om])
+        duw = np.where(raak[:, None], (som / aantal[:, None])[een.ravel()], duw)
+    return duw
+
+
+def dicht_naad(p, n, uv, hoek):
+    """Achter op Joe's hoofd zit een strook van 8 mm waarin het hele plaatje van zijn gezicht zijwaarts was samengeperst: een donkere streep in de nek.
+    Die driehoeken lopen nu over de rand van het plaatje door, dat zich daar herhaalt."""
+    breed = np.ptp(uv[hoek][:, :, 0], axis=1) > 0.5
+    links = breed[:, None] & (uv[hoek][:, :, 0] % 1.0 < 0.5)
+    oud, nieuw = np.unique(hoek[links], return_inverse=True)
+    hoek = hoek.copy()
+    hoek[links] = len(p) + nieuw.ravel()
+    return np.vstack([p, p[oud]]), np.vstack([n, n[oud]]), np.vstack([uv, uv[oud] + np.array([1.0, 0.0], uv.dtype)]), hoek
 
 
 def bouw(origineel):
@@ -114,7 +159,9 @@ def bouw(origineel):
     for naam, licht in zip(MATERIAAL, joe()):
         p, n, uv, hoek = origineel.deel(naam)
         assert cKDTree(p).query(licht.p)[0].max() < ERNAAST, naam + " staat ergens anders dan in Godot"
-        delen.append(Deel(p, n, uv, hoek, *gewichten(p, licht)))
+        if len(delen) == GEZICHT:
+            p, n, uv, hoek = dicht_naad(p, n, uv, hoek)
+        delen.append(Deel(p, n, uv, hoek, *vier(per_bot(p, licht))))
     onder_shirt(delen[GEZICHT], [delen[SHIRT], delen[SHIRT_RAND]])
     return delen
 

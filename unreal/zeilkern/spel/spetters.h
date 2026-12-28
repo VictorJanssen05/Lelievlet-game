@@ -29,6 +29,8 @@ public:
 	void lek(int nr, const zeil::Vector3& plek, const zeil::Vector2& weg, double val, double per_s, const Water& water, double dt);
 	/// Water dat achter een schuif opborrelt. plek: de schuif, op het water; weg: die kant stroomt het op; hard: 0..1.
 	void borrel(int nr, const zeil::Vector3& plek, const zeil::Vector2& weg, double hard, const Water& water, double dt);
+	/// Iemand gooit een puts water leeg. plek: de rand van de puts; snel: m/s; aantal: druppels, ook een deel van een.
+	void gooi(const zeil::Vector3& plek, const zeil::Vector3& snel, double aantal);
 	/// Alle druppels en strepen verder. wind: m/s; oog: de camera.
 	void verder(const zeil::Vector2& wind, const zeil::Vector3& oog, const Water& water, double dt);
 
@@ -40,7 +42,7 @@ private:
 	std::vector<Druppel> lijst;
 	std::vector<Streep> streep;
 	int boeg_nr = 0, romp_nr = 0, lek_nr = 0;
-	double vorig_op = 0.0, rest = 0.0, lek_rest[3] = {}, borrel_rest[2] = {};
+	double vorig_op = 0.0, rest = 0.0, gooi_rest = 0.0, lek_rest[3] = {}, borrel_rest[2] = {};
 	uint32_t zaad = 5;
 	double los(double van, double tot);
 };

@@ -105,6 +105,19 @@ void Spetters::borrel(int nr, const Vector3& plek, const Vector2& weg, double ha
 	}
 }
 
+void Spetters::gooi(const Vector3& plek, const Vector3& snel, double aantal) {
+	for (gooi_rest += aantal; gooi_rest >= 1.0; gooi_rest -= 1.0) {
+		Druppel& d = lijst[static_cast<size_t>(BOEG + romp_nr)];
+		romp_nr = (romp_nr + 1) % ROMP;
+		d.plek = plek + Vector3(los(-0.08, 0.08), los(-0.06, 0.06), los(-0.08, 0.08));
+		d.snel = snel * los(0.75, 1.15) + Vector3(los(-0.4, 0.4), los(-0.4, 0.4), los(-0.4, 0.4));
+		d.oud = 0.0;
+		d.duur = los(0.7, 1.1);
+		d.maat = los(0.03, 0.08);
+		d.wind = false;
+	}
+}
+
 void Spetters::verder(const Vector2& wind, const Vector3& oog, const Water& water, double dt) {
 	for (Druppel& d : lijst) {
 		if (d.oud >= 1.0) continue;

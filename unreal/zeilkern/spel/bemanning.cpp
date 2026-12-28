@@ -201,7 +201,11 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 			std::copy(BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1], BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1] + 3, z.boord);
 			if (aantal == PLEKKEN && (i == 3 || i == buur)) wacht = (i == 3) == (kant == 1) ? 0.05 : 0.30;      // wie voorop zit gaat eerst
 		}
-		const std::vector<float>& stand = overstap[i].volg(dt, *o.lijf, z, kant, wacht, om);
+		std::vector<float> stand = overstap[i].volg(dt, *o.lijf, z, kant, wacht, om);
+		if (i == 0) {
+			const Stuurman& q = stuurman[overstap[0].waar() > 0.5 ? 1 : 0];
+			stand = stuurhand.volg(dt, *o.lijf, stand, q.hand(), z, om, overstap[0].onderweg() ? 0.0 : zeil::smoothstep(0.75, 1.0, q.pakt()) * (1.0 - overstap[0].duikt()));
+		}
 		const float* h = &stand[18 * 12];
 		Leven doet = blik[i].volg(dt, g, {h[6], h[7], h[8]}, i == 3 ? 0.0 : kant == 1 ? 1.0 : -1.0, i == 0, static_cast<uint32_t>(nummer * PLEKKEN + i + 1));
 		for (int k = 0; k < 2; k++) doet.houdt[k] = overstap[i].bezig(k);      // helmstok en schoot

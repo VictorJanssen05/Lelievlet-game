@@ -19,6 +19,7 @@ void VletSpel::Binnen::Helling::begin(const Variant& g) {
 	}
 	t.kaart = &b.kaart;
 	b.kaart.anders = [this](double x, double z) { return t.muur(x, z); };
+	b.kaart.hoger = [this](double x, double z) { return t.hoger(x, z); };
 	b.vlet.water_override = [this](double x, double z) { return t.geul(x, z); };
 	werk_los();
 }
@@ -108,6 +109,11 @@ void VletSpel::Binnen::Helling::stap_rails(double dt) {
 	if (kar.vast) draag(dt);
 }
 
+double VletSpel::Binnen::Helling::kar_op(const Stand& s) const {
+	const Plek f = voorkant(s.hoek);
+	return 0.5 * (t.hoogte({s.a + f.a * AS, s.d + f.d * AS}) + t.hoogte({s.a - f.a * AS, s.d - f.d * AS}));
+}
+
 /// De boot op de kar over het erf, of op zijn plek in de loods. k: hoe snel hij goed gaat staan, 1 = meteen.
 void VletSpel::Binnen::Helling::zet_boot(double k) {
 	BoatPhysics& v = b.vlet;
@@ -115,7 +121,7 @@ void VletSpel::Binnen::Helling::zet_boot(double k) {
 	const double kant = kar.boeg_land ? 1.0 : -1.0;
 	double x = 0.0, z = 0.0;
 	t.naar_kaart({erf.kar.a, erf.kar.d}, x, z);
-	v.pos = Vector3(x, lerpf(v.pos.y, boot_hoogte(boot()), k), z);
+	v.pos = Vector3(x, lerpf(v.pos.y, boot_hoogte(boot()) + (erf.plek < 0 ? kar_op(erf.kar) - KADE : 0.0), k), z);
 	v.yaw = GD_PI * 0.5 - t.koers(f.a * kant, f.d * kant);
 	v.pitch = lerpf(v.pitch, 0.0, k);
 	v.phi = lerpf(v.phi, 0.0, k);

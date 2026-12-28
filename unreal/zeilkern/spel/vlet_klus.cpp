@@ -13,7 +13,7 @@ using namespace helling;
 
 namespace {
 constexpr double OOG = 1.62;                                          // m boven je voeten
-constexpr double HOEK_A = 3.65, HOEK_D = -11.12, VLOER = KADE + 0.05; // de wand van de verfhoek
+constexpr double HOEK_A = 3.65, HOEK_D = -11.12, VLOER = KADE + LOODS_VLOER; // de wand van de verfhoek
 constexpr double DIEP = 0.78, BREED = 2.4, HOEK_R = 1.7;              // m; zo dicht bij de spullen kun je beginnen
 constexpr double LOOP = 0.5;                                          // rustiger lopen dan buiten
 /// Waar de spullen liggen, in de assen van de verfhoek (scripts/world/terrein/verfhoek.gd).

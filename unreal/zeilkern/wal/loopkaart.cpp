@@ -82,7 +82,7 @@ Grond Loopkaart::op(double x, double z) const {
 	if (const Vlot* v = vlot(x, z)) return {v->hoogte, false};
 	const int16_t v = vakje(x, z);
 	if ((v & ~1) != NIETS) {
-		const double h = (v & ~1) * 0.001;
+		const double h = (v & ~1) * 0.001 + (hoger ? hoger(x, z) : 0.0);
 		return {h, h < WADEN};
 	}
 	const double g = land(x, z);
