@@ -27,6 +27,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Welke kaarten en startplekken er zijn | `spel/gebied.h` | `GEBIEDEN`, `STARTPLEKKEN`, `gebied_pad` |
 | Naar de andere kaart (Harderhaven) gaan | `Source/VletGebied.cpp` | `Reis`, `KiesPlek`, `LeesGebied` |
 | Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag`, `ZonBreed`, `SchaduwContrast`, `LichtContrast` |
+| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkendek`, `drijf` |
+| Lantaarns die 's avonds echt licht geven op pad en water | `Source/VletLantaarns.cpp` | `MaakLantaarns`, `KiesLantaarns`, `TekenLantaarns` |
+| Wolken: materiaal, schaduw op het water, drijven met de wind | `Python/plas/wolken.py`, `Source/VletWolken.cpp` | `CODE`, `LICHT`, `SCHADUW`; `TekenWolken` |
+| Gras, riet en blad waaien met de echte wind mee, met vlagen | `Python/plas/materialen.py`, `Source/VletWaaien.cpp`, `spel/hemel.cpp` | `VLAAG`, `windknoop`; `MaakPlantenwind`; `waai` |
+| Wolken: de kaart waar ze uit groeien, en proefbeelden zonder Unreal | `gereedschap/lucht/wolkenkaart.py`, `gereedschap/lucht/proefbeeld.py` | |
 | Wat je in het startmenu kiest, onthouden, pauze | `Source/VletKeuzes.cpp` | `MaakKeuzes`, `ZetKeuze`, `OpenMenu` |
 | Hoe het startmenu eruitziet en bedient | `Source/VletMenu.cpp` | `Construct`, `OnKeyDown` |
 | Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
@@ -49,7 +54,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kleuren en naam van de vletten van Stella Maris | `Python/plas/stella.py`, `gereedschap/stella_maris.py` | `stella_maris`, `stoffen`, `NAAM`, `randen` |
 | Sleper en kajuitboot van Stella Maris | `gereedschap/stella_schepen.py`, `Python/plas/stella.py`, `Python/plas/haven.py` | `kajuitboot`, `sleper`, `schepen_plaat`, `jachtboten` |
 | Foto's van zeilen, lak en vlaggen (`-bootfoto`) | `Source/VletBootfoto.cpp` | `BootFotos`, `VlagCamera` |
-| Zeilen en vlaggen vegen uit of krijgen vlekken in de schaduw | `Source/VletDoek.cpp`, `Python/plas/zeildoek.py` | `ZetDoek`, `doekbeweging` |
+| Zeilen en vlaggen vegen uit of krijgen vlekken in de schaduw | `Source/VletDoek.cpp`, `Python/plas/zeildoek.py` | `ZetDoek`, `SchaduwDichtbij`, `doekbeweging` |
 | Schaduwinstellingen naast elkaar proberen (`-bootfoto -schaduwproef`) | `Source/VletBootfoto.cpp` | `SchaduwProef` |
 | Hoe de boot en de zeilen getekend worden | `Source/VletModellen.cpp` | `Teken`, `TekenZeil`, `TekenLijnen` |
 | Stuurman die met de helmstok meebeweegt en van hand wisselt | `spel/stuurman.cpp` | `volg`, `OVERPAK` |
@@ -83,7 +88,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Soorten en kleuren van de boten in de jachthavens | `gereedschap/jachten/maak_jachten.py`, `gereedschap/jachten/kleuren.py`, `Python/plas/haven.py` | `keuze`, `KLEUREN`, `_deinend` |
 | Boten op de kant: stempels, schragen, trailers, zwaardboten op de vlonder | `gereedschap/jachten/maak_wal.py`, `gereedschap/jachten/onderstel.py`, `Python/plas/haven.py` | `op_de_kant`, `zwaardboot`, `stempels`, `walboten` |
 | Afgemeerde vletten deinen, jachthavenboten ook | `spel/deining.h`, `Python/plas/haven.py` | `Deining`, `jachtboten` |
-| Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `vlaag` in `water_code` |
+| Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `verzacht_vlagen`, `vul_luwte`, `VLAAG` in `water.py` |
 | Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
 | Riet, gras, bloemen en varens: wat waar groeit | `wal/groei.cpp`, `wal/groei.h` | `vak`, `volgende` |
 | Planten in beeld zetten rond de camera, hoe ver je ze ziet | `Source/VletGroei.cpp` | `Volg`, `Hang`, `VER` |
@@ -142,7 +147,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
 | Schermen van een wedstrijd: aftellen, stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_aftellen`, `race_balk`, `race_uitslag` |
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
-| Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `teken_lijst`, `teken_spel` |
+| Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `kies_eerste`, `teken_lijst`, `teken_spel` |
+| Samen zeilen: een spel ingaan of openen, en wat je ziet als dat niet lukt | `spel/samen_poging.cpp`; wie moet bijwerken: `net/afspraken.cpp` | `ga`, `openen`, `werk`, `mislukt`, `teken_mislukt`, `teken_geen_spel`; `versie_zin` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, motorboten en sluizen van anderen, het stuur overnemen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `vraag_motor`, `volg_motorboten`, `vrije_rib`, `nieuwe_sluizen` |
 | Samen zeilen: wie er loopt, ook aan dek van een schip dat vaart, en wie er op een sluisdeur staat | `spel/samen_lopers.cpp` | `mijn_loper`, `maak_lopers`, `op_plank` |
@@ -277,7 +283,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB die op volle vaart een steiger of boot raakt | `boten/motorboten.cpp` | `houd_buiten` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `WOLKEN`, `bomen` |
-| Blad, touw | `Python/plas/materialen.py` | `doorschijnend`, `lijn_materiaal` |
+| Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |
 | Hoe het zeildoek eruitziet | `Python/plas/zeildoek.py`, plaatjes uit `gereedschap/zeildoek.py` | `zeildoek`, `teken`, `relief` |

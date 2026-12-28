@@ -101,8 +101,10 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
 	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 	A.Delen[Stagen]->SetVisibility(B.stagen);
+	const double Afstand = FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation());
+	for (int32 Nr : { 0, 2 }) SchaduwDichtbij(A.Zeilen[Nr], Afstand, DOEK_VER);      // de andere kant van het doek geeft nooit schaduw
 	if (B.stil && !bOpnieuw && !bWasKaal && !DoekBeweegt(A.Zeilen[0]) && !DoekBeweegt(A.Zeilen[2])) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
-	const bool bVer = FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation()) > DOEK_VER;
+	const bool bVer = Afstand > DOEK_VER;
 	if (bVer && !bOpnieuw && (GFrameCounter + B.vloot) % 8 != 0) return;      // de boten om de beurt, dat scheelt rekenwerk
 	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false, bVer);
 }
