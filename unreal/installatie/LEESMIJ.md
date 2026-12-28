@@ -33,6 +33,8 @@ Dat bouwt de losse versie (Shipping), zet de onderdelen van Visual C++ ernaast, 
 
 De uitleg voor spelers en de bronvermelding (`mee/`) en de licentieteksten gaan in de map van het spel mee. Komt er een model, geluid of lettertype bij, zet het dan in `mee/BRONNEN.txt`.
 
+Op PCVictor duurde dit bij versie 58 (de eerste keer) 20 minuten en het uploaden 3 minuten; de download was 1,4 GB.
+
 Met `alleen-inpakken` erachter slaat hij Unreal over en pakt hij de bestaande losse versie in.
 
 Shipping is anders dan Development: er is geen logboek en geen console, en bewaren gaat naar `%LOCALAPPDATA%\LelievletUnreal\Saved`. Kijk de eerste keer dus na of

@@ -80,6 +80,13 @@ Set-Content "$thuis\L\Saved\eigen.txt" "van de speler"
 Start-Sleep 5
 Kijk "verwijderen haalt alles weg behalve het eigen werk" (-not (Test-Path $start) -and -not (Test-Path "$thuis\Lelievlet.exe") -and -not (Test-Path $sleutel) -and -not (Test-Path $snel[1]) -and (Test-Path "$thuis\L\Saved\eigen.txt"))
 
+$raar = "$Werk\naam.bin"
+$b = [byte[]](0, 255, 200) + [Text.Encoding]::UTF8.GetBytes("C:\Users\Jo$([char]0xEB)l\a") + [Text.Encoding]::Unicode.GetBytes("C:\Users\Jo$([char]0xEB)l\b") + [byte[]](129, 0)
+[IO.File]::WriteAllBytes($raar, $b)
+& "$PSScriptRoot\naam_weg.ps1" $raar "Jo$([char]0xEB)l"
+$na = [IO.File]::ReadAllBytes($raar)
+Kijk "de gebruikersnaam gaat uit het programma, de rest blijft gelijk" ($na.Length -eq $b.Length -and $na[2] -eq 200 -and $na[$na.Length - 2] -eq 129 -and [Text.Encoding]::UTF8.GetString($na).Contains("C:\Users\xxxxx\a") -and [Text.Encoding]::Unicode.GetString($na, 19, 30).Contains("xxxx\b"))
+
 Copy-Item "$Gereedschap\Lelievlet.exe" "$Werk\u2\"
 Stop-Process $server
 $thuis = "$Werk\Zo$([char]0xEB) map"
