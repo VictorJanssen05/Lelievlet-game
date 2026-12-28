@@ -43,6 +43,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zwanen en andere vogels tekenen, en foto's ervan (`-zwaanfoto`) | `Source/VletZwanen.cpp`, `Python/plas/zwanen.py` | `Volg`, `ZwaanFotos`, `ZwaanCamera`, `zwanen`, `vogel` |
 | Model van de zwaan: maat, botten, hals | `gereedschap/zwaan/maak_zwaan.py`, `gereedschap/zwaan/kijk_zwaan.py` | `buis`, `BUIS_DIK` |
 | Model van de eend, gans en reiger: maat, waterlijn, botten | `gereedschap/vogels/maak_vogels.py` | `SOORTEN`, `maak` |
+| Verenkleed van het vrouwtje van de eend | `gereedschap/vogels/verenkleed.py`, `Python/plas/zwanen.py` | `veren`, `main`, `ander_kleed` |
 | Vaantje op de mast: rimpelen, en hoe groot en hoe hoog | `Python/plas/vlaggen.py`, `gereedschap/vlaggen.py` | `vaandoek`, `vaantje`, `KLEINER`, `LAGER` |
 | Kleuren en naam van de vletten van Stella Maris | `Python/plas/stella.py`, `gereedschap/stella_maris.py` | `stella_maris`, `stoffen`, `NAAM`, `randen` |
 | Sleper en kajuitboot van Stella Maris | `gereedschap/stella_schepen.py`, `Python/plas/stella.py`, `Python/plas/haven.py` | `kajuitboot`, `sleper`, `schepen_plaat`, `jachtboten` |
@@ -250,7 +251,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Een parkoers inlezen en nakijken | `wedstrijd/baan.cpp`, inhoud in `data/courses/*.json` | `lees` |
 | Spelregels van een parkoers: start, poortjes, ronden, straf, sterren | `wedstrijd/baanloop.cpp` | `volg`, `kruist`, `rond`, `sterren` |
 | Hoe netjes je aanlegt of iemand oppikt | `wedstrijd/aanlegkeuring.cpp` | `aanleg`, `drenkeling`, `sterren` |
-| Computer die een parkoers voordoet | `wedstrijd/stuurautomaat.cpp`, `wedstrijd/stuurautomaat_aanleg.cpp` | `stuur`, `aanleg`, `vaar_uit` (aanloop naar een steiger) |
+| Computer die een parkoers voordoet | `wedstrijd/stuurautomaat.cpp`, `wedstrijd/stuurautomaat_aanleg.cpp` | `stuur`, `aanleg`, `vaar_uit` (aanloop naar een steiger), `kies` in `wedstrijd/aanlegmanier.cpp` |
 | Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |

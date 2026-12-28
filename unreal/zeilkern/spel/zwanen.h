@@ -1,7 +1,7 @@
 // De vogels op het water: zwanen, eenden en ganzen zwemmen in groepjes, eten, poetsen, rusten en gaan voor een boot opzij. Reigers staan aan de kant.
 // Alleen beeld: geen boot voelt ze.
 // Het model is Bron/zwaan.glb met botten in zijn hals (gereedschap/zwaan/maak_zwaan.py); welke houding daarbij hoort staat in zwaan_houding.cpp.
-// De andere soorten: gereedschap/vogels/maak_vogels.py en vogel_soorten.cpp.
+// De andere soorten: gereedschap/vogels/maak_vogels.py en vogel_soorten.cpp. Het vrouwtje van de eend: gereedschap/vogels/verenkleed.py.
 #pragma once
 #include <functional>
 #include <vector>
@@ -20,13 +20,13 @@ struct ZwaanHouding {
 };
 
 struct WaterVogel {
-	enum { ZWAAN, EEND, GANS, REIGER, SOORTEN };
+	enum { ZWAAN, EEND, GANS, REIGER, EEND_VROUW, SOORTEN };
 	const char* model;                     // in Bron/ en in /Game/Plas/vlet
 	int gewrichten;
 	const double (*hals)[2];               // m vooruit en m boven het water, van de borst naar de kop
 	const double* snavel;
 	double lang, breed;                    // m
-	int groepen, groep;                    // hoeveel groepen er zijn, en met zijn hoevelen
+	int groepen, groep;                    // hoeveel groepen er zijn, en met zijn hoevelen; geen eigen groepen = ze zwemt mee met de mannetjes
 	double samen, los;                     // m: achter elkaar aan, en hoe dicht ze op elkaar komen
 	double rustig, haast, vlucht;          // m/s
 	double te_zien;                        // m, verder weg teken je hem niet

@@ -118,7 +118,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 ## Parkoersen en wedstrijden: `zeilkern/wedstrijd/`
 
-- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`
+- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`, `aanlegmanier.h`, `aanlegmanier.cpp`
 - `ontwerp.h`, `ontwerp.cpp`: een parkoers dat de speler zelf maakt, in hetzelfde formaat als `data/courses/*.json`
 - `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat; `spel/test.sh` legt de tijden naast Godot
 - `voorrang.h`, `voorrang.cpp`, `uitwijken.h`, `uitwijken.cpp` (proef: `spel/test_uitwijken.cpp`), `race_baan.h`, `race_baan.cpp`, `race.h`, `race.cpp`, `race_route.cpp`: wedstrijden
@@ -231,6 +231,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 - `mallard-duck.glb`, `canada-goose.glb`, `grey-heron.glb`: de modellen zoals opgehaald, van mint.gg (CC0)
 - `maak_vogels.py`: brengt ze op ware grootte, zet botten in hun hals en schrijft `Bron/eend.glb`, `gans.glb`, `reiger.glb` met hun plaatjes, en `zeilkern/spel/vogel_botten.h`
+- `verenkleed.py`: het bruine verenkleed van het vrouwtje van de eend, `Bron/eend_vrouw_kleur.jpg`; draai het na `maak_vogels.py`
 
 ## De echte grond van de plas: `gereedschap/grond/`
 
