@@ -12,6 +12,8 @@ constexpr double BREEDTE = 51.93, LENGTE = 4.52;      // Kralingse Plas
 constexpr double DAG = 196.0, KLOK = 2.0;             // 15 juli, uur voor op UTC
 constexpr double HARDER = 1.6, DRAAI = 20.0;          // wolken gaan harder dan de wind beneden, en die waait daar een stuk met de klok mee gedraaid
 constexpr double GROEI = 0.7;                         // m/s
+constexpr double STEVIG = 3.0;                         // s tot de planten bij een nieuwe windkracht passen
+constexpr double VLAAG_MEE = 0.8;                      // deel van de windsnelheid waarmee een vlaag over het gras loopt
 struct Weer { double bft; Wolkendek dek; };
 // van mooi weer met een paar wolkjes tot een lucht vol buienwolken, met steeds nog blauw ertussen
 constexpr Weer WEER[] = {
@@ -53,6 +55,15 @@ void drijf(Punt& p, double van, double ms, double dt) {
 	p.x -= std::sin(r) * s;      // de wind komt van daar, dus de wolken gaan de andere kant op
 	p.z += std::cos(r) * s;
 	p.y += GROEI * dt;
+}
+
+void waai(Plantenwind& w, double van, double bft, double ms, double dt) {
+	const double r = van * RAD;
+	w.x = -std::sin(r);
+	w.z = std::cos(r);
+	const double doel = std::clamp(std::pow(std::max(bft, 0.0) / 4.0, 1.2), 0.12, 2.0);      // bij windstil beweegt er nog een beetje
+	w.sterk += (doel - w.sterk) * (1.0 - std::exp(-dt / STEVIG));
+	w.weg += VLAAG_MEE * ms * dt;
 }
 
 }

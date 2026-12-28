@@ -108,7 +108,7 @@ void AVletPawn::BeginPlay()
 	MaakMotorboten();
 	MaakWater();
 	MaakEffecten();
-	MaakWolken();
+	MaakWolken(); MaakPlantenwind(); MaakLantaarns();
 	MaakSluis();
 	MaakHelling();
 	MaakSchade();
@@ -179,8 +179,8 @@ void AVletPawn::Tick(float DeltaSeconds)
 	BerichtTijd -= DeltaSeconds;
 	if (BerichtTijd <= 0.0) BerichtTekst.Reset();
 	Teken();
-	TekenWolken(Pauze() ? 0.0f : DeltaSeconds);
-	TekenSluis(); TekenSluisLicht(); TekenSluisRamen();
+	TekenWolken(Pauze() ? 0.0f : DeltaSeconds); TekenPlantenwind(Pauze() ? 0.0f : DeltaSeconds);
+	TekenSluis(); TekenSluisLicht(); TekenSluisRamen(); TekenLantaarns(DeltaSeconds);
 	TekenHelling();
 	TekenKlus();
 	TekenPontons();

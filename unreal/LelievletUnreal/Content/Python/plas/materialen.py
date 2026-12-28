@@ -78,9 +78,19 @@ blad = lerp(blad, dot(blad, float3(0.30, 0.59, 0.11)) * float3(0.86, 1.05, 0.72)
 return blad * boom * lerp(0.76, 1.22, s.n(P * 0.013)) * lerp(0.88, 1.12, s.n(P * 0.05));"""
 
 
+# De echte wind, elk beeld gezet door Source/VletWaaien.cpp: waar hij heen gaat (oost, zuid), hoe hard (1 is windkracht 4), en hoeveel m de vlagen al over het land getrokken zijn.
+# p: oost en zuid in m, W: deze vier getallen
+VLAAG = ("float langs = W.w - dot(p, W.xy);\n"
+         "float vlaag = (0.5 + 0.5 * sin(langs * 0.35 + sin(dot(p, float2(-W.y, W.x)) * 0.21) * 1.7)) * (0.72 + 0.28 * sin(langs * 0.083 + p.x * 0.031));\n")
+
+
+def windknoop(m, y):
+    return knoop(m, unreal.MaterialExpressionVectorParameter, -1200, y, parameter_name="Plantenwind", default_value=unreal.LinearColor(0.86, 0.51, 1.0, 0.0))
+
+
 def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
     """Blad: het licht van de zon schijnt erdoorheen."""
-    m = nieuw_materiaal(naam)
+    m = ververs_materiaal(naam)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property("two_sided", dubbel)
     m.set_editor_property("used_with_nanite", True)
@@ -105,9 +115,10 @@ def doorschijnend(naam, tex, tint, door, ruw, masker, wind=0.0, dubbel=True):
                   world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
         n = naar_lokaal(m, w, 800)
         tijd = knoop(m, unreal.MaterialExpressionTime, -900, 900)
-        code = ("float3 q = P * 0.01;\nfloat a = dot(floor(q * 0.7), float3(1.7, 2.9, 2.3));\n"
-                "return %.3f * float3(sin(T * 1.9 + a), cos(T * 1.7 + a), 0.6 * sin(T * 2.3 + a * 1.3) + 0.5 * sin(T * 6.5 + dot(q, float3(3.1, 2.3, 4.7))));" % wind)
-        vast(hlsl(m, code, [("P", n, ""), ("T", tijd, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 800), "", MP.MP_WORLD_POSITION_OFFSET)
+        code = ("float3 q = P * 0.01;\nfloat a = dot(floor(q * 0.7), float3(1.7, 2.9, 2.3));\nfloat2 p = V.xy * 0.01;\n" + VLAAG +
+                "float3 tril = float3(sin(T * 1.9 + a), cos(T * 1.7 + a), 0.6 * sin(T * 2.3 + a * 1.3) + 0.5 * sin(T * 6.5 + dot(q, float3(3.1, 2.3, 4.7))));\n"
+                "return %.3f * W.z * (tril * (0.55 + 0.9 * vlaag) + float3(W.xy, -0.2) * 1.6 * vlaag);" % wind)      # in een vlaag gaat het blad met de wind mee
+        vast(hlsl(m, code, [("P", n, ""), ("V", w, ""), ("T", tijd, ""), ("W", windknoop(m, 1000), "RGBA")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 800), "", MP.MP_WORLD_POSITION_OFFSET)
     return bewaar(m)
 
 
