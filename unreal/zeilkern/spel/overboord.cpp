@@ -14,6 +14,8 @@ constexpr double TRAAG = 0.50;                        // s per m, zodat een voet
 constexpr double PAS = 0.55;                          // m, een gewone stap in de boot
 constexpr double TENEN = 0.11;                        // m die zijn hiel dan omhoog gaat
 constexpr double VRIJ = 0.22;                         // m: zo hoog gaat zijn enkel over het boord
+constexpr double ZWEMT = 0.65, HIJS = 0.75;           // s per m naar de boot toe, en s om zich op te trekken
+constexpr double OP_BOORD = 0.20, HANDEN = 0.27;      // m: zo hoog gaan zijn heupen over het boord, en zo ver uit elkaar houdt hij zich vast
 constexpr double VER = 5.0;                           // m: verder is het geen overstappen meer
 double glad(double a, double b, double x) { return smoothstep(a, b, x); }
 
@@ -40,9 +42,10 @@ std::vector<float> in_assen_van(const std::vector<float>& stand, const Stand3& o
 	return uit;
 }
 
-void Overboord::begin(bool naar_wal) {
+void Overboord::begin(bool naar_wal, bool uit_water) {
 	loopt = true;
 	uit = naar_wal;
+	nat = uit_water && !uit;
 	klaar_gezet = false;
 	t = 0.0;
 	deel_zit = uit ? 1.0 : 0.0;
@@ -110,10 +113,25 @@ void Overboord::plan(const Lijf& lijf, const Stand& z, const Stand& w, const Sta
 		for (int k = 0; k < 2; k++) begin_voet[k] = {ew[k], false};
 		const int eerst = (Vector2(ew[0].x, ew[0].z) - van).dot(d) > (Vector2(ew[1].x, ew[1].z) - van).dot(d) ? 0 : 1;      // de achterste
 		nu = 0.05;
-		stap(eerst, plek(buiten, eerst, grond), false, false);
-		stap(1 - eerst, plek(buiten, 1 - eerst, grond), false, false);
-		stap(eerst, plek(binnen, eerst, vloer), true, true);
-		stap(1 - eerst, plek(binnen, 1 - eerst, vloer), true, true);
+		if (nat) {      // eerst zwemt hij erheen, met zijn handen aan het boord trekt hij zich op, en dan zwaait hij zijn benen eroverheen
+			const double lang = 0.3 + ZWEMT * std::fabs(ver - boord - BUITEN);
+			for (int k = 0; k < 2; k++) {
+				stappen.push_back({k, in_boot(plek(boord + BUITEN, k, grond)), nu, lang, false});
+				const Vector2 h = van + d * (boord - 0.03) + links * (k == 0 ? HANDEN : -HANDEN);
+				rand_hand[k] = in_boot(Vector3(h.x, (boot * Vector3(0.0, rand.hoog, 0.0)).y + 0.02, h.y)).p;
+			}
+			hijst = nu + lang;
+			nu = hijst + 0.6 * HIJS;
+			stappen.push_back({eerst, in_boot(plek(binnen, eerst, vloer)), nu, 1.4 * OVER, true});
+			zwaait = nu + 1.3 * OVER;
+			stappen.push_back({1 - eerst, in_boot(plek(binnen, 1 - eerst, vloer)), zwaait, 1.4 * OVER, true});
+			nu = zwaait + 1.4 * OVER;
+		} else {
+			stap(eerst, plek(buiten, eerst, grond), false, false);
+			stap(1 - eerst, plek(buiten, 1 - eerst, grond), false, false);
+			stap(eerst, plek(binnen, eerst, vloer), true, true);
+			stap(1 - eerst, plek(binnen, 1 - eerst, vloer), true, true);
+		}
 		for (int i = rijen - 1; i > 0; i--) for (const int k : {eerst, 1 - eerst}) stap(k, plek(midden + (binnen - midden) * i / rijen, k, vloer), true, false);
 		for (const int k : {eerst, 1 - eerst}) stap(k, ez[k], true, false);
 	}
@@ -176,8 +194,9 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 	deel_zit = 1.0 - op;
 	double los[2];
 	Vector3 e[2] = {voet_nu(0, b, rand_y, los[0]), voet_nu(1, b, rand_y, los[1])};
+	for (int k = 0; k < 2; k++) e[k] = e[k].lerp(v3(lijf.enkel_in(uit ? w : z, k)), glad(einde - 0.25, duur, t));      // waar hij straks staat of zit beweegt zelf ook al
 	const double trede = e[0].y - e[1].y;      // staat zijn ene voet een stuk hoger, dan gaat hij op de tenen van de andere
-	e[trede > 0.0 ? 1 : 0].y += TENEN * glad(0.25, 0.60, std::fabs(trede));
+	if (!nat) e[trede > 0.0 ? 1 : 0].y += TENEN * glad(0.25, 0.60, std::fabs(trede));
 
 	// waar hij heen kijkt
 	const double heen_z = hier + std::remainder(draai_om - hier, 2.0 * GD_PI), heen_w = daar + std::remainder(draai_om - daar, 2.0 * GD_PI);
@@ -198,13 +217,25 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 		const double naast = std::hypot(heup.x - e[k].x, heup.z - e[k].z);
 		hoog = minf(hoog, e[k].y + std::sqrt(maxf(0.09, lang * lang - naast * naast)) + 0.25 * los[k]);
 	}
+	const double op_rand = nat ? glad(hijst, hijst + HIJS, t) : 0.0, erin = nat ? glad(zwaait + 0.1, zwaait + 1.2 * OVER, t) : 1.0;
+	if (nat) hoog = lerpf(lerpf(hw.y, rand_y + OP_BOORD, op_rand), hoog, erin);
 	heup.y = lerpf(lerpf(hoog, hz.y, 1.0 - op), hw.y, wal);
 
 	Verzet v;
-	const Stand basis = lijf.tussen(kaal(lijf, z), kaal(lijf, w), op);
+	const Stand basis = lijf.tussen(kaal(lijf, z), kaal(lijf, w), nat ? minf(op, 1.0 - 0.7 * erin) : op);      // eenmaal binnenboord zwemmen zijn armen niet meer
 	v.schuif[0] = heup.x, v.schuif[1] = heup.y, v.schuif[2] = heup.z;
 	v.draai = draai;
 	v.buk = 0.75 * std::sin(GD_PI * op) + 0.22 * maxf(los[0], los[1]) * op * (1.0 - wal);
+	if (nat) {
+		v.buk += 0.85 * op_rand * (1.0 - erin);
+		const double pakt = glad(hijst - 0.15, hijst + 0.20, t) * (1.0 - glad(zwaait, zwaait + 0.8 * OVER, t));
+		for (size_t k = 0; k < 2; k++) {
+			const Vector3 h = b * rand_hand[k];
+			v.hand[k].f = pakt;
+			v.hand[k].plek = {h.x, h.y, h.z};
+			v.hand[k].knik = pakt;
+		}
+	}
 	for (size_t k = 0; k < 2; k++) v.enkel[k][0] = e[k].x, v.enkel[k][1] = e[k].y, v.enkel[k][2] = e[k].z;
 	const Basis terug = eigen.basis.transposed();
 	return in_assen_van(lijf.verzet(basis, v), {terug, terug * (nul - eigen.plek)});

@@ -216,7 +216,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->loods->verder(dt);
 	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
-	samen.na();
+	samen.na(dt);
 }
 
 Houding VletSpel::boot() const { return b->beeld.boot; }

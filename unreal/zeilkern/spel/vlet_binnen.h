@@ -56,6 +56,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int overboord_boot = -1;
 	void begin_overboord(bool uit, int motor);
 	void teken_overboord(double dt);
+	void stap_over(Overboord& o, double dt, int motor, const Houding& vletplek, bool is_schouw, Lijf* zit, const std::vector<float>& zat, Lijf& loopt, const Stand3& wal);
+	bool open_boot(int motor) const;
 	Vector2 mijn_zitplek() const;
 	Vector3 schoot_hand[2];        // waar ze hun schoot het laatst vasthielden, en hoe ver ze hem vasthebben
 	double schoot_vast[2] = {};

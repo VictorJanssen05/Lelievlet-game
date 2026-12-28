@@ -97,6 +97,32 @@ int test_overboord(const std::string& spel) {
 				meld(s.te_voet() == uit && sprong < 0.16, naam + (uit ? ", uitstappen" : ", instappen") + ": niets schiet weg, m per beeld", sprong, 0.0);
 				meld(laagst > 0.05 && laagst < 9.0, naam + (uit ? ", uitstappen" : ", instappen") + ": zijn enkels gaan boven het boord langs (m erboven)", laagst, 0.0);
 			}
+			if (m < 0) {      // en nu vanuit het water: om de steiger heen naar de andere kant van de boot
+				Invoer wissel;
+				wissel.in_uit = true;
+				tik(wissel);
+				tik({}, 240);
+				for (int i = 0; i < 60 * 40; i++) {
+					const Vector3 b = vec(s.boot().plek) - stand(s.boot()).basis.kolom(2) * 2.6, l = vec(s.loper());
+					const Vector3 doel = i < 60 * 12 ? Vector3(-526.0, 0.0, -62.0) : b;
+					if (i > 60 * 12 && s.meters().zwemt && std::hypot(b.x - l.x, b.z - l.z) < 0.3) break;
+					Invoer q;
+					q.lopen.vooruit = 1.0;
+					q.lopen.kijk = std::atan2(doel.z - l.z, l.x - doel.x);
+					tik(q);
+				}
+				tik({}, 60);
+				const bool zwom = s.meters().zwemt;
+				Punten was = punten(ik(s, m));
+				double sprong = 0.0;
+				for (int i = 0; i < 400; i++) {
+					tik(i == 0 ? wissel : Invoer{});
+					const Punten nu = punten(ik(s, m));
+					for (size_t k = 0; k < nu.size(); k++) sprong = std::fmax(sprong, (nu[k] - was[k]).length());
+					was = nu;
+				}
+				meld(zwom && !s.te_voet() && sprong < 0.18, naam + ": vanuit het water hijst hij zich erin, m per beeld", sprong, 0.0);
+			}
 			const Punten zit = in_boot();
 			double ernaast = 0.0;
 			for (size_t k = 0; k < 2; k++) ernaast = std::fmax(ernaast, (zit[k] - zat[k]).length());
