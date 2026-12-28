@@ -67,6 +67,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zittende houding laten leven zonder dat de handen loslaten | `wal/lijf_zit.cpp` | `zit`, `uit_zichzelf`, `blijf_erbij`, `tussen` |
 | Houdingen van iedereen in de boten (json en bin inlezen) | `spel/aan_boord.cpp`, gemaakt met `gereedschap/mensen/aan_boord.py` | `lees`, `Zoeker` |
 | Het model van iedereen (Joe), met skelet en plaatjes | `gereedschap/mensen/maak_mens.py`, `gereedschap/mensen/lijfmodel.py` | `bouw`, `gewichten`, `onder_shirt`, `plaatjes` |
+| Elke haarkleur past: haar, geschilderd haar op de hoofdhuid en wenkbrauwen | `gereedschap/mensen/haarkleur.py`, `Python/plas/mensverf.py` | `gezicht`, `licht_haar`, `reliefplaat` |
 | Natuurlijk bewegen: opnames van echte mensen inlezen en afspelen | `wal/gebaren.cpp`, gemaakt met `gereedschap/mensen/opnames.py` | `op`, `botten`, `KIES`; test `spel/test_gebaren.cpp` |
 | Wat iemand uit zichzelf doet, en waarin mensen verschillen | `wal/gewoonte.cpp` | `word`, `kies`, `eigen`, `volg` |
 | Welke kleren scouts aanhebben | `eigen/zeiler.cpp` | `iemand`, `tint` |

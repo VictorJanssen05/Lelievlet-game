@@ -206,7 +206,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`
 - `gd2cpp.py`: GDScript naar C++, met `gd2cpp_delen/woorden.py` (welke klassen, welke namen), `gd2cpp_delen/pleisters.py` `gd2cpp_delen/pleister_oorzaak.py`, `gd2cpp_delen/pleister_motorboten.py` en `gd2cpp_delen/pleister_rib.py` (wat bewust anders is), `gd2cpp_delen/lezen.py`, `gd2cpp_delen/typen.py`, `gd2cpp_delen/zin.py`, `gd2cpp_delen/vertaler.py`, `gd2cpp_delen/klasse.py`
 - `proef_mens.py`: in Unreal proberen of de mens met skelet inleest
-- `mensen/maak_mens.py`, `mensen/aan_boord.py` en `mensen/opnames.py`: het model van iedereen, hoe ze in elke boot zitten en hoe ze bewegen, met `mensen/lijfmodel.py` (Joe inlezen, gewrichten)
+- `mensen/maak_mens.py`, `mensen/aan_boord.py` en `mensen/opnames.py`: het model van iedereen, hoe ze in elke boot zitten en hoe ze bewegen, met `mensen/lijfmodel.py` (Joe inlezen, gewrichten) en `mensen/haarkleur.py` (haar en wenkbrauwen in elke kleur)
 - `laadfilm.sh`: beelden van `-laadfilm` omzetten naar de video van het laadscherm
 - `meters_svg.cpp`, `lessen_svg.cpp`, `pad_svg.cpp`, `uitleg_svg.cpp`, `instel_svg.cpp`, `vlet_svg.cpp`, `ponton_svg.cpp`, `bedien_svg.cpp`, met `svg.h`: de meters, de schermen van de lessen, het actiewiel, de uitleg over het zeilen, de instellingen, Mijn Vlet, het oefenen bij de pontons en het sturen met de muis bekijken zonder Unreal
 - `bouw_svg.cpp`: de schermen van zelf een parkoers maken bekijken zonder Unreal

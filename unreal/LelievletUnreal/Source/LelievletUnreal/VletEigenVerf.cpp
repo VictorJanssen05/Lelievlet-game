@@ -29,7 +29,7 @@ struct FEigenBron
 namespace
 {
 	const FName KLEURVAK(TEXT("bootkleur"));                   // zo heet het beslag in de modellen
-	const FName PLAATJE(TEXT("BaseColorTexture")), TINT(TEXT("BaseColorFactor"));      // zo noemt Unreal ze zelf in materialen uit een glb
+	const FName PLAATJE(TEXT("BaseColorTexture")), TINT(TEXT("BaseColorFactor")), HAARKLEUR(TEXT("Haarkleur"));      // zo noemt Unreal ze zelf in materialen uit een glb
 	constexpr uint32 GEEL = 0xFAB814;                          // van de bies en de letters (ModelData.COL_STRIPE)
 	const TCHAR* const KANTEN[2] = { TEXT("bb"), TEXT("sb") };
 
@@ -240,5 +240,8 @@ void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
 		}
 		const eigen::Tint T = eigen::tint(Z, Deel);
 		Tintverf->SetVectorParameterValue(TINT, FLinearColor(T.r, T.g, T.b, 1.0f));
+		if (Deel != eigen::GEZICHT) continue;      // op zijn hoofdhuid is ook haar geschilderd, en zijn wenkbrauwen zitten in hetzelfde plaatje
+		const eigen::Tint H = eigen::tint(Z, eigen::HAARDOS);
+		Tintverf->SetVectorParameterValue(HAARKLEUR, FLinearColor(H.r, H.g, H.b, 1.0f));
 	}
 }
