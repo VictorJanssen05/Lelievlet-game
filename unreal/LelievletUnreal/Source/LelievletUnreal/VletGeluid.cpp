@@ -5,6 +5,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 #include "VletHulp.h"
 
@@ -16,11 +17,18 @@ void AVletPawn::MaakGeluid()
 		if (!Opname) UE_LOG(LogVlet, Warning, TEXT("Geluid '%s' ontbreekt"), Naam);
 		return Opname;
 	};
-	const auto Lus = [&](const TCHAR* Naam)
+	// zonder richting krijgt een geluid geen galm, en onder een brug hoor je juist je eigen motor galmen
+	Klanken.Eigen = NewObject<USoundAttenuation>(this);
+	Klanken.Eigen->Attenuation.bAttenuate = false;
+	Klanken.Eigen->Attenuation.bSpatialize = true;
+	Klanken.Eigen->Attenuation.NonSpatializedRadiusEnd = 100.0f;
+	Klanken.Eigen->Attenuation.NonSpatializedRadiusStart = 400.0f;
+	const auto Lus = [&](const TCHAR* Naam, bool bMotor = false)
 	{
 		UAudioComponent* Speler = NewObject<UAudioComponent>(this);
 		Speler->SetupAttachment(Wortel);
-		Speler->bAllowSpatialization = false;
+		Speler->bAllowSpatialization = bMotor;
+		if (bMotor) Speler->AttenuationSettings = Klanken.Eigen;
 		Speler->bAutoActivate = false;
 		USoundWave* Opname = Laad(Naam);
 		if (Opname) Opname->VirtualizationMode = EVirtualizationMode::PlayWhenSilent;      // anders stopt Unreal de lus zolang hij niet te horen is
@@ -32,12 +40,12 @@ void AVletPawn::MaakGeluid()
 	};
 	WindGeluid = Lus(TEXT("wind"));
 	WaterGeluid = Lus(TEXT("water"));
-	MotorLaag = Lus(TEXT("rib_laag"));
-	MotorHoog = Lus(TEXT("rib_hoog"));
-	Diesel = Lus(TEXT("diesel_klein"));
-	Hoorn = Lus(TEXT("hoorn_klein"));
-	for (const TCHAR* Naam : { TEXT("diesel_groot_laag"), TEXT("diesel_groot_hoog"), TEXT("hoorn_groot") }) SchipGeluid.Add(Lus(Naam));
-	for (const TCHAR* Naam : { TEXT("viertakt_laag"), TEXT("viertakt_hoog") }) Klanken.Viertakt.Add(Lus(Naam));
+	MotorLaag = Lus(TEXT("rib_laag"), true);
+	MotorHoog = Lus(TEXT("rib_hoog"), true);
+	Diesel = Lus(TEXT("diesel_klein"), true);
+	Hoorn = Lus(TEXT("hoorn_klein"), true);
+	for (const TCHAR* Naam : { TEXT("diesel_groot_laag"), TEXT("diesel_groot_hoog"), TEXT("hoorn_groot") }) SchipGeluid.Add(Lus(Naam, true));
+	for (const TCHAR* Naam : { TEXT("viertakt_laag"), TEXT("viertakt_hoog") }) Klanken.Viertakt.Add(Lus(Naam, true));
 	for (const TCHAR* Naam : { TEXT("bots_zacht_1"), TEXT("bots_zacht_2"), TEXT("bots_zacht_3") }) Klappen.Tikken.Add(Laad(Naam));
 	Klappen.Dreun = Laad(TEXT("bots_hard_1"));
 	for (const TCHAR* Grond : { TEXT("hout"), TEXT("steen"), TEXT("gras") })      // zelfde volgorde als vletspel::Ondergrond
@@ -66,6 +74,9 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	WaterGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.water));
 	const vletspel::Klank Soort = vletspel::motorklank(M.motor_soort);
 	const bool bDiesel = Soort == vletspel::Klank::DIESEL, bSchip = Soort == vletspel::Klank::SCHIP;
+	const FVector Motorplek = Plek(Spel->vaartuig().plek);
+	for (UAudioComponent* Speler : { MotorLaag.Get(), MotorHoog.Get(), Diesel.Get(), Hoorn.Get() }) Speler->SetWorldLocation(Motorplek);
+	for (const TArray<TObjectPtr<UAudioComponent>>* Lijst : { &SchipGeluid, &Klanken.Viertakt }) for (UAudioComponent* Speler : *Lijst) Speler->SetWorldLocation(Motorplek);
 	Geluid.motor(M.toeren, FMath::Abs(M.gas), Soort);
 	Diesel->SetVolumeMultiplier(Draait * static_cast<float>(Geluid.diesel));
 	Diesel->SetPitchMultiplier(static_cast<float>(Geluid.toon_diesel));
