@@ -4,6 +4,7 @@
 namespace lessen {
 
 static constexpr double KRUIS = 54.0;      // graden van de wind bij opkruisen
+static constexpr double AANLEG_DOOR = 66.0;      // graden van de wind waar de steiger ligt als hij overstag gaat
 static constexpr double WENDT = 0.95;      // m/s die je minstens nodig hebt voor een overstag
 
 double LesRobot::stuur(Variant& inp, int nr, const LesOpdracht& o, const LesStand& s, const BoatPhysics& phys, double dt) {
@@ -126,8 +127,9 @@ double LesRobot::ga(const Vaart& w, const Vector2& naar, double half, double hx)
 		return houd(w, kant * KRUIS);
 	}
 	if (b * s.rel < 0.0 && absf(b) + s.hoek < 180.0) {      // aan de andere kant van de wind
-		const bool redt = w.o.soort == "drenkeling";      // een zware boot verlijert veel als hij langzaam aankomt: iets verder doorvaren
-		if (s.u > (redt ? 1.12 : WENDT) && s.hoek < 75.0 && (!redt || absf(b) > 70.0)) {
+		const bool redt = w.o.soort == "drenkeling", legt_aan = w.o.soort == "aanleg";
+		const double door = redt ? 70.0 : legt_aan ? AANLEG_DOOR : 0.0;      // een zware boot verlijert veel als hij langzaam aankomt: iets verder doorvaren
+		if (s.u > (redt ? 1.12 : WENDT) && s.hoek < 75.0 && absf(b) > door) {
 			wend = signf(b);
 			wend_t = 0.0;
 		}

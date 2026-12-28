@@ -13,7 +13,7 @@
 
 using namespace lessen;
 
-static constexpr double DT = 1.0 / 60.0, REACTIE = 0.8, TREK = 0.35, HOOGUIT = 400.0;      // s, s, schoot per s, s
+static constexpr double DT = 1.0 / 60.0, REACTIE = 0.8, TREK = 0.35, HOOGUIT = 400.0, EXAMEN = 600.0;      // s, s, schoot per s, s, s
 
 static std::string lees(const std::string& pad) {
 	std::ifstream f(pad, std::ios::binary);
@@ -89,7 +89,7 @@ static bool vaar(const std::string& spel, const Variant& l, const Variant& oorza
 	std::map<std::string, double> gehoord;      // s per zin
 	const int tips = static_cast<int>(geheel(l["tips"]));
 	double t = 0.0;
-	while (!loop.af && t < HOOGUIT) {
+	while (!loop.af && t < (Leerlijn::is_examen(l) ? EXAMEN : HOOGUIT)) {
 		if (loop.opdracht().mislukt) {
 			loop.opnieuw(phys, env, inp);
 			coach.reset();
