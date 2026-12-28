@@ -83,6 +83,12 @@ int test_sluislijnen(const std::string& spel) {
 					const std::vector<SluisKant>& d = s.sluisdeuren();
 					samen += d[nr * 2].klaar || d[nr * 2 + 1].klaar;
 				}
+				{      // de lijn gaat over de deksteen, niet erdoorheen
+					const zeil::Vector2 b(s.boot().plek.x, s.boot().plek.z);
+					const zeil::Vector3 bol = kaart.bolder(b), over = kaart.over_rand(bol);
+					const double binnen = sl.half - std::fabs(zeil::getal((zeil::Vector2(over.x, over.z) - sl.a).dot(sl.q))), scheef = std::fabs(zeil::getal((zeil::Vector2(over.x - bol.x, over.z - bol.z)).dot(sl.r)));
+					meld(binnen > 0.03 && binnen < 0.06 && scheef < 0.01 && over.y > route::Sluizen::KADE[nr] + 0.034 + 0.008, naam + ", de landvast gaat over de deksteen (m ervoor, m hoog)", binnen, over.y - route::Sluizen::KADE[nr]);
+				}
 				const std::string wat = naam + (s.boot().plek.y > van.y ? " omhoog" : " omlaag");
 				meld(fout == 0, wat + ", blijft vast", fout, 0.0);
 				meld(vraag > 60 * 4 && (zelf ? goed > 60 * 10 && hulp == 0 : hulp > 60 * 10 && goed == 0), wat + ", wie het doet (s vragen, s zelf of bemanning)", vraag / 60.0, (goed + hulp) / 60.0);
