@@ -125,6 +125,6 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 	};
 	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(B.naam, Vloot()[B.vloot].scherm, Spel->naam_plek(B), 0.0);
 	for (const auto* Lopers : { &Spel->andere_lopers(), &Spel->klussers() })
-		for (const vletspel::AndereLoper& L : *Lopers) Bord(L.naam, L.zegt ? vletspel::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG);
+		for (const vletspel::AndereLoper& L : *Lopers) Bord(L.naam, L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG);
 	return Lijst;
 }
