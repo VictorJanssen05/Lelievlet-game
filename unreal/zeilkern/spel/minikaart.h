@@ -10,7 +10,7 @@ namespace vletspel {
 
 class MiniKaart {
 public:
-	struct Stip { double x, z; uint32_t kleur; };
+	struct Stip { double x, z; uint32_t kleur; std::string naam; };      // naam: staat er op het grote kaartje bij
 	struct Boot { double x = 0.0, z = 0.0, koers = 0.0; };      // koers in rad, 0 = noord
 
 	/// Na het laden van een vaargebied. naam: van het plaatje in Bron/menu; half: m van het midden tot de rand van dat plaatje.

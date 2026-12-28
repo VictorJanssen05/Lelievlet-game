@@ -64,6 +64,9 @@ std::vector<MeterDing> MiniKaart::beeld(double breed, int groot, const Boot& jij
 		if (std::fabs(p.x) > half || std::fabs(p.z) > half) continue;
 		d.vlak(boog(px(p.x), py(p.z), 5.5 * k, 0.0, 360.0, 12), WIT);
 		d.vlak(boog(px(p.x), py(p.z), 4.0 * k, 0.0, 360.0, 12), p.kleur);
+		if (groot < 2 || p.naam.empty()) continue;
+		const bool links = px(p.x) > x + maat * 0.7;      // anders loopt de naam van het kaartje af
+		d.tekst(px(p.x) + (links ? -14.0 : 14.0), py(p.z) - 13.0, p.naam, WIT, 22.0, links ? 1 : -1);
 	}
 	// jouw boot: een pijltje met een witte rand
 	const double fx = std::sin(jij.koers), fy = -std::cos(jij.koers);
