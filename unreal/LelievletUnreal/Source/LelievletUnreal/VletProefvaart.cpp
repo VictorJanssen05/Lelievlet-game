@@ -15,6 +15,41 @@
 #include "ShaderCompiler.h"
 #endif
 
+namespace
+{
+	constexpr double METEN_VANAF = 3.0, NA_FOTO = 1.0;      // s
+	TArray<double> FotoTijden;                               // s in de proefvaart
+
+	double TraagsteFps(TArray<float> Beelden)
+	{
+		if (Beelden.IsEmpty()) return 0.0;
+		Beelden.Sort();
+		const double Traag = Beelden[FMath::Clamp(FMath::FloorToInt32(Beelden.Num() * 0.99), 0, Beelden.Num() - 1)];
+		return Traag > 0.0 ? 1.0 / Traag : 0.0;
+	}
+
+	/// Een foto bewaren en de camera verspringen kost zelf ook tijd, en dat merkt een speler nooit. Daarom ook de traagste beelden buiten de seconde na een foto,
+	/// en van de tien traagste wanneer ze waren.
+	FString TraagLijst(const TArray<float>& Beelden)
+	{
+		struct FTraag { double Tijd; float Duur; bool bFoto; };
+		TArray<FTraag> Alle;
+		TArray<float> Zonder;
+		double Tijd = METEN_VANAF;
+		for (const float D : Beelden)
+		{
+			Tijd += D;
+			const bool bFoto = FotoTijden.ContainsByPredicate([&](double F) { return Tijd >= F && Tijd - D < F + NA_FOTO; });
+			Alle.Add({ Tijd, D, bFoto });
+			if (!bFoto) Zonder.Add(D);
+		}
+		Alle.Sort([](const FTraag& A, const FTraag& B) { return A.Duur > B.Duur; });
+		FString Uit = FString::Printf(TEXT("zonder de fotomomenten: traagste 1%%: %.1f fps, %d beelden\ntraagste beelden:"), TraagsteFps(Zonder), Zonder.Num());
+		for (int32 I = 0; I < FMath::Min(10, Alle.Num()); I++) Uit += FString::Printf(TEXT(" %.0f ms op %.1f s%s;"), Alle[I].Duur * 1000.0, Alle[I].Tijd, Alle[I].bFoto ? TEXT(" (foto)") : TEXT(""));
+		return Uit + TEXT("\n");
+	}
+}
+
 void AVletPawn::Foto(const TCHAR* Naam)
 {
 	const FString Pad = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()) / TEXT("Beelden") / Kwaliteit / ProefMap / (Gebied > 0 ? TEXT("harderhaven") : TEXT("")) / FString::Printf(TEXT("%s.png"), Naam);
@@ -42,7 +77,7 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 		return;
 	}
 	ProefTijd += DeltaSeconds;
-	if (ProefTijd > 3.0) ProefBeelden.Add(DeltaSeconds);
+	if (ProefTijd > METEN_VANAF) ProefBeelden.Add(DeltaSeconds);
 
 	struct FMoment { double Tijd; ECamera Camera; double Richting, Hoogte, Afstand; const TCHAR* Naam; };
 	// Richting: graden vanaf de boeg, tegen de klok in
@@ -71,7 +106,7 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 		KijkRichting = FMath::DegreesToRadians(M.Richting) + (Stand == ECamera::AanBoord ? 0.0 : FMath::Atan2(-B.x.z, B.x.x));
 		KijkHoogte = M.Hoogte;
 		KijkAfstand = M.Afstand;
-		if (ProefTijd >= M.Tijd) { Foto(M.Naam); ProefStap++; }
+		if (ProefTijd >= M.Tijd) { Foto(M.Naam); FotoTijden.Add(ProefTijd); ProefStap++; }
 		if (!bHaven && Nr == 3 && ProefTijd > 24.0 && Spel->meters().fok_bak && FMath::FloorToInt32(ProefTijd * 2.0) != FMath::FloorToInt32((ProefTijd - DeltaSeconds) * 2.0)) In.fok_over = true;
 		return;
 	}
@@ -79,14 +114,12 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 
 	double Som = 0.0;
 	for (const float D : ProefBeelden) Som += D;
-	ProefBeelden.Sort();
 	const int32 N = ProefBeelden.Num();
-	const double Traag = N > 0 ? ProefBeelden[FMath::Clamp(FMath::FloorToInt32(N * 0.99), 0, N - 1)] : 0.0;
 	const vletspel::Meters& M = Spel->meters();
 	const FIntPoint Maat = GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint::ZeroValue;
 	const FString Verslag = FString::Printf(TEXT("%s, %s, %d x %d\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
 		*FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Maat.X, Maat.Y, Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
-		Som > 0.0 ? N / Som : 0.0, Traag > 0.0 ? 1.0 / Traag : 0.0, N, M.vaart_kn, M.koers, M.helling, M.water_kg) + SchaduwLijst(GetWorld());
+		Som > 0.0 ? N / Som : 0.0, TraagsteFps(ProefBeelden), N, M.vaart_kn, M.koers, M.helling, M.water_kg) + TraagLijst(ProefBeelden) + SchaduwLijst(GetWorld());
 	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / ProefMap / (Gebied > 0 ? TEXT("harderhaven") : TEXT("")) / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;
