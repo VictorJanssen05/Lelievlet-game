@@ -14,6 +14,60 @@ void VletSpel::Binnen::leg_veld(double x, double z) {
 	vul_veld();
 }
 
+/// Elk vak telt zijn buren mee (1, 2, 1 in beide richtingen). De vlagen en de luwte hebben hier en daar een rand van een paar meter, en die ziet
+/// er op het water uit als een fout in het beeld in plaats van als wind.
+void VletSpel::Binnen::verzacht_vlagen(int kanaal) {
+	constexpr int N = Golfplaatjes::VELD;
+	const auto w = [&](int j, int i) { return vlaag_ruw[static_cast<size_t>(j * N + i)]; };
+	for (int j = 0; j < N; j++) {
+		const int op = j > 0 ? j - 1 : j, neer = j < N - 1 ? j + 1 : j;
+		for (int i = 0; i < N; i++) {
+			const int li = i > 0 ? i - 1 : i, re = i < N - 1 ? i + 1 : i;
+			water.veld[static_cast<size_t>((j * N + i) * 4 + kanaal)] = (w(op, li) + w(op, re) + w(neer, li) + w(neer, re) + 2.0f * (w(op, i) + w(neer, i) + w(j, li) + w(j, re)) + 4.0f * w(j, i)) / 16.0f;
+		}
+	}
+}
+
+/// De luwte per vak, voor het beeld. Een vak op het land krijgt die van het water ernaast: anders mengt het beeld de windstilte achter de
+/// bomen met het open water, en ligt er langs de oever een hoekige gladde rand die de boot niet voelt.
+void VletSpel::Binnen::vul_luwte() {
+	constexpr int N = Golfplaatjes::VELD;
+	std::vector<char> nat(static_cast<size_t>(N * N));
+	vlaag_ruw.resize(nat.size());
+	for (int j = 0; j < N; j++) {
+		for (int i = 0; i < N; i++) {
+			const double x = water.veld_x + i * Golfplaatjes::VAK, z = water.veld_z + j * Golfplaatjes::VAK;
+			const size_t k = static_cast<size_t>(j * N + i);
+			nat[k] = plas.land_sdf(x, z) < 0.0;
+			water.veld[k * 4 + 3] = static_cast<float>(plas.amp_at(x, z, 1));
+		}
+	}
+	for (int ronde = 0; ronde < 3; ronde++) {
+		const std::vector<char> was = nat;
+		for (int j = 1; j < N - 1; j++) {
+			for (int i = 1; i < N - 1; i++) {
+				const size_t k = static_cast<size_t>(j * N + i);
+				if (was[k]) continue;
+				float som = 0.0f;
+				int buren = 0;
+				for (int b = -1; b <= 1; b++) {
+					for (int a = -1; a <= 1; a++) {
+						const size_t q = static_cast<size_t>((j + b) * N + i + a);
+						if (!was[q]) continue;
+						som += water.veld[q * 4 + 3];
+						buren++;
+					}
+				}
+				if (buren == 0) continue;
+				water.veld[k * 4 + 3] = som / static_cast<float>(buren);
+				nat[k] = 1;
+			}
+		}
+	}
+	for (size_t k = 0; k < vlaag_ruw.size(); k++) vlaag_ruw[k] = water.veld[k * 4 + 3];
+	verzacht_vlagen(3);
+}
+
 /// Hoogte en tijd van de golven per vak, en alle vlagen in een keer.
 void VletSpel::Binnen::vul_veld() {
 	constexpr int N = Golfplaatjes::VELD;
@@ -26,20 +80,22 @@ void VletSpel::Binnen::vul_veld() {
 			v[1] = static_cast<float>(g.y);
 		}
 	}
+	vul_luwte();
 	vlaag_rij = 0;
 	reken_vlagen(N);
 }
 
-/// De volgende rijen van het vlagenveld: dezelfde vlaag die de boot voelt, met de luwte van de wal. Bij de laatste rij is het plaatje nieuw.
+/// De volgende rijen van het vlagenveld: dezelfde vlaag die de boot voelt; de luwte staat ernaast (vul_luwte). Bij de laatste rij is het plaatje nieuw.
 void VletSpel::Binnen::reken_vlagen(int rijen) {
 	constexpr int N = Golfplaatjes::VELD;
 	for (int j = 0; j < rijen; j++) {
 		for (int i = 0; i < N; i++) {
 			const double x = water.veld_x + i * Golfplaatjes::VAK, z = water.veld_z + vlaag_rij * Golfplaatjes::VAK;
-			water.veld[static_cast<size_t>((vlaag_rij * N + i) * 4 + 2)] = static_cast<float>(env.gust_at(x, z, beeld.tijd));
+			vlaag_ruw[static_cast<size_t>(vlaag_rij * N + i)] = static_cast<float>(env.gust_enabled ? env.gust_raw(x, z, beeld.tijd) : 1.0);
 		}
 		if (++vlaag_rij == N) {
 			vlaag_rij = 0;
+			verzacht_vlagen(2);
 			water.versie++;
 		}
 	}
