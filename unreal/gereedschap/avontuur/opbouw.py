@@ -75,7 +75,7 @@ def lange_roef(b):
         q = np.linspace(-4.75 if kant > 0 else -3.95, 5.25 if kant > 0 else 6.3, 24)
         b.buis("bruin", np.stack([q, kap(q, 1.33) + 0.05, np.full(24, 1.33 * kant)], 1), 0.014, 8)
     t = np.linspace(-1, 1, 13)
-    b.net("creme", np.array([np.stack([x, kap(x, boven * k), boven * k], 1) for k in t]))
+    b.net("creme", np.array([np.stack([x, kap(x, boven * k), boven * k], 1) for k in t]), om=True)
     for q, om in ((ROEF[0], False), (ROEF[1], True)):
         w0, w1, _ = roef(q)
         voet = float(dek(q, 1.5)) - 0.02
@@ -102,8 +102,8 @@ def luik(b, x0, x1, kant, z0):
     w = roef((x0 + x1) / 2)[1]
     z = np.linspace(z0, w + 0.016, 6) * kant
     dak = np.array([np.stack([x, kap(x, q) + 0.020, np.full(5, q)], 1) for q in z])
-    b.net("bruin", dak, om=kant < 0)
-    b.net("bruin", np.stack([dak[0] - (0, 0.03, 0), dak[0]]), om=kant < 0)
+    b.net("bruin", dak, om=kant > 0)
+    b.net("bruin", np.stack([dak[0] - (0, 0.03, 0), dak[0]]), om=kant > 0)
     for q in (x0, x1):
         z = np.linspace(0.05 if kant < 0 else 0.12, w, 8) * kant
         b.buis("bruin", np.stack([np.full(8, q), kap(q, z) + 0.012, z], 1), 0.013, 6)
@@ -148,9 +148,9 @@ def onderbouw(b):
         # nummer: van voor naar achter aan bakboord, van achter naar voor aan stuurboord
         plek = ((-4.99, 1.005, -1.388), (-1, 0, -0.018)) if kant < 0 else ((-6.19, 1.005, 1.364), (1, 0, 0.018))
         b.tekst("wit", "02304822", plek[0], plek[1], (0, 1, 0), 0.185, 1.20)
-    b.net("zwart", np.array([np.stack([x, np.full(8, BASIS), np.full(8, z)], 1) for z in (-1.34, -1.07)]))
-    b.net("zwart", np.array([np.stack([x, np.full(8, BASIS), np.full(8, z)], 1) for z in (1.07, 1.34)]))
-    b.net("zwart", np.array([[(q, BASIS, z) for q in (-5.80, ROEF[0])] for z in (-1.08, 1.08)]))
+    b.net("zwart", np.array([np.stack([x, np.full(8, BASIS), np.full(8, z)], 1) for z in (-1.34, -1.07)]), om=True)
+    b.net("zwart", np.array([np.stack([x, np.full(8, BASIS), np.full(8, z)], 1) for z in (1.07, 1.34)]), om=True)
+    b.net("zwart", np.array([[(q, BASIS, z) for q in (-5.80, ROEF[0])] for z in (-1.08, 1.08)]), om=True)
     b.doos("bruin", (-5.60, 1.36, -1.28), (-4.98, 1.385, -0.72), m=draai((0, 0, 1), -0.16), om=(-5.0, 1.36, 0))
     b.doos("bruin", (-5.55, 1.27, -0.66), (-5.02, 1.42, 0.10))
     b.doos("rubber", (-5.50, 1.42, -0.60), (-5.08, 1.50, 0.04), 0.03)
@@ -200,7 +200,7 @@ def roef_achter(b):
     b.buis("creme", np.c_[r[:, 0], boven + 0.004, r[:, 1]], 0.016, 8)
     half = len(r) // 2
     t = np.linspace(0, 1, 13)
-    b.net("creme", np.array([[(x, float(kaphoogte(x, z * (1 - 2 * k))), z * (1 - 2 * k)) for x, z in r[:half][::-1]] for k in t[::-1]]))
+    b.net("creme", np.array([[(x, float(kaphoogte(x, z * (1 - 2 * k))), z * (1 - 2 * k)) for x, z in r[:half][::-1]] for k in t[::-1]]), om=True)
     b.plaat("creme", Polygon([(-1.40, 0.7), (1.40, 0.7), (1.36, 1.612), (0.7, 1.72), (0, 1.76), (-0.7, 1.72), (-1.36, 1.612)]), (-7.13, 0, 0), (0, 0, -1), (0, 1, 0))
     for kant in (-1, 1):
         op = zijde(kant)

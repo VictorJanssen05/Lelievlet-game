@@ -105,14 +105,14 @@ def huid(b):
         z = np.abs(p[:, 2])
         return np.where(p[:, 0] < -9.0, np.where(p[:, 1] > 1.0, 0.68 - z, 0.57 - np.hypot(z, (1.0 - p[:, 1]) * 1.72)), -1.0)
 
-    b.snij("rood", g, [("onderwater", verf), ("geel", geel)])
+    b.snij("rood", g, [("onderwater", verf), ("geel", geel)], om=True)
 
 
 def strook(b, stof, s, onder, boven, profiel):
     """Een lat over de huid: profiel is [(deel van onder naar boven, m uit de huid)]."""
     s = np.asarray(s, float)
     o, h = np.broadcast_to(onder, s.shape), np.broadcast_to(boven, s.shape)
-    b.net(stof, np.array([plek(s, o + (h - o) * f, np.full(s.shape, float(d)))[0] for f, d in profiel]))
+    b.net(stof, np.array([plek(s, o + (h - o) * f, np.full(s.shape, float(d)))[0] for f, d in profiel]), om=True)
 
 
 def banden(b):
@@ -147,7 +147,7 @@ def naden(b):
         y = float(lijn("reling", x)) - 0.205
         h = np.linspace(0, np.pi, 9)
         p, n = plek(x + np.cos(h) * 0.062, y + np.sin(h) * 0.05, np.full(9, 0.004))
-        b.erbij("rubber", p, [[0, i, i + 1] for i in range(1, 8)], n=n)
+        b.erbij("rubber", p, [[0, i + 1, i] for i in range(1, 8)], n=n)
 
 
 def reling(b):
@@ -155,9 +155,9 @@ def reling(b):
     top = lijn("reling", s)
     r = straal(s, top)
     rij = [(-0.02, -0.077), (0.012, -0.074), (0.014, -0.012), (0.010, 0.0), (-0.085, 0.0), (-0.090, -0.008), (-0.088, -0.035), (-0.030, -0.040)]
-    b.net("zwart", np.array([leg(s, (straal(s, top + h) if h < -0.05 else r) + d, top + h) for d, h in rij]))
+    b.net("zwart", np.array([leg(s, (straal(s, top + h) if h < -0.05 else r) + d, top + h) for d, h in rij]), om=True)
     voet = dek(leg(s, r, 0)[:, 0], 1.6) - 0.02      # de binnenkant tot op het dek
-    b.net("zwart", np.array([leg(s, r - 0.030, top - 0.04), leg(s, straal(s, voet) - 0.035, voet)]))
+    b.net("zwart", np.array([leg(s, r - 0.030, top - 0.04), leg(s, straal(s, voet) - 0.035, voet)]), om=True)
 
 
 def vloer(b):

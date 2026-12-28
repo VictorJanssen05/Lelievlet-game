@@ -91,7 +91,9 @@ def onderkant():
         b.doos(ONDER, (-6.44, BASIS, (BREED - 0.002) * kant), (-6.42, RAAM, (BREED + 0.006) * kant), 0.002)
     b.plaat(ONDER, box(-BREED + 0.03, 1.0, BREED - 0.03, RAAM), (VOOR, 0, 0), (0, 0, -1), (0, 1, 0), dik=0.03)
     b.plaat(ONDER, box(-BREED + 0.03, 1.0, BREED - 0.03, RAAM), (ACHTER, 0, 0), (0, 0, 1), (0, 1, 0), dik=0.03)
-    b.net(ONDER, np.array([[(ACHTER - 0.002, 2.10, z), (ACHTER - 0.13, 1.72, z)] for z in (-BREED, BREED)]), om=True)      # schuine voet achter
+    b.net(ONDER, np.array([[(ACHTER - 0.002, 2.10, z), (ACHTER - 0.13, 1.72, z)] for z in (-BREED, BREED)]))      # schuine voet achter
+    for z in (-BREED, BREED):      # en de zijkanten daarvan
+        b.erbij(ONDER, [(ACHTER, 2.10, z), (ACHTER - 0.13, 1.72, z), (ACHTER, 1.72, z)], [[0, 1, 2] if z > 0 else [2, 1, 0]])
     b.doos(ONDER, (VOOR, 1.95, -0.30), (VOOR + 0.05, 1.98, 0.05))
     b.doos(ONDER, (VOOR, 1.42, -0.26), (VOOR + 0.03, 1.95, 0.01))
     return b
@@ -121,8 +123,8 @@ def dak():
     x, z = np.meshgrid(x0 + (x1 - x0) * u, z1 * t)
     rand = np.maximum(np.abs(t)[:, None] * np.ones(25), np.abs(2 * u - 1)[None, :] * np.ones((21, 1)))
     y = 0.075 + 0.035 * (1 - t[:, None] ** 2) + vouw - 0.045 * np.clip((rand - 0.93) / 0.07, 0, 1) ** 2
-    b.net("zeil", np.stack([x, y, z], -1))
-    b.net("zeil", np.stack([x, y - 0.03, z], -1), om=True)
+    b.net("zeil", np.stack([x, y, z], -1), om=True)
+    b.net("zeil", np.stack([x, y - 0.03, z], -1))
     kader = [(0, k) for k in range(25)] + [(j, 24) for j in range(21)] + [(20, k) for k in range(24, -1, -1)] + [(j, 0) for j in range(20, -1, -1)]
     g = np.array([(x[q], y[q], z[q]) for q in kader])
     b.net("zeil", np.stack([g, g - (0, 0.03, 0)]))
