@@ -3,11 +3,13 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 
 #include "../helling/klussers.h"
 #include "lees_los.h"
+#include "stand3.h"
 #include "test_klusser.h"
 
 using namespace vletspel;
@@ -55,6 +57,43 @@ void half_uur(helling::Terrein t) {
 	for (const helling::Klusser& w : k.wie) aan_de_kant = aan_de_kant && w.p.d < -19.0;
 	kijk(aan_de_kant, "komt er een kar binnen, dan gaan ze aan de kant");
 }
+
+/// Hoe ver het schuurpapier of de kwast van iemand die klust van de romp of het hout af is; onder 0 steekt het erin. Zelf gemeten, los van spel/klusser_hand.cpp.
+struct Raakproef {
+	Romp romp, hout[HOUTSTUKKEN];
+	double hoogst = 0.0, diepst = 0.0, los = 0.0;
+	int beelden = 0, mis = 0;
+	std::map<const Lijf*, double> bezig;      // s
+	explicit Raakproef(const std::string& glb) {
+		romp.lees_glb(glb);
+		for (int i = 0; i < HOUTSTUKKEN; i++) hout[i].zet(LAK, hout_vorm(static_cast<HoutStuk>(i)));
+	}
+	void meet(const Speler& p, const AndereLoper& l) {
+		const bool schuurt = l.lijf->doet() == LijfStand::SCHUUR;
+		const bool werkt = !l.vast.empty() && (schuurt || l.lijf->doet() == LijfStand::KWAST);
+		double& sinds = bezig[l.lijf];
+		sinds = werkt ? sinds + 1.0 / 60.0 : 0.0;
+		if (sinds < 0.5) return;      // zijn hand is er nog naar onderweg
+		const Stand3 t = stand(l.hand);
+		const double tot = schuurt ? 0.024 : 0.1, achter = 0.3;      // m van zijn hand tot het papier of de haren
+		double best = 1e9;
+		const auto langs = [&](const Romp& r, const Houding& h) {
+			const Stand3 s = stand(h);
+			const Basis om = s.basis.inverse();
+			const Vector3 heen = (om * (t.basis.kolom(1) * -1.0)).normalized(), van = om * (t * Vector3(0.0, achter, 0.0) - s.plek);
+			const Romp::Raak q = r.raak({van.x, van.y, van.z}, {heen.x, heen.y, heen.z}, 1.2);
+			if (q.er) best = std::fmin(best, std::hypot(q.punt.x - van.x, q.punt.y - van.y, q.punt.z - van.z) - achter - tot);
+		};
+		langs(romp, p.s.tweede_boot().boot);
+		langs(romp, p.s.boot());
+		for (int i = 0; i < HOUTSTUKKEN; i++) langs(hout[i], p.s.klus().hout[i]);
+		beelden++;
+		if (best > 1e8) { mis++; return; }
+		los += std::fabs(best);
+		hoogst = std::fmax(hoogst, best);
+		diepst = std::fmin(diepst, best);
+	}
+};
 }
 
 int main(int argc, char** argv) {
@@ -94,16 +133,21 @@ int main(int argc, char** argv) {
 		klussen += q.a > helling::LOODS_A0 && q.a < helling::LOODS_A1 && q.d > helling::LOODS_D0 && q.d < helling::LOODS_D1;
 	}
 	kijk(binnen && klussen == 3 && p.s.klussers().size() > 9, "ze zijn er als jij binnenkomt", p.ik().a, p.ik().d);
+	Raakproef proef(ruw.str());
 	double ver = 0.0;
 	int met = 0;
 	for (int i = 0; i < 60 * 60; i++) {
 		p.stap();
 		for (const AndereLoper& l : p.s.klussers()) {
 			if (l.vast.empty()) continue;
+			proef.meet(p, l);
 			met++;
 			ver = std::fmax(ver, std::hypot(l.hand.plek.x - l.plek.x, l.hand.plek.z - l.plek.z));
 		}
 	}
+	kijk(proef.beelden > 1000 && proef.mis == 0, "er is altijd iets om aan te werken (beelden, zonder)", proef.beelden, proef.mis);
+	kijk(proef.hoogst < 0.02 && proef.diepst > -0.02, "hun gereedschap raakt de romp of het hout (verste ervandaan, erin, m)", proef.hoogst, proef.diepst);
+	kijk(proef.los / std::fmax(1, proef.beelden) < 0.008, "en meestal precies (gemiddeld, m)", proef.los / std::fmax(1, proef.beelden));
 	kijk(met > 1000 && ver > 0.3 && ver < 0.8, "met schuurpapier of een kwast in hun hand (verste hand, m)", ver, met);
 
 	// klussen aan de reservevlet: van de loods uit gezien rechts, daar is ruimte

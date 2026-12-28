@@ -26,7 +26,7 @@ net::LoperStaat VletSpel::Binnen::Samen::mijn_loper() const {
 
 void VletSpel::Binnen::Samen::maak_lopers() {
 	lopers.clear();
-	for (const Ander& a : anderen) {
+	for (Ander& a : anderen) {
 		const net::Speler* s = klant.zoek(a.id);
 		if (!a.er || !a.toen.te_voet || !s) continue;
 		const net::LoperStaat& l = a.toen.loper;
@@ -39,7 +39,7 @@ void VletSpel::Binnen::Samen::maak_lopers() {
 			koers += m.boot->koers();
 		}
 		lopers.push_back({{p.x, p.y, p.z}, koers, a.lijf.get(), s->naam, s->boot, a.uiterlijk ? a.uiterlijk->zeiler : eigen::Zeiler(), "", {}});
-		if (l.spul >= 0 && l.vaart < 0.3) Loods::geef_in_hand(lopers.back(), l.spul, l.buk > 0.5);
+		if (l.spul >= 0 && l.vaart < 0.3) b.loods->geef_in_hand(lopers.back(), *a.lijf, l.spul, l.buk > 0.5, a.gereedschap);
 	}
 }
 

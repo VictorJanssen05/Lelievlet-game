@@ -64,7 +64,8 @@ void AVletPawn::TekenWol()
 	}
 	// minstens ongeveer een beeldpunt breed, net als de lijnen
 	const double Ver = FVector::Dist(Camera->GetComponentLocation(), Wortel->GetComponentLocation());
-	const FVector Omhoog(0.0, 0.0, FMath::Max(0.4, Ver * 0.0008));
+	const double Dik = FMath::Max(0.4, Ver * 0.0008);
+	const FVector Oog = Wortel->GetComponentTransform().InverseTransformPosition(Camera->GetComponentLocation());
 	for (int32 Kleur = 0; Kleur < 2; Kleur++)
 	{
 		TArray<FVector> Punten, Normalen;
@@ -74,10 +75,14 @@ void AVletPawn::TekenWol()
 			for (const std::vector<Punt>& Draad : Spel->uitleg().wol[Kleur])
 			{
 				const int32 Begin = Punten.Num();
-				for (const Punt& P : Draad)
+				const int32 Laatste = static_cast<int32>(Draad.size()) - 1;
+				for (int32 I = 0; I <= Laatste; I++)
 				{
-					Punten.Add(Plek(P) + Omhoog);
-					Punten.Add(Plek(P) - Omhoog);
+					// het lint staat altijd met zijn platte kant naar de camera, anders is een draad die omhoog wijst niet te zien
+					const FVector P = Plek(Draad[I]), Langs = Plek(Draad[FMath::Min(I + 1, Laatste)]) - Plek(Draad[FMath::Max(I - 1, 0)]);
+					const FVector Opzij = FVector::CrossProduct(Langs, Oog - P).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector) * Dik;
+					Punten.Add(P + Opzij);
+					Punten.Add(P - Opzij);
 					Normalen.Add(FVector(0.0, Kleur == 0 ? -1.0 : 1.0, 0.0));
 					Normalen.Add(FVector(0.0, Kleur == 0 ? -1.0 : 1.0, 0.0));
 				}

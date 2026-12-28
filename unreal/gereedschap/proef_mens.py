@@ -1,6 +1,8 @@
 """Proef in Unreal: is de mens met skelet (Joe) in te lezen, en staat hij goed? Bouwt geen level. Het verslag staat in LelievletUnreal/bouwverslag.txt.
 
-    UnrealEditor-Cmd.exe <map>/LelievletUnreal.uproject -run=pythonscript -script=<map>/gereedschap/proef_mens.py
+    UnrealEditor-Cmd.exe <map>/LelievletUnreal.uproject -run=pythonscript -script=<map>/gereedschap/proef_mens.py -AllowCommandletRendering
+
+Zonder die laatste optie stopt hij met "this editor has no renderer".
 
 Of in de Editor: Tools > Execute Python Script.
 """

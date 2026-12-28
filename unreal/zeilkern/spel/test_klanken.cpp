@@ -8,6 +8,8 @@
 
 #include "lees_los.h"
 #include "vlet_spel.h"
+#include "../route/sluizen.h"
+#include "zwanen.h"
 
 using namespace vletspel;
 
@@ -63,6 +65,86 @@ Invoer koers(double graden) {
 	in.automaat = true;
 	in.koers_doel = graden;
 	return in;
+}
+
+/// Hijsen, wrikken, hozen, aanleggen met stootwillen, de sluis en de vogels die je ziet.
+int test_aan_boord(VletSpel& s, const std::string& spel) {
+	int mis = 0;
+	const auto meld = [&](bool goed, const char* wat, double a, double b = 0.0) {
+		if (!goed) mis++;
+		std::printf("%s aan boord, %s: %.3f, %.3f\n", goed ? "[GOED]" : "[FOUT]", wat, a, b);
+	};
+	const auto keer = [](const Oren& o, const char* naam) { return o.keer.count(naam) ? o.keer.at(naam) : 0; };
+	s.zet_windkracht(3.0);
+	s.zet_start(-250.0, -300.0, 53.0);
+	Oren stil(s);
+	stil.seconden(5.0, koers(53.0));
+	Invoer strijk, hoos, wil, vast;
+	strijk.hijs_groot = strijk.hijs_fok = true;
+	hoos.hozen = true;
+	wil.stootwillen = true;
+	vast.vastmaken = true;
+	Oren hijs(s);
+	hijs.hoor(strijk);
+	hijs.seconden(6.0);
+	hijs.toon("strijken");
+	meld(stil.hoogst[L_HIJS] < 0.01 && hijs.hoogst[L_HIJS] > 0.1, "de zeilen strijken hoor je, varen niet", hijs.hoogst[L_HIJS], stil.hoogst[L_HIJS]);
+	Oren werk(s);
+	werk.hoor(hoos);
+	Invoer wrik;
+	wrik.grootschoot = -1.0;
+	werk.seconden(15.0, wrik);
+	werk.toon("hozen en wrikken");
+	meld(s.meters().hoost && keer(werk, "hoos") >= 4 && keer(werk, "hoos") <= 7, "hozen (keer in 15 s)", keer(werk, "hoos"));
+	meld(werk.gem(L_WRIK) > 0.2, "wrikken", werk.gem(L_WRIK));
+	s.verder(1.0 / 60.0, hoos);
+	// de sluis: langs de kade in de kolk vastmaken, schutten en luisteren
+	route::Sluizen kaart;
+	kaart.lees(zeil::Variant::lees_json(lees_los(spel, "route.json"))["sluizen"]);
+	const route::Sluis& sl = kaart.lijst[0];
+	const zeil::Vector2 dicht = sl.r * -1.0, p = (sl.a + sl.b) * 0.5 - dicht * 6.0 + sl.q * (sl.half - 1.15);
+	s.zet_start(p.x, p.y, std::atan2(dicht.x, -zeil::getal(dicht.y)) * 180.0 / 3.14159265);
+	Oren kolk(s);
+	kolk.hoor(strijk);
+	if (!s.meters().stootwillen) kolk.hoor(wil);
+	for (int i = 0; i < 60 * 20 && s.meters().kan_vast != 1; i++) kolk.hoor({});
+	kolk.hoor(vast);
+	kolk.seconden(20.0);
+	kolk.toon("in de kolk");
+	meld(s.meters().vast == 1 && keer(kolk, "touw") > 0 && keer(kolk, "stootwil") > 0, "vastmaken: touw en stootwillen (keer)", keer(kolk, "touw"), keer(kolk, "stootwil"));
+	meld(kolk.gem(L_SLUIS_LEK) > 0.03 && kolk.hoogst[L_SLUIS_WATER] == 0.0, "dichte deuren lekken, de schuiven zijn nog dicht", kolk.gem(L_SLUIS_LEK), kolk.hoogst[L_SLUIS_WATER]);
+	Invoer knop;
+	knop.sluis = true;
+	Oren schut(s);
+	schut.hoor(knop);
+	schut.seconden(45.0);
+	schut.toon("schutten");
+	meld(schut.hoogst[L_SLUIS_WATER] > 0.3 && schut.hoogst[L_SLUIS_DEUR] > 0.3, "schutten: het water en de deuren", schut.hoogst[L_SLUIS_WATER], schut.hoogst[L_SLUIS_DEUR]);
+	meld(keer(schut, "sluis_klap") >= 1, "de deuren slaan dicht (keer)", keer(schut, "sluis_klap"));
+	meld(stil.goed && hijs.goed && werk.goed && kolk.goed && schut.goed, "alle sterktes kloppen", 0.0);
+	// de vogels die er zwemmen: alleen die roepen, van hun eigen plek, en eerder als ze schrikken
+	const auto roept = [&](bool schrik, int soort, const char* naam) {
+		Vogels v;
+		std::vector<VogelRoep> uit;
+		std::vector<Dier> dieren{{soort, {20.0, 0.5, 0.0}, false}};
+		bool raak = true;
+		int n = 0;
+		for (int i = 0; i < 60 * 600; i++) {
+			dieren[0].schrikt = schrik && i % 1800 < 240;      // elke halve minuut komt er een boot langs
+			uit.clear();
+			v.verder({0.0, 2.0, 0.0}, 0, false, 2.0, [](VogelPlek, double, double) { return false; }, dieren, 1.0 / 60.0, uit);
+			for (const VogelRoep& r : uit) {
+				n++;
+				raak = raak && std::string(r.soort->naam) == naam && r.plek.x == 20.0;
+			}
+		}
+		return raak ? n : -1;
+	};
+	for (const auto& [soort, naam] : std::map<int, const char*>{{WaterVogel::ZWAAN, "zwaan"}, {WaterVogel::EEND, "eend"}, {WaterVogel::GANS, "gans"}, {WaterVogel::REIGER, "reiger"}}) {
+		const int rustig = roept(false, soort, naam), bang = roept(true, soort, naam);
+		meld(rustig >= 0 && bang > rustig, (std::string(naam) + " roept vaker als hij schrikt (keer in 10 minuten)").c_str(), rustig, bang);
+	}
+	return mis;
 }
 
 }  // namespace
@@ -158,6 +240,7 @@ int test_klanken(const std::string& spel) {
 	rib.seconden(20.0, gas);
 	rib.toon("RIB");
 	meld(rib.hoogst[L_BUITENBOORD] == 0.0 && rib.hoogst[L_VAART] > 0.3, "in de RIB ruist het water en telt je eigen motor niet dubbel", rib.hoogst[L_BUITENBOORD], rib.hoogst[L_VAART]);
+	mis += test_aan_boord(s, spel);
 	// laat je het stuur van de Avontuur los, dan loopt de motor door en hoor je hem vanaf het dek
 	int schip = -1;
 	for (size_t i = 0; i < s.motorboten().size(); i++) if (s.motorboten()[i].sleutel == "avontuur") schip = static_cast<int>(i);

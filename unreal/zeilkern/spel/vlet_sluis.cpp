@@ -100,6 +100,7 @@ const std::vector<SluisKant>& VletSpel::sluisdeuren() const {
 		SluisKant& u = uit[i];
 		u.sluis = nr;
 		u.groen = open >= 1.0;
+		u.klaar = !u.groen && kant == naar && open > 0.0;
 		u.kolk = s.kolk_peil(nr, t);
 		u.nat = maxf(u.kolk, was - DROOGT * (t - s.stand[nr].toen));
 		u.schuif = s.schuif_open(nr, kant, t);
@@ -133,9 +134,25 @@ void VletSpel::Binnen::hoor_sluis(int nr, const Vector2& ik) {
 	const int naar = s.stand[nr].kant;
 	const auto dichtbij = [&](int kant) { return 1.0 - smoothstep(4.0, HOOR, ik.distance_to(kant == 0 ? sl.a : sl.b)); };
 	meters.sluis_water = std::sqrt(s.straal(nr, t)) * dichtbij(naar);
+	SluisKlank& k = klankstand.sluis;
+	const auto plek = [&](int kant) {
+		const Vector2 p = kant == 0 ? sl.a : sl.b;
+		return Punt{p.x, s.peil(p.x, p.y, t) + 0.5, p.y};
+	};
+	k.water = meters.sluis_water;
+	k.water_plek = plek(naar);
 	for (int kant = 0; kant < 2; kant++) {
 		const double open = s.deur_open(nr, kant, t);
+		const double lek = open > 0.0 ? 0.0 : std::sqrt(minf(s.verval(nr, kant, t) / 1.35, 1.0)) * dichtbij(kant);
+		if (lek > k.lek) {
+			k.lek = lek;
+			k.lek_plek = plek(kant);
+		}
 		if (open > 0.0 && open < 1.0) meters.sluis_deur = maxf(meters.sluis_deur, dichtbij(kant) * smoothstep(0.0, 0.06, minf(open, 1.0 - open)));
+		if (meters.sluis_deur > k.deur) {
+			k.deur = meters.sluis_deur;
+			k.deur_plek = plek(kant);
+		}
 	}
 }
 

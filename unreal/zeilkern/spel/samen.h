@@ -5,6 +5,7 @@
 #pragma once
 #include <optional>
 
+#include "uiterlijk.h"
 #include "../net/huis.h"
 #include "../net/klant.h"
 #include "../wedstrijd/voorrang.h"
@@ -64,6 +65,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 		net::Staat toen, nu;               // toen: voor het beeld, een tel geleden; nu: om niet tegenaan te varen
 		double hijs[2] = {1.0, 1.0};
 		std::unique_ptr<Lijf> lijf;
+		Werkhand gereedschap;              // hoe hij het vasthoudt bij het klussen
 		std::shared_ptr<Uiterlijk> uiterlijk;      // leeg zolang we het nog niet weten
 	};
 	std::vector<Ander> anderen;

@@ -9,7 +9,7 @@
 namespace vletspel {
 
 /// Opnames die doorlopen. De laatste drie zijn de motoren van boten waar je zelf niet in vaart.
-enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_BUITENBOORD, L_DIESEL, L_SCHIP, LUSSEN };
+enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_HIJS, L_WRIK, L_SLUIS_WATER, L_SLUIS_DEUR, L_SLUIS_LEK, L_BUITENBOORD, L_DIESEL, L_SCHIP, LUSSEN };
 extern const char* const LUS_OPNAME[LUSSEN];
 /// Bij welke schuif van de instellingen een geluid hoort.
 enum KlankGroep { K_NATUUR, K_MOTOR, K_EFFECT };
@@ -35,6 +35,9 @@ struct EenKlank {
 /// Iets wat om je heen verspreid ligt: hoeveel, en vanwaar gemiddeld (lengte 0..1).
 struct Rondom { double veel = 0.0, x = 0.0, z = 0.0; };
 
+/// De sluis waar je bij bent, hoe hard op de plek van je boot (0..1): het water door de schuiven, de draaiende deuren, en wat er tussen dichte deuren door lekt.
+struct SluisKlank { double water = 0.0, deur = 0.0, lek = 0.0; Punt water_plek, deur_plek, lek_plek; };
+
 /// Wat er nu is, op de kaart in m, m/s en rad.
 struct KlankStand {
 	Punt oor;
@@ -49,10 +52,16 @@ struct KlankStand {
 	double vaart = 0.0, schijn = 0.0, op = 0.0;      // op: m/s omhoog
 	double killen_groot = 0.0, killen_fok = 0.0;     // 0..1: zoveel van het zeil staat te klapperen; 0 als het neer is
 	double giek = 0.0, schoot = 0.0;                 // rad, en de schoten samen (0 strak .. 2 los)
-	bool zeilt = false, vast = false, vol = false, droog = false;
+	int vast = 0;                          // 0 los, 1 aan de wal, 2 aan een paal, 3 voor anker
+	bool zeilt = false, vol = false, droog = false;
 	double vliegt = 0.0;                   // s dat een motorboot al los van het water is
 	bool zwemt = false;
 	double loop = 0.0;                     // m/s te voet of zwemmend
+	bool stootwillen = false, hoost = false;         // buitenboord; er wordt gehoosd
+	double hijst = 0.0, wrikt = 0.0;       // zo snel gaat er een zeil of het zwaard op of neer (deel per s); hoe hard je wrikt 0..1
+	double klap = 0.0;                     // m/s van een botsing in dit beeld
+	SluisKlank sluis;
+	std::vector<Dier> dieren;              // de vogels die er echt zwemmen (zwanen.h)
 	struct Motor { double toeren = 0.0, ver = 0.0; Punt plek; } motor[3];      // de luidste andere boot met een buitenboordmotor, kleine diesel, scheepsdiesel
 };
 
@@ -72,8 +81,11 @@ private:
 	bool eerste = true, zwom = false, was_vol = false;
 	double giek_was = 0.0, giek_top = 0.0, schoot_was = 0.0, schoot_snel = 0.0, op_was = 0.0, vliegt_was = 0.0;
 	double rust_golf = 0.0, rust_giek = 0.0, kraak = 4.0;
+	double rust_wil = 0.0, hoos = 0.6, deur = 0.0;
+	int was_vast = 0;
 	uint32_t zaad = 77;
 	double r();
+	void aan_boord(const KlankStand& s, double dt);
 	void eenmalig(const KlankStand& s, double dt);
 	void roep(const char* naam, int aantal, KlankGroep groep, double sterkte, const Punt& plek);
 };

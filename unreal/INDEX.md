@@ -35,6 +35,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
+| Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, marllijn | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py` | `onder_gaffel`, `voorlijk`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
@@ -54,8 +55,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Stuurman die met de helmstok meebeweegt en van hand wisselt | `spel/stuurman.cpp` | `volg`, `OVERPAK` |
 | Bemanning: rondkijken, ademen, tegen de helling in hangen, wie er zit | `spel/bemanning.cpp`, `Source/VletBemanning.cpp` | `Blik::volg`, `ga_verzitten`, `Bemanning::volg`, `TekenBemanning` |
 | Overstag en gijpen: bemanning gaat naar de andere kant, bukt voor de giek, hangt uit in een vlaag | `spel/overstap.cpp`, wie waar langs gaat in `spel/bemanning.cpp` | `volg`, `ga`, `kijk_giek`, `zet_voeten`, `voorbij`; test `spel/test_overstap.cpp` |
+| Schipper van een motorboot: handen aan het stuurwiel, de helmstok en de gashendel, opzij stappen, meeveren | `spel/rijder.cpp`, waar alles zit in `spel/schipper_beeld.cpp` | `HENDELS`, `pak_over`, `volg`, `zet_schipper`; test `spel/test_rijder.cpp` |
 | Handen aan helmstok en schoot tijdens het overstappen | `spel/overstap_handen.cpp` | `pak_stok`, `stuurhanden`, `fokhanden` |
-| Iemand die zit verplaatsen: heupen, voeten, handen, ellebogen | `wal/lijf_verzet.cpp`, rekenwerk in `wal/lijf_reken.h` | `verzet`, `draai_mee`, `palm_in`, `Draai` |
+| Iemand die zit verplaatsen: heupen, voeten, handen, ellebogen | `wal/lijf_verzet.cpp`, rekenwerk in `wal/lijf_reken.h` | `verzet`, `werk_op`, `draai_mee`, `palm_in`, `Draai` |
 | Mensen lichter tekenen op afstand | `Python/plas/mensen.py` | `LICHTER`, `maak_lichter` |
 | Zittende houding laten leven zonder dat de handen loslaten | `wal/lijf_zit.cpp` | `zit`, `uit_zichzelf`, `blijf_erbij`, `tussen` |
 | Houdingen van iedereen in de boten (json en bin inlezen) | `spel/aan_boord.cpp`, gemaakt met `gereedschap/mensen/aan_boord.py` | `lees`, `Zoeker` |
@@ -91,7 +93,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
 | Bos en land aan de overkant bij Harderhaven, tot 7 km | `gereedschap/grond/harderhaven_ver.py`; `bomen` in `Python/plas/neerzetten.py` | `bomen`, `verre_grond`; maakt `Bron/harderhaven/bos.json` en `grond_ver.glb` |
 | Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
-| Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`; `Groei::lees_strook` |
+| Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`, `bosrand` (eilanden); `Groei::lees_strook` |
 | Vaarroute: groene oever in plaats van een stenen kade | `gereedschap/grond/groene_oever.py` | `groene_stukken`, `balk` |
 | Vaarroute: hekken, muurtjes en geluidsschermen; waar echt een kademuur staat | `gereedschap/grond/hekken.py` (`Bron/route_hekken.glb`) | `hek`, `scherm`, `kademuren` |
 | Geparkeerde auto's: plekken uit de gemeentekaart | `gereedschap/grond/parkeren.py` (`Bron/autos.json`) | `in_vak` |
@@ -105,7 +107,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
-| Riet, vogels, oever, jachthaven, zeilen, gijp en golfklappen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `eenmalig` |
+| Riet, vogels, oever, jachthaven, zeilen, gijp, golfklappen, hijsen, wrikken, hozen en aanleggen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `aan_boord`, `eenmalig` |
 | Wat er om je heen geluid maakt: riet, bomen, masten, motoren van anderen | `spel/vlet_klank.cpp` | `kijk_rond`, `luister` |
 | Welke vogel waar en wanneer roept | `spel/vogels.cpp` | `VOGELS`, `zoek` |
 | Die geluiden afspelen, van links en rechts | `Source/VletKlanken.cpp` | `MaakKlanken`, `SpeelKlanken` |
@@ -147,7 +149,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server_spullen.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
 | Andere mensen te voet tekenen: spelers, helpers, klussers, en hoe vaak ze een nieuwe huid krijgen | `Source/VletLopers.cpp` | `TekenLopers`, `Tempo` |
 | Een mens met skelet: maken, botten zetten, delen verbergen, terugval zonder skelet | `Source/VletMens.cpp`, inlezen `Python/plas/mensen.py` | `LeesMens`, `MaakMens`, `BeweegMens`, `ToonMensdeel`, `lees_in` |
-| Samen zeilen: het gereedschap dat een ander vasthoudt | `spel/vlet_loods.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand` |
+| Gereedschap in de hand van klussende scouts en andere spelers, precies op de romp of het hout | `spel/klusser_hand.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand`, `romp_voor`, `hout_voor`, `zoek_hoogte`; test `spel/test_loods.cpp` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
 | Samen zeilen: het scherm Bootnamen | `spel/samen_namen.cpp` | `teken_namen`, `meld_naam` |
@@ -158,7 +160,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
 | Eigen vlet en zeiler naar de anderen: wat er meegaat, klein ingepakt | `net/pas.h`, `net/pas.cpp` | `pak_pas`, `lees_pas` |
 | Server: eigen vletten doorgeven, bootnamen nakijken, melden en afkeuren | `net/server_pas.cpp` | `neem_pas`, `kijk_naam`, `meld_bootnaam`, `keur_bootnaam_af` |
-| Speler: verbinden, klok gelijk zetten, waar de anderen zijn | `net/klant.cpp` | `verder`, `klok`, `toen` |
+| Speler: verbinden, klok gelijk zetten, berichten verwerken | `net/klant.cpp` | `verder`, `klok`, `bericht` |
+| Speler: waar de anderen zijn, vloeiend in beeld, ook op slechte wifi | `net/klant_zicht.cpp` | `zien`, `toen`, `neem_stand`, `stel_zicht` |
 | Spellen vinden op de wifi of op internet | `net/zoeker.cpp`, de briefjes zelf `net/briefjes.cpp` | `ook`, `open_spel` |
 | Eigen spellen van spelers op een server, een spel op je eigen computer | `net/huis.cpp` | `maak_kamer`, `start` |
 | Losse server voor een computer die altijd aanstaat | `server/server_main.cpp`, bouwen met `server/server.sh`, instellingen `server/keuzes.cpp` | `main`, `laad`, `bewaar` |
@@ -197,6 +200,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `LAAT`, `HARD` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
 | Bij een sluis: hooguit twee meldingen, links | `spel/meterbeeld.cpp` | `bij_sluis` |
@@ -209,7 +213,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluisdeuren, schuiven, lampen en natte kolkmuren tekenen | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `NatteStof` |
 | Foto's van de vaarroute en van het schutten (-routefoto) | `Source/VletSluisFoto.cpp` | `RouteFotos` |
 | Lichtmasten bij de sluizen laten branden | `Source/VletSluisLicht.cpp` | `TekenSluisLicht` |
-| Geluid van de sluis: stromend water, deuren | `Source/VletGeluid.cpp` | `SpeelSluis` |
+| Geluid van de sluis: stromend water, deuren | `spel/vlet_sluis.cpp`, `spel/klanken.cpp`, `Source/VletKlanken.cpp` | `hoor_sluis`, `aan_boord` |
 | Sluis: echte maten van de kolken, en waar je tegenaan vaart | `gereedschap/sluis/maat.py`, `gereedschap/sluis/opmaat.py` | `HALF`, `LANG`, `STEIGER`, `maten`, `botsen` |
 | Kralingseverlaat: diepte van de vaarlijn onder de brug door | `gereedschap/sluis/vaargeul.py` | `LIJNEN`, `vaargeul` |
 | Sluis: deuren en schuiven als model | `gereedschap/sluis/deuren.py` | `blad`, `schuif` |
@@ -305,6 +309,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Woonboten langs de vaarroute (plek en maat; model, ramen en botsen) | `gereedschap/grond/ligplaatsen.py`, `gereedschap/grond/woonboten.py`; ramen neerzetten: `Python/plas/sier.py` | `ligplaatsen`, `boten`, `VRIJ`; `woonboot`, `hek`, `botsen` |
 | Ramen in de huizen langs de vaarroute | `gereedschap/grond/route_ramen.py`; neerzetten: `Python/plas/sier.py` | `losse_ramen`, `raam_in`; `sier` |
 | Riet en oevergras in de verte (plas en Harderhaven) | plekken: `gereedschap/grond/oever_ver.py`; neerzetten: `Python/plas/waterkant.py` | `pollen`; `oever_ver` |
+| Riet: vorm van stengels, bladeren en pluimen | `gereedschap/grond/riet.py` (`Bron/groei_riet.glb`) | `pol`, `STENGELS` |
+| Riet: kleur | `LelievletUnreal/Content/Python/plas/groei.py` | `riet_kleur`, `RIET_CODE` |
 | Houten beschoeiing: planken, palen en dekplank, op de plas en de vaarroute | plekken en modellen: `gereedschap/grond/beschoeiing.py`; neerzetten: `Python/plas/beschoeiing.py` | `model`, `stukken`; `beschoeiing` |
 | Struiken langs de waterkant, volle wilgen en elzen tot in het water, het eiland voor de Maasgroep | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken`; `KROON`, `kronen`; `EILAND`, `eiland`; `TONG`, `lage_rand` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |

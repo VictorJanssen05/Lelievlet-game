@@ -121,7 +121,7 @@ struct Meters {
 	double sleep_n = 0.0;        // N in die lijn
 	bool oefent = false;         // bij een ponton van de zeilschool
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
-	std::string sluis, brug;     // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp)
+	std::string sluis, brug, lijnen; int lijn_toets = 0;      // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp, sluis_lijnen.cpp: 1 vieren, -1 doorhalen)
 	bool sluis_knop = false;     // je kunt hier nu op de knop drukken
 	double sluis_water = 0.0, sluis_deur = 0.0;      // hoe hard je het water door de schuiven en de draaiende deuren hoort, 0..1
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
@@ -158,7 +158,7 @@ public:
 	Houding boot() const;
 	Houding deel(Deel d) const;                 // in de assen van de boot
 	const std::vector<Houding>& lijnen() const; // in de assen van de boot; het model is 1 m lang met straal 1 m
-	const std::vector<Houding>& leuvers() const; // houden de fok aan de voorstag, in de assen van de boot
+	const Touw& schoot(int i) const; const std::vector<Houding>& leuvers() const; // 0 grootschoot, 1 fokkenschoot; leuvers houden de fok aan de voorstag, in de assen van de boot
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
 	const ZeilVorm& zeilvorm(int nr, bool schouw) const;

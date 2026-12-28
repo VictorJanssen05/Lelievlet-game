@@ -15,7 +15,6 @@ using namespace helling;
 namespace {
 constexpr double SCHUIF = 0.2;                                          // m: zoveel verschilt de plek van een oude schram per keer
 constexpr double ZICHT = 45.0;                                          // m: van verder weg zie je ze niet
-constexpr double BANK_HOOK = 0.35, ROMP_HOOK = 1.25;                    // rad: haren of papier omlaag op de bank, naar voren tegen een romp
 constexpr eigen::Zone ROOD = eigen::ROOD, GEEL = eigen::GEEL, BEIGE = eigen::BEIGE;
 /// Oude schrammen: zone, x, kant, en hoe hard het ging (0..1). De meeste aan de kant waar je ruimte hebt.
 const struct { eigen::Zone zone; double x, kant, hard; } OUD[] = {{ROOD, 0.9, -1.0, 0.88}, {GEEL, -0.5, -1.0, 0.52}, {BEIGE, -1.5, -1.0, 0.45}, {ROOD, 0.0, 1.0, 0.52}};
@@ -69,16 +68,6 @@ int VletSpel::Binnen::Loods::vrije_plek() const {
 	return -1;
 }
 
-void VletSpel::Binnen::Loods::geef_in_hand(AndereLoper& l, int spul, bool bank) {
-	const std::array<double, 3> q = l.lijf->hand();
-	const Stand3 mens{draai_y(GD_PI * 0.5 - l.koers), vec(l.plek)};
-	const eigen::SpulSoort soort = eigen::spul_soort(spul);
-	const bool blok = soort == eigen::SCHUURPAPIER || soort == eigen::VERF;      // een schuurblok of kwast; de rest is het model uit je eigen hand, en dat wijst langs -z
-	l.vast = blok ? std::string("loods_werk_") + eigen::SPUL[spul].sleutel : soort == eigen::SOP || soort == eigen::SPONS ? "loods_hand_spons" : std::string("loods_hand_") + eigen::SPUL[spul].sleutel;
-	const Stand3 hand = mens * Stand3{draai_z(bank ? BANK_HOOK : ROMP_HOOK), Vector3(q[0], q[1], q[2])};
-	l.hand = houding(blok ? hand : hand * Stand3{draai_y(-GD_PI * 0.5), Vector3(0.0, 0.0, 0.0)});
-}
-
 void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 	scouts.clear();
 	const Helling& h = *b.helling;
@@ -111,7 +100,7 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 		l.kleren.haar = HAAR[i];
 		l.kleren.jas = l.kleren.broek = BLAUW;
 		l.kleren.gekozen = true;
-		if (w.werk.spul != eigen::NIETS_VAST && w.pad.empty()) geef_in_hand(l, w.werk.spul, bank);
+		if (w.werk.spul != eigen::NIETS_VAST && w.pad.empty()) geef_in_hand(l, *lijven[i], w.werk.spul, bank, gereedschap[i]);
 		scouts.push_back(l);
 	}
 }
