@@ -53,16 +53,8 @@ def kandidaten(g, hoog, r):
     return x[goed], z[goed], h[goed]
 
 
-def main():
-    r, g = np.random.default_rng(41), K.route()
-    al = lees('struiken_route.json')
-    x, z, h = kandidaten(g, groen(), r)
-    s = lees('scene.json')
-    bomen = np.array([(t[1], t[3]) for t in s['route_bomen'] + s['bomen'] + lees('bos.json') + lees('bos_route.json')])
-    vast = np.concatenate([bouwsels(('route_sluis',), 4.0), gevels('route_*.glb')])
-    af = cKDTree(bomen).query(np.column_stack([x, z]))[0]      # onder de kroon van een boom die er al staat groeit in het echt meestal gras
-    goed = (af > np.maximum(4.5, 0.8 * h)) & ~nabij(vast, x, z, 2.5) & ~contains_xy(panden(), x, z)
-    x, z, h = x[goed], z[goed], h[goed]
+def plant(r, g, al, x, z, h):
+    """Struiken en volle wilgen op de plekken x, z met hoogte h, waar van al nog niets staat. Rijen zoals in struiken.py."""
     staat, plek, rijen = cKDTree(np.array([(t[1], t[3]) for t in al])), {}, []
     vrij = staat.query(np.column_stack([x, z]))[0]
     y, nat = g.land(x, z), g.op(g.water, x, z, 1)
@@ -83,6 +75,20 @@ def main():
             f = h[i] * r.uniform(0.9, 1.1) / maat
             breed = min(f * r.uniform(1.0, 1.4), 1.3)
         rijen.append([nr] + [round(float(q), 2) for q in (x[i], y[i] - maat * f * diep, z[i], f, breed, r.uniform(0, 360))])
+    return rijen
+
+
+def main():
+    r, g = np.random.default_rng(41), K.route()
+    al = lees('struiken_route.json')
+    x, z, h = kandidaten(g, groen(), r)
+    s = lees('scene.json')
+    bomen = np.array([(t[1], t[3]) for t in s['route_bomen'] + s['bomen'] + lees('bos.json') + lees('bos_route.json')])
+    vast = np.concatenate([bouwsels(('route_sluis',), 4.0), gevels('route_*.glb')])
+    af = cKDTree(bomen).query(np.column_stack([x, z]))[0]      # onder de kroon van een boom die er al staat groeit in het echt meestal gras
+    goed = (af > np.maximum(4.5, 0.8 * h)) & ~nabij(vast, x, z, 2.5) & ~contains_xy(panden(), x, z)
+    x, z, h = x[goed], z[goed], h[goed]
+    rijen = plant(r, g, al, x, z, h)
     schrijf('struiken_route.json', al + rijen)
     print(len(al), 'stonden er al,', len(rijen), 'erbij uit de hoogtemeting, waarvan', int(sum(q[0] not in (6, 7) for q in rijen)), 'wilgen en elzen')
 

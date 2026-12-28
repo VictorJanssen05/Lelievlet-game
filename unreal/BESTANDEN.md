@@ -245,7 +245,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `oever_ver.py`: `Bron/oever_ver.json` en `Bron/harderhaven/oever_ver.json`; na `export.gd`
 - `waterkant.py`: `Bron/waterkant.json` en `waterkant_gras.glb`, en de losse boom op de landtong in `scene.json`; na `gras.py`, en opnieuw na `export.gd`
 - `waterkant_harderhaven.py`: hoog gras, riet en bloemen op de oevers daar; draai het na `groen_buiten.py` en daarna `oever_ver.py`
-- `wal_harderhaven.py`: muren van Harderhaven en het water ervoor. Na een wijziging `kaartgrond.py`, `groen_buiten.py`, `oever_ver.py`, `beschoeiing.py` en `harderhaven_ver.py` draaien
+- `groen_harderhaven.py`: struiken erbij in `harderhaven/struiken.json`, na `groen_buiten.py` en voor `waterkant_harderhaven.py`; met `kaart` erachter haalt het de hoogtemeting opnieuw op (`GROEN_CACHE`)
+- `wal_harderhaven.py`: muren van Harderhaven en het water ervoor. Na een wijziging `kaartgrond.py`, `groen_buiten.py`, `groen_harderhaven.py`, `waterkant_harderhaven.py`, `oever_ver.py`, `beschoeiing.py` en `harderhaven_ver.py` draaien
 - `ligplaatsen.py`: waar woonboten liggen (BAG) en hoe groot ze zijn (AHN); hoort bij `woonboten.py`
 - `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevels.py`, voor `achterland.py`

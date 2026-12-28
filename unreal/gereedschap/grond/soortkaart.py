@@ -143,4 +143,5 @@ def harderhaven():
     nat |= strook.reshape(nat.shape[0], 2, -1, 2).mean((1, 3)) >= 0.5
     g.water = np.where(nat, -nd.distance_transform_edt(nat), nd.distance_transform_edt(~nat) - 0.5).astype(np.float32)
     wal_harderhaven.tuinen(g, NR)
+    wal_harderhaven.begroeid(g, NR)
     return g
