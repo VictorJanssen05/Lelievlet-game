@@ -60,8 +60,7 @@ void VletSpel::Binnen::kolk_lijnen(std::vector<Houding>& uit, const Stand3& boot
 		const Vector3 w = boot * oog;
 		const double langs = clampf((Vector2(w.x, w.z) - sl.a).dot(sl.r), 0.0, sl.lang);
 		const Vector3 bolder = s->bolder(sl.a + sl.r * langs + muur * 0.5);
-		const Vector2 q = sl.a + sl.r * (Vector2(bolder.x, bolder.z) - sl.a).dot(sl.r) + muur;      // recht voor de bolder over de rand
-		const Vector3 rand = om * (Vector3(q.x, route::Sluizen::KADE[nr] + 0.02, q.y) - boot.plek);
+		const Vector3 rand = om * (s->over_rand(bolder) - boot.plek);
 		maak_lijn(uit, rand, om * (bolder - boot.plek), TOUW);
 		maak_lijn(uit, oog, rand, TOUW);
 	}

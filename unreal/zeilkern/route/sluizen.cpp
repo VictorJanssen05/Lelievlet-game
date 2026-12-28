@@ -13,6 +13,7 @@ constexpr double DIK = 0.6;              // m: een boot met vaart schiet door ee
 constexpr double KNOP[2] = {30.0, 75.0};      // m van de kolk: zo ver kun je hem nog bedienen; bij de Bergsluis ligt de wachtplaats verder weg
 constexpr double DUW = 130.0, ZUIG = 90.0, WOEL = 55.0;      // N op een vlet, als het water op zijn hardst loopt
 constexpr double VOOR = 5.2, BREED[2] = {5.0, 1.0};           // m: zo ver lopen de kades door voorbij de deuren, en naast de kolk
+constexpr double RAND_VOOR = 0.04, RAND_HOOG = 0.045;      // m: de dekstenen (kolk.py) steken 2,4 cm uit en zijn hooguit 3,4 cm hoger dan de kade; met een lijn van 8 mm erbij
 constexpr double BOLDER_OM = 4.1, BOLDER_IN = 1.02, BOLDER_HOOG = 0.18;      // m: tussen twee bolders, achter de rand van de kade, en zo hoog zit je lijn erop
 constexpr double DRAAI_VRIJ = 0.2;       // m die een schip van een draaiende deur af moet blijven
 constexpr double HOEK = 0.32;            // rad, zo schuin staat een dichte deur
@@ -127,6 +128,14 @@ Vector3 Sluizen::bolder(const Vector2& p) const {
 	const double i = clampf(std::round((p - s.a).dot(s.r) / stap - 0.72), 0.0, n - 1.0);
 	const Vector2 b = s.a + s.r * (stap * (i + 0.72)) + s.q * (signf((p - s.a).dot(s.q)) * (s.half + BOLDER_IN));
 	return Vector3(b.x, KADE[nr] + BOLDER_HOOG, b.y);
+}
+
+Vector3 Sluizen::over_rand(const Vector3& bolder) const {
+	const Vector2 p(bolder.x, bolder.z);
+	const int nr = p.distance_to(lijst[0].a) < p.distance_to(lijst[1].a) ? 0 : 1;      // de bolder staat zelf buiten de kolk
+	const Sluis& s = lijst[static_cast<size_t>(nr)];
+	const Vector2 d = p - s.a, q = s.a + s.r * d.dot(s.r) + s.q * (signf(d.dot(s.q)) * (s.half - RAND_VOOR));
+	return Vector3(q.x, KADE[nr] + RAND_HOOG, q.y);
 }
 
 double Sluizen::deur_open(int nr, int kant, double t) const {

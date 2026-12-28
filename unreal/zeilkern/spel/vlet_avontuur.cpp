@@ -49,8 +49,7 @@ bool VletSpel::Binnen::sluisbolders(const Vector3& p, const Vector3& voor, Vecto
 	for (int i = 0; i < 2; i++) {
 		const Vector2 oog = m + neus * (i == 0 ? KOPLIJN - SCHUIN : SCHUIN - KOPLIJN);
 		bolder[i] = plas.route->sluizen.bolder(s.a + s.r * clampf((oog - s.a).dot(s.r), 0.0, s.lang) + muur * 0.5);
-		const Vector2 q = s.a + s.r * (Vector2(bolder[i].x, bolder[i].z) - s.a).dot(s.r) + muur;
-		rand[i] = Vector3(q.x, route::Sluizen::KADE[nr] + 0.04, q.y);
+		rand[i] = plas.route->sluizen.over_rand(bolder[i]);
 	}
 	return true;
 }

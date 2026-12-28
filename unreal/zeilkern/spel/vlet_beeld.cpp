@@ -70,7 +70,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const Basis terug = vlet.get_boat_basis().inverse();
 	for (size_t i = 0; i < 2; i++) {
 		const bool er = i < landvasten.size(), om_bolder = er && landvasten[i].vlak > 0.0;      // in de sluis over de rand van de kade naar een bolder
-		const Vector3 wal = er ? terug * (landvasten[i].wal - vlet.pos) : Vector3();
+		const Vector3 wal = er ? terug * ((om_bolder ? plas.route->sluizen.over_rand(landvasten[i].bolder) : landvasten[i].wal) - vlet.pos) : Vector3();
 		const Vector3 oog = er ? landvasten[i].oog : Vector3(), omlaag = terug * Vector3(0.0, -1.0, 0.0);
 		const double d = oog.distance_to(wal), zak = er ? minf(ZAK, std::sqrt(0.375 * d * maxf(landvasten[i].lang - d, 0.0))) : 0.0;
 		Vector3 vorige = oog;

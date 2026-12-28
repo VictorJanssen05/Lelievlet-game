@@ -227,6 +227,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
@@ -250,6 +251,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bergsluis: de duwstang uit de witte kast die een deur open en dicht duwt | `gereedschap/sluis/bergkade.py`, `spel/vlet_sluis.cpp` | `stang`, `STANG_UIT`, `sluisdeuren` |
 | Kralingseverlaat: de witte cilinders die de deuren duwen | `gereedschap/sluis/kade.py`, `spel/vlet_sluis.cpp` | `cilinder`, `cilindervoeten`; `STANG_UIT`, `sluisdeuren` |
 | Tegels op de kades en het terras van de sluizen, geen twee even licht | `Python/plas/sluis.py` | `TEGELS`, `stof` |
+| Tekst op de borden bij het Kralingseverlaat | `gereedschap/sluis/letters.py`, gebruikt in `gereedschap/sluis/brug.py` en `gereedschap/sluis/huisjes.py` | `schrijf` |
 | Tuin van het sluishuis en het groene prieel naast de Langepadbrug | `gereedschap/sluis/tuin.py`, struiken in `gereedschap/sluis/heesters.py` | `tuin`, `schuur`, `vlonder`, `prieel`, `talud`; `TUIN`, `HAAG` |
 | Bergsluis: het betegelde erf om het huisje, en gras tot aan de kade | `gereedschap/sluis/bergkade.py`, `gereedschap/sluis/grondkaart.py` | `erf`, `HELLING`; `vlakken` |
 | Bergsluis: lichtmasten, leuningen, witte kasten van de deuren, bedieningshuisje | `gereedschap/sluis/bergkade.py` | `MASTEN`, `KAST`, `KOP`, `H0` |

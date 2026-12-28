@@ -72,9 +72,9 @@ void ponton() {
 	w.kijk(staat(ANNA, "Volgorde: jij, Bram") && staat(BRAM, "Volgorde: Anna, jij"), "ze oefenen om de beurt");
 	w.p[BRAM].net->weg = true;
 	const double echt = net::seconden();
-	for (double duurt = 0.5; net::seconden() - echt < 45.0 && !s(BRAM).anderen().empty(); duurt += 0.5) {
-		w.loop(0.5);
-		std::this_thread::sleep_for(std::chrono::duration<double>(duurt - (net::seconden() - echt)));      // op een snelle computer drijft Anna anders te ver weg voor de rij
+	while (net::seconden() - echt < 45.0 && !s(BRAM).anderen().empty()) {      // zijn spel merkt het pas na tien echte seconden; reken intussen rustig, anders drijven ze van het ponton weg
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+		w.loop(0.1);
 	}
 	w.kijk(s(BRAM).anderen().empty() && s(BRAM).oefent() && !staat(BRAM, "Volgorde"), "de wifi van Bram valt weg: hij oefent alleen door");
 	w.p[BRAM].net->weg = false;

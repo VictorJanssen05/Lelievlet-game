@@ -8,6 +8,7 @@ import os
 import numpy as np
 from shapely.geometry import Point, Polygon
 
+import letters
 from kade import BAKSTEEN, PAAL
 from kolk import DEK, Kolk
 from maat import BOEZEM, BRON, GODOT_LANG, KAS, TOT
@@ -45,11 +46,12 @@ def brug(k):
         k.blok("wit", (s.lang + 9.11, s.lang + 9.21), (d, d + 1.2), (BOVEN, BOVEN + 0.004))
     leuning(k, l1 - 0.28, -9.5, 9.5)
     leuning(k, l0 + 0.2, -5.4, 5.4)
-    # borden naast de doorvaart, aan de kant van de plas
-    k.blok("wit", (l1 + 0.01, l1 + 0.04), (s.half + 0.5, s.half + 1.5), (0.9, 2.1), af=0.006, water=2)
-    k.blok("blauw", (l1 + 0.035, l1 + 0.045), (s.half + 0.56, s.half + 1.44), (1.72, 2.04))
-    for i in range(5):
-        k.blok("zwart", (l1 + 0.035, l1 + 0.044), (s.half + 0.6, s.half + 1.4 - 0.13 * (i % 3)), (1.02 + i * 0.13, 1.055 + i * 0.13))
+    # borden naast de doorvaart, aan de kant van de plas; de maten komen van de waterkaart
+    d0, d1 = s.half + 0.45, s.half + 2.05
+    k.blok("wit", (l1 + 0.01, l1 + 0.04), (d0, d1), (0.95, 2.1), af=0.006, water=2)
+    k.blok("blauw", (l1 + 0.035, l1 + 0.045), (d0 + 0.05, d1 - 0.05), (1.76, 2.05))
+    for stof, regel, y, hoog in (("wit", "Kralingseverlaat", 1.84, 0.13), ("zwart", "Schutlengte 25 m", 1.55, 0.095), ("zwart", "Breedte 4 m", 1.33, 0.095), ("zwart", "Drempeldiepte 1,40 m", 1.11, 0.095)):
+        letters.schrijf(k, stof, regel, s.plek(l1 + 0.048, d0 + 0.13, y), (s.q[0], 0, s.q[1]), hoog, d1 - d0 - 0.26)
     for i in range(16):      # hoeveel ruimte er onder de brug is
         k.blok("geel" if i % 2 else "zwart", (l1 + 0.005, l1 + 0.025), (-s.half - 0.42, -s.half - 0.24), (0.2 + i * 0.14, 0.34 + i * 0.14), water=2)
 
