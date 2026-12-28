@@ -3,8 +3,8 @@
 #include "VletHulp.h"
 
 /// Geeft het doek zijn nieuwe vorm. In uv 1 en 2 komt het stukje terug naar het vorige beeld (doekbeweging in plas/zeildoek.py).
-/// bStil: het doek krijgt hierna een tijd geen nieuwe vorm, dus staat het voor Unreal stil.
-void vletunreal::ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil)
+/// Uv: alleen als er een ander stuk van het plaatje op komt (reven). bStil: het doek krijgt hierna een tijd geen nieuwe vorm, dus staat het voor Unreal stil.
+void vletunreal::ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil, const TArray<FVector2D>& Uv)
 {
 	constexpr double SPRONG = 60.0;      // cm in een beeld: dan is de boot verplaatst of het zeil gewisseld, geen beweging
 	const FProcMeshSection* Oud = Doek->GetProcMeshSection(0);
@@ -24,7 +24,7 @@ void vletunreal::ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& 
 		}
 	}
 	const TArray<FVector2D> Zelfde;      // leeg: blijft zoals het was
-	Doek->UpdateMeshSection(0, Punten, Normalen, Zelfde, Vlak, Diep, Zelfde, Kleuren, Draden);
+	Doek->UpdateMeshSection(0, Punten, Normalen, Uv, Vlak, Diep, Zelfde, Kleuren, Draden);
 }
 
 /// Staat er nog een beweging in van het vorige beeld?

@@ -36,7 +36,8 @@ ANDERS = {
     52: ("|plant_*", "|waterkant", "harderhaven|harderhaven/waterkant", "harderhaven|bomen", "|geluid", "|vlet_romp", "|eigen", "|zwanen", "|blad", "|water", "|kaartgrond", "harderhaven|harderhaven/grond", "|licht", "harderhaven|licht",
          "|sluis_*", "|sluisgroen", "|route_kade_?", "|route_sluis", "|route_1", "|route_6", "|route_10", "|route_huizen_*", "|sier", "|jachtboten"),
     53: ("|geluid", "|vlet_rijglijn", "|vlet_giek", "|schouw_rijglijn", "|eigen", "|water", "|plant_paars", "|plant_wit", "|plant_geel", "|waterkant", "harderhaven|harderhaven/waterkant",
-         "|kaartgrond", "|route_8", "|route_rand", "|route_kade_?", "|route_sluis", "|sluis_stang", "|sluis_cilinder", "|bomen", "|struiken_route"),
+         "|kaartgrond", "|route_8", "|route_rand", "|route_kade_?", "|route_sluis", "|sluis_stang", "|sluis_cilinder", "|bomen", "|struiken_route",
+         "|vlet_bindsel", "|beschoeiing", "|ondergrond", "|straat", "|stad_nw", "|stad_zw_0"),
     54: ("|bomen", "|struiken_route", "|bos_route"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is

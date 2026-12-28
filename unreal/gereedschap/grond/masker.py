@@ -9,10 +9,12 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HIER, '..', '..', '..', 'tools', 'omgeving')]
 import numpy as np
 from PIL import Image, ImageDraw
+import shapely
 from scipy import ndimage as nd
 
 import plek
 import raster as R
+import strand
 
 BRON = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron')
 N = 8192
@@ -49,6 +51,9 @@ def kaart(kies, lagen):
         _voeten(im)
     for laag in lagen:
         R.teken(im, [g for g, p in R.lees_bgt(laag, 0) if kies(laag, p)], 255, plek.GROND, PER_M)
+    if kies in (_bos, _zand):      # de ondiepe bodem bij het strand en rond de eilanden
+        onder = strand.ondiep('zand' if kies is _zand else 'bos')
+        R.teken(im, [g for g in shapely.get_parts(onder)], 255, plek.GROND, PER_M)
     return Image.fromarray(nd.uniform_filter(nd.uniform_filter(np.asarray(im), 3), 3))
 
 

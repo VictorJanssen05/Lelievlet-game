@@ -35,7 +35,7 @@ void ZetAlsTeZien(USceneComponent* Deel, const FTransform& Nu, const FVector& Oo
 FString SchaduwLijst(const UWorld* Wereld);
 
 // VletDoek.cpp
-void ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil = false);
+void ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil = false, const TArray<FVector2D>& Uv = TArray<FVector2D>());
 bool DoekBeweegt(UProceduralMeshComponent* Doek);
 void SchaduwDichtbij(UProceduralMeshComponent* Doek, double Afstand, double Tot);
 }

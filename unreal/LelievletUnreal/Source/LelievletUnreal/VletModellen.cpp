@@ -106,6 +106,7 @@ void AVletPawn::Teken()
 		Leuvers[I]->SetVisibility(bEr);
 		if (bEr) Leuvers[I]->SetRelativeTransform(Omzetten(Haakjes[I]));
 	}
+	TekenRif();
 	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenWol();
@@ -168,15 +169,18 @@ void AVletPawn::VulDoek(UProceduralMeshComponent* Doek, const vletspel::Zeil& Z,
 	TArray<FColor> Kleuren;      // de druk op het zeil, alleen als die aanstaat
 	Kleuren.Reserve(static_cast<int32>(Z.kleuren.size()));
 	for (const uint32_t K : Z.kleuren) Kleuren.Add(FLinearColor::FromSRGBColor(FColor(K >> 24, (K >> 16) & 255, (K >> 8) & 255)).ToFColor(false));
-	const std::vector<float>& U = Kant == 0 ? Vorm.uv_bb : Vorm.uv_sb;
+	const std::vector<float> Gereefd = Z.gereefd > 0.0 ? vletspel::rif::uv(Vorm, Kant, Z.gereefd) : std::vector<float>();
+	const std::vector<float>& U = !Gereefd.empty() ? Gereefd : Kant == 0 ? Vorm.uv_bb : Vorm.uv_sb;
 	const std::vector<int32_t>& D = Kant == 0 ? Vorm.driehoeken_bb : Vorm.driehoeken_sb;
 	const TArray<FProcMeshTangent> Draden = Draadrichting(Punten, Normalen, U, D);
+	const FProcMeshSection* Oud = bEersteKeer ? nullptr : Doek->GetProcMeshSection(0);      // punt 0 is de hals: die schuift bij elk stukje rif over het plaatje
+	if (!Oud || Oud->ProcVertexBuffer.IsEmpty() || !Oud->ProcVertexBuffer[0].UV0.Equals(FVector2D(U[0], U[1]), 1e-6))
+		for (int32 I = 0; I < N; I++) Uv.Add(FVector2D(U[I * 2], U[I * 2 + 1]));
 	if (!bEersteKeer)
 	{
-		ZetDoek(Doek, Punten, Normalen, Kleuren, Draden, bStil);
+		ZetDoek(Doek, Punten, Normalen, Kleuren, Draden, bStil, Uv);
 		return;
 	}
-	for (int32 I = 0; I < N; I++) Uv.Add(FVector2D(U[I * 2], U[I * 2 + 1]));
 	TArray<int32> Driehoeken;
 	for (size_t T = 0; T + 2 < D.size(); T += 3)      // Unreal telt de hoeken andersom
 	{
