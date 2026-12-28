@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
 	EnvState env;
 	env.wind_base_from = env.wind_from = baan.wind_van;
 	const bool godot = argc > 3;
-	env.wind_speed = godot ? baan.wind : SPEL_WIND;
+	env.wind_speed = godot || baan.groep == 0 ? baan.wind : SPEL_WIND;      // groep 0 zijn proefparkoersen, die staan niet in het spel
 	env.reset_rng(baan.toeval);
 	env.gust_enabled = godot;
 	plas.koppel(env);
