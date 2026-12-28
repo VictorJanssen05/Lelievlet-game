@@ -42,6 +42,7 @@ public:
 	void laat_gaan();                          // stoppen, maar de boot vaart verder waar hij is
 	bool vrij_verder = false;                  // dat is net gebeurd; tot het volgende parkoers
 	bool afgelopen() const { return klaar_t == 0.0; }      // de uitslag mag in beeld
+	int gehaald = 0;                           // keren over de finish, voor de bemanning (meeleven.h)
 	const wedstrijd::Baan& baan() const { return eigen ? *eigen : banen[static_cast<size_t>(nr)]; }
 	const zeil::Plas& water() const { return plas; }
 	double wind_van() const { return env.wind_base_from; }      // rad

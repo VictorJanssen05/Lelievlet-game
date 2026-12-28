@@ -238,6 +238,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| De bemanning juicht bij een finish of gehaalde les, en voelt een botsing | `spel/meeleven.cpp`, `wal/lijf_groet.cpp` | `Meeleven::stap`, `Lijf::juich`; test `spel/test_meeleven.cpp` |
 | Wie er overboord ligt: water trappelen, naar je kijken, zwaaien | `spel/drenkeling.cpp` | `Drenkeling::stap`; test `spel/test_drenkeling.cpp` |
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |

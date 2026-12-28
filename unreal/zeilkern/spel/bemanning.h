@@ -6,6 +6,7 @@
 
 #include "../eigen/eigen_staat.h"
 #include "../wal/lijf.h"
+#include "meeleven.h"
 #include "overstap.h"
 #include "rijder.h"
 #include "stuurhand.h"
@@ -27,6 +28,7 @@ struct Gevoel {
 	Omgeving om{};                           // de giek en de schoten
 	std::array<double, 3> buur{};          // waar de dichtstbijzijnde andere boot met mensen is, in de assen van de boot (buurboot.cpp)
 	double ver = 1e9;                      // m daarheen
+	Beleefd beleefd{};                     // alleen voor wie een les of parkoers vaart
 };
 
 /// Rondkijken: om de paar tellen naar iets anders, de een vaker dan de ander.
@@ -73,6 +75,7 @@ private:
 	Stuurman stuurman[2];                  // bakboord, stuurboord
 	Overstap overstap[PLEKKEN];
 	Rijder rijder;
+	Meeleven leeft_mee;
 	double vol = -1.0;                     // 0..1: hoe ver de derde is opgeschoven voor de vierde
 	std::vector<float> schuift[2];
 	int nu_kant = 0;
