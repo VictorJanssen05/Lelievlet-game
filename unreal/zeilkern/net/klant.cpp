@@ -30,7 +30,7 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	begonnen = laatst = vorig_nu = nu;
 	peil_t = stuur_t = 0.0;
 	if (!lijn.verbind(ip, poort)) {
-		waarom = "Dit adres is niet te bereiken.";
+		waarom = "Dit adres bestaat niet.";
 		return false;
 	}
 	stand = VERBINDEN;
@@ -69,7 +69,7 @@ void Klant::verder(double nu) {
 		else return op(stand == BINNEN ? "De verbinding met het spel is weg." : "Dit spel geeft geen antwoord.");
 		if (stand == UIT) return;
 	}
-	if (stand == VERBINDEN && nu - begonnen > WACHT) return op("Dit spel geeft geen antwoord. Zitten jullie op dezelfde wifi?");
+	if (stand == VERBINDEN && nu - begonnen > WACHT) return op("Dit spel geeft geen antwoord.");
 	if (stand != BINNEN) return;
 	if (nu >= peil_t) {
 		peil_t = nu + (peilingen.size() < 5 ? PEIL_BEGIN : PEIL_ELKE);
@@ -95,7 +95,7 @@ void Klant::bericht(const Bytes& b, double nu) {
 	laatst = nu;
 	switch (b[0]) {
 		case WELKOM:
-			if (!lees_welkom(b, welkom)) return op("Dit spel is van een andere versie.");
+			if (!lees_welkom(b, welkom)) return op("Jullie hebben niet dezelfde versie van het spel. Werk het allebei bij.");
 			stand = BINNEN;
 			break;
 		case WEIGER:

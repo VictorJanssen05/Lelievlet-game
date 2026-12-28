@@ -77,7 +77,7 @@ std::string Huis::maak_kamer(Instellingen i, const std::string& ip, double nu) {
 	}
 	const auto blok = gedeeld.geblokkeerd.find(ip);
 	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second.tot) return geopend_briefje(sleutel, 0, "De beheerder heeft je van deze server gehaald.");
-	if (i.spelversie != versie) return geopend_briefje(sleutel, 0, "De server heeft een andere versie van het spel. Werk het spel bij.");
+	if (i.spelversie != versie) return geopend_briefje(sleutel, 0, versie_zin(i.spelversie, versie));
 	if (vol() || van_hem >= PER_IP) return geopend_briefje(sleutel, 0, "Er zijn al genoeg spellen open. Doe met een daarvan mee.");
 	if (i.naam.empty() || (gedeeld.ongepast && gedeeld.ongepast(i.naam))) i.naam = i.race ? "Wedstrijd" : "Vrij zeilen";
 	i.stop_als_leeg = true;

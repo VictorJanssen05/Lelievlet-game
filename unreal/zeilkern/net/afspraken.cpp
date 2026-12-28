@@ -134,6 +134,12 @@ bool lees(Lezer& l, Staat& v) {
 }
 
 Bytes pak_hallo(const Hallo& h) { return begin(HALLO).u16(h.versie).tekst(h.spelversie).tekst(h.naam).tekst(h.sleutel).tekst(h.zelfde).u8(h.boot).b; }
+std::string versie_zin(const std::string& jij, const std::string& ander) {
+	const int j = std::atoi(jij.c_str()), a = std::atoi(ander.c_str());
+	if (j == a) return "Jullie hebben niet dezelfde versie van het spel. Werk het allebei bij.";
+	return j < a ? "Jij hebt een oudere versie van het spel. Werk jouw spel bij." : "Dit spel draait op een oudere versie. De ander moet het spel bijwerken.";
+}
+
 bool lees_hallo(const Bytes& b, Hallo& h) {
 	Lezer l = open(b);
 	h.versie = l.u16();
