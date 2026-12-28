@@ -167,12 +167,16 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 	om.helling = g.helling;
 	om.kast = !schouw;
 	const int buur = schouw ? 1 : 2;      // op zijn bank zit ook de vierde
+	leeft_mee.stap(dt, g.beleefd, aantal, nummer);
 	const double wil_vol = aantal == PLEKKEN ? 1.0 : 0.0;
 	vol = vol < 0.0 ? wil_vol : vol + std::clamp(wil_vol - vol, -dt / SCHUIFT, dt / SCHUIFT);
 	for (int i = 0; i < PLEKKEN; i++) {
 		Opvarende& o = wie[static_cast<size_t>(i)];
 		o.zichtbaar = i < aantal;
-		if (!o.zichtbaar) continue;
+		if (!o.zichtbaar) {
+			overstap[i] = {};      // komt hij straks aan boord, dan zit hij meteen aan de goede kant
+			continue;
+		}
 		Zitplaats z;
 		double wacht = 0.05 + 0.06 * ((nummer + i * 3) % 4);
 		if (i == 0) {
@@ -218,11 +222,15 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		for (int k = 0; k < 2; k++) doet.houdt[k] = overstap[i].bezig(k);      // helmstok en schoot
 		if (i == 0) doet.los = 0.3;
 		const double zelf = 1.0 - 0.8 * overstap[i].midden();      // onderweg let hij op waar hij loopt
-		doet.rustig = i == groeter && i > 0 ? 1.0 : overstap[i].rustig();
+		const bool vrij[2] = {!doet.houdt[0], !doet.houdt[1]};
+		const double juicht = overstap[i].onderweg() || i == groeter ? 0.0 : leeft_mee.juicht(i);
+		doet.rustig = (i == groeter && i > 0) || juicht > 0.0 ? 1.0 : overstap[i].rustig();
 		doet.leun *= zelf;
 		doet.buig *= zelf;
 		doet.los *= zelf;
+		doet.buig += leeft_mee.schiet(i);
 		o.lijf->zit(stand, doet);
+		if (leeft_mee.juicht(i) > 0.0 && (juicht <= 0.0 || juicht >= o.lijf->juich(vrij, juicht, leeft_mee.manier(i)))) leeft_mee.klaar(i);
 	}
 	groet(dt, g, aantal, nummer);
 }

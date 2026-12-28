@@ -91,6 +91,10 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 
 /// Wat er nu meteen kan, dus ook niet te snel.
 int VletSpel::Binnen::kan_vast() {
+	if (const boten::Wachtschip* schip = aan_stuur >= 0 ? motorboten[aan_stuur].boot->wachtschip() : nullptr) {      // de Avontuur in een kolk; je eigen vlet ligt ergens anders
+		const Vector2 ik(schip->plek().x, schip->plek().z);
+		return plas.op_route(ik.x) && plas.route->sluizen.in_kolk(ik) && !schip->vast && schip->trossen.aantal_vast() == 0 ? 1 : 0;
+	}
 	const double v = std::sqrt(vlet.u * vlet.u + vlet.v * vlet.v);
 	if (vast != 0 || v > PAAL_V) return 0;
 	if (ponton.wil_anker()) return 3;

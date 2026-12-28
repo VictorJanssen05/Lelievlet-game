@@ -13,7 +13,7 @@
 
 using namespace lessen;
 
-static constexpr double DT = 1.0 / 60.0, REACTIE = 0.8, TREK = 0.35, HOOGUIT = 400.0;      // s, s, schoot per s, s
+static constexpr double DT = 1.0 / 60.0, REACTIE = 0.8, TREK = 0.35, HOOGUIT = 400.0, EXAMEN = 600.0;      // s, s, schoot per s, s, s
 
 static std::string lees(const std::string& pad) {
 	std::ifstream f(pad, std::ios::binary);
@@ -82,14 +82,14 @@ static bool vaar(const std::string& spel, const Variant& l, const Variant& oorza
 	LesLoop loop(l, Oefenveld(Vector2(), env.wind_base_from, 110.0), oorzaken);
 	for (const auto& s : loop.steigers()) phys.obstacles.append(Variant::boek({{"a", s.a}, {"b", s.b}, {"r", 0.9}}));
 	Variant inp = Variant::boek({{"rudder", 0.0}, {"player", 0.0}, {"sheet", 0.45}, {"jib_sheet", 0.45}, {"jib_mode", "normal"}, {"board", 1.0},
-			{"main_hoist", 1.0}, {"jib_hoist", 1.0}, {"crew_count", 2}, {"auto_hike", true}, {"free_helm", false}});
+			{"main_hoist", 1.0}, {"jib_hoist", 1.0}, {"crew_count", 3}, {"auto_hike", true}, {"free_helm", false}});
 	loop.begin(phys, env, inp);
 	LesCoach coach;
 	Beginner kind;
 	std::map<std::string, double> gehoord;      // s per zin
 	const int tips = static_cast<int>(geheel(l["tips"]));
 	double t = 0.0;
-	while (!loop.af && t < HOOGUIT) {
+	while (!loop.af && t < (Leerlijn::is_examen(l) ? EXAMEN : HOOGUIT)) {
 		if (loop.opdracht().mislukt) {
 			loop.opnieuw(phys, env, inp);
 			coach.reset();

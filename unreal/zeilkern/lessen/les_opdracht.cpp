@@ -236,7 +236,7 @@ void LesOpdracht::drenkeling(const LesStand& s) {
 	}
 	if (t < 8.0) return;      // net overboord
 	const Vector2 dwars(s.boeg.y, -s.boeg.x);      // rechts van de boot
-	if (r.dot(dwars) * -signf(s.rel) <= -0.4) fout("lij", "Pak iemand op aan de kant waar de wind vandaan komt.");
+	if (r.dot(dwars) * -signf(s.rel) <= -0.4) fout("lij", "Haal iemand binnen aan loef, dus waar de wind vandaan komt, vlak achter de stag.");
 	if (t > getal_uit("tijd", 9999.0)) fout("tijd", "Het duurde lang: draai meteen en houd je rondje klein.");
 	af(3);
 }

@@ -25,7 +25,7 @@
     {"id": "drenkeling", "naam": "Man over boord", "icoon": "boei", "wsa": 3, "wal": "", "ruim": 45, "opdrachten": [
       {"soort": "vaar", "reis": true, "tekst": "Vaar naar de boei, dan heb je de ruimte", "naar": [-50, 10], "straal": 10},
       {"soort": "vaart", "reis": true, "tekst": "Maak vaart met halve wind. Let goed op!", "ms": 1.2, "sec": 2},
-      {"soort": "drenkeling", "tekst": "Man over boord! Vaar eerst van de wind af. Draai terug en stop naast hem"}
+      {"soort": "drenkeling", "tekst": "Man over boord! Vaar eerst van de wind af. Draai terug en stop met hem aan loef, vlak achter de stag"}
     ]},
     {"id": "overstag", "naam": "Overstag", "icoon": "bocht", "wsa": 1, "wal": "", "opdrachten": [
       {"soort": "overstag", "tekst": "Ga overstag: draai naar de wind toe en door", "keer": 1},

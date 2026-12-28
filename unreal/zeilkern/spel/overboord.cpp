@@ -63,11 +63,17 @@ void Overboord::begin(bool naar_wal, bool uit_water) {
 	loopt = true;
 	uit = naar_wal;
 	nat = uit_water && !uit;
-	klaar_gezet = false;
+	klaar_gezet = bij_deur = false;
 	houding_was.clear();
 	hand_over = 0.0;
 	t = 0.0;
 	deel_zit = uit ? 1.0 : 0.0;
+}
+
+void Overboord::begin_bij(const Vector2& waar) {
+	begin(false, true);
+	bij_deur = true;
+	deur = waar;
 }
 
 /// Waar zijn voeten komen. z en w: hoe hij zit en staat, op de kaart.
@@ -75,7 +81,10 @@ void Overboord::plan(const Lijf& lijf, const Stand& z, const Stand& w, const Sta
 	const Basis terug = boot.basis.transposed();
 	const auto in_boot = [&](const Vector3& p) { return Voetplek{terug * (p - boot.plek), true}; };
 	const Vector3 hz = v3(lijf.heup_in(z)), hw = v3(lijf.heup_in(w));
-	const Vector2 van(hz.x, hz.z), weg = Vector2(hw.x, hw.z) - van;
+	const Vector3 door = bij_deur ? boot * Vector3(deur.x, 0.0, 0.0) : hz;      // vanaf hier gaat het recht naar buiten
+	const Vector3 buitenwaarts = boot.basis * Vector3(0.0, 0.0, signf(deur.y));
+	const Vector2 van(door.x, door.z), naar_wal = Vector2(hw.x, hw.z) - van, recht = Vector2(buitenwaarts.x, buitenwaarts.z).normalized();
+	const Vector2 weg = bij_deur ? recht * maxf(naar_wal.dot(recht), 0.0) : naar_wal;
 	const double ver = weg.length();
 	stappen.clear();
 	if (ver > VER || ver < 0.2) {
@@ -153,7 +162,11 @@ void Overboord::plan(const Lijf& lijf, const Stand& z, const Stand& w, const Sta
 			stap(eerst, plek(binnen, eerst, vloer), true, true);
 			stap(1 - eerst, plek(binnen, 1 - eerst, vloer), true, true);
 		}
-		for (int i = rijen - 1; i > 0; i--) for (const int k : {eerst, 1 - eerst}) stap(k, plek(midden + (binnen - midden) * i / rijen, k, vloer), true, false);
+		if (bij_deur) {      // van het boord schuin naar zijn plek
+			const Vector3 ver_van[2] = {plek(binnen, 0, vloer), plek(binnen, 1, vloer)};
+			const int n = std::max(1, static_cast<int>(std::ceil(((ez[0] + ez[1] - ver_van[0] - ver_van[1]) * 0.5).length() / PAS)));
+			for (int i = 1; i < n; i++) for (const int k : {eerst, 1 - eerst}) stap(k, ver_van[k].lerp(ez[k], static_cast<double>(i) / n), true, false);
+		} else for (int i = rijen - 1; i > 0; i--) for (const int k : {eerst, 1 - eerst}) stap(k, plek(midden + (binnen - midden) * i / rijen, k, vloer), true, false);
 		for (const int k : {eerst, 1 - eerst}) stap(k, ez[k], true, false);
 	}
 	duur = nu + (uit ? NA_UIT : NA_IN);

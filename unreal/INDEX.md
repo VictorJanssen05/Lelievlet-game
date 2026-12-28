@@ -240,6 +240,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| De bemanning juicht bij een finish of gehaalde les, en voelt een botsing | `spel/meeleven.cpp`, `wal/lijf_groet.cpp` | `Meeleven::stap`, `Lijf::juich`; test `spel/test_meeleven.cpp` |
 | Wie er overboord ligt: water trappelen, naar je kijken, zwaaien | `spel/drenkeling.cpp` | `Drenkeling::stap`; test `spel/test_drenkeling.cpp` |
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
@@ -288,6 +289,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Installatie voor Windows of Mac maken | `installatie/windows/installatie_maken.bat`, `installatie/mac/installatie_maken.sh` | |
 | Wat de starter (`Lelievlet.exe`) doet en zegt | `installatie/starter/starter.cpp` | `doe`, `werk_bij`, `verwijderen` |
 | Bijwerken: alleen stukken die anders zijn, onderbroken download, op zijn plek zetten | `installatie/starter/bijwerken.cpp` | `zet_klaar`, `plaats` |
+| Uitleg voor spelers, makers en licenties | `installatie/mee/LEESMIJ.txt`, `installatie/mee/BRONNEN.txt` | |
 | Welke bestanden meegaan in de installatie | `installatie/starter/pakken.cpp` | `mee`, `knip` |
 | Laadscherm: foto of video, balk en tekst zolang een level laadt | `Laadscherm/VletLaadscherm.cpp`, titel en foto per kaart in `spel/gebied.h` | `ZetKlaar`, `MaakScherm`, `HoeVer` |
 | Laadscherm laten staan tot het water en de modellen te zien zijn | `Laadscherm/VletLaadwacht.cpp` | `WachtOpBeeld`, `Kijk`, `Bezig` |

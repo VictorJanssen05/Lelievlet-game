@@ -120,6 +120,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	const Houding& gk = beeld.deel[GIEK];
 	g.om = {0.0, {gk.plek.x, gk.plek.y, std::atan2(-gk.x.z, gk.x.x), vlet.main_hoist > 0.5 ? vlet.main_cloth.boom_len : 0.0}, {vlet.sheet, vlet.jib_sheet}, {roer.x, roer.y, roer.z}, {roer_as.x, roer_as.y, roer_as.z}, beeld.roer * vlet.rudder_max_angle_rad, {vlet.main_hoist, vlet.jib_hoist}, true, {vlet.main_cloth.rif_m, rif::dikte(vlet.main_cloth.rif_m, 0.25)}};
 	zoek_buur(g, beeld.boot);
+	g.beleefd = {les.gelukt, les.gehaald + baan.gehaald, meters.klap_ms};
 	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, g, boot_nr);
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman

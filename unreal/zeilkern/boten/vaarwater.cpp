@@ -5,8 +5,8 @@
 namespace boten {
 
 static constexpr double G = 9.81;
-static constexpr double KEERKOPPELING = 3.20;      // aanname: zo vaart hij op de plas 10 km/u bij 2100 toeren (Victor, 2026-12-23)
-static constexpr double KG = 1.25;                 // m boven de kiel, aanname: zwaartepunt van een schip met ballast en een lage roef
+static constexpr double KEERKOPPELING = 3.36;      // aanname: zo vaart hij op de plas 10 km/u bij 2100 toeren (Victor, 2026-12-23)
+static constexpr double KG = 1.0;                  // m boven de kiel, aanname: zwaartepunt van een schip met ballast en een lage roef
 static constexpr double DEMPING = 0.12;            // deel van kritisch, aanname voor een platte bodem met hoekige kimmen
 static constexpr double MEEST = 6.0;               // harder stroomt het water nooit langs hem, in keren zijn vaart
 static constexpr double WEG_VRIJ = 0.35;           // zoveel van het water blijft er minstens vrij naast en onder hem in een kolk
@@ -53,7 +53,8 @@ void Vaarwater::werk(WachtschipPhysics& b, const LakeData* plas, double t, doubl
 	const double tg = getal(v["draft_body"]), br = getal(v["bwl"]), lwl = getal(v["lwl"]), cb = getal(v["cb"]), am = getal(v["grootspant"]);
 	double d = 100.0, w = 1000.0;
 	if (plas != nullptr) plas->vaarwater(b.pos.x, b.pos.z, Vector2(b.starboard().x, b.starboard().z), 0.5 * br, t, d, w);
-	d = maxf(d, tg * 1.12);
+	const double diepst = getal(v["draft_max"]);      // de scheg steekt onder de vlakke bodem uit
+	d = maxf(d, diepst + 0.1);
 	// geleidelijk: de romp is 23 m lang, dus hij merkt een andere bodem niet ineens
 	const double mee = diepte > 99.0 ? 1.0 : 1.0 - std::exp(-dt * maxf(absf(b.u), 0.5) / (0.5 * lwl));
 	diepte = lerpf(diepte, d, mee);
@@ -69,8 +70,8 @@ void Vaarwater::werk(WachtschipPhysics& b, const LakeData* plas, double t, doubl
 	b.ondiep_r = minf(kijima(1.5 - 7.14 * 2.0 * tg / lwl), 12.0);
 	b.ondiep_dwars = minf(kijima(1.0), 6.0);
 	b.ondiep_mee = meewater(diepte / tg, br / tg);
-	b.inzakken = minf(inzakken(getal(v["vol_uw"]), lwl, diepte, b.u * (1.0 + smal)), 0.5 * (diepte - tg));
-	onder_kiel = diepte - tg - b.inzakken;
+	b.inzakken = minf(inzakken(getal(v["vol_uw"]), lwl, diepte, b.u * (1.0 + smal)), 0.5 * (diepte - diepst));
+	onder_kiel = diepte - diepst - b.inzakken;
 }
 
 }  // namespace boten

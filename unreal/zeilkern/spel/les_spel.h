@@ -42,6 +42,7 @@ public:
 
 	std::string zin, geroepen;                 // van de instructeur, en even groot in beeld
 	double geroepen_t = 0.0;
+	int gelukt = 0, gehaald = 0;               // opdrachten en hele lessen, voor de bemanning (meeleven.h)
 	std::vector<Voorwerp> spullen;
 	int spullen_versie = 0;
 

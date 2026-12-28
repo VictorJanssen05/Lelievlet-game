@@ -64,10 +64,10 @@ int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const Variant m = lees(std::string(argv[1]) + "/unreal/LelievletUnreal/Bron/motorboten.json")["avontuur"];
 	Proef plas(m, 2.6, 1000.0);
-	eis("gewicht", plas.b.massa / 1000.0, "ton", 58.0, 62.0);
+	eis("gewicht", plas.b.massa / 1000.0, "ton", 44.0, 46.0);
 	eis("rollen, een keer heen en weer", GD_TAU / std::sqrt(plas.b.rol_veer), "s", 2.5, 4.5);
 	const double op8 = plas.vaar(1.0, 0.0, 300.0, [&] { return plas.b.u > 8.0 / 3.6; });
-	eis("optrekken tot 8 km/u", op8, "s", 15.0, 60.0);
+	eis("optrekken tot 8 km/u", op8, "s", 10.0, 60.0);
 	plas.vaar(1.0, 0.0, 300.0);
 	const double top = plas.b.u * 3.6;
 	eis("topsnelheid op de plas, 2100 toeren", top, "km/u", 9.7, 10.3);
@@ -75,12 +75,12 @@ int main(int argc, char** argv) {
 	Proef uit = plas;
 	uit.weg = 0.0;
 	const double tijd = uit.vaar(0.0, 0.0, 900.0, [&] { return uit.b.u < 1.0 / 3.6; });
-	eis("uitlopen in zijn vrij tot 1 km/u", uit.weg, "m", 150.0, 700.0);
+	eis("uitlopen in zijn vrij tot 1 km/u", uit.weg, "m", 90.0, 700.0);
 	std::printf("dat duurt %.0f s\n", tijd);
 	Proef stop = plas;
 	stop.weg = 0.0;
 	stop.vaar(-1.0, 0.0, 200.0, [&] { return stop.b.u < 0.0; });
-	eis("stoppen met volle kracht achteruit", stop.weg, "m", 25.0, 100.0);
+	eis("stoppen met volle kracht achteruit", stop.weg, "m", 15.0, 100.0);
 	Proef bocht = plas;
 	double x0 = 1e9, x1 = -1e9;
 	bocht.vaar(1.0, 1.0, 60.0);

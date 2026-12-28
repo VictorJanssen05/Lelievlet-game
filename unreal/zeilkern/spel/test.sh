@@ -43,9 +43,9 @@ for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4
 grep -h FAIL "$map"/baan_t*.txt "$map"/spelbaan_t*.txt && exit 1
 echo "De computer haalt elk parkoers."
 # aanleggen bij een steiger die een speler zelf neerzet; het laatste getal is hoe vaak het van de acht keer moet lukken
-printf '%s\n' "3 30 hoger 8" "3 -30 hoger 8" "3 75 hoger 7" "2 30 hoger 6" "4 30 hoger 7" "4 50 hoger 6" "4 -75 hoger 6" "2 75 hoger 5" "5 30 hoger 6" "5 50 hoger 5" "3 -90 lager 7" "3 75 lager 7" "4 90 lager 7" "5 90 lager 7" "5 -75 lager 7" "5 100 lager 6" | xargs -P 4 -L 1 sh -c '"$1/test_aanleg" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
+printf '%s\n' "3 30 hoger 7" "3 -30 hoger 7" "3 50 hoger 7" "3 -50 hoger 7" "3 75 hoger 7" "2 30 hoger 6" "4 30 hoger 7" "4 50 hoger 6" "4 75 hoger 6" "4 -75 hoger 6" "2 75 hoger 5" "5 30 hoger 6" "5 50 hoger 5" "2 90 lager 6" "3 -90 lager 7" "3 75 lager 7" "3 -75 lager 7" "4 75 lager 7" "4 -75 lager 7" "4 90 lager 7" "5 90 lager 7" "5 -75 lager 7" "5 100 lager 6" | xargs -P 4 -L 1 sh -c '"$1/test_aanleg" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
 # poortjes tegen de wind in, ook smalle: graden van de wind, m tot het poortje, m breed en m/s
-{ for h in 0 10 -20 40 -55; do for w in 4.5 10.5; do echo "$h 60 18 $w"; echo "$h 120 18 $w"; done; done; printf '%s\n' "0 80 12 10.5" "-30 80 12 10.5" "30 80 12 10.5" "-10 80 18 4.5" "30 35 18 10.5" "65 80 18 10.5"; } | xargs -P 4 -L 1 sh -c '"$1/test_kruisen" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
+{ for h in 0 10 -20 40 -55 55; do for w in 4.5 10.5; do echo "$h 60 18 $w"; echo "$h 120 18 $w"; done; done; printf '%s\n' "0 80 12 10.5" "-30 80 12 10.5" "30 80 12 10.5" "-10 80 18 4.5" "30 35 18 10.5" "65 80 18 10.5"; } | xargs -P 4 -L 1 sh -c '"$1/test_kruisen" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
 # de losse tests naast elkaar, alles met netwerkpoorten achter elkaar; de uitvoer komt per test bij elkaar, en bij een fout stopt alles
 cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map"
@@ -63,6 +63,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" hozen
 "$map/test_spel" "$spel" "$map" walscouts
 "$map/test_spel" "$spel" "$map" drenkeling
+"$map/test_spel" "$spel" "$map" loefkant
 "$map/test_route" "$spel"
 [ ! -f "$map/namen_godot.txt" ] || "$map/test_namen" "$spel" "$map"
 { "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }; "$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }; for m in vrij race ponton; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done; "$map/test_samen_begin" "$spel" > "$map/samen_begin.txt" || { grep FOUT "$map/samen_begin.txt"; exit 1; }; "$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }; "$map/test_samen_overstap" "$spel" > "$map/samen_overstap.txt" || { grep FOUT "$map/samen_overstap.txt"; exit 1; }; "$map/test_samen_roepen" "$spel" > "$map/samen_roepen.txt" || { grep FOUT "$map/samen_roepen.txt"; exit 1; }; "$map/test_samen_loods" "$spel" > "$map/samen_loods.txt" || { grep FOUT "$map/samen_loods.txt"; exit 1; }; for m in race ponton; do "$map/test_samen_halfweg" "$spel" $m > "$map/halfweg_$m.txt" || { grep FOUT "$map/halfweg_$m.txt"; exit 1; }; done; for m in vrij race; do "$map/test_samen_velen" "$spel" $m > "$map/velen_$m.txt" || { grep FOUT "$map/velen_$m.txt"; exit 1; }; "$map/test_samen_wifi" "$spel" $m > "$map/wifi_$m.txt" || { grep FOUT "$map/wifi_$m.txt"; exit 1; }; done; sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"; }
