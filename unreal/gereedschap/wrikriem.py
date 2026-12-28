@@ -70,7 +70,7 @@ def neem(boot, naam, plek, hoort, weg=()):
             waar = {}
             for wat, nr in deel["attributes"].items():
                 a = rij(j, d, nr)[nodig]
-                waar[wat] = erbij(los, ld, a - np.array(plek) if wat == "POSITION" else a, "VEC2" if a.shape[1] == 2 else "VEC3", 34962)
+                waar[wat] = erbij(los, ld, a - np.array(plek) if wat == "POSITION" else a, "VEC%d" % a.shape[1], 34962)
             los["materials"].append(stof)
             stukken.append(dict(material=len(los["materials"]) - 1, attributes=waar, indices=erbij(los, ld, om.reshape(-1, 1), "SCALAR", 34963)))
         if raak.all():
@@ -103,7 +103,7 @@ def stootwil():
         waar = {}
         for wat, nr in deel["attributes"].items():
             a = rij(j, d, nr)[nodig]
-            waar[wat] = erbij(los, ld, a - np.array(STOOTWIL) if wat == "POSITION" else a, "VEC2" if a.shape[1] == 2 else "VEC3", 34962)
+            waar[wat] = erbij(los, ld, a - np.array(STOOTWIL) if wat == "POSITION" else a, "VEC%d" % a.shape[1], 34962)
         stukken.append(dict(material=deel["material"], attributes=waar, indices=erbij(los, ld, om.reshape(-1, 1), "SCALAR", 34963)))
         print("vlet_stootwil", int(hier.sum()), "driehoeken")
     los["meshes"] = [dict(name="vlet_stootwil", primitives=stukken)]
