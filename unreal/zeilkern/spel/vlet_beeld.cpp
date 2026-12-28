@@ -37,7 +37,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	uit.deel[ROMP] = houding(romp);
 	uit.deel[GIEK] = houding(st_giek);
 	uit.deel[GAFFEL] = houding(st_gaffel);
-	uit.deel[RIJGLIJN] = doekrand::rijglijn(schouw, giek, (g.boom_angle + g.gaff_twist_rad * 0.5) * zwaai, maxf(0.03, klauw_plek.y / gaffel_y));      // gereefd zitten de ogen dichter op elkaar
+	uit.deel[RIJGLIJN] = doekrand::rijglijn(schouw, giek, (g.boom_angle + g.gaff_twist_rad * 0.5) * zwaai, maxf(0.03, klauw_plek.y / klauw));      // gereefd: zie vlet_rif.cpp
 	if (zoals_godot) uit.deel[RIJGLIJN] = houding(st_giek * Stand3{Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, maxf(0.03, klauw_plek.y / klauw), 0.0), Vector3(0.0, 0.0, 1.0)), Vector3()});
 	uit.deel[ROER] = houding({Basis(roer_as, vlet.rudder * vlet.rudder_max_angle_rad), roer});
 
@@ -84,6 +84,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	}
 
 	maak_zeil(uit.zeil[0], vlet.main_cloth, vlet.main_hoist, &st_giek, &st_gaffel, elev);
+	uit.zeil[0].gereefd = g.rif_m > 0.001 ? g.rif_m / vlet.main_cloth._heel_zeil().y : 0.0;
 	maak_banden(uit);
 	maak_mast(uit);
 	maak_sleeplijn(uit.lijnen);      // als laatste, net als bij de anderen
@@ -101,6 +102,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	for (int z = 0; z < 2; z++) {
 		const Zeil &a = vorig.zeil[z], &c = nieuw.zeil[z];
 		beeld.zeil[z].zichtbaar = c.zichtbaar;
+		beeld.zeil[z].gereefd = c.gereefd;
 		beeld.zeil[z].punten.resize(c.punten.size());
 		beeld.zeil[z].normalen.resize(c.punten.size());
 		for (size_t i = 0; i < c.punten.size(); i++) {
@@ -119,6 +121,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
 	maak_schoten(dt);
+	maak_rif();
 	maak_anderen(t, dt);
 }
 

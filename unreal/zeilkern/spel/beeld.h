@@ -30,6 +30,7 @@ struct Zeil {
 	std::vector<Punt> punten, normalen;      // (nu + 1) x (nv + 1), in de assen van de boot; normaal van de bakboordkant
 	std::vector<uint32_t> kleuren;           // 0xRRGGBBAA per punt: de druk op het zeil; leeg als die uit staat
 	bool zichtbaar = true;
+	double gereefd = 0.0;                    // welk deel van de hoogte om de giek gerold zit
 };
 
 /// Iets dat in een les of parkoers op het water ligt. Een steiger ligt langs x en is lengte m lang; de rest is een model op ware grootte.
@@ -146,6 +147,19 @@ struct ZeilVorm {
 	std::vector<float> uv_bb, uv_sb;
 	std::vector<int32_t> driehoeken_bb, driehoeken_sb;      // volgorde zoals Godot: met de klok mee is de voorkant
 };
+
+/// Het doek dat bij een rif om de giek zit (vlet_rif.cpp). Verandert alleen als er gerold wordt.
+struct RifRol {
+	bool er = false;
+	double m = -1.0;                         // zoveel meter doek
+	Zeil doek;                               // in de assen van de giek, met de stof van de bakboordkant van het zeil
+	ZeilVorm vorm;
+	std::vector<Houding> bindsels;           // om de mast, elk van een oog naar het volgende, in de assen van de rijglijn; die van een heel zeil is dan weg
+};
+namespace rif {
+/// Welk stuk van het plaatje bij elk punt van een zeil hoort als er een deel om de giek zit. kant: 0 bakboord, 1 stuurboord.
+std::vector<float> uv(const ZeilVorm& vorm, int kant, double deel);
+}
 
 /// Plaatjes voor het water, vier getallen per punt.
 struct Golfplaatjes {
