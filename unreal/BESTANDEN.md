@@ -316,6 +316,7 @@ Alles van de twee sluizen, naar foto's van Victor. Draai `maak_sluis.py` en daar
 - `muurgroen.py`: varens en gras in de voegen van de kolkmuren, in `Bron/sluisgroen.json`; draaien na `maak_sluis.py`
 - `tuin.py`: terras, vlonder, schuur en oprit van het sluishuis, en het prieel naast de Langepadbrug; `kade.py` en `brug.py` gebruiken dit
 - `grondkaart.py`: gras tot onder de kade van de Bergsluis in `Bron/kaartgrond/`; draai dit na `grond/kaartgrond.py`
+- `treurwilg.mjs`, `treurwilg.py`: de twee grote wilgen naast het Kralingseverlaat (model uit TreeGen Studio, MIT), in `Bron/scene.json`; draaien na elke nieuwe `scene.json`
 - `heesters.py`: struiken naast de sluizen, in `Bron/struiken_route.json`; draaien na `groen_buiten.py` en `groen_gemeten.py`
 - `maat.py`: alle maten van de sluizen; `opmaat.py`: zet de sluizen in `route.json` en `scene.json` op hun echte maat, met de wachtsteiger tegen de oever; `vaargeul.py`: maakt de vaarlijn door het Kralingseverlaat diep genoeg. Alle drie draaien mee in `maak_sluis.py`
 - `voorhaven.py`: het water voor en achter de Bergsluis, in `Bron/route_kade_1.glb`; zet ook de wachtplaatsen en de geleiding in `obstakels` van `Bron/scene.json`, dus na een nieuwe export van de haven `maak_sluis.py` draaien
