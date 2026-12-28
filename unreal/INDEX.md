@@ -151,6 +151,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zelf een parkoers maken in Unreal: bestanden, muis en controller, foto's (`-bouwfoto`) | `Source/VletBouw.cpp` | `Lees`, `Bewaar`, `Invoer`, `Foto` |
 | De kaart van de plas onder het parkoers | `gereedschap/plaskaart.py` | `vloeiend`, `teken` |
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
+| Parkoers: bij een steiger of drenkeling op tijd zeggen dat de zeilen los of neer moeten | `spel/baan_raad.cpp` | `aanwijzing` |
 | Waar de pijl bij een parkoers heen wijst: om de boei heen, door het poortje | `wedstrijd/stuurautomaat.cpp` | `wijs`; test `spel/test_wijzer.cpp` |
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
 | Schermen van een wedstrijd: aftellen, stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_aftellen`, `race_balk`, `race_uitslag` |

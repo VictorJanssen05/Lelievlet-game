@@ -132,6 +132,10 @@ double Stuurautomaat::langs_boeien(const std::vector<Vector2>& boeien, const Vec
 
 Vector2 Stuurautomaat::wijs(const Poort& p, const Vector2& plek) {
 	if (p.soort == Poort::BOEI) return Stuurautomaat::mik(p, plek);
+	if (p.soort == Poort::AANLEG) {      // niet dwars op de steiger af, maar naar een plek erachter en dan erlangs
+		const double ver = plek.distance_to(p.midden);
+		return (p.midden + p.normaal * clampf(ver * 0.2, 0.5, 1.5) - p.richting * clampf((ver - 3.0) * 0.7, -3.0, 6.0) - plek).normalized();
+	}
 	if (!p.is_lijn()) return (p.midden - plek).normalized();
 	const Vector2 opzij = rechts_van(p.richting);
 	const double langs = (plek - p.midden).dot(p.richting), naast = (plek - p.midden).dot(opzij), half = p.breed * 0.5;

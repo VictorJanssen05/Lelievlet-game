@@ -198,9 +198,10 @@ void Lijf::kijk(double links, double op) {
 	if (scharnier.empty() || (links == 0.0 && op == 0.0)) return;
 	onthoud();
 	const P3 g = gezicht();
-	if (std::hypot(g[0], g[2]) > 0.5) {      // in zijn eigen beweging keek hij misschien al opzij: dat telt minder als hij ergens naar kijkt, en verder dan zijn nek gaat het niet
+	if (const double vooruit = std::clamp((std::hypot(g[0], g[2]) - 0.5) * 4.0, 0.0, 1.0); vooruit > 0.0) {      // in zijn eigen beweging keek hij misschien al opzij: dat telt minder als hij ergens naar kijkt, en verder dan zijn nek gaat het niet
 		const double zelf = std::atan2(-g[2], g[0]);
-		links = std::clamp(zelf * (1.0 - 0.7 * std::fmin(1.0, std::fabs(links) / 0.4)) + links, -NEK, NEK) - zelf;
+		const double wordt = std::clamp(zelf * (1.0 - 0.7 * std::fmin(1.0, std::fabs(links) / 0.4)) + links, -NEK, NEK) - zelf;
+		links += (wordt - links) * vooruit;      // naar de grond kijken gaat vloeiend over in opzij kijken
 	}
 	const auto bot = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
 	for (const int nr : {17, 18}) {

@@ -4,6 +4,7 @@
 #include "baan_scherm.h"
 #include "hud_maat.h"
 #include "scherm_delen.h"
+#include "toetsen.h"
 
 namespace vletspel {
 
@@ -41,7 +42,8 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 		const Vector2 d = waar - spel.plek(), heen = Stuurautomaat::wijs(*p, spel.plek());
 		doel_pijl(doek, x + 64.0, 68.0, rad_to_deg(std::atan2(getal(heen.x), -getal(heen.y)) - std::atan2(kijk_x, -kijk_z)), d.length());
 		doek.tekst(x + 124, 32, p->naam + (p->naam.empty() ? "" : "   ") + std::to_string(loop.volgende + 1) + " van " + std::to_string(loop.baan.poorten.size()) + (in_de_wind(d, loop.baan.wind_van) ? "   In de wind: vaar zigzag" : ""), GEEL, 24);
-		doek.blok(x + 124, 66, b - 360.0, wat_nu(*p), WIT, 30);
+		const std::string raad = spel.voordoen ? "" : spel.aanwijzing();
+		doek.blok(x + 124, 66, b - 360.0, raad.empty() ? wat_nu(*p) : met_toetsen(raad, pad), raad.empty() ? WIT : GEEL, 30);
 	} else {
 		doek.tekst(x + 40, 56, "Klaar!", WIT, 40);
 	}
