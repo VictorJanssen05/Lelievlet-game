@@ -99,5 +99,24 @@ int test_wachtschip(VletSpel& s) {
 	tik(niets, 30);
 	p = schip().boot.plek;
 	meld(std::hypot(p.x - box.x, p.z - box.z) < 0.1 && s.meters().motor_vast && schip().touwen.size() == touw, "opnieuw: terug op zijn plek (m, stukjes touw)", std::hypot(p.x - box.x, p.z - box.z), static_cast<double>(schip().touwen.size()));
+	// naar een lage brug over het Schiekanaal: ver ervoor staat de mast, dichtbij ligt hij plat, en de stuurhut moet omlaag
+	const auto bij_brug = [&](double m) {      // m tot het midden van de brug, in de vaarrichting
+		s.leg_motorboot(static_cast<int>(NR), -4306.0 + 0.862 * m, 112.0 - 0.507 * m, 239.5);
+		tik(niets, 5);
+	};
+	const auto top = [&] { const Houding& h = deel("mast"); return h.plek.y + h.y.y * 5.5; };
+	tik(hut);      // weer omhoog
+	tik(niets, 60 * 9);
+	bij_brug(75.0);
+	meld(top() > 7.5 && deel("want").zichtbaar && s.meters().brug.empty(), "ver van de brug staat de mast (m hoog)", top(), 0.0);
+	bij_brug(20.0);
+	meld(top() < 2.8 && deel("mast").y.x < -0.9 && !deel("want").zichtbaar, "voor de brug ligt de mast plat naar achteren (m hoog)", top(), 0.0);
+	meld(s.meters().brug.ends_with("Stuurhut omlaag"), ("melding: " + s.meters().brug).c_str(), 0.0, 0.0);
+	tik(hut);
+	tik(niets, 60 * 9);
+	meld(s.meters().stuurhut_laag && s.meters().brug.empty(), "met de stuurhut omlaag zegt het spel niets meer", 0.0, 0.0);
+	tik(hut);
+	tik(terug);
+	tik(niets, 60 * 9);
 	return mis;
 }

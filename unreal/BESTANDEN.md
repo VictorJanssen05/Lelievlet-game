@@ -210,6 +210,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 ## Gereedschap: `gereedschap/`
 
 - `avontuur_maat.py`: brengt de Avontuur na `export.gd`, `vlaggen.py` en `rompmeten.py` op zijn echte maat (23,47 x 3,89 m)
+- `avontuur_mast.py`: snijdt daarna mast, want en kachelpijp van de Avontuur los, zodat ze plat kunnen onder een lage brug
 - `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stootwillen.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/loods.gd`, `export/lopen.gd`, `export/motorboten.gd` en `export/avontuur.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/groei.gd`, `export/sier.gd`, `export/gebied_vaart.gd`, `export/bootjes.gd`, `export/water.gd`, `export/les.gd`, `export/route.gd`, `export/route_sluis.gd`
 - `export_schouw.gd`: de lelieschouw, met `export/schouw.gd`; een eigen begin omdat de bemanning er anders zit (ook met een scherm)
 - `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`

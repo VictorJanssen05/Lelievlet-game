@@ -110,7 +110,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool thuis(double ruim) const;
 	};
 	/// Wat er in de stuurhut van de Avontuur beweegt, na de waarden van boten::Waarde.
-	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, BEELDWAARDEN };
+	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, B_MAST, B_WANT_WEG, BEELDWAARDEN };
 	boten::Insteek insteek;
 	std::vector<Motorplek> motorboten;
 	std::vector<MotorBeeld> motor_beeld;

@@ -209,6 +209,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |
 | Avontuur: touwen en licht in de stuurhut tekenen, foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `TekenLamp`, `AvontuurFotos` |
 | Avontuur op zijn echte maat, en de stootblokken als losse delen | `gereedschap/avontuur_maat.py` | `krimp`, `blokken`, `getallen`, `beeld` |
+| Mast, want en kachelpijp van de Avontuur als losse delen, plat onder een lage brug | `gereedschap/avontuur_mast.py`, `zeilkern/spel/vlet_avontuur.cpp`, `zeilkern/spel/motorboot_beeld.cpp` | `MAST_OM`, `MAST_PLAT`, `B_MAST`, `B_WANT_WEG` |
 | Avontuur: losse delen uit Godot halen | `gereedschap/export/avontuur.gd` | `leg`, `bolders` |
 | Rondlopen op een schip: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
 | Op een schip staan en lopen, voor elk dek gelijk | `wal/schipdek.cpp` | `vloer`, `loop`, `onthoud` |

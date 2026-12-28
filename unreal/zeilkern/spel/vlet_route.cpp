@@ -7,7 +7,7 @@
 namespace vletspel {
 
 namespace {
-constexpr double BRUG_ZEG = 45.0, MAST_PLAT = 28.0;      // m tot de brug: dan zeggen we het, en dan gaat een kale mast omlaag
+constexpr double BRUG_ZEG = 45.0, MAST_PLAT = 28.0, HUT_HOOG = 3.6;      // m tot de brug: dan zeggen we het, en dan gaat een kale mast omlaag; en zo hoog is de stuurhut van de Avontuur
 constexpr double STRIJKTIJD = 3.0, HOEK = 1.42;          // s, en rad achterover
 constexpr double SCHARNIER = 0.75;                       // m boven de waterlijn, bij de mastvoet
 constexpr double HOOG = 2.5;                             // m: een lijn die hoger vastzit, zit aan de mast
@@ -50,6 +50,12 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	}
 	plat = move_toward(plat, dicht && maxf(vlet.main_hoist, vlet.jib_hoist) < 0.05 ? 1.0 : 0.0, dt / STRIJKTIJD);
 	const Vector2 ik = mijn_plek();
+	const boten::Wachtschip* schip = aan_stuur >= 0 ? motorboten[aan_stuur].boot->wachtschip() : nullptr;
+	if (schip && !te_voet && plas.op_route(ik.x)) {      // zijn mast gaat vanzelf plat, de stuurhut doe je zelf
+		double ver = 0.0;
+		const route::Brug* brug = plas.route->bruggen.bij(ik, BRUG_ZEG + 12.0, ver);
+		if (brug && brug->onder < HUT_HOOG && schip->hut < 0.5) meters.brug = "Lage brug, " + meter(brug->onder) + " hoog. Stuurhut omlaag";
+	}
 	const int nr = plas.op_route(ik.x) ? plas.route->sluizen.knop_bij(ik) : -1;
 	leg_planken(ik);
 	volg_sluis(nr, ik);
