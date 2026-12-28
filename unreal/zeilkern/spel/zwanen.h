@@ -66,6 +66,8 @@ public:
 		std::function<double(double, double)> oever;      // m, onder nul is water
 		std::function<double(double, double)> hoogte;     // m boven de plas
 		std::function<void(const zeil::Vector2&, double, std::vector<zeil::Vector2>&)> palen;      // wat er in de buurt in het water staat
+		std::vector<zeil::Vector2> vaarweg;               // plekken midden op de vaarroute waar ook vogels horen
+		zeil::Vector2 helling(const zeil::Vector2& p, double stap) const;
 	};
 
 	/// Van elke soort een groep dicht bij waar je begint, de rest verspreid langs de oever tot half van het midden.
@@ -86,6 +88,8 @@ private:
 	double kans() { dobbel = dobbel * 1664525u + 1013904223u; return static_cast<double>(dobbel >> 8) / 16777216.0; }
 	double tussen(double a, double b) { return a + (b - a) * kans(); }
 	bool zet(const Water& water, int soort, const zeil::Vector2& bij, double van, double tot);
+	void groep(int soort, const Water& water, const zeil::Vector2& p, double hoek);
+	void langs_vaarweg(const Water& water);
 	bool plek_vrij(const Water& water, int soort, const zeil::Vector2& p);
 	void kies(Zwaan& z);
 	/// Weg van een boot die eraan komt; ja als hij moet maken dat hij wegkomt.

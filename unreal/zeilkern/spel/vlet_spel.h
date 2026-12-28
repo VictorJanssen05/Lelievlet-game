@@ -79,7 +79,7 @@ struct Invoer {
 /// Waar je op moet letten tijdens het zeilen; wanneer dat zo is, bepaalt zeil_tips.h.
 /// Wat er misgaat in een RIB; wanneer, bepaalt rib_gevoel.h.
 enum class RibLetOp { NIETS, GAAT_OM, LUCHT, WIEBELT, STAMPT, TE_STEIL };
-enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF, KLEM, IN_WIND_LINKS, IN_WIND_RECHTS, TE_LOS, TE_STRAK };
+enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF, KLEM, IN_WIND_LINKS, IN_WIND_RECHTS, TE_LOS, TE_STRAK, WRIKT_TEGEN };
 
 struct Meters {      // voor het scherm
 	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord

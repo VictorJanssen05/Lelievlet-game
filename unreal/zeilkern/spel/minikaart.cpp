@@ -11,7 +11,6 @@ namespace vletspel {
 using namespace zeil;
 using namespace kleur;
 
-static constexpr double KLEIN = 230.0, GROOT = 620.0, BOVEN = 64.0;      // punten; erboven staat de teller van de beelden per seconde
 static constexpr double VOL = 0.45;            // zoveel meer of minder wind dan gemiddeld is de volle kleur
 static constexpr int RIJEN = 1;                // per beeld
 static constexpr int STAPPEN = 6;              // zoveel tinten donker en licht
@@ -41,9 +40,7 @@ int MiniKaart::stap(int i, int j) const {
 std::vector<MeterDing> MiniKaart::beeld(double breed, int groot, const Boot& jij, const std::vector<Stip>& stippen, const Vector2& wind) const {
 	Doek d;
 	if (groot < 1 || absf(jij.x) > half || absf(jij.z) > half) return d.uit;
-	const double maat = groot > 1 ? GROOT / hud_maat(breed) : KLEIN, x = breed - HUD_RAND - maat, y = BOVEN, s = maat / (2.0 * half), k = groot > 1 ? 1.6 : 1.0;
-	const auto px = [&](double wx) { return x + maat * 0.5 + wx * s; };
-	const auto py = [&](double wz) { return y + maat * 0.5 + wz * s; };
+	const double maat = groot > 1 ? GROOT / hud_maat(breed) : KLEIN, x = breed - HUD_RAND - maat, y = BOVEN;
 	d.vak(x - 5, y - 5, maat + 10, maat + 10, ACHTER, 8);
 	d.plaatje(x, y, maat, plaatje);
 	MeterDing water;      // alles in een vorm: duizend losse vormen kosten Unreal te veel tijd
@@ -60,12 +57,20 @@ std::vector<MeterDing> MiniKaart::beeld(double breed, int groot, const Boot& jij
 		}
 	}
 	d.uit.push_back(std::move(water));
+	bovenop(d, breed, x, y, maat, half, groot, jij, stippen, wind);
+	return d.uit;
+}
+
+void MiniKaart::bovenop(Doek& d, double breed, double x, double y, double maat, double half, int groot, const Boot& jij, const std::vector<Stip>& stippen, const Vector2& wind) {
+	const double s = maat / (2.0 * half), k = groot > 1 ? 1.6 : 1.0;
+	const auto px = [&](double wx) { return x + maat * 0.5 + wx * s; };
+	const auto py = [&](double wz) { return y + maat * 0.5 + wz * s; };
 	for (const Stip& p : stippen) {
 		if (std::fabs(p.x) > half || std::fabs(p.z) > half) continue;
 		d.vlak(boog(px(p.x), py(p.z), 5.5 * k, 0.0, 360.0, 12), WIT);
 		d.vlak(boog(px(p.x), py(p.z), 4.0 * k, 0.0, 360.0, 12), p.kleur);
 	}
-	if (groot > 1) namen(d, stippen, x, y, maat);
+	if (groot > 1) namen(d, stippen, x, y, maat, half);
 	// jouw boot: een pijltje met een witte rand
 	const double fx = std::sin(jij.koers), fy = -std::cos(jij.koers);
 	for (const double r : {1.45, 1.0}) {
@@ -82,10 +87,9 @@ std::vector<MeterDing> MiniKaart::beeld(double breed, int groot, const Boot& jij
 	d.lijn({l.first, l.second, b.first, b.second, r.first, r.second}, BLAUW, 3.0 * k);
 	d.tekst(x + 10, y + 6, "N", WIT, 20.0 * k);
 	if (groot == 1) hud_groot(d.uit, 0, RECHTSBOVEN, breed);      // groot is hij al, en dan moet hij boven de windroos passen
-	return d.uit;
 }
 
-void MiniKaart::namen(Doek& d, const std::vector<Stip>& stippen, double x, double y, double maat) const {
+void MiniKaart::namen(Doek& d, const std::vector<Stip>& stippen, double x, double y, double maat, double half) {
 	constexpr double LETTER = 18.0, HOOG = 24.0, NAAST = 13.0;
 	struct Bord { double x, y, b; const std::string* naam; };
 	std::vector<Bord> al;

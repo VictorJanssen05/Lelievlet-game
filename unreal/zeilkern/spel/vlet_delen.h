@@ -19,7 +19,7 @@
 #include "klanken.h"
 #include "klem.h"
 #include "les_scherm.h"
-#include "minikaart.h"
+#include "routekaart.h"
 #include "overboord.h"
 #include "plas.h"
 #include "rib_gevoel.h"

@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "meterbeeld.h"
+#include "toetsen.h"
 #include "zeil_tips.h"
 
 using namespace vletspel;
@@ -113,6 +114,19 @@ int test_tips(VletSpel& s) {
 		}
 	}
 
+	{      // wrikken tegen harde wind in: na een halve minuut zegt hij dat zeilen sneller gaat; voor de wind, met vaart of bij een sluis niet
+		zeil::BoatPhysics boot;
+		const auto na = [&](double vaart, double rel, bool wrikt, int tellen) {
+			ZeilTips t;
+			ZeilKoers kk;
+			kk.wrikt = wrikt, kk.rel = rel, boot.u = vaart;
+			for (int i = 0; i < tellen * 60; i++) t.stap(boot, true, 1.0, 1.0 / 60.0, true, kk);
+			return t.nu() == ZeilTip::WRIKT_TEGEN;
+		};
+		const bool er = na(0.3, 20.0, true, 30) && na(0.3, -20.0, true, 30);
+		meld(er && !na(0.3, 20.0, true, 20) && !na(0.9, 20.0, true, 40) && !na(0.3, 150.0, true, 40) && !na(0.3, 20.0, false, 40), "wrikken tegen de wind in", er, 1.0);
+	}
+
 	// midden op de plas met de schoten goed: geen tip
 	const double wind = s.meters().windkracht;
 	for (const double bft : {3.0, 4.0}) {
@@ -153,6 +167,11 @@ int test_tips(VletSpel& s) {
 	const bool strijk = staat_er("Je ligt klem. Strijk de zeilen om af te duwen: 7 en 8");
 	m.wrikt = true;
 	meld(strijk && staat_er("Je ligt klem. Houd S vast om af te duwen"), "in beeld als je klem ligt", strijk, 1.0);
+	m.zeiltip = ZeilTip::WRIKT_TEGEN;
+	meld(staat_er("Tegen de wind in wrik je langzaam. Zeilen hijsen en kruisen: 7 en 8"), "in beeld als je tegen de wind in wrikt", 1.0, 1.0);
+	m.brug = "Mast plat. Wrik onder de brug door";
+	meld(staat_er("Tegen deze wind in wrik je niet onder de brug door. Minder wind: " + toets_naam(WIND_MINDER)), "in beeld als dat bij een lage brug is", 1.0, 1.0);
+	m.brug.clear();
 	m.zeiltip = ZeilTip::HELLING;
 	v.les = true;
 	meld(!staat_er("Je helt te veel. Grootschoot vieren: S"), "in een les zegt de les het", 0.0, 0.0);

@@ -1,7 +1,8 @@
-// Het kaartje rechts boven: er staan vlagen op, Tab maakt het groot of haalt het weg, en onderweg naar de Coolhaven is het er niet.
+// Het kaartje rechts boven: er staan vlagen op, Tab maakt het groot of haalt het weg, en onderweg naar de Coolhaven schuift het mee.
 // Dat een parkoers er zelf een heeft, kijkt test_baanscherm.cpp na.
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 #include "vlet_spel.h"
 #include "voorkeuren.h"
@@ -37,7 +38,25 @@ int test_minikaart(VletSpel& s) {
 	in.kaart = false;
 	meld(!s.kaartje(1920.0).empty(), "en dan weer klein", wil(KAARTJE), 0.0);
 	s.zet_start(-827.0, 127.6, 294.0);
-	meld(s.kaartje(1920.0).empty(), "voorbij de sluis is het weg", 0.0, 0.0);
+	const auto bord = [&](const std::string& begin) {      // het getal achter een naam, -1 als die er niet staat
+		s.verder(1.0 / 60.0, in);
+		for (const MeterDing& d : s.kaartje(1920.0)) if (d.soort == MeterDing::TEKST && d.tekst.rfind(begin, 0) == 0) return d.tekst.size() > begin.size() ? std::atof(d.tekst.c_str() + begin.size()) : 0.0;
+		return -1.0;
+	};
+	const double ver = bord("Coolhaven ");
+	meld(ver > 6.0 && ver < 12.0, "voorbij de sluis staat er hoe ver de Coolhaven is (km)", ver, 0.0);
+	s.zet_start(-4650.0, 2820.0, 215.0);
+	const double dicht = bord("Coolhaven "), terug = bord("Plas ");
+	meld(dicht > 0.0 && dicht < 2.0 && terug > ver - 2.0, "vlak bij de Coolhaven (km heen, km terug)", dicht, terug);
+	size_t strepen = 0;
+	bool binnen = true;
+	for (const MeterDing& d : s.kaartje(1920.0)) if (d.soort == MeterDing::VAKKEN) {
+		strepen = d.kleuren.size();
+		for (size_t i = 0; i < d.punten.size(); i += 2) binnen = binnen && d.punten[i] >= d.punten[0] && d.punten[i] <= d.punten[2] && d.punten[i + 1] >= d.punten[1] && d.punten[i + 1] <= d.punten[3];
+	}
+	meld(strepen > 40 && strepen < 1500 && binnen, "met het water eromheen, netjes binnen de rand (stroken)", static_cast<double>(strepen), binnen);
+	zet_voorkeur(KAARTJE, 2.0);
+	meld(bord("Bergsluis") == 0.0 && bord("Coolhaven") == 0.0 && bord("Kralingse Plas") == 0.0, "groot staat de hele route erop", 0.0, 0.0);
 	s.zet_start(-541.3, -73.7, 138.4);
 	zet_voorkeur(KAARTJE, was);
 	return mis;

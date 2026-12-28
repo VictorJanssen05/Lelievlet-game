@@ -946,6 +946,57 @@
 							"wat": "blok_in"
 						}
 					]
+				},
+				{
+					"deel": "mast",
+					"ouder": "romp",
+					"plek": [
+						6.63,
+						2.4,
+						0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								1.0
+							],
+							"maal": 1.5184364492350666,
+							"wat": "mast"
+						}
+					]
+				},
+				{
+					"deel": "pijp",
+					"ouder": "romp",
+					"plek": [
+						0,
+						0,
+						0
+					],
+					"draai": [],
+					"schuif": [
+						{
+							"langs": [
+								0.0,
+								-1.55,
+								0.0
+							],
+							"wat": "mast"
+						}
+					]
+				},
+				{
+					"deel": "want",
+					"ouder": "romp",
+					"plek": [
+						0,
+						0,
+						0
+					],
+					"draai": [],
+					"weg": "want_weg"
 				}
 			],
 			"kijk": 26.0,

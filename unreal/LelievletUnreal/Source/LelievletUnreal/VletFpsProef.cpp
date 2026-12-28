@@ -104,6 +104,7 @@ namespace
 		TArray<TPair<FString, FString>> Terug;                   // instellingen zoals ze waren
 		TArray<TWeakObjectPtr<UPrimitiveComponent>> Weg;         // modellen die nu even uit staan
 		int32 Nr = -1;
+		bool bSchuif = false;
 	};
 	FBezig Bezig;
 
@@ -255,6 +256,12 @@ void AVletPawn::FpsProef(float DeltaSeconds)
 		const int32 P = B.Volgorde[Nr];
 		if (InToen < PER - 0.25 && In >= PER - 0.25 && (P < 0 || Proeven[P].Knoppen)) Foto(P < 0 ? *FString::Printf(TEXT("%02d_gewoon"), Nr) : *FString::Printf(TEXT("%02d_%s"), Nr, Proeven[P].Naam));
 		return;
+	}
+	if (Nu(Klaar + 1.0)) { SchuifLijst(GetWorld()); B.bSchuif = true; }
+	else if (B.bSchuif)      // een beeld later
+	{
+		B.bSchuif = false;
+		UE_LOG(LogVlet, Display, TEXT("Fpsproef: %s"), *SchuifLijst(GetWorld()));
 	}
 	// als laatste, want dit kost zelf ook tijd: wat elke stap op de videokaart en elke draad kost, in het logboek
 	if (Nu(Klaar + 3.0)) { GEngine->Exec(GetWorld(), TEXT("r.ProfileGPU.ShowUI 0")); GEngine->Exec(GetWorld(), TEXT("ProfileGPU")); }

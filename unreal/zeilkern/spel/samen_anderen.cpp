@@ -186,7 +186,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			const Vector3 vaart = m.boot->snelheid();
 			m.boot = std::move(m.echt);
 			m.volgt = false;
-			m.boot->leg(p.x, p.z, koers);
+			b.leg_neer(m, p.x, p.z, koers);
 			if (i == mijn_motor && !vast) {      // je nam het stuur over terwijl hij vaart
 				m.boot->vast = false;
 				m.boot->neem_vaart(vaart);
@@ -202,7 +202,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			const Vector3 p = m.boot->plek();
 			m.weg = m.extra && std::hypot(v.staat.x - m.lig.x, v.staat.z - m.lig.y) < THUIS;      // teruggestuurd, of ergens achtergelaten
 			if (std::hypot(p.x - v.staat.x, p.z - v.staat.z) < SCHEEF) continue;
-			m.boot->leg(v.staat.x, v.staat.z, std::atan2(v.staat.ax[0], -v.staat.ax[2]));
+			b.leg_neer(m, v.staat.x, v.staat.z, std::atan2(v.staat.ax[0], -v.staat.ax[2]));
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();
 		}

@@ -83,5 +83,30 @@ int test_onderweg(const std::string& spel) {
 	meld(plat > 0.95, "de mast ligt plat onder de brug", plat, 0.99);
 	draai(5.0, niets);
 	meld(s.deel(MAST).y.y > 0.99 && s.deel(STAGEN).zichtbaar, "erna staat de mast weer", s.deel(MAST).y.y, 1.0);
+	// roep hier de RIB: hij ligt op het hoge water van de Boezem, en blijft daar ook als je weer uitstapt
+	Invoer roep;
+	roep.roep_motorboot = true;
+	s.verder(1.0 / 60.0, roep);
+	double hoogst = -9.0, laagst = 9.0;
+	for (int i = 0; i < 60 * 6; i++) {
+		s.verder(1.0 / 60.0, niets);
+		hoogst = std::fmax(hoogst, s.vaartuig().plek.y), laagst = std::fmin(laagst, s.vaartuig().plek.y);
+	}
+	const bool op_peil = s.aan_stuur() >= 0;
+	// de RIB vaart de Coolhaven in, en later de plas weer op: het spel zegt dat je er bent. Begin je er, dan zegt het niets
+	const auto vaar = [&](double x, double z, double graden, double seconden) {
+		std::string uit;
+		s.leg_motorboot(0, x, z, graden);
+		for (int i = 0; i < seconden * 60; i++) {
+			Invoer in;
+			in.gas = seconden > 4.0 ? 1.0 : 0.0;
+			s.verder(1.0 / 60.0, in);
+			if (!s.meters().bericht.empty()) uit += s.meters().bericht + "/";
+		}
+		return uit;
+	};
+	const std::string aankomst = vaar(-3815.0, 2918.0, 80.0, 12.0), begin = vaar(-3700.0, 2950.0, 80.0, 3.0);
+	meld(aankomst.find("in de Coolhaven") != std::string::npos && begin.find("Coolhaven") == std::string::npos, "in de Coolhaven: je bent er (tekens)", static_cast<double>(aankomst.size()), static_cast<double>(begin.size()));
+	meld(op_peil && laagst > 1.2 && hoogst < 1.7, "de RIB komt achter de sluis op het water liggen (m)", laagst, hoogst);
 	return mis;
 }
