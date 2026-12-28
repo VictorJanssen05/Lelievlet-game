@@ -1,0 +1,119 @@
+// Proefvaarten met de Avontuur op ware grootte: topsnelheid, optrekken, uitlopen, stoppen, draaien en wind, in diep en in ondiep water.
+//   test_vaargedrag <map van het spel>
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <sstream>
+
+#include "wachtschip.h"
+
+using namespace zeil;
+
+static Variant lees(const std::string& pad) {
+	std::ifstream in(pad);
+	std::stringstream s;
+	s << in.rdbuf();
+	return Variant::lees_json(s.str());
+}
+
+struct Bak : LakeData {
+	double diep, breed;
+	Bak(double d, double b) : diep(d), breed(b) {}
+	double land_sdf(double, double) const override { return -500.0; }
+	Vector2 land_grad(double, double) const override { return Vector2(1.0, 0.0); }
+	void vaarwater(double, double, const Vector2&, double, double, double& d, double& b) const override { d = diep; b = breed; }
+};
+
+struct Proef {
+	EnvState env;
+	Bak water;
+	WachtschipPhysics b;
+	boten::Vaarwater v;
+	double t = 0.0, weg = 0.0;
+	Proef(const Variant& maten, double diep, double breed, double wind = 0.0) : water(diep, breed) {
+		env.wind_speed = wind;
+		env.gust_enabled = false;
+		env.rebuild_waves();
+		b.zet(maten);
+		boten::Vaarwater::schip(b);
+		b.start_engine();
+	}
+	/// Vaart zo door tot klaar() of hooguit s seconden, en geeft de tijd.
+	double vaar(double hendel, double roer, double s, const std::function<bool()>& klaar = [] { return false; }) {
+		double n = 0.0;
+		for (; n < s && !klaar(); n += 1.0 / 60.0) {
+			b.lever = hendel;
+			b.rudder_cmd = roer;
+			v.werk(b, &water, t, 1.0 / 60.0);
+			b.step(env, &water, 1.0 / 60.0);
+			env.sim_time += 1.0 / 60.0;
+			weg += b.speed / 60.0;
+		}
+		return n;
+	}
+};
+
+static int fout = 0;
+static void eis(const char* wat, double is, const char* maat, double van, double tot) {
+	const bool goed = is >= van && is <= tot;
+	fout += goed ? 0 : 1;
+	std::printf("[%s] %-46s %8.2f %s (%g tot %g)\n", goed ? "GOED" : "FOUT", wat, is, maat, van, tot);
+}
+
+int main(int argc, char** argv) {
+	if (argc < 2) return 2;
+	const Variant m = lees(std::string(argv[1]) + "/unreal/LelievletUnreal/Bron/motorboten.json")["avontuur"];
+	Proef plas(m, 2.6, 1000.0);
+	eis("gewicht", plas.b.massa / 1000.0, "ton", 58.0, 62.0);
+	eis("rollen, een keer heen en weer", GD_TAU / std::sqrt(plas.b.rol_veer), "s", 2.5, 4.5);
+	const double op8 = plas.vaar(1.0, 0.0, 300.0, [&] { return plas.b.u > 8.0 / 3.6; });
+	eis("optrekken tot 8 km/u", op8, "s", 15.0, 60.0);
+	plas.vaar(1.0, 0.0, 300.0);
+	const double top = plas.b.u * 3.6;
+	eis("topsnelheid op de plas, 2100 toeren", top, "km/u", 9.7, 10.3);
+	std::printf("toeren %.0f, stuwkracht %.1f kN, koppel %.0f van %.0f Nm, inzakken %.2f m\n", plas.b.rpm, plas.b.thrust / 1000.0, plas.b.engine_q, WachtschipPhysics::net_torque_nm(plas.b.rpm), plas.b.inzakken);
+	Proef uit = plas;
+	uit.weg = 0.0;
+	const double tijd = uit.vaar(0.0, 0.0, 900.0, [&] { return uit.b.u < 1.0 / 3.6; });
+	eis("uitlopen in zijn vrij tot 1 km/u", uit.weg, "m", 150.0, 700.0);
+	std::printf("dat duurt %.0f s\n", tijd);
+	Proef stop = plas;
+	stop.weg = 0.0;
+	stop.vaar(-1.0, 0.0, 200.0, [&] { return stop.b.u < 0.0; });
+	eis("stoppen met volle kracht achteruit", stop.weg, "m", 25.0, 100.0);
+	Proef bocht = plas;
+	double x0 = 1e9, x1 = -1e9;
+	bocht.vaar(1.0, 1.0, 60.0);
+	bocht.vaar(1.0, 1.0, 240.0, [&] { x0 = minf(x0, bocht.b.pos.x); x1 = maxf(x1, bocht.b.pos.x); return false; });
+	eis("draaicirkel, vol roer", x1 - x0, "m", 40.0, 110.0);
+	std::printf("in de bocht %.1f km/u, %.1f graden per s\n", bocht.b.speed * 3.6, bocht.b.r * 57.3);
+
+	Proef vaart(m, 1.5, 15.0), schie(m, 3.5, 34.0), diep(m, 50.0, 1000.0), kolk(m, 1.4, 4.0);
+	for (Proef* p : {&vaart, &schie, &diep}) p->vaar(1.0, 0.0, 400.0);
+	eis("topsnelheid in de Rotte (1,5 m diep, 15 m breed)", vaart.b.u * 3.6, "km/u", 5.0, 8.0);
+	eis("topsnelheid in de Schie (3,5 m diep)", schie.b.u * 3.6, "km/u", 9.0, 10.8);
+	eis("topsnelheid in diep water", diep.b.u * 3.6, "km/u", top + 0.1, 11.5);
+	kolk.vaar(0.18, 0.0, 200.0);
+	eis("stationair in de kolk", kolk.b.u * 3.6, "km/u", 0.7, 2.5);
+	eis("vrij onder de kiel in de Rotte", vaart.v.onder_kiel, "m", 0.2, 0.6);
+	Proef ondiep(m, 1.5, 1000.0);
+	ondiep.vaar(1.0, 0.0, 200.0);
+	x0 = 1e9, x1 = -1e9;
+	ondiep.vaar(1.0, 1.0, 80.0);
+	ondiep.vaar(1.0, 1.0, 400.0, [&] { x0 = minf(x0, ondiep.b.pos.x); x1 = maxf(x1, ondiep.b.pos.x); return false; });
+	eis("draaicirkel in 1,5 m water", x1 - x0, "m", bocht.b.speed > 0.0 ? 50.0 : 0.0, 250.0);
+
+	// drijven met de motor uit, wind dwars
+	for (const double w : {5.0, 10.0}) {
+		Proef drijf(m, 2.6, 1000.0, w);
+		drijf.b.yaw = GD_PI - drijf.env.wind_from;      // wind dwars in
+		drijf.vaar(0.0, 0.0, 300.0);
+		std::printf("wind %.0f m/s: na 5 minuten drijft hij %.2f m/s, waarvan %.2f opzij, en is hij %.0f graden gedraaid, helling %.1f graden\n", w, drijf.b.speed, drijf.b.v, 57.3 * (drijf.b.yaw - (GD_PI - drijf.env.wind_from)), drijf.b.roll * 57.3);
+		eis("wegwaaien", drijf.b.speed, "m/s", 0.02 * w, 0.06 * w);
+	}
+	Proef slinger(m, 2.6, 1000.0);
+	slinger.b.roll = 0.05;
+	slinger.vaar(0.0, 0.0, 20.0);
+	eis("rollen dooft uit in 20 s", absf(slinger.b.roll) * 57.3, "graden", 0.0, 0.4);
+	return fout == 0 ? 0 : 1;
+}

@@ -93,6 +93,6 @@ int test_uitleg(const std::string& spel) {
 		vaar(3);
 		rij += std::to_string(s.meters().scouts) + std::to_string(tel()) + " ";
 	}
-	kijk(rij == "44 22 33 ", "vier, twee en drie aan boord, en zoveel zie je er: " + rij);
+	kijk(rij == "44 33 44 ", "vier en drie aan boord, nooit twee in de vlet, en zoveel zie je er: " + rij);
 	return mis;
 }

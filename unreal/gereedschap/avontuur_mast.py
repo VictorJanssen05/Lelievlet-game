@@ -1,6 +1,6 @@
 """Maakt de mast van de Avontuur strijkbaar: de bruggen naar de Coolhaven zijn 2 tot 4 m hoog, en zijn mast is 8 m.
 
-Draai dit na avontuur_maat.py:
+Draai dit na avontuur_maat.py, en daarna avontuur/maak_avontuur.py:
     python3 unreal/gereedschap/avontuur_mast.py
 Uit de romp komen drie losse delen: de mast boven zijn koker (klapt naar achteren op de kajuit), de kachelpijp naast de stuurhut (zakt weg) en het want
 met de vlaggenstok (weg zolang de mast plat ligt). Wanneer dat gebeurt staat in zeilkern/spel/vlet_avontuur.cpp. Nog een keer draaien kan geen kwaad.

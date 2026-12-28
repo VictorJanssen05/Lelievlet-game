@@ -167,7 +167,9 @@ void BaanSpel::stap(double dt, bool klap) {
 	loop->volg(plek(), Vector2(f.x, f.z), t);
 	if (loop->volgende != was) leg_spullen();
 	meet_poging();
-	if (loop->af()) klaar_t = 1.8;
+	if (!loop->af()) return;
+	klaar_t = 2.8;
+	if (loop->stand == wedstrijd::BaanLoop::BINNEN) gehaald++;
 }
 
 void BaanSpel::verder(double dt) {

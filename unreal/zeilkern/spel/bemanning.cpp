@@ -12,8 +12,10 @@ namespace {
 constexpr double ZIJWAARTS = 0.95, OMHOOG = 0.40, OMLAAG = -0.35;      // rad: verder draait hij zijn hoofd niet
 constexpr double KIJKT_BOOT = 35.0, UIT_ZICHT = 45.0, GROET = 24.0;      // m: zo dichtbij kijken ze naar een andere boot, dan niet meer, en dan zwaait er iemand
 constexpr double PI = 3.14159265358979;
+constexpr double SCHUIFT = 1.4;     // s om op te schuiven op de bank
 constexpr double VERZET = 0.7;      // s om een voet te verzetten
-constexpr double STOK[2][2] = {{0.644, 0.562}, {0.420, 0.783}};      // m boven en voor de as van het roer, uit aan_boord.bin met het roer recht
+/// Gemeten aan vlet_roer.glb en schouw_roer.glb: het hout houdt op bij 0,62 en 0,84 m. In aan_boord.bin zit zijn hand op 0,56 en 0,78 m.
+constexpr Helmstok STOK[2] = {{0.30, 0.58, 0.589, 0.21}, {0.50, 0.80, 0.420, 0.0}};
 /// Van de bank naar het boord, gemeten aan vlet_romp.glb en schouw_romp.glb: naar voren, omhoog, naar buiten; per boot voor de twee banken.
 constexpr double BOORD[2][2][3] = {{{0.28, 0.14, 0.17}, {0.30, 0.09, 0.17}}, {{0.30, 0.22, 0.17}, {0.24, 0.25, 0.13}}};
 }
@@ -165,6 +167,9 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 	om.helling = g.helling;
 	om.kast = !schouw;
 	const int buur = schouw ? 1 : 2;      // op zijn bank zit ook de vierde
+	leeft_mee.stap(dt, g.beleefd, aantal, nummer);
+	const double wil_vol = aantal == PLEKKEN ? 1.0 : 0.0;
+	vol = vol < 0.0 ? wil_vol : vol + std::clamp(wil_vol - vol, -dt / SCHUIFT, dt / SCHUIFT);
 	for (int i = 0; i < PLEKKEN; i++) {
 		Opvarende& o = wie[static_cast<size_t>(i)];
 		o.zichtbaar = i < aantal;
@@ -173,9 +178,8 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		double wacht = 0.05 + 0.06 * ((nummer + i * 3) % 4);
 		if (i == 0) {
 			z.stuurt = true;
-			z.voorbij = 0.22;
-			z.stok_hoog = STOK[schouw ? 1 : 0][0];
-			z.stok_van = STOK[schouw ? 1 : 0][1];
+			z.voorbij = 0.10;
+			z.helm = STOK[schouw ? 1 : 0];
 			wacht += 0.15;
 			for (int k = 0; k < 2; k++) {
 				// was hij aan de andere kant nog niet nodig, dan telt deze
@@ -188,8 +192,12 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		} else {
 			for (int k = 0; k < 2; k++) {
 				// met zijn tweeen op een bank zit wie het laatst aan de lage kant zat midden op de bank: zo schuiven ze achter elkaar aan in plaats van door elkaar heen
-				const bool midden = aantal == PLEKKEN && ((i == 3 && k == 0) || (i == buur && k == 1));
+				const bool midden = (i == 3 || vol > 0.0) && ((i == 3 && k == 0) || (i == buur && k == 1));
 				z.aan[k] = &b.maat[midden ? 2 : i == 3 ? buur - 1 : i - 1][k];
+				if (midden && i < 3 && vol < 1.0) {      // er komt iemand bij: hij schuift op
+					schuift[k] = o.lijf->tussen(b.maat[i - 1][k], b.maat[2][k], zeil::smoothstep(0.0, 1.0, vol));
+					z.aan[k] = &schuift[k];
+				}
 				z.buiten[k] = !midden;
 				z.hand[k] = 1 - k;
 				z.greep[k] = &b.maat[0][k];
@@ -211,11 +219,15 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		for (int k = 0; k < 2; k++) doet.houdt[k] = overstap[i].bezig(k);      // helmstok en schoot
 		if (i == 0) doet.los = 0.3;
 		const double zelf = 1.0 - 0.8 * overstap[i].midden();      // onderweg let hij op waar hij loopt
-		doet.rustig = i == groeter && i > 0 ? 1.0 : overstap[i].rustig();
+		const bool vrij[2] = {!doet.houdt[0], !doet.houdt[1]};
+		const double juicht = overstap[i].onderweg() || i == groeter ? 0.0 : leeft_mee.juicht(i);
+		doet.rustig = (i == groeter && i > 0) || juicht > 0.0 ? 1.0 : overstap[i].rustig();
 		doet.leun *= zelf;
 		doet.buig *= zelf;
 		doet.los *= zelf;
+		doet.buig += leeft_mee.schiet(i);
 		o.lijf->zit(stand, doet);
+		if (leeft_mee.juicht(i) > 0.0 && (juicht <= 0.0 || juicht >= o.lijf->juich(vrij, juicht, leeft_mee.manier(i)))) leeft_mee.klaar(i);
 	}
 	groet(dt, g, aantal, nummer);
 }

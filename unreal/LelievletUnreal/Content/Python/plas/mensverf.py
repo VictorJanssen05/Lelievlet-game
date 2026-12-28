@@ -19,6 +19,7 @@ GAATJES = 0.42
 HUIDKLEUR = 0.76                          # hoeveel er van de kleur van zijn huid overblijft; gekozen op beelden van VERSIE 51 en 52
 DOOR_HUID = (0.50, 0.27, 0.20)            # het licht dat door zijn huid heen komt
 HAARTINT = (0.12, 0.066, 0.036, 1.0)      # donkerblond, tot het spel de gekozen kleur geeft
+RUW_KRUIN, KRUIN_SPIEGELT = 0.90, 0.10      # een geschilderde kruin heeft geen losse haren die het licht breken
 HAAR_SPIEGELT, HAAR_LICHTST = 0.28, 0.78      # een haar glimt minder dan een gladde bol, en wit haar kaatst nooit meer licht terug dan er op valt
 
 
@@ -55,11 +56,14 @@ def verfstof(naam, tex, ruw, masker=False, tint=(1.0, 1.0, 1.0, 1.0), relief=Non
         waar = knoop(m, unreal.MaterialExpressionTextureSample, -1000, 500, texture=haarkaart, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
         maal = hlsl(m, "return lerp(Huid, min(Haar * pow(Waar.g, 2.2), %.2f), Waar.r);" % HAAR_LICHTST, [("Huid", maal, ""), ("Haar", haar, ""), ("Waar", waar, "RGB")],
                     unreal.CustomMaterialOutputType.CMOT_FLOAT3, 300)
+        # onder zijn haar glimt zijn hoofd als haar en niet als huid, anders krijgt zijn kruin een witte vlek
+        ruw = hlsl(m, "return lerp(%.2f, %.2f, Waar.r);" % (ruw, RUW_KRUIN), [("Waar", waar, "RGB")], unreal.CustomMaterialOutputType.CMOT_FLOAT1, 400)
+        vast(hlsl(m, "return lerp(0.5, %.2f, Waar.r);" % KRUIN_SPIEGELT, [("Waar", waar, "RGB")], unreal.CustomMaterialOutputType.CMOT_FLOAT1, 500), "", MP.MP_SPECULAR)
     if masker:
         maal = hlsl(m, "return min(K, %.2f);" % HAAR_LICHTST, [("K", maal, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 300)
         vast(getal(m, HAAR_SPIEGELT, 500), "", MP.MP_SPECULAR)
     vast(maal, "", MP.MP_BASE_COLOR)
-    vast(getal(m, ruw, 400), "", MP.MP_ROUGHNESS)
+    vast(ruw if haarkaart else getal(m, ruw, 400), "", MP.MP_ROUGHNESS)
     if relief:
         plaat = knoop(m, unreal.MaterialExpressionTextureSample, -700, 600, texture=relief, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         vast(plaat, "RGB", MP.MP_NORMAL)

@@ -16,5 +16,7 @@ int toets_hijs(const AanBoord& houding, const Lijf& mal);
 int toets_reven(const AanBoord& houding, const Lijf& mal);
 /// Naar een andere boot kijken en zwaaien (test_groet.cpp).
 int toets_groet(const AanBoord& houding, const Lijf& mal);
+/// Juichen, en een klap voelen (test_meeleven.cpp).
+int toets_meeleven(const AanBoord& houding, const Lijf& mal);
 
 }  // namespace vletspel

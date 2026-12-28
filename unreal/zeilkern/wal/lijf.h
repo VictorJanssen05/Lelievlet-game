@@ -92,6 +92,8 @@ public:
 	void zit(const std::vector<float>& houding, const Leven& doet);
 	/// Meteen na zit: hij zwaait met zijn linker- of rechterhand (0, 1), t s nadat hij begon. sterk: 0..1, om er eerder mee op te houden. Geeft hoe lang het duurt (lijf_groet.cpp).
 	double groet(int kant, double t, uint32_t wie, double sterk = 1.0);
+	/// Hetzelfde voor juichen of klappen, met de handen die vrij zijn.
+	double juich(const bool (&vrij)[2], double t, uint32_t wie);
 	/// Meteen na zit: zijn handen gaan een stuk f (0..1) naar deze plekken en sluiten zich zoals in greep, links en rechts.
 	void houd(double f, const std::array<double, 3> (&handen)[2], const std::vector<float>* const (&greep)[2]);
 	/// Meteen na volg of zit: voor dit beeld deze houding, die iemand anders uitrekende.
@@ -122,6 +124,7 @@ public:
 	const std::vector<int32_t>& driehoeken() const { return vast->hoeken; }      // per deel geteld vanaf 0, volgorde zoals Godot
 
 private:
+	void arm_uit(const std::vector<float>& zo, int kant, double f);
 	enum Naam { STAAN, WANDEL, STAP, JOG, REN, CRAWL, TRAPPEL, IN_LUCHT, NEER, BUK, SLUIP, HANG, TREKT, STEUN, DUWT, SCHUUR_BANK, SCHUUR_BOOT, KWAST_BANK, KWAST_BOOT, ZITTEN, ZWAAIEN, KLEMMEN };
 	struct Klem {
 		int eerste = 0, beelden = 0;

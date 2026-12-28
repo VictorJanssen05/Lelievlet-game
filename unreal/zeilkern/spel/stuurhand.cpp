@@ -10,7 +10,6 @@
 namespace vletspel {
 
 namespace {
-constexpr double STOK_LANG = 0.50;                  // m: over zoveel van de helmstok kan hij hem vastpakken
 constexpr double GOED = 0.004, MIS = 0.06;          // m ernaast: dan is het goed, en vanaf hier leunt hij er helemaal heen
 constexpr double ARM = 0.40;                        // m van zijn schouder: verder leunt en schuift hij mee
 constexpr double VLOT = 14.0, SNEL = 1.6;            // per s, m/s: zo vlot en hoogstens zo hard gaat hij erheen
@@ -25,11 +24,12 @@ std::vector<float> Stuurhand::volg(double dt, Lijf& lijf, const std::vector<floa
 	const lijf_reken::Draai om_as(om.roer_as, om.roer_hoek, om.roer);
 	const auto op = [&](double x) {
 		float b[12] = {};
-		for (size_t k = 0; k < 3; k++) b[9 + k] = static_cast<float>(om.roer[k] + (k == 0 ? x : k == 1 ? z.stok_hoog : 0.0));
+		const P3 q = z.helm.punt(x);
+		for (size_t k = 0; k < 3; k++) b[9 + k] = static_cast<float>(om.roer[k] + q[k]);
 		om_as.zet(b);
 		return P3{b[9], b[10], b[11]};
 	};
-	const P3 a = op(z.stok_van), e = op(z.stok_van + STOK_LANG), palm = lijf.palm_in(stand, hand), heup = lijf.heup_in(stand);
+	const P3 a = op(z.helm.begin), e = op(z.helm.eind), palm = lijf.palm_in(stand, hand), heup = lijf.heup_in(stand);
 	const auto langs = [&](const P3& p) {      // hoe ver over de stok het dichtst bij dit punt is, 0..1
 		double boven = 0.0, onder = 0.0;
 		for (size_t k = 0; k < 3; k++) boven += (p[k] - a[k]) * (e[k] - a[k]), onder += (e[k] - a[k]) * (e[k] - a[k]);

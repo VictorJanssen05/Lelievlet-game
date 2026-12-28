@@ -34,7 +34,7 @@ void overal(std::vector<Regel>& r, const Meters& m, bool wiel = true) {
 std::vector<Regel> varen(const Meters& m) {
 	std::vector<Regel> r = {{samen({ROER_BB, ROER_SB}), "stick", "sturen"}, {samen({GROOT_AAN, GROOT_VIER}), "RT  RB", "grootschoot strak, los"}, {samen({FOK_AAN, FOK_VIER}), "LT  LB", "fokkenschoot strak, los"},
 			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(IN_UIT), "X", "uitstappen als je vastligt"},
-			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "L3", "scouts aan boord"}, {toets_naam(NAAR_MOTORBOOT), "L3", "naar een RIB, en terug"},
+			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "L3", "scouts aan boord"}, {samen({ROEIEN_OM, WRIKKEN_OM}), "L3", "roeien, wrikken"}, {toets_naam(NAAR_MOTORBOOT), "L3", "naar een RIB, en terug"},
 			{toets_naam(UITLEG_PIJLEN), "L3", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
 	overal(r, m);
 	return r;

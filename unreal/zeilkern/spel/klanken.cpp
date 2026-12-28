@@ -100,13 +100,13 @@ void Klanken::verder(const KlankStand& s, const Vogels::Waar& waar, double dt) {
 	schoot_was = s.schoot;
 	zet(L_SCHOOT, s.zeilt ? bij_boot * 0.35 * glad_deel(0.08, 0.5, schoot_snel) : 0.0, 1.0, 10.0);
 	zet(L_ZWEM, s.zwemt ? 0.5 * glad_deel(0.1, 1.0, s.loop) + 0.08 : 0.0, 1.0, 3.0);
-	// een zeil of het zwaard gaat op of neer; wrikken
+	// een zeil of het zwaard gaat op of neer; wrikken en roeien
 	for (const Lus nr : {L_HIJS, L_WRIK}) {
 		lussen[nr].plek = s.boot;
 		lussen[nr].kant = lussen[L_SCHOOT].kant;
 	}
 	zet(L_HIJS, eerste ? 0.0 : bij_boot * 0.5 * glad_deel(0.02, 0.25, s.hijst), 1.0, 8.0);
-	zet(L_WRIK, nat * 0.8 * glad_deel(0.05, 0.6, s.wrikt), 0.95 + 0.1 * s.wrikt, 2.5);
+	zet(L_WRIK, nat * 0.8 * std::max(glad_deel(0.05, 0.6, s.wrikt), s.roeit), 0.95 + 0.1 * s.wrikt, s.roeit > 0.0 ? 6.0 : 2.5);      // bij roeien hoor je elke haal
 	// de sluis; het water klinkt lager als het minder hard stroomt
 	const auto deuren = [&](Lus nr, double hard, const Punt& plek, double toon, double per_s) {
 		if (hard > 0.0) lussen[nr].plek = plek;

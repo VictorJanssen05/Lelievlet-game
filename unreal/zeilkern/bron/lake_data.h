@@ -15,6 +15,8 @@ public:
 	virtual bool heeft_diepte() const { return false; }
 	/// Hoogte van de bodem (m, onder 0) op een plek met deze afstand tot de oever.
 	virtual double bodem_op(double, double, double) const { return -2.6; }
+	/// m water op deze plek, en hoe breed het vaarwater dwars op het schip is. dwars: richting naar stuurboord, half: m halve breedte van het schip.
+	virtual void vaarwater(double, double, const Vector2&, double, double, double&, double&) const {}
 	/// De vaarroute achter de sluis (route/vaarroute.h): kan het water hier op een andere hoogte staan, en zijn er lage bruggen?
 	virtual bool op_route(double) const { return false; }
 	/// Hoogte van het water zonder golven op tijd t.

@@ -77,6 +77,7 @@ bool LesSpel::stap(double dt, double klap) {
 	switch (loop->stap(phys, env, inp, dt)) {
 		case LesLoop::KLAAR:
 			roep("Goed zo!");
+			gelukt++;
 			coach.reset();
 			leg_spullen();
 			return true;
@@ -86,7 +87,9 @@ bool LesSpel::stap(double dt, double klap) {
 			return false;
 		case LesLoop::EINDE:
 			roep("Klaar!");
-			klaar_t = 1.6;
+			gehaald++;
+			klaar_t = loop->opdracht().soort == "drenkeling" ? 13.0 : 2.8;      // dan zie je hem nog aan boord klimmen
+			leg_spullen();
 			return true;
 		default: return true;
 	}
@@ -128,7 +131,7 @@ void LesSpel::leg_spullen() {
 				leg(Voorwerp::BOEI_GROEN, veld.naar_wereld(Vector2(x + g, y)), false);
 			}
 		}
-		if (!o.heeft_doel() || (!nu && o.is_een_van({"drenkeling", "stop"}))) continue;
+		if (!o.heeft_doel() || ((!nu || loop->af) && o.is_een_van({"drenkeling", "stop"}))) continue;
 		const Vector2 w = veld.naar_wereld(o.doel());
 		if (o.soort == "aanleg") leg(Voorwerp::MIKPUNT, w + veld.op * (o.lagerwal() ? -0.18 : 0.18), nu, dwars);
 		else leg(o.soort == "drenkeling" ? Voorwerp::DRENKELING : Voorwerp::BOEI_GEEL, w, nu);

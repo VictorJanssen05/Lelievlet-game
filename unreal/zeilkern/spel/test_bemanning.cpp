@@ -57,7 +57,7 @@ int toets_bemanning(const std::string& json, const std::string& bin, const std::
 	bool anders = true;
 	for (int boot = 0; boot < 12; boot++) for (int i = 0; i < 4; i++) for (int k = 0; k < i; k++) anders = anders && eigen::iemand(boot * 4 + i) != eigen::iemand(boot * 4 + k);
 	kijk(anders, "niemand in een boot heeft dezelfde kleren als een ander");
-	return fouten + toets_gebaren(mal) + toets_overstap(houding, mal) + toets_hijs(houding, mal) + toets_reven(houding, mal) + toets_groet(houding, mal);
+	return fouten + toets_gebaren(mal) + toets_overstap(houding, mal) + toets_hijs(houding, mal) + toets_reven(houding, mal) + toets_groet(houding, mal) + toets_meeleven(houding, mal);
 }
 
 }  // namespace vletspel

@@ -18,13 +18,13 @@ double VletSpel::Binnen::helmstok(const Invoer& in) {
 }
 
 /// Wat met de muis verzet is; het roer gaat via helmstok().
-static void neem_schuiven(const std::vector<Zet>& zet, Variant& invoer, int& scouts, bool les) {
+static void neem_schuiven(const std::vector<Zet>& zet, Variant& invoer, int& scouts, int minst, bool les) {
 	for (const Zet& z : zet) {
 		switch (z.wat) {
 			case Zet::ROER: break;
 			case Zet::GROOT: invoer["sheet"] = clampf(z.w, 0.0, 1.0); break;
 			case Zet::FOK: invoer["jib_sheet"] = clampf(z.w, 0.0, 1.0); break;
-			case Zet::SCOUTS: if (!les) scouts = static_cast<int>(clampf(z.w, 2.0, 4.0)); break;
+			case Zet::SCOUTS: if (!les) scouts = static_cast<int>(clampf(z.w, minst, 4.0)); break;
 			case Zet::PLAATS: invoer["crew_trim_x"] = clampf(z.w, -1.0, 1.0); break;
 			case Zet::UITZITTEN:
 				invoer["auto_hike"] = false;
@@ -62,8 +62,7 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	const bool in_kolk = !landvasten.empty() && landvasten[0].vlak > 0.0;      // de toetsen van de grootschoot zijn dan voor de landvasten
 	const double groot = in_kolk ? 0.0 : in.grootschoot, groot_trigger = in_kolk ? 0.0 : in.groot_trigger;
 	lijn_haal = in_kolk ? clampf(in.grootschoot - in.groot_trigger, -1.0, 1.0) : 0.0;
-	invoer["wrik"] = gestreken && !in_kolk ? clampf(-groot + groot_trigger - in.fok_trigger, -1.0, 1.0) : 0.0;
-	invoer["wrikstand"] = gestreken;
+	trek_riemen(in_kolk ? 0.0 : clampf(-groot + groot_trigger - in.fok_trigger, -1.0, 1.0), gestreken);
 	const double vlot = schoot.factor(vlet.boom, env.wind_from - vlet.get_compass_heading(), dt);
 	double s = invoer["sheet"];
 	if (groot != 0.0) s = SchootLoop::trek(s, dt * 0.3 * groot * (groot > 0.0 ? vlot : 1.0));
@@ -82,7 +81,7 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	schuif("piekeval", 0.4 * in.piekeval);
 	schuif("outhaul", 0.4 * in.onderlijk);
 	schuif("jib_lead", 0.4 * in.leioog);
-	neem_schuiven(in.zet, invoer, scouts, bezig());
+	neem_schuiven(in.zet, invoer, scouts, minst(), bezig());
 
 	std::string& zeg = meters.bericht;
 	zeg.clear();
@@ -91,6 +90,7 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	if (in.hijs_groot) zeg = wissel("main_hoist") ? "Grootzeil hijsen" : "Grootzeil strijken";
 	if (in.hijs_fok) zeg = wissel("jib_hoist") ? "Fok hijsen" : "Fok strijken";
 	if (in.wrikken) wissel_wrikken();
+	if (in.roeien) wissel_roeien();
 	if ((in.rif || in.rif_stap != 0) && vlet.rif_max > 0) {
 		const int64_t nu = std::llround(getal(invoer["rif"])), r = in.rif ? (nu + 1) % (vlet.rif_max + 1) : std::max<int64_t>(0, std::min(nu + in.rif_stap, vlet.rif_max));
 		invoer["rif"] = static_cast<double>(r);
@@ -113,26 +113,11 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 		zeg = ja(invoer["auto_hike"]) ? "Vanzelf uitzitten: aan" : "Zelf uitzitten";
 	}
 	if (in.scouts && !bezig()) {
-		scouts = scouts >= 4 ? 2 : scouts + 1;
+		scouts = scouts >= 4 ? minst() : scouts + 1;
 		zeg = "Met z'n " + std::string(scouts == 2 ? "tweeën" : scouts == 3 ? "drieën" : "vieren") + " aan boord";
 	}
 	if (!bezig()) invoer["crew_count"] = scouts;      // een les of wedstrijd kiest zelf
 	if (in.vastmaken) wissel_vast();
-}
-
-/// In een keer klaar om te wrikken (zeilen neer en los van de kant), of weer onder zeil.
-void VletSpel::Binnen::wissel_wrikken() {
-	const bool terug = ja(invoer["wrikstand"]);
-	if (!terug && sleper >= 0) {
-		meters.bericht = "Gooi eerst de sleep los";
-		return;
-	}
-	invoer["main_hoist"] = invoer["jib_hoist"] = terug ? 1.0 : 0.0;
-	if (!terug) {
-		vast = 0;
-		landvasten.clear();
-	}
-	meters.bericht = terug ? "Zeilen hijsen" : "Wrikken";
 }
 
 /// Meer of minder wind, of uit een andere hoek. In een les of parkoers ligt de wind vast.

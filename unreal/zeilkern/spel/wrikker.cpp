@@ -11,7 +11,7 @@ namespace vletspel {
 
 namespace {
 struct Boot { Vector3 gat, rust; double dek, x; };      // het hart van de riem in het wrikgat, waar zijn handvat ligt (gereedschap/wrikriem.py), en waar hij staat: hoe hoog, en m voor het handvat
-const Boot BOOT[2] = {{{-2.730, 0.640, 0.290}, {1.374, 0.414, 0.576}, 0.31, 0.36}, {{-2.970, 0.720, 0.300}, {1.25, 0.405, 0.55}, 0.38, 0.36}};
+const Boot BOOT[2] = {{{-2.730, 0.640, 0.290}, {1.374, 0.414, 0.460}, 0.31, 0.36}, {{-2.970, 0.720, 0.300}, {1.25, 0.405, 0.55}, 0.38, 0.36}};
 constexpr double BINNEN = 1.02;                         // m riem binnenboord: van het handvat tot het wrikgat
 constexpr double HELLING = 0.66, SLAG = 0.40;           // rad: hoe schuin hij ligt, en hoe ver hij zwaait
 constexpr double PERIODE = 1.6;                         // s heen en weer
