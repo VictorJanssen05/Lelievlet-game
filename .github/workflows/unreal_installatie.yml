@@ -31,3 +31,13 @@ jobs:
           $r = New-Object Drawing.Rectangle ([int]($f.Width / 2 - 260)), ([int]($f.Height / 2 - 120)), 520, 240
           $f.Clone($r, $f.PixelFormat).Save("$env:RUNNER_TEMP\klein.png")
           Write-Host ("FOTO " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\klein.png")))
+  # wat vrienden echt downloaden; staat er nog niets online, dan stopt hij meteen
+  download:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Van GitHub installeren
+        shell: powershell
+        run: ./unreal/installatie/windows/proef_download.ps1
