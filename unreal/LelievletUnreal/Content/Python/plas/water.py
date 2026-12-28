@@ -243,7 +243,9 @@ def water(assen):
     schuim = kanaal(400, a=True)
     vast(hlsl(m, masker, boot, unreal.CustomMaterialOutputType.CMOT_FLOAT1, 600), "", MP.MP_OPACITY_MASK)
     vast(hlsl(m, kleur_code(plek_code(assen), RUIS), schroef, float3, 700), "", MP.MP_BASE_COLOR)      # van het schuim
-    ruw = knoop(m, unreal.MaterialExpressionLinearInterpolate, -200, 800, const_a=0.05, const_b=0.7)
+    # wind maakt ook rimpeltjes die te klein zijn om te tekenen; zonder die spiegelt een wolk in harde vlekken met een rand
+    ruw = knoop(m, unreal.MaterialExpressionLinearInterpolate, -200, 800, const_b=0.7)
+    mel.connect_material_expressions(knoop(m, unreal.MaterialExpressionScalarParameter, -400, 800, parameter_name="Waterruw", default_value=0.22), "", ruw, "A")
     mel.connect_material_expressions(schuim, "", ruw, "Alpha")
     vast(ruw, "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.255, 900), "", MP.MP_SPECULAR)
