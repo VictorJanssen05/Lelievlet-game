@@ -26,10 +26,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
 	Schroefwater schroef;
-	Spetters spetters;
-	Deining deining;
-	Vlaggen vlaggen;
-	Zwanen zwanen;
+	Spetters spetters; Deining deining; Vlaggen vlaggen; Zwanen zwanen;
 	Rompen rompen;
 	struct Schip { std::string soort; Houding boot; };
 	std::vector<Schip> schepen;    // die altijd in de haven liggen
