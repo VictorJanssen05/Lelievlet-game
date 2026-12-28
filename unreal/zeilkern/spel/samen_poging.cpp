@@ -156,7 +156,8 @@ void SamenScherm::teken_mislukt() {
 
 /// De lijst is leeg; geeft terug waar het eronder verder gaat.
 double SamenScherm::teken_geen_spel(double y) {
-	if (zoeker.al(spel.nu()) < ZOEK) return y + doek.blok(X + 8, y, B - 16, "Spellen zoeken...", DIM, 28) + 20.0;
+	if (zoeker.al(spel.nu()) < ZOEK && !zoeker.andere_versie(spel.nu())) return y + doek.blok(X + 8, y, B - 16, "Spellen zoeken...", DIM, 28) + 20.0;
+	if (const int v = zoeker.andere_versie(spel.nu())) return y + doek.blok(X + 8, y, B - 16, "Er is een spel, maar je kunt er nog niet bij. " + net::versie_zin(std::to_string(net::VERSIE), std::to_string(v)), GEEL, 28) + 20.0;
 	if (eigen_adres().empty()) return y + doek.blok(X + 8, y, B - 16, "Je computer lijkt niet op een wifi te zitten. Zet de wifi aan, dan zoeken we vanzelf verder.", GEEL, 28) + 20.0;
 	y += doek.blok(X + 8, y, B - 16, "Er is nog geen spel. Zo begin je samen:", WIT, 28) + 16.0;
 	const char* const stappen[] = {"Ga allemaal op dezelfde wifi.", "Een van jullie kiest Zelf een spel openen.", "Bij de anderen komt het spel hier vanzelf te staan.", "Zie je het niet? Vraag het adres en typ het hieronder in."};
