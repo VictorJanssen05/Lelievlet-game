@@ -38,9 +38,15 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	KlankStand klankstand;
 	std::unordered_map<int64_t, float> bomen;      // hoeveel er per vak staan
 	double klank_tijd = 0.0, klank_wacht = 0.0, klank_hijs = 0.0;
+	struct AnderWas { Punt plek; double vx = 0.0, vz = 0.0; };
+	std::vector<AnderWas> ander_was;
+	std::vector<bool> motor_liep;  // per motorboot, in het vorige beeld
 	void tel_bomen(const Variant& scene);
 	void kijk_rond(KlankStand& s);
 	void luister(const Punt& oor, int dag);
+	void luister_motoren(KlankStand& s);
+	void luister_hol(KlankStand& s);
+	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
@@ -49,6 +55,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	PackedFloat32Array rimpel;
 	double rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
 	int stappen = 0, vlaag_rij = 0;
+	std::vector<float> vlaag_ruw;    // de vlaag per vak voor hij verzacht is
 	struct Vorm { Vector2 a, b; double r; bool boot; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
@@ -154,6 +161,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void reken_vlagen(int rijen);
 	void leg_veld(double x, double z);
 	void vul_veld();
+	void vul_luwte();
+	void verzacht_vlagen(int kanaal);
 	void zoek_vormen();
 	Variant vormen_rond(const Vector2& p, double ruim) const;
 	int zoek_wal(std::vector<Landvast>& uit);
@@ -190,6 +199,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_dek();
 	bool kant_naast(const Motorplek& m) const;
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
+	bool sluisbolders(const boten::Wachtschip& w, Vector3 rand[2], Vector3 bolder[2]) const;
 	int bolder_bij();
 	void wissel_bolder();
 	void stel_hut(Motorplek& m, double hut) const;

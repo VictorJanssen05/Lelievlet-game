@@ -21,6 +21,8 @@ void SamenScherm::teken() {
 		case LIJST: teken_lijst(); break;
 		case NIEUW: teken_nieuw(); break;
 		case WACHTEN: teken_wachten(); break;
+		case STOPPEN: teken_stoppen(); break;
+		case MISLUKT: teken_mislukt(); break;
 		case MEEDOEN: teken_spel(); break;
 		case NAMEN: teken_namen(); break;
 		default: break;
@@ -40,17 +42,14 @@ void SamenScherm::teken_lijst() {
 	double y = let_op(196.0);
 	const auto r = rijen();
 	if (eerste >= r.size()) eerste = 0;
-	if (r.empty()) {
-		const bool zoekt = zoeker.al(spel.nu()) < 5.0;
-		y += doek.blok(X + 8, y, B - 16, zoekt ? "Spellen zoeken..." : "Er is nog geen spel. Open er zelf een, of vraag of iemand anders dat doet. Zitten jullie op dezelfde wifi?", DIM, 28) + 20.0;
-	}
+	if (r.empty()) y = teken_geen_spel(y);
 	for (size_t i = eerste; i < r.size() && i < eerste + PER_BLAD; i++) {
 		const net::Gevonden& g = r[i].g;
 		knoppen.vlak(doek, GEVONDEN + static_cast<int>(i), X, y, B, 92);
 		doek.plaatje(X + 16, y + 18, 56, g.race ? "beker" : "zeilboot");
 		doek.tekst(X + 90, y + 12, g.naam, WIT, 28);
 		const bool oud = g.spelversie != net::SPELVERSIE;
-		const std::string waar_ = g.gebied > 0 ? "Harderhaven" : g.race ? "Wedstrijd" : "Kralingse Plas";
+		const std::string waar_ = g.gebied > 0 ? "Harderhaven" : g.race ? g.bezig ? "Wedstrijd is bezig" : "Wedstrijd" : "Kralingse Plas";
 		doek.tekst(X + 90, y + 51, oud ? "Andere versie" : waar_ + ", " + kracht(g.wind.bft), oud ? GEEL : DIM, 22);
 		doek.tekst(X + B - 18, y + 30, g.vol() ? "vol" : std::to_string(g.spelers) + " van " + std::to_string(g.hooguit), g.vol() ? GEEL : WIT, 26, 1);
 		y += 102.0;
@@ -60,6 +59,7 @@ void SamenScherm::teken_lijst() {
 	knoppen.vlak(doek, ADRES, X, 896, B, 72);
 	if (veld == ADRESVELD || !adres.empty()) doek.tekst(X + 20, 914, adres + streepje, WIT, 30);
 	else doek.tekst(X + 20, 916, "Meedoen op een adres", WIT, 28);
+	if (veld != NIETS) doek.tekst(X + B - 18, veld == NAAMVELD ? 126 : 918, "Enter = klaar", DIM, 22, 1);
 	knoppen.knop(doek, TERUG, X, 990, B, 66, "Terug", "terug");
 }
 
@@ -78,12 +78,6 @@ void SamenScherm::teken_nieuw() {
 	knoppen.knop(doek, TERUG, X, 990, B, 66, "Terug", "terug");
 }
 
-void SamenScherm::teken_wachten() {
-	doek.tekst(X + 8, 26, "Samen zeilen", WIT, 52);
-	doek.tekst(X + 8, 130, std::string("Het spel wordt klaargezet") + std::string(static_cast<size_t>(std::fmod(t * 2.0, 4.0)), '.'), WIT, 32);
-	knoppen.knop(doek, TERUG, X, 990, B, 66, "Stoppen", "terug");
-}
-
 /// Tijdens het varen: wie doen er mee, de wind, en voor wie het spel opende de wedstrijd.
 void SamenScherm::teken_spel() {
 	const net::Klant& k = spel.klant;
@@ -99,8 +93,7 @@ void SamenScherm::teken_spel() {
 	}
 	y += 8.0;
 	if (spel.hier_open()) {
-		const auto adressen = net::eigen_adressen();
-		y += doek.blok(X + 8, y, B - 16, "Anderen kiezen Samen zeilen. Zien ze dit spel niet? Adres: " + (adressen.empty() ? std::string("onbekend") : adressen.front() + (k.poort() == net::POORT ? "" : ":" + std::to_string(k.poort()))), DIM, 24) + 12.0;
+		y += doek.blok(X + 8, y, B - 16, eigen_adres().empty() ? "Je computer lijkt niet op een wifi te zitten. Dan kunnen anderen niet meedoen." : "Anderen kiezen Samen zeilen en dan jouw spel. Zien ze het niet? Laat ze dit adres typen: " + eigen_adres() + (k.poort() == net::POORT ? "" : ":" + std::to_string(k.poort())), DIM, 24) + 12.0;
 	}
 	const net::Wind& w = k.welkom.wind;
 	const std::string wind = "Wind uit " + std::string(ROOS[static_cast<int>(std::lround(w.van / 45.0)) & 7]) + ", kracht " + std::to_string(static_cast<int>(std::lround(w.bft)));

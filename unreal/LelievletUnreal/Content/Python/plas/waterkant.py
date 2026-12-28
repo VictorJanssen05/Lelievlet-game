@@ -12,7 +12,7 @@ from .inlezen import bewaar_als, mesh_eerst, nanite
 from .neerzetten import groep, schaduw_vast
 
 
-def _vast_materiaal(soort, gebied="", bij="waterkant", kaart=1.0):
+def vast_materiaal(soort, gebied="", bij="waterkant", kaart=1.0):
     """Zoals de plant in het spel, maar altijd in zicht en in de kleur van de grond (Kaart: zie gras_kleur in groei.py; 0: zijn eigen kleur)."""
     naam = "M_groei_%s_%s" % (bij, soort) + gebied
     pad = MAP + "/materialen/" + naam
@@ -39,7 +39,7 @@ def waterkant(assen, gebied="", label="Waterkant "):
         model = mesh_eerst("waterkant_gras", not gebied)[0] if soort == "gras" else eal.load_asset(MAP + "/vlet/groei_" + stof)
         if gebied or soort != "gras":
             model = bewaar_als(model, "waterkant_" + soort + gebied)      # eigen kopie: de kleur van de grond verschilt per gebied
-        model.set_material(0, _vast_materiaal(stof, gebied))
+        model.set_material(0, vast_materiaal(stof, gebied))
         nanite(model, True, True)
         eal.save_loaded_asset(model)
         comp = groep(label + soort, model, unreal.HierarchicalInstancedStaticMeshComponent)
@@ -57,7 +57,7 @@ def oever_ver(gebied, assen, label):
         d = json.load(f)
     for soort, rijen in d.items():
         model = bewaar_als(eal.load_asset(MAP + "/vlet/groei_" + soort), "ver_%s%s" % (soort, gebied))
-        model.set_material(0, _vast_materiaal(soort, gebied))
+        model.set_material(0, vast_materiaal(soort, gebied))
         nanite(model, True, True)
         comp = groep(label + soort, model, unreal.HierarchicalInstancedStaticMeshComponent)
         comp.set_editor_property("world_position_offset_disable_distance", 6000)

@@ -111,5 +111,33 @@ int test_avontuursluis(const std::string& spel) {
 			meld(q.klap_uit < (heen ? 0.05 : 0.8), wat + (heen ? ": raakt buiten de sluis niets (m per s)" : ": hooguit zacht langs de steiger op de plas (m per s)"), q.klap_uit, 0.0);
 		}
 	}
+	// midden in de kolk aan twee lijnen om de bolders: omhoog en weer omlaag, met harde wind
+	s.zet_windkracht(5.0);
+	const Vector2 stil = sl.a + sl.r * 12.5;
+	s.leg_motorboot(NR, stil.x, stil.y, std::atan2(-zeil::getal(sl.r.x), zeil::getal(sl.r.y)) * 180.0 / 3.14159265);
+	const auto wacht = [&](double tijd) { for (int i = 0; i < 60 * tijd; i++) s.verder(1.0 / 60.0, Invoer()); };
+	wacht(0.1);
+	Invoer vast, knop;
+	vast.vastmaken = knop.sluis = true;
+	meld(s.meters().kan_vast == 1, "de knop om vast te maken staat er: " + s.meters().sluis, s.meters().kan_vast, 0.0);
+	s.verder(1.0 / 60.0, vast);
+	int om = 0;
+	for (const Houding& q : s.motorboten()[NR].touwen) om += q.zichtbaar && q.plek.y > 0.0 ? 1 : 0;
+	meld(s.meters().landvast_vast[0] && s.meters().landvast_vast[3] && !s.meters().landvast_vast[1] && om > 20, "vast met koplijn en achterlandvast: " + s.meters().bericht + " (stukjes touw)", om, 0.0);
+	for (int keer = 0; keer < 2; keer++) {
+		const Punt van = s.motorboten()[NR].boot.plek;
+		s.verder(1.0 / 60.0, knop);
+		double weg = 0.0, klap = 0.0;
+		for (int i = 0; i < 60 * 44; i++) {
+			s.verder(1.0 / 60.0, Invoer());
+			const Punt nu = s.motorboten()[NR].boot.plek;
+			weg = std::fmax(weg, std::hypot(nu.x - van.x, nu.z - van.z));
+			klap = std::fmax(klap, s.meters().klap_ms);
+		}
+		meld(std::fabs(std::fabs(s.motorboten()[NR].boot.plek.y - van.y) - 1.35) < 0.1 && weg < 0.6 && klap < 0.3, "geschut aan zijn lijnen (m verschoven, m per s tegen de muur)", weg, klap);
+	}
+	s.verder(1.0 / 60.0, vast);
+	wacht(0.1);
+	meld(!s.meters().landvast_vast[0] && !s.meters().landvast_vast[3], "weer los: " + s.meters().bericht, 0.0, 0.0);
 	return mis;
 }

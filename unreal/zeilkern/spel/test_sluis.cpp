@@ -75,6 +75,8 @@ int test_sluis(const std::string& spel) {
 						for (int k = 0; k < Schroefwater::BANEN; k++) w.baan(k);
 						double wit = 0.0;
 						for (size_t k = 0; k < w.kaart().size(); k += 4) wit += w.kaart()[k] > 60 ? Schroefwater::TEXEL * Schroefwater::TEXEL : 0.0;
+						const double spat = static_cast<double>(s.effect().spatten.size());
+						meld(spat > 15.0 && spat < 200.0, naam + ", het water spat op achter de schuiven (druppels)", spat, 0.0);
 						meld(wit > 1.0 && wit < 150.0, naam + ", wit water achter de schuiven (m2, vaart van de boot)", wit, s.meters().vaart_kn);
 					}
 					lekt = std::fmax(lekt, static_cast<double>(s.effect().spatten.size()));

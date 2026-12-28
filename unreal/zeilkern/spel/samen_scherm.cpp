@@ -14,6 +14,7 @@ const char* const STREKEN[8] = {"noorden", "noordoosten", "oosten", "zuidoosten"
 const char* const BANEN[wedstrijd::RACES] = {"Up-and-down", "Driehoek", "Rondje"};
 constexpr int AFTELTIJD[] = {30, 60, 120, 180};
 constexpr int PER_BLAD = 5;
+constexpr double KIES_EERSTE = 3.0;      // s na het openen; daarna verspringt de keuze niet meer onder je vingers
 }
 
 std::string SamenKeuze::regel() const {
@@ -47,13 +48,14 @@ void SamenScherm::naar(Wat w, int eerste_knop) {
 	veld = NIETS;
 	knoppen.nieuw(eerste_knop);
 	if (w == LIJST && !zoeker.bezig()) zoeker.begin(spel.nu());
-	if (w == DICHT || w == MEEDOEN) zoeker.stop();
+	if (w == DICHT || w == MEEDOEN || w == STOPPEN) zoeker.stop();
 }
 
 void SamenScherm::open() {
 	fout.clear();
 	if (spel.aan()) return naar(MEEDOEN, VERDER);
 	eerste = 0;
+	adres.clear();
 	naar(LIJST, spel.keuze.naam.empty() ? NAAM : MAAK);
 }
 
@@ -72,23 +74,8 @@ std::vector<SamenScherm::Rij> SamenScherm::rijen() const {
 	return uit;
 }
 
-void SamenScherm::werk() {
-	const double nu = spel.nu();
-	if (wat == DICHT || wat == MEEDOEN || wat == NAMEN) {
-		if (wat != DICHT && !spel.aan()) open();      // de verbinding viel weg terwijl je keek
-		return;
-	}
-	zoeker.verder(nu);
-	if (wat != WACHTEN) return;
-	std::string ip, reden;
-	int poort = 0;
-	const net::Zoeker::Opent o = zoeker.opent(nu, ip, poort, reden);
-	if (o == net::Zoeker::GELUKT) return spel.mee({ip, maak_sleutel, poort, spel.keuze.race ? 0 : spel.keuze.gebied});
-	if (o == net::Zoeker::MIS) fout = reden;
-	if (o == net::Zoeker::WACHT || spel.bezig()) return;
-	if (spel.aan()) return dicht();
-	if (fout.empty()) fout = spel.waarom;
-	naar(LIJST, MAAK);
+void SamenScherm::kies_eerste() {
+	if (veld == NIETS && knoppen.gekozen == MAAK && fout.empty() && !rijen().empty()) knoppen.nieuw(GEVONDEN);
 }
 
 const std::vector<MeterDing>& SamenScherm::beeld(double breed, double dt, const SchermInvoer& in) {
@@ -100,6 +87,7 @@ const std::vector<MeterDing>& SamenScherm::beeld(double breed, double dt, const 
 		teken();
 	};
 	alles();
+	if (wat == LIJST && t < KIES_EERSTE) kies_eerste();
 	if (veld != NIETS && !in.klik) typ(in);
 	else {
 		if (veld != NIETS) klaar_met_typen();
@@ -126,7 +114,7 @@ void SamenScherm::typ(const SchermInvoer& in) {
 	if (in.ok || in.terug) {
 		const bool ga = in.ok && veld == ADRESVELD;
 		klaar_met_typen();
-		if (ga) doe(ADRES);
+		if (ga) ga_naar_adres();
 	}
 }
 
@@ -187,75 +175,37 @@ void SamenScherm::draai(int k) {
 	}
 }
 
-std::string SamenScherm::openen(int plek) {
-	const SamenKeuze& q = spel.keuze;
-	net::Instellingen i;
-	const std::string wie = net::nette_naam(q.naam);
-	i.naam = (q.race ? "Race van " : "Spel van ") + wie;
-	i.gebied = q.race ? 0 : q.gebied;
-	i.race = q.race;
-	i.wind = {static_cast<double>(q.bft), q.streek * 45.0};
-	i.keus.soort = q.baan;
-	i.keus.aftellen = q.aftellen;
-	i.keus.zelf_start = q.zelf_start;
-	const auto s = servers();
-	naar(WACHTEN, TERUG);
-	if (plek > 0 && plek <= static_cast<int>(s.size())) {
-		i.sleutel = maak_sleutel = net::maak_sleutel();
-		i.spelversie = net::SPELVERSIE;
-		zoeker.open_spel(*s[static_cast<size_t>(plek) - 1], i, spel.nu());
-		return "";
-	}
-	fout = spel.zet_open(i);
-	if (!fout.empty()) naar(LIJST, MAAK);
-	return fout;
-}
-
 void SamenScherm::doe(int id) {
-	if (id != ADRES) fout.clear();
+	fout.clear();
 	if (id >= MELD) return meld_naam(id - MELD);
-	if ((id >= GEVONDEN || id == MAAK || id == ADRES) && !naam_mag()) return;
+	if ((id >= GEVONDEN || id == MAAK) && !naam_mag()) return;
 	if (id >= GEVONDEN) {
 		const auto r = rijen();
 		const size_t nr = static_cast<size_t>(id - GEVONDEN);
 		if (nr >= r.size()) return;
 		const net::Gevonden& g = r[nr].g;
-		if (g.spelversie != net::SPELVERSIE) fout = "Dit spel heeft een andere versie. Werk het spel bij.";
+		if (g.spelversie != net::SPELVERSIE) fout = net::versie_zin(net::SPELVERSIE, g.spelversie);
 		else if (g.vol()) fout = "Dit spel is vol. Kies een ander spel.";
-		else {
-			naar(WACHTEN, TERUG);
-			spel.mee({g.ip, "", g.poort, g.gebied});
-		}
+		else ga({g.ip, "", g.poort, g.gebied}, g.naam);
 		return;
 	}
 	if (id >= KEUS) return draai(id - KEUS);
 	const net::Wind& w = spel.klant.welkom.wind;
 	switch (id) {
 		case TERUG:
-			if (wat == NIEUW) naar(LIJST, MAAK);
-			else if (wat == NAMEN) naar(MEEDOEN, VERDER);
+			if (wat == NIEUW || wat == MISLUKT) naar(LIJST, MAAK);
+			else if (wat == NAMEN || wat == STOPPEN) naar(MEEDOEN, VERDER);
 			else if (wat == WACHTEN) {
 				spel.weg("");
 				naar(LIJST, MAAK);
 			} else dicht();
 			break;
 		case NAAM: veld = NAAMVELD; break;
-		case ADRES: {
-			if (wat == LIJST && adres.empty()) {
-				veld = ADRESVELD;
-				break;
-			}
-			SamenDoel d;
-			if (!net::lees_adres(adres, d.ip, d.poort)) {
-				fout = "Dat is geen goed adres. Het lijkt op 192.168.1.5";
-				adres.clear();
-				break;
-			}
-			naar(WACHTEN, TERUG);
-			spel.mee(d);
-			adres.clear();
+		case ADRES:
+			if (wat != LIJST) naar(LIJST, ADRES);
+			veld = ADRESVELD;
 			break;
-		}
+		case NOG_EENS: nog_eens(); break;
 		case MAAK:
 			waar = 0;
 			naar(NIEUW, OPENEN);
@@ -265,6 +215,12 @@ void SamenScherm::doe(int id) {
 		case VERDER: dicht(); break;
 		case NAMEN_OPEN: naar(NAMEN, TERUG); break;
 		case WEG:
+			if (stopt_voor_iedereen()) {
+				naar(STOPPEN, VERDER);
+				break;
+			}
+			[[fallthrough]];
+		case TOCH_WEG:
 			spel.weg("");
 			open();
 			break;

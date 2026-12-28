@@ -25,6 +25,8 @@ public:
 	/// Een server op internet: een IP-adres of een naam.
 	void ook(const std::string& adres, const std::string& bijnaam);
 	void verder(double nu);
+	/// VERSIE van een server die net antwoordde maar een andere versie heeft, of 0.
+	int andere_versie(double nu) const { return nu - ander_t < 4.5 ? ander : 0; }
 	double al(double nu) const { return nu - begonnen; }      // s aan het zoeken
 
 	/// Vraag om een eigen spel; kijk daarna elk beeld naar opent().
@@ -39,7 +41,8 @@ private:
 	Roeper roeper;
 	bool aan = false;
 	double begonnen = 0.0, vraag_t = 0.0;
-	int nr = 0;
+	int nr = 0, ander = 0;
+	double ander_t = -1e9;
 	std::vector<Adres> adressen;
 	std::vector<Vraag> vragen;
 	struct Openen {
