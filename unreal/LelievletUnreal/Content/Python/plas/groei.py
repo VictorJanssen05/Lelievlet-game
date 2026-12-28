@@ -70,7 +70,7 @@ RIET_CODE = ("float3 oud = float3(0.235, 0.190, 0.085);\n"
              "float3 halm = D < 0.25 ? lerp(float3(0.150, 0.165, 0.060), oud, 0.3) : D < 0.75 ? float3(0.095, 0.158, 0.046) : float3(0.165, 0.118, 0.078);\n"
              "if (D < 0.75) halm = lerp(halm, oud, step(frac(R * 5.17), 0.12) * 0.8);\n"
              "halm *= lerp(float3(0.82, 0.86, 0.80), float3(1.20, 1.12, 1.15), R);\n"
-             "return halm * lerp(0.45, 1.0, smoothstep(0.0, 0.55, H));")
+             "return halm * lerp(0.62, 1.0, smoothstep(0.0, 0.55, H));")
 
 # Gras: onderaan de kleur van de grond (zelfde sommen als zacht() in ondergrond.py), naar de punt lichter, en golven als er een vlaag overheen trekt.
 GRAS_CODE = (RUIS + "float2 p = P.xy * 0.01;\n" + VLAAG +
@@ -127,6 +127,10 @@ def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
     if soort == "weide":      # naar boven gericht, ook de achterkant van een spriet: even licht als de grond
         m.set_editor_property("tangent_space_normal", False)
         vast(knoop(m, unreal.MaterialExpressionConstant3Vector, -300, 1400, constant=unreal.LinearColor(0.0, 0.0, 1.0, 1.0)), "", MP.MP_NORMAL)
+    if soort == "riet":      # voor meer dan de helft naar boven gericht: een rechte halm in de schaduw van een huis was bijna zwart
+        m.set_editor_property("tangent_space_normal", False)
+        eigen = knoop(m, unreal.MaterialExpressionVertexNormalWS, -600, 1400)
+        vast(hlsl(m, "return normalize(lerp(N, float3(0.0, 0.0, 1.0), 0.6));", [("N", eigen, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 1400), "", MP.MP_NORMAL)
     if masker:
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
         m.set_editor_property("opacity_mask_clip_value", 0.4)

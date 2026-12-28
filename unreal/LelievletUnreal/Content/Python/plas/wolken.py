@@ -28,8 +28,10 @@ float v = (Kaart.SampleLevel(KaartSampler, (q.xz + krul * 300.0) / 14000.0, 0).r
 if (v <= 0.0) return 0.0;
 float rand = h < 0.10 ? (1.0 - h * 10.0) * 0.12 : pow((h - 0.10) / 0.90, 1.5);      // onderaan vlak, naar boven steeds smaller
 float3 r = q + float3(0.0, -Drijf.z, 0.0);
-float ruis = s.n(Korrel, KorrelSampler, r / 230.0) * 0.45 + s.n(Korrel, KorrelSampler, r / 97.0) * 0.30 + s.n(Korrel, KorrelSampler, r / 41.0) * 0.17 + s.n(Korrel, KorrelSampler, r / 18.0) * 0.08;
-return smoothstep(0.0, 0.22, min(v, 1.0) - rand - (ruis - 0.30) * lerp(0.35, 0.95, saturate(h * 2.5))) * Laag.w;"""
+float ruis = s.n(Korrel, KorrelSampler, r / 230.0) * 0.48 + s.n(Korrel, KorrelSampler, r / 97.0) * 0.33 + s.n(Korrel, KorrelSampler, r / 47.0) * 0.19;
+// een brede, zachte rand: tussen twee monsters van de grafische kaart zit 100 tot 250 m, van een scherpe rand blijft korrel over
+float vol = saturate((min(v, 1.0) - rand - (ruis - 0.30) * lerp(0.35, 0.95, saturate(h * 2.5))) / 0.50);
+return vol * vol * (3.0 - 2.0 * vol) * Laag.w;"""
 
 
 def beeld(naam):
