@@ -1,4 +1,5 @@
 // Waar elk onderdeel, elke lijn en het zeildoek staat (scripts/render/boat_builder.gd, pose_boat_fsi).
+#include "doekrand.h"
 #include "eigen.h"
 #include "helling.h"
 
@@ -36,9 +37,8 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	uit.deel[ROMP] = houding(romp);
 	uit.deel[GIEK] = houding(st_giek);
 	uit.deel[GAFFEL] = houding(st_gaffel);
-	Basis kort;
-	kort.m[1][1] = static_cast<float>(maxf(0.03, klauw_plek.y / klauw));
-	uit.deel[RIJGLIJN] = houding(st_giek * Stand3{kort, Vector3()});
+	uit.deel[RIJGLIJN] = doekrand::rijglijn(schouw, giek, (g.boom_angle + g.gaff_twist_rad * 0.5) * zwaai, maxf(0.03, klauw_plek.y / gaffel_y));      // gereefd zitten de ogen dichter op elkaar
+	if (zoals_godot) uit.deel[RIJGLIJN] = houding(st_giek * Stand3{Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, maxf(0.03, klauw_plek.y / klauw), 0.0), Vector3(0.0, 0.0, 1.0)), Vector3()});
 	uit.deel[ROER] = houding({Basis(roer_as, vlet.rudder * vlet.rudder_max_angle_rad), roer});
 
 	maak_zwaard(uit);
