@@ -12,6 +12,8 @@ constexpr double SLAP = 2.6;        // m/s: hierbij hangt de vlag onder 45 grade
 constexpr double TRAAG = 0.6;       // s: zo snel volgt hij de wind
 constexpr double STOK = 0.05;       // m van het hart van de stok tot het doek
 
+double golflengte(double lang) { return 0.48 * lang + 0.25; }      // m: ruim anderhalve golf in het doek
+
 constexpr Vlaggen::Vlag DE_PLAS[] = {
 	{Vlaggen::WAL, 0, "nederland", {-595.270, 10.977, -58.459}, {-595.270, 9.923, -58.459}, 1.7},      // aan de gaffel van de mast van Maasgroep 18
 	{Vlaggen::WAL, 0, "scouting", {-594.181, 9.615, -56.866}, {-594.181, 8.685, -56.866}, 1.5},        // aan de ra
@@ -58,8 +60,8 @@ void Vlaggen::verder(const Wind& wind, double dt) {
 		w = Vector3(w.x * std::cos(draai) - w.z * std::sin(draai), 0.0, w.x * std::sin(draai) + w.z * std::cos(draai)) * kracht;
 		s.wind = s.begonnen ? punt(vec(s.wind).lerp(w, 1.0 - std::exp(-dt / TRAAG))) : punt(w);
 		s.begonnen = true;
-		const double golf = 0.75 * vlaggen[i].lang + 0.3;      // m, een golf in het doek; hij loopt trager dan de wind
-		s.fase = std::fmod(s.fase + GD_TAU / golf * (0.35 + 0.6 * vec(s.wind).length()) * dt, GD_TAU * 1000.0);
+		const double loopt = 0.35 + 0.42 * vec(s.wind).length();      // m/s: de golven lopen trager dan de wind
+		s.fase = std::fmod(s.fase + GD_TAU / golflengte(vlaggen[i].lang) * loopt * dt, GD_TAU * 1000.0);
 		teken(vlaggen[i], s, uit[i]);
 	}
 }
@@ -70,7 +72,7 @@ void Vlaggen::teken(const Vlag& v, const Stand& s, VlagBeeld& b) const {
 	const Vector3 top = op * vec(v.top), onder = op * vec(v.onder), wind = vec(s.wind);
 	const double u = maxf(wind.length(), 0.05), hoog = (onder - top).length(), slap = (SLAP / u) * (SLAP / u);
 	const Vector3 mee = wind.length() > 0.05 ? wind * (1.0 / u) : Vector3(1.0, 0.0, 0.0), dwars(-mee.z, 0.0, mee.x), neer(0.0, -1.0, 0.0);
-	const double k = GD_TAU / (0.75 * v.lang + 0.3), stap = v.lang / NU, wapper = 0.16 + 0.46 * clampf((u - 1.0) / 6.0, 0.0, 1.0);
+	const double k = GD_TAU / golflengte(v.lang), stap = v.lang / NU, wapper = 0.18 + 0.62 * clampf((u - 1.0) / 6.0, 0.0, 1.0);
 	std::vector<Vector3> p(static_cast<size_t>(RIJ * (NV + 1)));
 	for (int j = 0; j <= NV; j++) {
 		const double f = static_cast<double>(j) / NV, h = f * hoog;
@@ -78,11 +80,13 @@ void Vlaggen::teken(const Vlag& v, const Stand& s, VlagBeeld& b) const {
 		for (int i = 0; i <= NU; i++) {
 			p[static_cast<size_t>(j * RIJ + i)] = q;
 			const double x = (i + 0.5) * stap, deel = x / v.lang;
-			const double zak = std::atan(slap * (0.6 + 0.8 * deel)), plooi = std::sin(zak) * std::sin(zak);      // 0 strak in de wind, 1 langs de stok
-			const double uitslag = wapper * std::cos(zak) * std::sqrt(minf(deel * 1.6, 1.0));
-			// een grote golf en een kleinere die sneller loopt, allebei schuin over het doek; hangt hij slap, dan valt hij in plooien
-			const double hoek = uitslag * (std::sin(k * x - s.fase + 0.9 * h) + 0.38 * std::sin(2.1 * k * x - 1.9 * s.fase - 1.7 * h + 1.0))
+			const double hang = std::atan(slap * (0.6 + 0.8 * deel)), plooi = std::sin(hang) * std::sin(hang);      // 0 strak in de wind, 1 langs de stok
+			const double uitslag = wapper * std::cos(hang) * std::sqrt(minf(deel * 1.6, 1.0));
+			// een grote golf die onderaan achterloopt, een kleinere die er schuin doorheen loopt, en af en toe een slag die het losse eind omgooit
+			const double groot = k * x - s.fase + 1.5 * h, klein = 1.9 * k * x - 1.73 * s.fase - 2.4 * h + 1.0, eind = deel * deel * std::sin(0.37 * s.fase - 1.2 * h);
+			const double hoek = uitslag * (std::sin(groot) + 0.34 * std::sin(klein) + 0.35 * eind)
 					+ plooi * 1.25 * std::sin(8.0 * f + 2.5 * deel + 0.25 * std::sin(s.fase * 0.5));
+			const double zak = hang + 0.20 * uitslag * deel * std::sin(groot * 0.8 + 1.9);      // de boven- en onderrand golven op en neer
 			const Vector3 langs = mee * std::cos(hoek) + dwars * std::sin(hoek);
 			q += (langs * std::cos(zak) + neer * std::sin(zak)) * stap;
 		}
