@@ -78,6 +78,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_bemanning.cpp`, `spel/test_bemanning.h`: handen blijven vast, niemand schokt, iedereen kijkt rond
 - `spel/test_overstap.cpp`: vier mensen gaan overstag in de vlet en de schouw; niemand schokt, raakt de giek of de mast, of laat de helmstok te lang los
 - `spel/test_hijs.cpp`: de fokkenmaat hijst en strijkt in de vlet en de schouw; hij staat op de vloer, houdt de val vast en gaat weer zitten
+- `spel/test_reven.cpp`: de fokkenmaat rolt het zeil om de giek en eraf; zijn hand gaat met het doek mee, en daarna zit hij weer
 - `spel/wrikker.h`, `spel/wrikker.cpp`, `spel/wrik_beeld.cpp`: staand wrikken met de riem door het wrikgat; `test_wrikken.cpp` meet het na in de vlet en de schouw
 - `spel/hozer.h`, `spel/hozer.cpp`, `spel/hoos_beeld.cpp`: hozen met de puts; `test_hozen.cpp` meet het na in de vlet en de schouw, met drie en vier man
 - `spel/zwaardhand.h`, `spel/zwaardhand.cpp`, `spel/zwaard_beeld.cpp`: de hand aan de hendel van het zwaard; `test_zwaardhand.cpp` meet het na (draait mee met `hozen`)

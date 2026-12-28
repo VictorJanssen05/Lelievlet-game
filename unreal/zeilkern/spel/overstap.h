@@ -17,6 +17,7 @@ struct Omgeving {
 	double roer_hoek = 0.0;                           // rad
 	double op[2] = {1.0, 1.0};                        // hoe ver het grootzeil en de fok gehesen zijn, 0..1
 	bool kast = true;                                 // er staat een zwaardkast midden in de boot
+	double rif[2] = {0.0, 0.034};                     // m doek om de giek, en m van het hart van de giek tot de buitenkant daarvan
 };
 
 /// Wie hij is en waar hij zit.
@@ -45,9 +46,11 @@ public:
 	bool onderweg() const { return plek > 0.0 && plek < 1.0; }
 	/// 1 als hij midden in de oversteek zit, vloeiend naar 0 aan elke kant.
 	double midden() const;
-	/// 1 als hij bij de mast staat om een zeil te hijsen of te strijken.
+	/// 1 als hij bij de mast staat om een zeil te hijsen of te strijken, of om te reven.
 	static constexpr double VAL = 0.06;               // m: zo ver achter en naast het hart van de mast lopen de vallen
 	double bij_mast() const { return staat; }
+	/// 1 als hij daar de giek rolt, 0 als hij aan een val trekt.
+	double reeft() const { return rolt; }
 	/// Hoe ver hij buigt voor de giek, en hoe ver hij op het boord hangt, 0..1.
 	double duikt() const { return buk; }
 	double hangt() const { return hang; }
@@ -73,11 +76,14 @@ private:
 	std::array<double, 3> eind{}, stok_nu{}, langs{1.0, 0.0, 0.0};      // waar hij de helmstok vastpakt, en waar die heen wijst
 	double achteruit = 0.0;                           // m dat hij naar achteren schuift omdat de helmstok dwars staat
 	double op_was[2] = {-1.0, -1.0}, hijst_nog = 0.0, staat = 0.0, haal = 0.0;      // s dat er nog iets te hijsen is; 0..1: hij staat bij de mast
-	bool omhoog = true;
+	bool omhoog = true, reven = false;                // reven: het laatste wat er bewoog was het rif
+	double rif_was = -1.0, rolt = 0.0;
 	void kijk_zeil(double dt, bool meteen, const Omgeving& om);      // overstap_hijs.cpp
 	void ga_staan(const Zitplaats& z, const std::vector<float>& basis, std::array<double, 3>& heup, double (&wil)[2][3], double kant, const Omgeving& om, Verzet& v) const;
 	void trek_val(const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, double kant, const Omgeving& om, Verzet& v);
-	std::vector<float> vuist[2];                      // hoe zijn handen om de val zitten
+	struct Greep { std::array<double, 3> plek, duim; };
+	Greep aan_giek(int k, double deel, double los, double kant, const Omgeving& om) const;
+	std::vector<float> vuist[2];                      // hoe zijn handen om de val of de giek zitten
 	void ga(double dt, double ver, int naar, double wacht);
 	void zet_voeten(double dt, bool meteen, const double (&wil)[2][3], const Omgeving& om);
 	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, const Omgeving& om);

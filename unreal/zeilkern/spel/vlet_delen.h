@@ -36,3 +36,8 @@
 #include "zwaardhand.h"
 #include "zeil_tips.h"
 #include "zwanen.h"
+
+namespace vletspel::rif {
+/// m van het hart van de giek tot de buitenkant van het doek eromheen, met m meter doek gerold; langs: m achter het voorlijk (vlet_rif.cpp).
+double dikte(double m, double langs);
+}
