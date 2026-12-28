@@ -58,7 +58,7 @@ struct EigenVlet : Schade {
 struct Zeiler {
 	std::string naam;
 	int huid = 1, haar = 1, jas = 0, broek = 6;           // zo ziet het model eruit
-	bool gekozen = false;                                 // nee: de kleren van het model
+	bool gekozen = false;                                 // nee: hij heeft nog de kleuren hierboven
 	bool operator==(const Zeiler&) const = default;
 };
 
