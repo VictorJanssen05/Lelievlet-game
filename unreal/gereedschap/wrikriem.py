@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 
+from doekrand import op_de_lijst
 from schoot import los_stuk
 from vlaggen import erbij, lees, rij, schrijf
 from zeildoek import BRON
@@ -115,6 +116,8 @@ def main():
     for boot, plek in PUTS.items():      # in allebei is het dezelfde puts
         neem(boot, "vlet_puts", plek, is_puts, ("touw_",))
     stootwil()
+    for naam in ("vlet_riem", "schouw_riem", "vlet_puts", "vlet_stootwil"):
+        op_de_lijst(naam)
 
 
 if __name__ == "__main__":
