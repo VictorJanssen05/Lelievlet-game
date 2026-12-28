@@ -95,6 +95,8 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 		for (int32 I = Rijglijn; I < Aantal; I++) A.Delen[I]->SetVisibility(!B.kaal);
 		for (UProceduralMeshComponent* Zeil : A.Zeilen) Zeil->SetVisibility(!B.kaal);
 	}
+	if (!B.kaal) A.Delen[Rijglijn]->SetVisibility(true);
+	TekenRif(A.Rif, B.kaal ? nullptr : B.rol.get(), A.Delen[Giek], A.Delen[Rijglijn], A.Zeilen[0]);
 	if (B.kaal) return;
 	A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
 	A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.rijglijn));

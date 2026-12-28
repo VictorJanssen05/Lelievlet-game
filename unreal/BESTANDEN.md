@@ -99,7 +99,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `sluiswacht.h`, `sluiswacht.cpp`: de sluiswachter bij elke sluis; `test_sluis.cpp` kijkt of hij bij de deuren staat
 - `sluiskijkers.h`, `sluiskijkers.cpp`: wandelaars die bij de sluizen blijven kijken, en hoe zij en de sluiswachter kijken en zwaaien; `test_sluiskijkers.cpp`
 - `hemel.h`, `hemel.cpp`: stand van de zon en het weer in de lucht; `test_hemel.cpp` kijkt dat na
-- `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
+- `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_vlagen.cpp` kijkt naar de windvlagen op het water; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
 - `zwanen.h`, `zwanen.cpp`, `zwaan_houding.cpp`, `vlet_zwanen.cpp`, `vogel_soorten.cpp`, `zwaan_botten.h` (gemaakt met `gereedschap/zwaan/maak_zwaan.py`), `vogel_botten.h` (gemaakt met `gereedschap/vogels/maak_vogels.py`): de vogels op het water; `test_zwanen.cpp` kijkt of ze rustig bewegen, van de kant blijven en opzij gaan
 - `klanken.h`, `klanken.cpp`, `vogels.h`, `vogels.cpp`, `vlet_klank.cpp`, `masten.h`: wat je om je heen hoort; `test_klanken.cpp` luistert op de plas, in het riet, in de haven en 's nachts, `test_motorklank.cpp` naar elke motor en onder een brug
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `overstap_hijs.cpp`, `rijder.h`, `rijder.cpp`, `schipper_beeld.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `windroos.cpp`
@@ -235,7 +235,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet); daarna `maak_wal.py` voor de boten op de kant, met `onderstel.py` (kiel, schroef, stempels, trailers)
 - `jachten/stella_kajuit.py`: de kajuitboot van Stella Maris opnieuw, met banken, helmstok en grootschoot; na `maak_jachten.py` draaien
 - `schoot.py`: haalt de vaste bochten touw uit de romp van de vlet; ook na een export draaien
-- `spullen.py`: legt een landvast en een puts in de kuip van de vlet; na `schoot.py` draaien
+- `spullen.py`: legt een landvast en een puts in de kuip van de vlet en de schouw, en de tweede riem in de schouw; na `schoot.py` draaien
 - `bindsels.py`: de lijn door de ogen van het grootzeil, om mast en giek
 - `doekrand.py`: het model van een fokkenleuver, en de marllijn strak om de gaffel; daarna draaien
 - `bootfoto.py`: foto's van hout en weefsel voor de boten naar `Bron/boot/`, van polyhaven.com (CC0)
@@ -272,6 +272,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `gevelkleur.py`: gebouwen langs de vaarroute die op de luchtfoto een andere kleur hebben; na `gevels.py`, voor `route_ramen.py`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevelkleur.py`, voor `achterland.py`
 - `ruiten.py`: zet op de ruiten van `Bron/sier_*.glb` waar je bent en hoe groot de ruit is; na `export.gd`
+- `nalopen.py`: haalt fouten eruit in alles wat op de grond staat (zwevende bomen, bomen in een vijver of door een brug, lantaarns onder een brug), op beide kaarten; als allerlaatste draaien, na alles wat grond, planten of straatspullen maakt
+- `bomen_droog.py`: bomen langs de vaarroute die met hun stam in het water stonden, in `scene.json`; na `export.gd` en `sluis.py`
 - `boomstammen.py`: `Bron/boomstammen.json` en obstakels in `scene.json`; na `struiken.py`, `bos.py` en `waterkant.py`, daarna `beschoeiing.py`, `strand.py` en `masker.py`
 - `zwemlijn.py`: `Bron/zwemlijn.json`, `straat_zwembal.glb` en `straat_ankerbal.glb`; hangt nergens van af
 - `strand.py`: laat in `Bron/ondergrond.glb` het strand en de eilanden het water in lopen; na `maak_ondergrond.py`, `haven_nat.py` en een nieuwe loopkaart

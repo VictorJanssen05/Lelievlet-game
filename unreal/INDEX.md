@@ -17,7 +17,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wat een toets met de boot doet | `spel/vlet_bestuur.cpp` | `bestuur` |
 | Uitleg over het zeilen: wat er aan en uit kan | `spel/uitleg.h` | `Toon`, `Merk`, `Meting` |
 | Krachtpijlen (toets X) en zeilpunten (K) | `spel/vlet_uitleg.cpp` | `maak_pijlen`, `maak_punten`, `wissel_uitleg` |
-| Druk op het zeil (P), wolletjes, luchtstroom (O) | `spel/vlet_lucht.cpp` | `maak_druk`, `maak_wol`, `maak_stroom` |
+| Druk op het zeil (P), wolletjes, luchtstroom (O) | `spel/vlet_lucht.cpp` | `maak_druk`, `maak_wol`, `naast_doek`, `maak_stroom` |
 | Welke meetgegevens er zijn | `spel/vlet_meting.cpp` | `maak_meting` |
 | Hoe meetgegevens (T) en grafieken (G) eruitzien | `spel/meetpaneel.cpp` | `lijst`, `polair`, `zeildruk`, `stabiel` |
 | Hoe pijlen, punten en stroomlijnen eruitzien | `spel/uitleg_beeld.cpp` | `uitlegbeeld`, `drukkleuren` |
@@ -27,7 +27,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Welke kaarten en startplekken er zijn | `spel/gebied.h` | `GEBIEDEN`, `STARTPLEKKEN`, `gebied_pad` |
 | Naar de andere kaart (Harderhaven) gaan | `Source/VletGebied.cpp` | `Reis`, `KiesPlek`, `LeesGebied` |
 | Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag`, `ZonBreed`, `SchaduwContrast`, `LichtContrast` |
-| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkendek`, `drijf` |
+| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkkleur`, `wolkendek`, `drijf` |
 | Lantaarns die 's avonds echt licht geven op pad en water | `Source/VletLantaarns.cpp` | `MaakLantaarns`, `KiesLantaarns`, `TekenLantaarns` |
 | Wolken: materiaal, schaduw op het water, drijven met de wind | `Python/plas/wolken.py`, `Source/VletWolken.cpp` | `CODE`, `LICHT`, `SCHADUW`; `TekenWolken` |
 | Gras, riet en blad waaien met de echte wind mee, met vlagen | `Python/plas/materialen.py`, `Source/VletWaaien.cpp`, `spel/hemel.cpp` | `VLAAG`, `windknoop`; `MaakPlantenwind`; `waai` |
@@ -311,6 +311,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB die op volle vaart een steiger of boot raakt | `boten/motorboten.cpp` | `houd_buiten` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `WOLKEN`, `bomen` |
+| Bomen langs de vaarroute op de kant in plaats van in het water | `gereedschap/grond/bomen_droog.py` | `droog` |
+| Nalopen of er iets zweeft, in een vijver staat of door een brug steekt, en dat herstellen | `gereedschap/grond/nalopen.py` | `loop`, `naar_de_kant` |
 | Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |

@@ -64,12 +64,12 @@ static void maak_rol(RifRol& uit, const SailCloth& g, const Vector3& heel, const
 
 }  // namespace rif
 
-void VletSpel::Binnen::maak_rif() {
-	SailCloth& g = vlet.main_cloth;
-	rol.er = !schouw && g.rif_m > 0.001;
+/// Voor je eigen boot en voor die van een ander. Alleen een vlet heeft een rolrif.
+void VletSpel::Binnen::maak_rif(RifRol& rol, SailCloth& g, const ZeilVorm& net, bool is_schouw) {
+	rol.er = !is_schouw && g.rif_m > 0.001;
 	if (!rol.er || rol.m == g.rif_m) return;
 	rol.m = g.rif_m;
-	rif::maak_rol(rol, g, g._heel_zeil(), vorm[0]);
+	rif::maak_rol(rol, g, g._heel_zeil(), net);
 	std::vector<Vector3> v;
 	for (const Punt& p : rol.doek.punten) v.push_back(vec(p));
 	zeil_af(rol.doek, v, rol.vorm);

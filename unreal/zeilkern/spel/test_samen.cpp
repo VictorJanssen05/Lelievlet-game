@@ -97,6 +97,7 @@ void vrij() {
 	const AndereBoot& bij = b.anderen()[0];
 	const double zakt = bij.gaffel.plek.y - a.deel(GAFFEL).plek.y, fok = top(bij.zeil[1]) - top(a.zeil(1));
 	kijk(a.meters().rif == 3 && a.meters().stormfok && std::fabs(zakt) < 0.05 && std::fabs(fok) < 0.1, "drie riffen en de stormfok staan bij Bram net zo, " + std::to_string(zakt) + " en " + std::to_string(fok) + " m verschil");
+	kijk(bij.rol && bij.rol->er && std::fabs(bij.rol->m - a.rif_rol().m) < 0.02 && bij.rol->doek.punten.size() == a.rif_rol().doek.punten.size(), "bij Bram ligt hetzelfde doek om de giek van Anna, " + std::to_string(bij.rol ? bij.rol->m : 0.0) + " m");
 	reef.stormfok = false;
 	reef.rif_stap = -6;
 	a.verder(1.0 / 60.0, reef);

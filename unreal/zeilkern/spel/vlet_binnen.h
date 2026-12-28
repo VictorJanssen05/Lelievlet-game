@@ -272,7 +272,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
 	void maak_schoten(double dt);
 	RifRol rol;
-	void maak_rif();
+	static void maak_rif(RifRol& rol, SailCloth& g, const ZeilVorm& net, bool is_schouw);
 	void maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const;
 	void maak_banden(Beeld& uit) const;
 	void langs_mast(std::vector<Vector3>& v, double mx) const;
@@ -293,5 +293,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	ZeilKoers zeil_koers();      // voor de tips bij vrij zeilen
 	void meng_beeld(double t, double dt);
 };
+
+/// Een rij van n punten van EnvState::gust_raw, maar een stuk sneller; test_vlagen.cpp legt ze naast elkaar.
+void vlagenrij(EnvState& env, double x0, double stap, double z, double t, int n, float* uit);
 
 }  // namespace vletspel
