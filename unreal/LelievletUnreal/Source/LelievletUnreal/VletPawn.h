@@ -143,7 +143,7 @@ private:
 	void MaakWater();
 	void LegOever();
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
-	void TekenWol(); void KleurZeilen();
+	void TekenWol(); void KleurZeilen(); void TekenSchoten();
 	void UitlegFotos(float DeltaSeconds);
 	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void TekenSluisLicht(); void TekenSluisRamen();
 	void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
@@ -188,6 +188,7 @@ private:
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wol;                // de wolletjes in de zeilen: rood en groen
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Schoten;            // grootschoot en fokkenschoot (VletSchoot.cpp)
 	UPROPERTY() TArray<FLoper> Bemanning;                                // in je eigen boot
 	UPROPERTY() TObjectPtr<UMeshComponent> Schipper; UPROPERTY() FVletMens Mens;           // de speler aan wal, en het model van iedereen
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Water;

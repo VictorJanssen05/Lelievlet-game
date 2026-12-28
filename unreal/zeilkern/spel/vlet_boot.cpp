@@ -24,13 +24,6 @@ void Tuig::lees(const Variant& d) {
 	gaffel_hoek = d["gaffel_hoek"];
 	const auto stel = [](const std::string& s) { return s == "boom" ? 1 : s == "gaff" ? 2 : 0; };
 	for (const Variant& l : d["lijnen"]) lijnen.push_back({stel(l["fa"].tekst()), stel(l["fb"].tekst()), vec(l["a"]), vec(l["b"]), l["r"]});
-	for (int k = 0; k < 2; k++) {
-		const Variant& h = d["handen"][k == 0 ? "bb" : "sb"];
-		for (int i = 0; i < 2 && i < h.size(); i++) {
-			heeft_hand[k][i] = h[i].size() == 3;
-			if (heeft_hand[k][i]) hand[k][i] = vec(h[i]);
-		}
-	}
 	for (int z = 0; z < 2; z++) {
 		const Variant& q = d[z == 0 ? "main" : "jib"];
 		for (const Variant& w : q["uv_front"]) vorm[z].uv_bb.push_back(static_cast<float>(getal(w)));
