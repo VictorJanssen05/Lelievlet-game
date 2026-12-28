@@ -1,5 +1,6 @@
 // Het scherm van samen zeilen: je naam, de spellen die er zijn, zelf een spel openen, en tijdens het varen wie er meedoet en de wind
-// (scripts/net/lobby_ui.gd). Wat de knoppen doen staat in samen_scherm.cpp, hoe het eruitziet in samen_kaarten.cpp en samen_namen.cpp.
+// (scripts/net/lobby_ui.gd). Wat de knoppen doen staat in samen_scherm.cpp,
+// een spel ingaan en wat je ziet als dat mislukt in samen_poging.cpp, hoe het eruitziet in samen_kaarten.cpp en samen_namen.cpp.
 #pragma once
 #include <map>
 #include <string>
@@ -51,11 +52,11 @@ public:
 class SamenScherm {
 public:
 	explicit SamenScherm(SamenSpel& s) : spel(s) {}
-	enum Wat { DICHT, LIJST, NIEUW, WACHTEN, MEEDOEN, NAMEN };
+	enum Wat { DICHT, LIJST, NIEUW, WACHTEN, MEEDOEN, NAMEN, MISLUKT, STOPPEN };
 	Wat wat = DICHT;
 
 	void open();                            // de lijst, of als je al meedoet het spel zelf
-	void wacht() { naar(WACHTEN, TERUG); }  // we komen net van een andere kaart en gaan een spel in
+	void wacht(const SamenDoel& d);         // we komen net van een andere kaart en gaan een spel in
 	void dicht() { naar(DICHT, -1); }
 	std::string openen(int plek);           // zet een spel open: plek 0 op deze computer, anders op een van servers(); leeg als het lukt
 	/// Elk beeld, ook als het scherm dicht is.
@@ -65,7 +66,7 @@ public:
 	const std::vector<MeterDing>& beeld(double breed, double dt, const SchermInvoer& in);
 
 private:
-	enum Knop { TERUG = 0, NAAM, ADRES, MAAK, MEER, OPENEN, VERDER, WEG, START, OPNIEUW, WIND_MIN, WIND_PLUS, WIND_OM, NAMEN_OPEN, KEUS = 100, GEVONDEN = 200, MELD = 1000 };
+	enum Knop { TERUG = 0, NAAM, ADRES, MAAK, MEER, OPENEN, VERDER, WEG, START, OPNIEUW, WIND_MIN, WIND_PLUS, WIND_OM, NAMEN_OPEN, NOG_EENS, TOCH_WEG, KEUS = 100, GEVONDEN = 200, MELD = 1000 };
 	enum Keus { WAAR, SOORT, KAART, KRACHT, STREEK, BAAN, AFTELLEN, STARTEN, KEUZES };
 	enum Veld { NIETS, NAAMVELD, ADRESVELD } veld = NIETS;
 	struct Rij { net::Gevonden g; std::string plaats; };      // plaats: de naam van de server
@@ -78,6 +79,8 @@ private:
 	size_t eerste = 0;                      // welke van de lijst bovenaan staat
 	int waar = 0;                           // 0 op deze wifi, dan de servers waar je een spel mag openen
 	std::string maak_sleutel;               // van het spel dat we net op een server openden
+	std::string thuis;                      // de adressen van deze computer op de wifi, of leeg
+	double thuis_t = -1e9;                  // wanneer we dat opzochten
 
 	void naar(Wat w, int eerste_knop);
 	void doe(int id);
@@ -89,11 +92,29 @@ private:
 	std::vector<const net::Vindplaats*> servers() const;
 	std::string keus_tekst(int keus) const;
 	bool keus_er(int keus) const;
+	void kies_eerste();                     // is er een spel, dan begin je daarop
+	// samen_poging.cpp
+	struct Poging {                         // wat je het laatst probeerde
+		SamenDoel doel;
+		std::string naam;                   // van het spel, leeg als je een adres typte
+		int plek = -1;                      // een eigen spel openen: waar; anders -1
+	} poging;
+	void ga(const SamenDoel& d, const std::string& naam);
+	void ga_naar_adres();
+	bool kan_nog_eens() const;
+	void nog_eens();
+	void mislukt(const std::string& reden);
+	const std::string& eigen_adres();
+	void teken_wachten();
+	void teken_mislukt();
+	double teken_geen_spel(double y);
+	// samen_stoppen.cpp
+	bool stopt_voor_iedereen() const;
+	void teken_stoppen();
 	// samen_kaarten.cpp
 	void teken();
 	void teken_lijst();
 	void teken_nieuw();
-	void teken_wachten();
 	void teken_spel();
 	double let_op(double y);
 	// samen_namen.cpp

@@ -31,7 +31,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 }
 
 void Server::stop() {
-	lijn.sluit();
+	lijn.sluit(true);
 	spelers.clear();
 	klanten.clear();
 }
@@ -182,13 +182,15 @@ void Server::weiger(int van, const std::string& reden, double nu) {
 
 void Server::hallo(int van, const Bytes& b, double nu) {
 	Hallo h;
-	if (!lees_hallo(b, h) || h.versie != VERSIE || h.spelversie != inst.spelversie) return weiger(van, "Jullie hebben niet dezelfde versie van het spel. Werk het spel bij en probeer het nog eens.", nu);
+	const bool heel = lees_hallo(b, h);
+	if (h.versie != VERSIE) return weiger(van, versie_zin(std::to_string(h.versie), std::to_string(VERSIE)), nu);
+	if (!heel || h.spelversie != inst.spelversie) return weiger(van, versie_zin(h.spelversie, inst.spelversie), nu);
 	const std::string ip = klanten[van].ip;
 	const auto blok = gedeeld.geblokkeerd.find(ip);
 	if (blok != gedeeld.geblokkeerd.end() && nu < blok->second.tot) return weiger(van, GEBLOKKEERD, nu);
 	if (sluit_t > 0.0) return weiger(van, "Dit spel gaat dicht.", nu);
 	const std::string was = ruim_oude(h.zelfde);
-	if (static_cast<int>(spelers.size()) >= inst.hooguit) return weiger(van, "Dit spel is vol. Probeer het later nog eens.", nu);
+	if (static_cast<int>(spelers.size()) >= inst.hooguit) return weiger(van, "Dit spel is vol. Wacht tot er iemand weggaat, of kies een ander spel.", nu);
 	Speler s;
 	do {
 		s.id = volgend_nr;

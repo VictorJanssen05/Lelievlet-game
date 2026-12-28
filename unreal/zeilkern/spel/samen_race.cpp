@@ -11,6 +11,7 @@ using namespace wedstrijd;
 
 namespace {
 constexpr double KIJK = 0.1, MELD = 1.0;      // s: zo vaak kijkt de scheidsrechter, en zo vaak sturen we hoe ver we zijn
+constexpr double LAAT = 3.0;                  // s na de toeter: dan kwam je later binnen
 constexpr double RAAK = 6.5;                  // m tussen de boten
 }
 
@@ -94,7 +95,11 @@ void VletSpel::Binnen::Samen::race_stap(bool klap) {
 	if (s.fase != BaanSpel::Samen::VAREN) return;
 	if (!getoeterd && b.env.sim_time >= s.start_t) {
 		getoeterd = true;
-		b.baan.zeg("goed", "Start! Vaar over de startlijn.");
+		const auto& mee = klant.wedloop.vaarders;
+		const bool doe_mee = std::any_of(mee.begin(), mee.end(), [&](const net::Wedloop::Vaarder& v) { return v.id == klant.welkom.id; });
+		if (!doe_mee) b.baan.zeg("let_op", "Deze wedstrijd is al bezig. Bij de volgende ronde doe je mee.");
+		else if (b.env.sim_time - s.start_t > LAAT) b.baan.zeg("let_op", "De start is al geweest. Vaar snel over de startlijn!");
+		else b.baan.zeg("goed", "Start! Vaar over de startlijn.");
 	}
 	const BaanLoop& l = b.baan.verloop();
 	kijk_t -= STAP;

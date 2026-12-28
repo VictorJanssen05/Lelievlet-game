@@ -148,6 +148,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	if (m.slaat_om) d.pil(mx, 36.0, "Omgeslagen! Wacht even", ROOD, 32);
 	else if (!m.sleper.empty()) d.pil(mx, 36.0, std::string("Je boot hangt aan de lijn. Los: druk op ") + toets(v, VASTMAKEN, "B"), GROEN, 32);
 	else if (m.motor_soort == "avontuur" && (m.motor_vast || !m.landvasten.empty())) d.pil(mx, 36.0, "Losgooien: druk op " + toets(v, VASTMAKEN, "B"), GROEN, 32);
+	else if (m.motor_soort == "avontuur" && m.kan_vast != 0 && !m.sluis.empty()) d.pil(mx, 36.0, "Vastmaken: druk op " + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
 	for (const std::string& t : {m.slaat_om ? "" : rib_tekst(m, v), sprint_tekst(m)}) {

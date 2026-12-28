@@ -15,6 +15,7 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	poort_ = poort;
 	waarom.clear();
 	geweigerd = false;
+	opende.clear();
 	welkom = {};
 	spelers.clear();
 	vaartuigen.clear();
@@ -30,7 +31,7 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	begonnen = laatst = vorig_nu = nu;
 	peil_t = stuur_t = 0.0;
 	if (!lijn.verbind(ip, poort)) {
-		waarom = "Dit adres is niet te bereiken.";
+		waarom = "Dit adres bestaat niet.";
 		return false;
 	}
 	stand = VERBINDEN;
@@ -66,10 +67,13 @@ void Klant::verder(double nu) {
 	for (const Gebeurtenis& g : lijn.haal()) {
 		if (g.soort == Gebeurtenis::ERBIJ) lijn.stuur(1, pak_hallo(hallo), true);
 		else if (g.soort == Gebeurtenis::BERICHT) bericht(g.data, nu);
-		else return op(stand == BINNEN ? "De verbinding met het spel is weg." : "Dit spel geeft geen antwoord.");
+		else if (g.gestopt && stand == BINNEN) {
+			geweigerd = true;
+			return op((opende.empty() ? std::string("De ander") : opende) + " is gestopt met dit spel. Je vaart alleen verder.");
+		} else return op(stand == BINNEN ? "De verbinding met het spel is weg." : "Dit spel geeft geen antwoord.");
 		if (stand == UIT) return;
 	}
-	if (stand == VERBINDEN && nu - begonnen > WACHT) return op("Dit spel geeft geen antwoord. Zitten jullie op dezelfde wifi?");
+	if (stand == VERBINDEN && nu - begonnen > WACHT) return op("Dit spel geeft geen antwoord.");
 	if (stand != BINNEN) return;
 	if (nu >= peil_t) {
 		peil_t = nu + (peilingen.size() < 5 ? PEIL_BEGIN : PEIL_ELKE);
@@ -95,7 +99,7 @@ void Klant::bericht(const Bytes& b, double nu) {
 	laatst = nu;
 	switch (b[0]) {
 		case WELKOM:
-			if (!lees_welkom(b, welkom)) return op("Dit spel is van een andere versie.");
+			if (!lees_welkom(b, welkom)) return op("Jullie hebben niet dezelfde versie van het spel. Werk het allebei bij.");
 			stand = BINNEN;
 			break;
 		case WEIGER:
@@ -105,6 +109,7 @@ void Klant::bericht(const Bytes& b, double nu) {
 		case SPELERS:
 			if (std::vector<Speler> s; lees_spelers(b, s)) {
 				spelers = s;
+				for (const Speler& p : s) if (p.beheerder) opende = p.naam;
 				spelers_versie++;
 				std::erase_if(standen, [&](const auto& i) { return !zoek(i.first); });
 				std::erase_if(passen, [&](const auto& i) { return !zoek(i.first); });

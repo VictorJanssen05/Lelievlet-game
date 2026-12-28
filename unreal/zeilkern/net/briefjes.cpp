@@ -6,7 +6,7 @@
 namespace net {
 
 namespace {
-const std::string KOP = "LELIEVLET-U" + std::to_string(VERSIE);
+const std::string MERK = "LELIEVLET-U", KOP = MERK + std::to_string(VERSIE);
 constexpr size_t VRAAG_LANG = 600;      // een vraag is net zo lang als een antwoord; dan kan niemand onze server gebruiken om anderen te bestoken
 
 std::vector<std::string> knip(const std::string& t, char teken) {
@@ -34,6 +34,8 @@ std::string rij(const std::vector<std::string>& d) {
 }
 }
 
+int briefje_versie(const std::string& t) { return t.rfind(MERK, 0) == 0 ? getal(t.substr(MERK.size(), 6)) : 0; }
+
 std::string vraag_briefje(int nr) {
 	std::string t = KOP + "\t?\t" + std::to_string(nr) + "\t";
 	t.resize(VRAAG_LANG, '.');
@@ -41,7 +43,7 @@ std::string vraag_briefje(int nr) {
 }
 bool is_vraag(const std::string& t, int& nr) {
 	const std::vector<std::string> d = knip(t, '\t');
-	if (t.size() < VRAAG_LANG || d.size() < 4 || d[0] != KOP || d[1] != "?") return false;
+	if (t.size() < VRAAG_LANG || d.size() < 4 || briefje_versie(t) <= 0 || d[1] != "?") return false;
 	nr = getal(d[2]);
 	return true;
 }
@@ -50,7 +52,7 @@ std::string antwoord_briefje(int nr, const std::string& huis, bool mag_openen, c
 	std::string t = rij({KOP, "!", std::to_string(nr), mag_openen ? "1" : "0", huis});
 	for (const Gevonden& g : spellen) {
 		t += "\n" + rij({std::to_string(g.poort), schoon(g.naam, 40), std::to_string(g.spelers), std::to_string(g.hooguit), std::to_string(g.gebied),
-			g.race ? "1" : "0", g.vast ? "1" : "0", tienden(g.wind.bft), tienden(g.wind.van), schoon(g.spelversie, 20)});
+			g.race ? g.bezig ? "2" : "1" : "0", g.vast ? "1" : "0", tienden(g.wind.bft), tienden(g.wind.van), schoon(g.spelversie, 20)});
 	}
 	return t;
 }
@@ -70,7 +72,8 @@ bool lees_antwoord(const std::string& t, int& nr, std::string& huis, bool& mag_o
 		g.spelers = getal(d[2]);
 		g.hooguit = getal(d[3]);
 		g.gebied = getal(d[4]);
-		g.race = d[5] == "1";
+		g.bezig = d[5] == "2";
+		g.race = d[5] == "1" || g.bezig;
 		g.vast = d[6] == "1";
 		g.wind = {komma(d[7]), komma(d[8])};
 		g.spelversie = d[9];
