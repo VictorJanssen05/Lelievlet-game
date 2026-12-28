@@ -9,7 +9,7 @@ namespace vletspel {
 using namespace zeil;
 
 namespace {
-constexpr double ZICHT = 90.0, ROEP = 14.0;               // m tot de sluis waarop je hem ziet, en tot hemzelf waarop hij iets zegt
+constexpr double ZICHT = 90.0, ZWAAI = 30.0, ROEP = 14.0;  // m tot de sluis waarop je hem ziet, en tot hemzelf waarop hij zwaait en iets zegt
 constexpr double LOOP = 1.5, DRAF = 3.0, DRAAI = 5.0;     // m/s, rad/s
 constexpr double NAAST = 0.45, BIJ_DEUR = 1.6;            // m van de rand van de kade, en van de deur
 constexpr double OPZIJ = 3.6;                             // m van de deur als hij klaar is: dichterbij hangt wat hij zegt voor het sein
@@ -43,6 +43,21 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		w.koers += clampf(af, -DRAAI * dt, DRAAI * dt);
 		const Vector2 p = sl.a + sl.r * w.langs + sl.q * (sl.half + NAAST), naar = ik - p;
 		w.lijf->volg(dt, {LijfStand::GANG, absf(w.vaart), 0.0, naar.length() < ROEP && absf(w.vaart) < 0.15});
+		// hij zwaait een keer als je dichterbij komt en een keer als de deuren open zijn; moet hij lopen, dan laat hij zijn arm zakken
+		const bool staat = absf(w.vaart) < 0.15, dichtbij = naar.length() < ZWAAI;
+		const int zegt = !dichtbij ? 0 : bezig > 0.0 ? 2 : werk ? 3 : 1;
+		if (staat || zegt == 0) {
+			if (zegt != w.zei && (zegt == 1 || zegt == 3) && w.zwaait < 0.0) {
+				w.zwaait = 0.0;
+				w.zwaai_f = 1.0;
+			}
+			w.zei = zegt;
+		}
+		if (w.zwaait >= 0.0) {
+			w.zwaait += dt;
+			if (!staat || zegt == 2) w.zwaai_f = maxf(0.0, w.zwaai_f - dt * 3.0);
+			if (w.zwaai_f <= 0.0 || w.zwaait >= w.lijf->groet(1, w.zwaait, static_cast<uint32_t>(nr), smoothstep(0.0, 1.0, w.zwaai_f))) w.zwaait = -1.0;
+		}
 		w.let_t -= dt;
 		if (w.let_t <= 0.0) {      // hij houdt jou in de gaten, en soms de deuren of het water
 			w.let_op = !w.let_op;
@@ -61,7 +76,7 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		l.plek = {p.x, route::Sluizen::KADE[nr], p.y};
 		l.koers = w.koers;
 		l.lijf = w.lijf.get();
-		if (p.distance_to(ik) < ROEP) l.naam = bezig > 0.0 ? "Hou je lijnen in de gaten" : werk ? "Goede vaart!" : "Hoi! Wil je schutten?";
+		if (naar.length() < ROEP) l.naam = zegt == 2 ? "Hou je lijnen in de gaten" : zegt == 3 ? "Goede vaart!" : "Hoi! Wil je schutten?";
 		l.vloot = vloot;
 		l.zegt = true;
 		l.kleren.huid = HUID[nr];

@@ -45,9 +45,23 @@ int test_sluis(const std::string& spel) {
 			cilinder_goed = cilinder_goed && c.cilinders && !d.cilinders;
 		}
 	};
+	double hand_op = -9.0, hand_schok = 0.0;      // m dat de hand van de sluiswachter boven zijn hoofd komt, en de grootste stap van die hand in een beeld
+	std::array<double, 3> hand_was{};
+	const Lijf* zwaaier = nullptr;
+	const auto zwaai = [&] {
+		const Lijf* l = s.klussers().size() == 1 ? s.klussers()[0].lijf : nullptr;
+		if (l) {
+			const std::array<double, 3> h = l->palm_in(l->stand_nu(), 1);
+			hand_op = std::fmax(hand_op, h[1] - l->hoofd_in(l->stand_nu())[1]);
+			if (l == zwaaier) hand_schok = std::fmax(hand_schok, std::hypot(h[0] - hand_was[0], h[1] - hand_was[1], h[2] - hand_was[2]));
+			hand_was = h;
+		}
+		zwaaier = l;
+	};
 	const auto tik = [&](const Invoer& in) {
 		stangen();
 		s.verder(1.0 / 60.0, in);
+		zwaai();
 		const Punt p = s.boot().plek;
 		s.effecten({p.x, p.y + 4.0, p.z});
 		hoort = std::fmax(hoort, s.meters().sluis_water);
@@ -139,6 +153,7 @@ int test_sluis(const std::string& spel) {
 			meld(s.meters().vast == 0, naam + ", weer los", s.meters().vast, 0.0);
 		}
 	}
+	meld(hand_op > 0.1 && hand_op < 0.4 && hand_schok < 0.12, "de sluiswachter zwaait (m hand boven zijn hoofd, grootste stap)", hand_op, hand_schok);
 	// hij blijft in de kast van 0,6 m breed en 2,24 m lang, en komt er aan de achterkant niet uit
 	meld(kort > 0.5 && lang > kort + 0.4 && lang < 1.65 && 1.75 - kort < 2.2 && stang_scheef < 0.28, "Bergsluis, de duwstang schuift in de witte kast (m van kast tot blad: kortst, langst; rad scheef " + std::to_string(stang_scheef) + ")", kort, lang);
 	meld(cilinder_goed && in_kort > 1.98 && in_lang > in_kort + 0.8 && in_lang < 1.98 + 1.65, "Kralingseverlaat, de duwstang schuift in de witte cilinder van 2 m (m van achterste punt tot blad: kortst, langst)", in_kort, in_lang);
