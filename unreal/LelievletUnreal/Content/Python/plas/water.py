@@ -28,6 +28,24 @@ def plek_code(assen):
     return "float3 p = %s;\nfloat ver = length(p - %s);\n" % (assen.hlsl_naar_spel("P"), assen.hlsl_naar_spel("C"))
 
 
+# De vlaag op plek w van het plaatje Veld, over 4 x 4 vakken (B-spline): met gewoon mengen tussen vier punten zie je de vakken van 19 m als
+# rechte randen in het water. De plek schuift eerst met ruis die met de wind meedrijft, dan volgt de rand ook die vakken niet.
+VLAAG = """wind = normalize(wind + 0.0001);
+float2 langs = float2(dot(vp, wind), dot(vp, float2(-wind.y, wind.x)));
+float2 vw = clamp(w + 1.5 * (float2(ruis.v(vp * 0.021 + 3.0), ruis.v(vp * 0.021 + 31.0)) - 0.5) + 0.5 * (float2(ruis.v(vp * 0.075 + 8.0), ruis.v(vp * 0.075 + 47.0)) - 0.5), 1.0, 125.0);
+int2 v0 = int2(vw);
+float2 vf = vw - float2(v0), v2 = vf * vf, v3 = v2 * vf;
+float4 bx = float4(1.0 - 3.0 * vf.x + 3.0 * v2.x - v3.x, 4.0 - 6.0 * v2.x + 3.0 * v3.x, 1.0 + 3.0 * vf.x + 3.0 * v2.x - 3.0 * v3.x, v3.x) / 6.0;
+float4 bz = float4(1.0 - 3.0 * vf.y + 3.0 * v2.y - v3.y, 4.0 - 6.0 * v2.y + 3.0 * v3.y, 1.0 + 3.0 * vf.y + 3.0 * v2.y - 3.0 * v3.y, v3.y) / 6.0;
+float2 vl = float2(0.0, 0.0);      // de vlaag zelf en de luwte van de wal
+for (int vj = 0; vj < 4; vj++) {
+  vl += bz[vj] * (bx.x * Veld.Load(int3(v0 + int2(-1, vj - 1), 0)).zw + bx.y * Veld.Load(int3(v0 + int2(0, vj - 1), 0)).zw
+    + bx.z * Veld.Load(int3(v0 + int2(1, vj - 1), 0)).zw + bx.w * Veld.Load(int3(v0 + int2(2, vj - 1), 0)).zw);
+}
+float kracht = vl.x * vl.y;
+"""
+
+
 def water_code(assen):
     """Dezelfde golven als in de berekening: shaders/plasgolven.gdshaderinc, met alle getallen uit VletSpel::golven.
 
@@ -97,10 +115,13 @@ for (int j = 0; j < 24; j++) {
 }
 // een vlaag maakt het water ruw, in de luwte is het glad; dezelfde vlagen als waar de boot in vaart. In het spoor van de romp is het ook glad
 // en even snel; de rand is rafelig en ligt in slierten met de wind mee
-wind = normalize(wind + 0.0001);
-float2 langs = float2(dot(vp, wind), dot(vp, float2(-wind.y, wind.x)));
-float vlaag = smoothstep(0.90, 1.24, veld.z + 0.22 * (0.6 * ruis.v(langs * float2(0.035, 0.11)) + 0.4 * ruis.v(langs * float2(0.12, 0.33) + 5.0) - 0.5));
-vlek *= smoothstep(0.3, 0.9, veld.z) * (1.0 + 0.9 * vlaag);
+""" + VLAAG + """float vlaag = smoothstep(0.84, 1.30, kracht + 0.16 * (0.6 * ruis.v(langs * float2(0.035, 0.11)) + 0.4 * ruis.v(langs * float2(0.12, 0.33) + 5.0) - 0.5));
+vlek *= smoothstep(0.3, 0.9, kracht) * (1.0 + 0.9 * vlaag);
+// de kleine kopjes in een vlaag, met hun rug dwars op de wind: daardoor is het water daar ruw en geen gladde spiegel
+float2 kop1 = langs * float2(2.6, 0.9), kop2 = langs * float2(6.1, 2.3) + 13.0;
+float kopje = (ruis.v(kop1 + float2(0.35, 0.0)) - ruis.v(kop1 - float2(0.35, 0.0))) * (1.0 - smoothstep(60.0, 220.0, ver))
+  + 0.8 * (ruis.v(kop2 + float2(0.35, 0.0)) - ruis.v(kop2 - float2(0.35, 0.0))) * (1.0 - smoothstep(25.0, 90.0, ver));
+fijn += wind * kopje * 5.0 * vlaag;
 n = normalize(n - float3(bult.x, 0.0, bult.y) - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * max(e.w, sw.g)));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
 float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
@@ -113,7 +134,7 @@ schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
 float3 oog = normalize(%s - p);
 // van opzij zie je van ruw water vooral de kant die naar je toe helt: die spiegelt hoger in de lucht, en daarom is een vlaag donker. Ver weg
 // zijn de rimpels zelf te klein om te tekenen, dus daar telt dit voor al het water waar wind staat; anders blijft het tot de horizon wit
-n = normalize(n + float3(oog.x, 0.0, oog.z) * Plek.z * (0.22 * vlaag * (0.75 + 0.25 * vlek) + 0.035 * smoothstep(0.4, 0.9, veld.z) * smoothstep(20.0, 160.0, ver)));
+n = normalize(n + float3(oog.x, 0.0, oog.z) * Plek.z * (0.17 * vlaag * lerp(0.35, 1.0, smoothstep(10.0, 110.0, ver)) + 0.035 * smoothstep(0.4, 0.9, kracht) * smoothstep(20.0, 160.0, ver)));
 float3 kaats = reflect(-oog, n);
 // Dichtbij ligt die grens boven de bomen, anders liggen er losse groene vlekjes op de golven; ver weg spiegelen ze wel.
 kaats.y = max(kaats.y, clamp(oog.y * 0.9, 0.03, 0.13));
