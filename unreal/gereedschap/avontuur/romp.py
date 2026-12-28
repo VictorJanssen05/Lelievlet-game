@@ -6,7 +6,7 @@ import json
 import os
 
 import numpy as np
-from scipy.interpolate import RectBivariateSpline
+from scipy.interpolate import CubicSpline, RectBivariateSpline
 from shapely.geometry import Polygon
 
 from vormen import Bak, draai, eenheid
@@ -117,7 +117,7 @@ def strook(b, stof, s, onder, boven, profiel):
 
 def banden(b):
     """Geel berghout; voor en achter is het dubbel, met een zwarte lat ertussen."""
-    s = np.linspace(S0 + 0.05, 11.55, 150)
+    s = np.linspace(S0 + 0.05, 11.72, 154)
     o, h = lijn("band_onder", s) - 0.008, lijn("band_boven", s) + 0.008
     strook(b, "geel", s, o, h, [(0, -0.01), (0.03, 0.008), (0.5, 0.012), (0.97, 0.008), (1, -0.01)])
     for a, e in ((-10.9, -4.25), (6.2, 11.72)):
@@ -129,10 +129,22 @@ def banden(b):
         for f in (0.17, 0.83):      # de twee gele latten staan ook iets bol
             q = o + (h - o) * f
             strook(b, "geel", s, q - 0.022, q + 0.022, [(0, 0.008), (0.25, 0.015), (0.75, 0.015), (1, 0.006)])
-    s = np.r_[11.70, 11.701, np.linspace(11.72, S1 - 0.02, 10)]      # de gele klampen aan de voorsteven
-    y = np.interp(s, [11.70, S1], [1.645, 1.79])
-    k = np.interp(s, [11.70, 11.701, 11.85, S1], [0.001, 0.095, 0.085, 0.050])
-    strook(b, "geel", s, y - k, y + k, [(0, 0.0), (0.08, 0.075), (0.5, 0.095), (0.92, 0.075), (1, 0.0)])
+    klampen(b)
+
+
+def klampen(b):
+    """De gele klampen: van de zijkant van de voorsteven met een bocht naar de band op de huid."""
+    t = np.linspace(0, 1, 15)
+    mid = CubicSpline([0, 0.3, 0.62, 1], [(11.60, 1.775, -0.070), (11.50, 1.705, -0.115), (11.43, 1.655, -0.215), (11.40, 1.620, -0.345)])(t)
+    half = np.interp(t, [0, 0.3, 1], [0.075, 0.070, 0.062])
+    n = np.cross(np.gradient(mid, axis=0), (0, 1, 0))
+    n = eenheid(n * -np.sign(n[:, 2:]))
+    diep = np.interp(t, [0, 0.35, 1], [0.03, 0.12, 0.10])
+    rij = [(-1, -1.0), (-0.012, -1.0), (0.0, -0.86), (0.006, 0.0), (0.0, 0.86), (-0.012, 1.0), (-1, 1.0)]
+    g = np.array([mid + n * (np.maximum(d, -diep) if d > -1 else -diep)[:, None] + np.stack([0 * t, half * h, 0 * t], 1) for d, h in rij])
+    b.net("geel", g)
+    for k, f in ((0, [0, 1]), (-1, [1, 0])):
+        b.erbij("geel", g[:, k], [[0, i + f[0], i + f[1]] for i in range(1, 6)])
 
 
 def naden(b):

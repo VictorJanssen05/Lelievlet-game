@@ -26,8 +26,8 @@ void VletSpel::Binnen::begin_overboord(bool uit, int motor) {
 	overboord.begin(uit, loper.zwemt);
 }
 
-/// Een beeld verder voor wie er bezig is. vletplek: de vlet of schouw, als het geen motorboot is. zit: wie er in die boot zit, of niets als die er al uit
-/// is; dan telt hoe hij zat. loopt: hij aan wal, op de plek wal.
+/// Een beeld verder voor wie er bezig is. vletplek: de vlet of schouw, als het geen motorboot is. zit: wie er in die boot zit. zat: hoe hij er het laatst in zat,
+/// voor wie eruit stapt. loopt: hij aan wal, op de plek wal.
 void VletSpel::Binnen::stap_over(Overboord& o, double dt, int motor, const Houding& vletplek, bool is_schouw, Lijf* zit, const std::vector<float>& zat, Lijf& loopt, const Stand3& wal) {
 	Bootrand rand;
 	Stand3 boot, zitplek;
@@ -46,6 +46,7 @@ void VletSpel::Binnen::stap_over(Overboord& o, double dt, int motor, const Houdi
 		if (m.mensen) zit = m.mensen->wie[0].lijf.get();
 	}
 	const bool uit = o.gaat_uit();
+	if (uit && !zat.empty()) zit = nullptr;      // is hij eruit, dan zit in zijn boot meteen niemand meer te wrikken of te sturen, of al een ander
 	if (!zit && (!uit || zat.empty())) return o.stop();
 	const std::vector<float> nu = o.volg(dt, loopt, zit ? zit->stand_nu() : zat, zitplek, loopt.stand_nu(), wal, boot, rand, !uit);
 	(uit ? loopt : *zit).zet(nu);
@@ -53,10 +54,15 @@ void VletSpel::Binnen::stap_over(Overboord& o, double dt, int motor, const Houdi
 
 /// Na alle boten en mensen van dit beeld.
 void VletSpel::Binnen::teken_overboord(double dt) {
-	if (!overboord.bezig()) return;
+	if (overboord.bezig()) stap_zelf_over(dt);
+	const Lijf* zit = aan_stuur < 0 ? mensen.wie[0].lijf.get() : motor_beeld[static_cast<size_t>(aan_stuur)].mensen ? motor_beeld[static_cast<size_t>(aan_stuur)].mensen->wie[0].lijf.get() : nullptr;
+	if (!te_voet && zit) zat = zit->stand_nu();
+}
+
+void VletSpel::Binnen::stap_zelf_over(double dt) {
 	const bool klopt = overboord.gaat_uit() ? te_voet && !loper.zwemt : !te_voet && aan_stuur == overboord_boot;
 	if (!klopt || helling->droog()) return overboord.stop();
-	stap_over(overboord, dt, overboord_boot, beeld.boot, schouw, mensen.wie[0].lijf.get(), {}, lijf, {draai_y(GD_PI * 0.5 - loper.koers), Vector3(loper.x, loper.y, loper.z)});
+	stap_over(overboord, dt, overboord_boot, beeld.boot, schouw, mensen.wie[0].lijf.get(), zat, lijf, {draai_y(GD_PI * 0.5 - loper.koers), Vector3(loper.x, loper.y, loper.z)});
 }
 
 /// Waar je nu in je boot zit, op de kaart: daar stap je het liefst uit.

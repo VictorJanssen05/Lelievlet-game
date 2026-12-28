@@ -1,4 +1,4 @@
-// -laadfilm: neemt de dronevlucht voor het laadscherm op, beeld voor beeld, zodat hij ook op een trage pc vloeiend wordt.
+// -laadfilm -UseFixedTimeStep -FPS=30: neemt de dronevlucht voor het laadscherm op, beeld voor beeld, zodat hij ook op een trage pc vloeiend wordt.
 // Wie er meevaart en waar de drone hangt staat in zeilkern/spel/vlet_film.cpp. Omzetten naar video: gereedschap/laadfilm.sh.
 #include "VletPawn.h"
 
@@ -37,6 +37,7 @@ void AVletPawn::LaadFilm(float DeltaSeconds)
 	if (ProefStap == 0)
 	{
 		// vanaf hier duurt elk beeld in het spel even lang, hoe lang de pc er ook over doet
+		if (!FApp::UseFixedTimeStep()) UE_LOG(LogVlet, Error, TEXT("Start de laadfilm met -UseFixedTimeStep -FPS=30, anders gaat hij te snel"));
 		FApp::SetUseFixedTimeStep(true);
 		FApp::SetFixedDeltaTime(1.0 / PER_SECONDE);
 		Spel->begin_film();

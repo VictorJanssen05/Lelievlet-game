@@ -12,11 +12,17 @@ using namespace velen;
 namespace {
 using Punten = std::array<Vector3, 5>;      // enkels, handen, hoofd, op de kaart
 
-/// Hoe speler wie er bij een ander uitziet; motor: de motorboot waar hij in zit, -1 zijn eigen boot. Onwaar als hij er niet is.
+/// Hoe speler wie er bij een ander of bij zichzelf uitziet; motor: de motorboot waar hij in zit, -1 zijn eigen boot. Onwaar als hij er niet is.
 bool zie(int bij, int wie, int motor, Punten& p) {
 	const Lijf* l = nullptr;
 	Stand3 plek;
-	if (const AndereLoper* a = w.loper(bij, NAMEN[wie])) {
+	if (bij == wie && s(bij).te_voet()) {
+		l = &s(bij).lijf();
+		plek = {draai_y(GD_PI * 0.5 - s(bij).loper_koers()), vec(s(bij).loper())};
+	} else if (bij == wie && s(bij).aan_stuur() < 0) {
+		l = s(bij).opvarenden()[0].lijf.get();
+		plek = stand(s(bij).boot());
+	} else if (const AndereLoper* a = w.loper(bij, NAMEN[wie])) {
 		l = a->lijf;
 		plek = {draai_y(GD_PI * 0.5 - a->koers), vec(a->plek)};
 	} else if (motor >= 0) {
@@ -36,7 +42,7 @@ bool zie(int bij, int wie, int motor, Punten& p) {
 	return true;
 }
 
-/// Kijkt een tijd lang naar alle spelers uit wie, bij alle anderen. Geeft de grootste stap die een voet, hand of hoofd in een beeld zet.
+/// Kijkt een tijd lang naar alle spelers uit wie, bij iedereen. Geeft de grootste stap die een voet, hand of hoofd in een beeld zet.
 double grootste_stap(const std::vector<int>& wie, const std::vector<int>& motor, double tijd, std::string& waar) {
 	std::vector<Punten> was(ALLEN * ALLEN);
 	std::vector<char> er(ALLEN * ALLEN, 0);
@@ -45,7 +51,6 @@ double grootste_stap(const std::vector<int>& wie, const std::vector<int>& motor,
 	w.tot(tijd, [&] {
 		for (int i = 0; i < ALLEN; i++) for (size_t n = 0; n < wie.size(); n++) {
 			const int k = wie[n], m = motor[n] >= 0 && s(k).aan_stuur() >= 0 ? s(k).aan_stuur() : motor[n];      // liggen er twee naast elkaar, dan stapt hij in de dichtstbijzijnde
-			if (i == k) continue;
 			const size_t q = static_cast<size_t>(i * ALLEN + k);
 			Punten p;
 			const bool nu = zie(i, k, m, p);
@@ -99,6 +104,13 @@ void vletten() {
 	w.kijk(uit > 0.02 && uit < 0.25, "ze stappen tegelijk uit, hooguit " + getal(uit) + " m per beeld (" + waar + ")");
 	for (int i = 0; i < ALLEN; i++) in(i).in_uit = true;
 	meld(wie, eigen, "ze stappen tegelijk weer in", 0.25);
+	// met de zeilen neer staat hij te wrikken: ook dan begint hij zoals hij stond
+	in(ANNA).hijs_groot = in(ANNA).hijs_fok = true;
+	w.loop(12.0);
+	w.kijk(s(ANNA).meters().wrikt, "Anna staat te wrikken");
+	in(ANNA).in_uit = true;
+	meld({ANNA}, {-1}, "ze stapt zo uit", 0.25);
+	w.kijk(s(ANNA).te_voet(), "en staat aan wal: " + s(ANNA).meters().bericht);
 }
 
 /// Van elke soort een open motorboot: de een stapt eruit en een ander meteen erin.

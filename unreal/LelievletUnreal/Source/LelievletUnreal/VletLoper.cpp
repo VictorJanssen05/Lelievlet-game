@@ -52,7 +52,7 @@ void AVletPawn::WalFotos(float DeltaSeconds)
 {
 	struct FPunt { double X, Z; bool bRen; double FotoBij; const TCHAR* Naam; };      // FotoBij: s nadat hij naar dit punt vertrok
 	static const FPunt Plas[] = {
-		{ -526.0, -62.0, false, 3.5, TEXT("wal_2_zwemmen") }, { -532.8, -61.0, false, 0.0, nullptr }, { -531.5, -65.6, false, 0.0, nullptr },
+		{ -526.0, -62.0, false, 0.9, TEXT("wal_2_zwemmen") }, { -532.8, -61.0, false, 0.0, nullptr }, { -531.5, -65.6, false, 0.0, nullptr },
 		{ -545.0, -72.2, false, 3.0, TEXT("wal_3_lopen") }, { -558.0, -79.0, true, 1.2, TEXT("wal_4_rennen") }, { -566.0, -78.0, true, 0.0, nullptr },
 		{ -576.0, -79.0, false, 4.0, TEXT("wal_5_terrein") },
 		// de scouts aan wal: bij de vuurplaats, voor de hal en aan de picknicktafel
@@ -100,7 +100,7 @@ void AVletPawn::WalFotos(float DeltaSeconds)
 	const FPunt& P = Route[ProefStap];
 	const Punt Hier = Spel->loper();
 	const double DX = P.X - Hier.x, DZ = P.Z - Hier.z, Was = ProefTijd;
-	ProefTijd += DeltaSeconds;
+	ProefTijd = Gebied == 0 && ProefStap == 0 && !Spel->meters().zwemt ? 0.0 : ProefTijd + DeltaSeconds;      // de eerste foto pas als hij zwemt
 	if (P.Naam && Was < P.FotoBij && ProefTijd >= P.FotoBij) Foto(P.Naam);
 	if (FMath::Square(DX) + FMath::Square(DZ) < 0.25)
 	{
