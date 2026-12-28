@@ -1,6 +1,7 @@
 // Wat je in het startmenu kiest: boot, plek, wind, tijd en beeld. Uitvoeren, onthouden, en het menu openen en sluiten.
 #include "VletPawn.h"
 
+#include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -147,6 +148,7 @@ void AVletPawn::OpenMenu()
 	Bediening.SetWidgetToFocus(Menu);
 	Speler->SetInputMode(Bediening);
 	Speler->SetShowMouseCursor(true);
+	if (GEngine) GEngine->ForceGarbageCollection(false);      // nu merkt niemand die 50 ms; tijdens het varen bijna nooit meer (DefaultEngine.ini)
 }
 
 void AVletPawn::SluitMenu()
