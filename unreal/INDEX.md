@@ -88,7 +88,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Soorten en kleuren van de boten in de jachthavens | `gereedschap/jachten/maak_jachten.py`, `gereedschap/jachten/kleuren.py`, `Python/plas/haven.py` | `keuze`, `KLEUREN`, `_deinend` |
 | Boten op de kant: stempels, schragen, trailers, zwaardboten op de vlonder | `gereedschap/jachten/maak_wal.py`, `gereedschap/jachten/onderstel.py`, `Python/plas/haven.py` | `op_de_kant`, `zwaardboot`, `stempels`, `walboten` |
 | Afgemeerde vletten deinen, jachthavenboten ook | `spel/deining.h`, `Python/plas/haven.py` | `Deining`, `jachtboten` |
-| Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `vlaag` in `water_code` |
+| Vlagen op het water | `spel/vlet_water.cpp`, `Python/plas/water.py` | `reken_vlagen`, `verzacht_vlagen`, `vul_luwte`, `VLAAG` in `water.py` |
 | Schuimkoppen en schuim bij de boeg | `Python/plas/water.py` | `water_code`, onderdeel `schuim` |
 | Riet, gras, bloemen en varens: wat waar groeit | `wal/groei.cpp`, `wal/groei.h` | `vak`, `volgende` |
 | Planten in beeld zetten rond de camera, hoe ver je ze ziet | `Source/VletGroei.cpp` | `Volg`, `Hang`, `VER` |
