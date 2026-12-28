@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "PixelFormat.h"
 #include "VletBouw.h"
 #include "VletDelen.h"
 #include "VletEigen.h"
