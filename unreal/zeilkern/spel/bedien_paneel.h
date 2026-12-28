@@ -23,6 +23,9 @@ public:
 	/// Wat er dit beeld verschoven is, voor Invoer::zet.
 	const std::vector<Zet>& verschoven() const { return zetten; }
 	std::vector<MeterDing> beeld(const Meters& m) const;
+	/// Staat links de trim van de ontwikkelmodus, dan gaan de meldingen die beginnen bij nummer van ernaast staan.
+	static void maak_ruimte(std::vector<MeterDing>& uit, size_t van, const Meters& m, double breed);
+	static bool met_trim(const Meters& m);
 
 private:
 	struct Schuif {

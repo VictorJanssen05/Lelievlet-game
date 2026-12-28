@@ -89,8 +89,13 @@ int test_tips(VletSpel& s) {
 	MeterVraag toets, pad;
 	pad.controller = true;
 	const std::string met_toets = zeilstand_tekst(neer, toets), met_pad = zeilstand_tekst(neer, pad);
+	neer.kan_roeien = true;
+	const std::string met_riemen = zeilstand_tekst(neer, toets);
+	neer.roeit = true;
+	meld(met_riemen == "Zeilen neer. Wrikken: W. Hijsen: 7 en 8. Roeien: ;" && zeilstand_tekst(neer, toets).empty(), "zeilen neer: ook roeien, en weg als je roeit", met_riemen.size(), 0.0);
+	neer.roeit = false;
 	neer.fok_op = true;
-	meld(met_toets == "Zeilen neer. Hijsen: 7 en 8. Wrikken: W" && met_pad.find("RT") != std::string::npos && zeilstand_tekst(neer, toets) == "Grootzeil neer", "zeilen neer: hoe je ze hijst", met_toets.size(), met_pad.size());
+	meld(met_toets == "Zeilen neer. Wrikken: W. Hijsen: 7 en 8" && met_pad.find("RT") != std::string::npos && zeilstand_tekst(neer, toets) == "Grootzeil neer", "zeilen neer: hoe je ze hijst", met_toets.size(), met_pad.size());
 
 	// en in het spel zelf: wie doet wat de tip zegt, komt weg
 	for (const double bft : {3.0, 5.0}) {

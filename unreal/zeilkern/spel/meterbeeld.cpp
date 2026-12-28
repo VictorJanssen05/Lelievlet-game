@@ -1,5 +1,6 @@
 // De meters: snelheid, schoten en waarschuwingen. De windroos staat in windroos.cpp, de uitleg van de toetsen in toets_hulp.cpp.
 #include "meterbeeld.h"
+#include "bedien_paneel.h"
 #include "hud_maat.h"
 #include "pad_namen.h"
 #include "roepen.h"
@@ -112,6 +113,7 @@ void voorrang(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
 /// Het blok boven in het midden is af; daarna de toetsen links onder.
 void klaar(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toetsen) {
 	hud_groot(d.uit, van, MIDDENBOVEN, v.breed);
+	if (v.schuiven) BedienPaneel::maak_ruimte(d.uit, van, m, v.breed);
 	if (!v.pad_open) roep_lijst(d, m, v.breed, v.controller);
 	if (!toetsen || v.pad_open) return;
 	van = d.uit.size();
