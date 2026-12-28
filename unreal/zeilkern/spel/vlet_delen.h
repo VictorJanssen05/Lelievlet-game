@@ -32,5 +32,6 @@
 #include "vlet_spel.h"
 #include "hozer.h"
 #include "wrikker.h"
+#include "zwaardhand.h"
 #include "zeil_tips.h"
 #include "zwanen.h"

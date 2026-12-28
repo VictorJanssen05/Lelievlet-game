@@ -13,10 +13,10 @@ Houding puts_rust(bool schouw) { return houding(Hozer::rust(schouw)); }
 void VletSpel::giet(double kg) { b->vlet.hydro.water_in_boat_kg = kg; }
 
 void VletSpel::Binnen::teken_hozen(double dt) {
-	const int aantal = nieuw.aan_boord, midden = schouw ? 1 : 2, vierde = aantal == Bemanning::PLEKKEN && beeld.kant == 0 ? 3 : midden;      // met zijn vieren zit er steeds een ander in het midden
-	if (!hozer.bezig()) hozer.wie = vierde;
+	const int aantal = nieuw.aan_boord, midden = middelste();
+	if (!hozer.bezig()) hozer.wie = midden;
 	const Overstap& gang = mensen.gang(hozer.wie);
-	const bool aan = !film && aan_stuur < 0 && !te_voet && !helling->droog() && ja(invoer["bailing"]) && vlet.hydro.water_in_boat_kg > NAT && aantal > 2 && hozer.wie == vierde && !gang.onderweg() && gang.rustig() <= 0.0 && !overboord.bezig() && !wrikker.bezig();
+	const bool aan = !film && aan_stuur < 0 && !te_voet && !helling->droog() && ja(invoer["bailing"]) && vlet.hydro.water_in_boat_kg > NAT && aantal > 2 && hozer.wie == midden && !gang.onderweg() && gang.rustig() <= 0.0 && !overboord.bezig() && !wrikker.bezig();
 	hozer.volg(dt, schouw, aan, beeld.kant == 1 ? -1.0 : 1.0);
 	beeld.deel[PUTS] = houding(hozer.puts());
 	if (!hozer.bezig() || !mensen.wie[static_cast<size_t>(hozer.wie)].zichtbaar) return;
