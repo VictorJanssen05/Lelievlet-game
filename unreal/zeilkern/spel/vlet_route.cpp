@@ -33,6 +33,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	meters.sluis.clear();
 	meters.brug.clear();
 	meters.sluis_knop = false;
+	meters.wil_tip = 0;
 	meters.sluis_water = meters.sluis_deur = 0.0;
 	klankstand.sluis.water = klankstand.sluis.deur = klankstand.sluis.lek = 0.0;
 	bool dicht = false;
@@ -109,6 +110,10 @@ void VletSpel::Binnen::zeg_sluis(int nr, const Vector2& ik) {
 	const bool ligt_vast = schip_nu ? schip_nu->vast || schip_nu->trossen.aantal_vast() > 0 : vast != 0;
 	const bool los = in_kolk && (mijn_vlet || schip_nu) && !ligt_vast;
 	if (schip_nu) meters.kan_vast = los ? 1 : 0;
+	if (mijn_vlet && !schouw && !in_kolk) {      // voor je de sluis in gaat hangen de stootwillen buiten, erna haal je ze weer binnen
+		if (schutting.erdoor) meters.wil_tip = stoot == 1 ? -1 : 0;
+		else if (stoot != 1 && maxf(vlet.main_hoist, vlet.jib_hoist) < 0.05) meters.wil_tip = 1;
+	}
 	if (wacht <= 0.0) {
 		meters.sluis_knop = true;
 		if (in_kolk) {

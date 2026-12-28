@@ -11,7 +11,7 @@ import re
 import numpy as np
 from PIL import Image
 
-from bergkade import ERF, KOP, PAD, PAD_TOT
+from bergkade import ERF, KOP, PAD, PAD_TOT, SCHIEPAD, SCHIEPAD_HELLING
 import tuin
 from maat import BRON, sluizen
 from tuin import OPRIT, PRIEEL, SCHUUR, TERRAS, VLONDER
@@ -27,6 +27,7 @@ def vlakken(s):
     for l in ((a, 5.5), (s.lang - 3.0, b)):
         yield l, (-KOP, KOP)
     yield ERF[0], (0.0, ERF[1])
+    yield SCHIEPAD, (SCHIEPAD_HELLING[0][0] + 2 * OVER, 0.0)
     yield PAD, (0.0, PAD_TOT - 2 * OVER)      # onderaan loopt het pad over in het voetpad
 
 
