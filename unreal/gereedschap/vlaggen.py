@@ -185,7 +185,6 @@ def main():
     rood, wit, blauw = (174, 28, 40), (242, 242, 238), (33, 70, 139)
     teken("nederland", 1.7, 1.054, (rood, wit, blauw))
     teken("scouting", 1.5, 0.93, ((31, 47, 122),), True)
-    teken("blauwwit", 1.8, 1.116, ((29, 79, 145), wit, (29, 79, 145)))
 
 
 if __name__ == "__main__":

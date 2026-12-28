@@ -43,6 +43,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Rolrif: het doek om de giek, het stuk zeil erboven en de bindsels | `spel/vlet_rif.cpp`, tekenen in `Source/VletRif.cpp`, `gereedschap/bindsels.py` | `maak_rif`, `maak_rol`, `dikte`, `een_bindsel`, `TekenRif` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
+| Vallen op de kikkers aan de mast, met een bos touw | `gereedschap/vallen.py` | `achtjes`, `bos`, `kikkers`; `haven` voor de afgemeerde vletten |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
@@ -163,6 +164,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `kies_eerste`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: een spel ingaan of openen, en wat je ziet als dat niet lukt | `spel/samen_poging.cpp`; wie moet bijwerken: `net/afspraken.cpp` | `ga`, `openen`, `werk`, `mislukt`, `teken_mislukt`, `teken_geen_spel`; `versie_zin`, `andere_versie` in `net/zoeker.h` |
 | Samen zeilen: wie het spel opende stopt ermee, de vraag vooraf en wat de anderen zien | `spel/samen_stoppen.cpp`; bij de anderen `net/klant.cpp` | `stopt_voor_iedereen`, `weg_en_dan`, `teken_stoppen`; `verder` |
+| Samen zeilen: roepen naar de anderen: de zinnen, de lijst in beeld, wat er bij zijn naam komt | `spel/roepen.h`, `spel/roepen.cpp`, doorgeven in `spel/samen_roepen.cpp` en `net/server_spullen.cpp` | `ROEPEN_LIJST`, `volg`, `roep_lijst`, `roep`; test `spel/test_samen_roepen.cpp` |
 | Samen zeilen: waar een ander is, hoe ver en welke kant op; op het kaartje | `spel/samen_waar.cpp`, `spel/vlet_minikaart.cpp` | `waar`, `waar_is`, `hier` |
 | Samen zeilen: wie de baas wordt als de vorige weggaat, en hoe lang een wedstrijd op de laatsten wacht | `net/server_beheer.cpp`, `net/wedloop.cpp`, `net/wedloop.h` | `nieuwe_baas`; `stap`; `NA_EERSTE`, `NAKOMER` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
@@ -333,7 +335,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Parasols en tafels op het terras bij de molens | `gereedschap/grond/terras.py`, `gereedschap/grond/straat_vormen.py` | `parasol`; plekken in `Bron/terras.json` |
 | Draaiende wieken van De Ster en De Lelie | `gereedschap/grond/molens.py`; `wieken` in `Python/plas/neerzetten.py`; `Source/VletEffect.cpp` | `TekenEffecten` |
 | Haventerrein van Maasgroep 18 en Stella Maris: kademuur, bolders, hekken, plaat tussen steiger en wal | `gereedschap/haventerrein/terreinkade.py` | `wand`, `bolders`, `overgang`, `hekken` |
-| Wat er op dat terrein staat: kajaks, boten op een trailer, vuurplaats, veranda, tafels, reddingsboeien | `gereedschap/haventerrein/terreinboten.py`, `gereedschap/haventerrein/terreinspullen.py` | `kajaks`, `trailer`, `romp`; `TAFELS`, `BANKEN`, `STRUIKEN`, `veranda`, `boei` |
+| Wat er op dat terrein staat: kajaks, boten op een trailer, vuurplaats, veranda, tafels, reddingsboeien | `gereedschap/haventerrein/terreinboten.py`, `gereedschap/haventerrein/terreinspullen.py` | `kajaks`, `kajak`, `trailer`, `romp`; `TAFELS`, `BANKEN`, `STRUIKEN`, `veranda`, `boei` |
 | Tegels en gras op dat terrein | `Python/plas/haventerrein.py` | `erf`, `VELD`, `KLEUR` |
 | Grassprieten op dat terrein: waar ze staan, en het neerzetten | `gereedschap/haventerrein/terreingras.py`, `Python/plas/haventerrein.py` | `veld`, `pollen`; `sprieten` |
 | Harderhaven, zeilschool: waar gras en klinkerpaden liggen, overgetekend van de luchtfoto | `gereedschap/zeilschool/schoolgrond.py` | `TERREIN`, `PADEN`, `PLEINEN`; `verbeter` |

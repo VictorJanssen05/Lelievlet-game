@@ -269,7 +269,6 @@ private:
 	FString SamenFoto;                 // -samenfoto=open of -samenfoto=mee
 	bool bTypKlaar = false, bTypTerug = false, bTypte = false;      // bTypte: het vorige beeld
 	bool bServersGevraagd = false;
-
 	// zeillessen
 	std::vector<vletspel::MeterDing> LesLijst;
 	std::string Voortgang;             // zoals bewaard

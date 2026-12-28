@@ -43,6 +43,11 @@ struct Stift {
 		for (const P& q : v) p.push_back(q * maat + plek);
 		d.vlak(om(p), k);
 	}
+	/// Een tekstballon.
+	void praat() const {
+		vlak({{-0.85, -0.75}, {0.85, -0.75}, {0.85, 0.42}, {-0.85, 0.42}});
+		vlak({{-0.5, 0.4}, {0.05, 0.4}, {-0.6, 0.9}});
+	}
 	void lijn(const Vorm& v, uint32_t k, double dik = DIK) const { d.lijn(om(v), k, dik * r); }
 	void stip(P m, double straal, uint32_t k) const {
 		Vorm v;
@@ -231,6 +236,14 @@ const std::map<std::string, Teken> ICONEN = {
 	{"punten", [](const Stift& s) { s.vlak(GROOT); s.stip({-0.1, 0.0}, 0.2, ROOD); s.stip({-0.1, 0.8}, 0.17, GEEL); s.lijn({{-0.1, 0.0}, {-0.1, 0.8}}, GEEL, 0.09); }},
 	{"meten", [](const Stift& s) { for (int i = 0; i < 4; i++) { s.stip({-0.75, -0.66 + i * 0.44}, 0.1, GEEL); s.lijn({{-0.5, -0.66 + i * 0.44}, {i % 2 ? 0.5 : 0.85, -0.66 + i * 0.44}}, W); } }},
 	{"grafiek", [](const Stift& s) { s.lijn({{-0.8, -0.8}, {-0.8, 0.75}, {0.85, 0.75}}, W); s.lijn({{-0.6, 0.45}, {-0.2, -0.1}, {0.2, 0.15}, {0.75, -0.6}}, GROEN, 0.17); }},
+	{"roep_hoi", [](const Stift& s) { s.praat(); s.stip({-0.35, -0.2}, 0.11, DONKER); s.stip({0.35, -0.2}, 0.11, DONKER); s.boog({0.0, -0.12}, 0.34, PI * 0.15, PI * 0.85, DONKER); }},
+	{"roep_wacht", [](const Stift& s) { s.praat(); s.lijn({{-0.2, -0.45}, {-0.2, 0.15}}, ROOD, 0.2); s.lijn({{0.2, -0.45}, {0.2, 0.15}}, ROOD, 0.2); }},
+	{"roep_kom", [](const Stift& s) { s.praat(); s.pijl({-0.5, -0.15}, {0.55, -0.15}, GROEN); }},
+	{"roep_pas_op", [](const Stift& s) { s.praat(); s.lijn({{0.0, -0.55}, {0.0, -0.05}}, ROOD, 0.22); s.stip({0.0, 0.2}, 0.13, ROOD); }},
+	{"roep_help", [](const Stift& s) { s.praat(); s.boog({0.0, -0.15}, 0.32, 0.0, PI * 2.0, ROOD, 0.22); }},
+	{"roep_goed", [](const Stift& s) { s.praat(); s.vlak({{0.0, 0.3}, {-0.45, -0.18}, {-0.36, -0.46}, {-0.12, -0.46}, {0.0, -0.28}, {0.12, -0.46}, {0.36, -0.46}, {0.45, -0.18}}, 1.0, {0.0, 0.0}, ROOD); }},
+	{"roep_ja", [](const Stift& s) { s.praat(); s.lijn({{-0.4, -0.15}, {-0.1, 0.15}, {0.42, -0.45}}, GROEN, 0.2); }},
+	{"roep_nee", [](const Stift& s) { s.praat(); s.lijn({{-0.3, -0.45}, {0.3, 0.15}}, ROOD, 0.2); s.lijn({{0.3, -0.45}, {-0.3, 0.15}}, ROOD, 0.2); }},
 	{"uitstappen", [](const Stift& s) { s.mens({-0.4, 0.0}); s.pijl({0.1, 0.1}, {0.95, 0.1}, GEEL); }},
 };
 

@@ -80,7 +80,9 @@ void ponton() {
 	w.p[BRAM].net->weg = false;
 	w.tot(20.0, [] { return s(BRAM).anderen().size() == 1; });
 	w.loop(1.5);
-	w.kijk(staat(ANNA, "Volgorde: jij, Bram") && staat(BRAM, "Volgorde: Anna, jij"), "hij is terug en staat weer in de rij");
+	// begon Anna ondertussen aan een nieuwe ronde, dan sloot zij achteraan
+	const bool anna_eerst = staat(ANNA, "Volgorde: jij, Bram") && staat(BRAM, "Volgorde: Anna, jij"), bram_eerst = staat(ANNA, "Volgorde: Bram, jij") && staat(BRAM, "Volgorde: jij, Anna");
+	w.kijk(anna_eerst || bram_eerst, std::string("hij is terug en staat weer in de rij") + (bram_eerst ? ", voor Anna" : ""));
 	s(ANNA).sluit_samen();
 	w.loop(1.0);
 	w.kijk(s(BRAM).oefent() && !staat(BRAM, "Volgorde") && !staat(BRAM, "is aan de beurt"), "Anna gaat weg: Bram hoeft niet meer te wachten");

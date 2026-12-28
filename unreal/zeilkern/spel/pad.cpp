@@ -182,6 +182,7 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 	if (tik(nu, PAD_LB)) in.vastmaken = true;      // een landvast bij een bolder
 	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw of de botenkar
 	if (tik(nu, PAD_X)) in.in_uit = true;
+	if (tik(nu, PAD_OP)) in.roepen = true;
 }
 
 /// Een klap tegen de kant, of een motorboot die weer op het water neerkomt.

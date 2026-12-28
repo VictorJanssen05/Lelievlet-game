@@ -2,6 +2,7 @@
 #include "meterbeeld.h"
 #include "hud_maat.h"
 #include "pad_namen.h"
+#include "roepen.h"
 #include "toetsen.h"
 #include "voorkeuren.h"
 
@@ -104,6 +105,7 @@ void voorrang(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
 /// Het blok boven in het midden is af; daarna de toetsen links onder.
 void klaar(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toetsen) {
 	hud_groot(d.uit, van, MIDDENBOVEN, v.breed);
+	if (!v.pad_open) roep_lijst(d, m, v.breed, v.controller);
 	if (!toetsen || v.pad_open) return;
 	van = d.uit.size();
 	toets_hulp(d, m, v.controller);

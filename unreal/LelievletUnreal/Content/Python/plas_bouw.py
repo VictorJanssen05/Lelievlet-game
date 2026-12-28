@@ -237,6 +237,7 @@ def stap(n, s, assen):
         zet_model(m, n)
     elif n.startswith("haven_vlet_"):
         probeer("lak " + n, bekleed, mesh_eens(n), n)
+        probeer("lijnen " + n, lijnen_dikker, mesh_eens(n), n)
         vaantje(mesh_eens(n))
         havenvletten(n, s, assen)
     else:
