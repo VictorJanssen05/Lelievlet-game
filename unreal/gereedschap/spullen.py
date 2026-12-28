@@ -1,5 +1,6 @@
-"""Legt in de kuip van de vlet wat er in een echte vlet ook ligt: een opgeschoten landvast aan stuurboord en een puts om te hozen aan bakboord.
-Ze liggen net achter de voorste doft, vrij van ieders voeten (aan_boord.bin) en van de schoten (VLOER in zeilkern/spel/vlet_schoot.cpp).
+"""Legt in de kuip van de vlet en de schouw wat er in het echt ook ligt: een opgeschoten landvast aan stuurboord en een puts om te hozen aan bakboord.
+In de vlet liggen ze net achter de voorste doft, in de schouw half onder de middelste. Zo zijn ze vrij van ieders voeten (aan_boord.bin), ook bij
+het hijsen naast de mast, en van de schoten (VLOER in zeilkern/spel/vlet_schoot.cpp). De schouw krijgt ook zijn tweede riem, aan bakboord.
 
     python3 unreal/gereedschap/spullen.py
 Draai dit na gereedschap/export.gd en gereedschap/schoot.py. Nog een keer draaien kan geen kwaad. Meters, in de assen van de boot.
@@ -8,7 +9,7 @@ import os
 
 import numpy as np
 
-from vlaggen import erbij, lees, schrijf
+from vlaggen import erbij, lees, rij, schrijf
 from zeildoek import BRON
 
 TOUW, PUTS = "touw_landvast", "puts_rubber"
@@ -16,9 +17,8 @@ STOFFEN = {TOUW: ([0.56, 0.47, 0.31], 0.0, 0.85), PUTS: ([0.020, 0.021, 0.022], 
 DIK = 0.006                         # m, straal van een landvast van 12 mm
 
 
-def vloer(x):
-    """Hoogte van de buikdenning in de kuip, gemeten aan vlet_romp.glb: hij loopt een beetje af naar voren."""
-    return -0.1100 - 0.0275 * x
+# per boot: midden van de landvast en van de puts (x, z), en de hoogte van de buikdenning, gemeten aan het model: hoogte bij x = 0 en hoe hij afloopt
+BOTEN = {"vlet_romp": ((0.25, 0.30), (0.23, -0.33), (-0.1100, -0.0275)), "schouw_romp": ((-0.60, 0.42), (-0.60, -0.42), (-0.2150, 0.0))}
 
 
 def vloeiend(p, per=8):
@@ -55,9 +55,9 @@ def touwtje(pad, dik, rond=7):
     return np.vstack(p), np.vstack(n), np.array(f)
 
 
-def landvast():
+def landvast(plek, vloer):
     """Zeven bochten die net niet op elkaar liggen, dwars in de boot, met een paar slagen om het midden en het losse eind ernaast."""
-    x0, z0, slagen = 0.25, 0.30, 7
+    x0, z0, slagen = *plek, 7
     a = np.linspace(0.0, slagen * 2 * np.pi, slagen * 30)
     r = 0.145 + 0.014 * np.sin(a * 0.37 + 0.8) + 0.008 * np.sin(a * 1.13)
     x, z = x0 + r * 0.70 * np.sin(a) + 0.010 * np.cos(a * 0.43), z0 + r * 1.30 * np.cos(a) + 0.010 * np.sin(a * 0.61)
@@ -81,9 +81,9 @@ def draai(lijn, n=36):
     return p.reshape(-1, 3), nm.reshape(-1, 3), f
 
 
-def puts():
+def puts(plek, vloer):
     """Een zwarte rubberen puts van 24 cm hoog, met zijn hengsel om en een eind touw erin."""
-    x, z, hoog, onder, boven = 0.23, -0.33, 0.24, 0.095, 0.130
+    x, z, hoog, onder, boven = *plek, 0.24, 0.095, 0.130
     vorm = [(0.0, 0.0), (onder - 0.004, 0.0), (onder, 0.004)] + [(onder + (boven - onder) * t, hoog * t) for t in (0.1, 0.5, 0.9)]
     vorm += [(boven + 0.006, hoog * 0.93), (boven + 0.007, hoog - 0.004), (boven + 0.003, hoog), (boven - 0.003, hoog - 0.003)]
     vorm += [(onder - 0.005 + (boven - onder) * t, hoog * t) for t in (0.9, 0.5, 0.06)] + [(onder - 0.02, 0.008), (0.0, 0.008)]
@@ -107,27 +107,49 @@ def samen(stukken):
     return np.vstack(p), np.vstack(n), np.vstack(f)
 
 
-def main():
-    pad = os.path.join(BRON, "vlet_romp.glb")
+def tweede_riem(j, d):
+    """De riem van de schouw ligt aan stuurboord op de doften; dezelfde nog eens aan bakboord."""
+    nr = next(i for i, m in enumerate(j["materials"]) if m["name"].startswith("oregon_pine"))
+    deel = next(q for q in j["meshes"][0]["primitives"] if q["material"] == nr)
+    p, n, uv = (rij(j, d, deel["attributes"][k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
+    f = rij(j, d, deel["indices"]).reshape(-1, 3).astype(int)
+    f = f[(p[f][:, :, 2] > 0.4).all(1)]      # de rest is het stuk hout voor de fok
+    welke, f = np.unique(f, return_inverse=True)
+    om = np.array([1.0, 1.0, -1.0])
+    return p[welke] * om, n[welke] * om, uv[welke], f.reshape(-1, 3)
+
+
+def zet(boot):
+    pad = os.path.join(BRON, boot + ".glb")
     j, d = lees(pad)
     delen = j["meshes"][0]["primitives"]
     namen = [m["name"] for m in j["materials"]]
     if TOUW in namen:
-        return print("de spullen lagen er al; voor een andere vorm eerst vlet_romp.glb uit git terughalen")
-    emmer, beugel, lijn = puts()
-    for naam, stukken in ((TOUW, landvast() + lijn), (PUTS, [emmer]), (next(n for n in namen if n.startswith("beslag_")), [beugel])):
-        p, n, f = samen(stukken)
+        return print("%s: de spullen lagen er al; voor een andere vorm eerst %s.glb uit git terughalen" % (boot, boot))
+    plek_touw, plek_puts, (hoog, af) = BOTEN[boot]
+
+    def vloer(x):
+        return hoog + af * x
+
+    def bij(naam, p, n, uv, f):
         buiten = np.einsum("ij,ij->i", np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), n[f].sum(1)) < 0
         f[buiten] = f[buiten][:, [0, 2, 1]]
+        waar = dict(POSITION=erbij(j, d, p, "VEC3", 34962), NORMAL=erbij(j, d, n, "VEC3", 34962), TEXCOORD_0=erbij(j, d, uv, "VEC2", 34962))
+        delen.append(dict(material=namen.index(naam), attributes=waar, indices=erbij(j, d, f.reshape(-1, 1), "SCALAR", 34963)))
+        print(boot, naam, len(f), "driehoeken")
+    if boot == "schouw_romp":
+        bij(next(n for n in namen if n.startswith("oregon_pine")), *tweede_riem(j, d))
+    emmer, beugel, lijn = puts(plek_puts, vloer)
+    for naam, stukken in ((TOUW, landvast(plek_touw, vloer) + lijn), (PUTS, [emmer]), (next(n for n in namen if n.startswith("beslag_")), [beugel])):
+        p, n, f = samen(stukken)
         if naam in STOFFEN:
             kleur, metaal, ruw = STOFFEN[naam]
             j["materials"].append(dict(name=naam, pbrMetallicRoughness=dict(baseColorFactor=[*kleur, 1.0], metallicFactor=metaal, roughnessFactor=ruw)))
             namen.append(naam)
-        waar = dict(POSITION=erbij(j, d, p, "VEC3", 34962), NORMAL=erbij(j, d, n, "VEC3", 34962), TEXCOORD_0=erbij(j, d, p[:, [0, 2]], "VEC2", 34962))
-        delen.append(dict(material=namen.index(naam), attributes=waar, indices=erbij(j, d, f.reshape(-1, 1), "SCALAR", 34963)))
-        print(naam, len(f), "driehoeken")
+        bij(naam, p, n, p[:, [0, 2]], f)
     schrijf(pad, j, d)
 
 
 if __name__ == "__main__":
-    main()
+    for boot in BOTEN:
+        zet(boot)
