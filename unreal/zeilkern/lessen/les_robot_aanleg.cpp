@@ -4,7 +4,6 @@
 namespace lessen {
 
 static constexpr double TE_DICHT = 9.0;      // m onder de steiger
-static constexpr double ROER = 0.47;
 
 double LesRobot::aanleg(const Vaart& w) {
 	if (w.o.lagerwal()) return lagerwal(w);
@@ -31,7 +30,7 @@ double LesRobot::opnieuw(const Vaart& w, const Vector2& doel) {
 	if (s.hoek < 50.0 && s.u < 0.5) {      // hij ligt stil: met de fok bak draait de punt weg
 		schoten(w, 1.0, 0.2, 2.0);
 		w.inp["jib_mode"] = "bak";
-		return kant * ROER * (s.u >= -0.02 ? 1.0 : -1.0);
+		return kant * ROBOT_ROER * (s.u >= -0.02 ? 1.0 : -1.0);
 	}
 	trim(w);
 	return houd(w, kant * 130.0);

@@ -5,6 +5,8 @@
 
 namespace lessen {
 
+constexpr double ROBOT_ROER = 0.47;      // zoveel roer geeft de robot hooguit
+
 class LesRobot {
 public:
 	/// Geeft terug hoeveel roer (-1..1); zet de schoten in inp. nr = de hoeveelste opdracht (en poging) dit is.

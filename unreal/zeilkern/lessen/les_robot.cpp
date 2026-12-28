@@ -5,7 +5,6 @@ namespace lessen {
 
 static constexpr double KRUIS = 54.0;      // graden van de wind bij opkruisen
 static constexpr double WENDT = 0.95;      // m/s die je minstens nodig hebt voor een overstag
-static constexpr double ROER = 0.47;       // zoveel roer geeft hij hooguit
 
 double LesRobot::stuur(Variant& inp, int nr, const LesOpdracht& o, const LesStand& s, const BoatPhysics& phys, double dt) {
 	if (nr != bezig_met) {
@@ -80,7 +79,7 @@ void LesRobot::regel(const Vaart& w, double wil) {
 double LesRobot::houd(const Vaart& w, double rel) {
 	const double f = deg_to_rad(wrapf(rel - w.s.rel, -180.0, 180.0));
 	som = clampf(som + f * w.dt, -0.4, 0.4);
-	return clampf((f * 2.2 + som * 0.7) * (w.s.u > -0.05 ? 1.0 : -1.0) + w.phys.r * 1.4, -1.0, 1.0) * ROER;
+	return clampf((f * 2.2 + som * 0.7) * (w.s.u > -0.05 ? 1.0 : -1.0) + w.phys.r * 1.4, -1.0, 1.0) * ROBOT_ROER;
 }
 
 /// Ga door de wind naar de andere boeg. Geeft het roer terug, of NAN als hij klaar is.
@@ -100,7 +99,7 @@ double LesRobot::wending(const Vaart& w) {
 	schoten(w, 0.16, 0.2);
 	if (voorbij > 0.0 && voorbij < 38.0) w.inp["jib_mode"] = "bak";
 	if (voorbij > 30.0) return houd(w, wend * 58.0);
-	return wend * ROER * (w.s.u > -0.02 ? 1.0 : -1.0);
+	return wend * ROBOT_ROER * (w.s.u > -0.02 ? 1.0 : -1.0);
 }
 
 /// Vaar naar een punt; kruist op als het in de wind ligt.
@@ -115,7 +114,7 @@ double LesRobot::ga(const Vaart& w, const Vector2& naar, double half, double hx)
 	if (s.hoek < 40.0 && s.u < 0.4) {      // stil in de wind: fok bak
 		w.inp["jib_mode"] = "bak";
 		w.inp["sheet"] = 1.0;
-		return signf(s.rel) * ROER * (s.u >= 0.0 ? 1.0 : -1.0);
+		return signf(s.rel) * ROBOT_ROER * (s.u >= 0.0 ? 1.0 : -1.0);
 	}
 	if (absf(b) < KRUIS) {
 		const bool haalt = -b * kant > over;      // op de andere boeg haal je hem
@@ -195,7 +194,7 @@ double LesRobot::afvaart(const Vaart& w) {
 		if (w.s.hoek > 62.0) fase = 1;
 		w.inp["jib_mode"] = w.s.hoek < 50.0 ? "bak" : "normal";
 		schoten(w, 1.0, 0.2, 2.0);
-		return signf(w.s.rel) * ROER * (w.s.u >= 0.0 ? 1.0 : -1.0);
+		return signf(w.s.rel) * ROBOT_ROER * (w.s.u >= 0.0 ? 1.0 : -1.0);
 	}
 	trim(w);
 	return houd(w, signf(w.s.rel) * w.o.getal_uit("koers", 95.0));
