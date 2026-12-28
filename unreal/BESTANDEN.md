@@ -404,5 +404,5 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `starter/test_bijwerken.cpp`, `test.sh`: test zonder Windows
 - `test_gegevens.sh` met `zet_gegevens_klaar.py` en `test_gegevens.cpp`: zit alles wat het spel zelf leest in de losse versie
 - `mee/`: `LEESMIJ.txt` (uitleg voor spelers) en `BRONNEN.txt` (makers en licenties), gaan met het spel mee; `downloadpagina.md`, de tekst op GitHub
-- `windows/`: `installatie_maken.bat`, `uitbrengen.bat` (online zetten), `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`; `proef_download.ps1` installeert wat er echt online staat
+- `windows/`: `installatie_maken.bat`, `uitbrengen.bat` (online zetten), `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`; `naam_weg.ps1` haalt de gebruikersnaam van de pc uit het programma; `proef_download.ps1` installeert wat er echt online staat
 - `mac/`: `installatie_maken.sh` en de proef `proef.sh`

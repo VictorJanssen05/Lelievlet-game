@@ -40,6 +40,9 @@ for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Mic
 if not defined CRT echo De onderdelen van Visual C++ zijn niet gevonden & goto mis
 copy /y "%CRT%\*.dll" "%BIN%\" >nul || goto mis
 
+rem Visual Studio zet het pad van de broncode in het programma: de gebruikersnaam van deze pc eruit, even lang zodat er niets verschuift
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0naam_weg.ps1" "%BIN%\%EXE%" || goto mis
+
 if exist "%DOEL%\installatie\versie.txt" del "%DOEL%\installatie\versie.txt"
 "%DOEL%\gereedschap\pakken.exe" "%SPEL%" "%DOEL%\installatie" %~2 LelievletUnreal/Binaries/Win64/%EXE% || goto mis
 copy /y "%DOEL%\gereedschap\Lelievlet.exe" "%DOEL%\installatie\" >nul || goto mis
