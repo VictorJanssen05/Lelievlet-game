@@ -28,9 +28,10 @@ int test_minikaart(VletSpel& s) {
 	meld(k.size() < 30 && vakken > 200, "met vlagen (vormen, vakken)", static_cast<double>(k.size()), static_cast<double>(vakken));
 	in.kaart = true;
 	s.verder(1.0 / 60.0, in);
-	double groot = 0.0;
-	for (const MeterDing& d : s.kaartje(1920.0)) if (d.soort == MeterDing::PLAATJE) groot = d.punten[2];
+	double groot = 0.0, thor = 0.0;
+	for (const MeterDing& d : s.kaartje(1920.0)) if (d.soort == MeterDing::PLAATJE) groot = d.punten[2]; else if (d.tekst == "Thor") thor += 1.0;
 	s.verder(1.0 / 60.0, in);
+	meld(thor == 1.0, "groot staat de Thor erop, een keer", thor, 0.0);
 	meld(groot > maat * 2.0 && s.kaartje(1920.0).empty(), "een keer Tab is groot, nog een keer is weg", groot, 0.0);
 	s.verder(1.0 / 60.0, in);
 	in.kaart = false;

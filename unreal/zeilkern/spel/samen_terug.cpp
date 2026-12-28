@@ -52,6 +52,7 @@ void VletSpel::Binnen::Samen::weer_binnen() {
 	kar_gezien = -1;
 	nieuwe_sluizen();
 	neem_wind();
+	if (b.ponton.bezig()) meld_oefening();      // de server kent ons als een nieuwe speler
 	if (b.aan_stuur >= 0) {
 		const int nr = b.aan_stuur;
 		if (!vraag_motor(nr)) {      // intussen vaart een ander ermee

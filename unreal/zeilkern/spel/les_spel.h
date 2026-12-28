@@ -30,7 +30,7 @@ public:
 	void stop();
 	const zeil::Variant& les() const { return de_les; }
 	const lessen::LesLoop& verloop() const { return *loop; }
-	bool voordoen = false;
+	bool voordoen = false, telt_mee = false;      // telt_mee: de robot vaart, maar de uitslag is voor de speler (voor tests)
 	bool afgelopen() const { return klaar_t == 0.0; }      // de uitslag mag in beeld
 
 	void voor() { loop->hulp.voor(inp); }

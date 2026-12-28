@@ -7,9 +7,10 @@ Draai daarna gereedschap/grond/sluis.py (grond uit de kolk). Maten staan in maat
 import os
 
 import opmaat
+from bergkade import stang
 from brug import route_sluis
 from deuren import blad, schuif
-from kade import kade
+from kade import cilinder, kade
 from kolk import kolk
 from maat import BRON, sluizen
 from vaargeul import vaargeul
@@ -34,8 +35,10 @@ if __name__ == "__main__":
     for s in sluizen():
         for maak in (blad, schuif, kolk, kade):
             maak(s)
+    stang()
+    cilinder()
     route_sluis(sluizen()[0])
     botsen(sluizen()[1])
     opmaat.botsen()
     vaargeul()
-    meld([soort % s.nr for soort in ("sluis_deur_%d", "sluis_schuif_%d", "sluis_kolk_%d", "route_kade_%d") for s in sluizen()] + ["route_sluis"])
+    meld([soort % s.nr for soort in ("sluis_deur_%d", "sluis_schuif_%d", "sluis_kolk_%d", "route_kade_%d") for s in sluizen()] + ["sluis_stang", "sluis_cilinder", "route_sluis"])

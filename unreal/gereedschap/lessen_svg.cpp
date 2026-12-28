@@ -53,6 +53,11 @@ int main(int argc, char** argv) {
 	for (int i = 0; i < 80 && s.voortgang().find("W1-10") == std::string::npos; i++) toets(0, 0, true);
 	s.scherm(1920, 3.0, {}, false, 1, 0);
 	teken("uitslag");
+	s.begin_les("W1-06", false);
+	s.laat_voordoen();
+	vaar(400);
+	s.scherm(1920, 3.0, {}, false, 1, 0);
+	teken("uitslag_parkoers");
 	s.zet_voortgang("|T1-01=3/202.6 T1-02=1/402.1");
 	toets(0, 0, false, true);      // terug naar de lijst, en de lessen uit
 	toets(0, 0, false, true);

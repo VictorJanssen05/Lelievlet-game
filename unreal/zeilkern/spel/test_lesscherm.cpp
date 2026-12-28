@@ -87,5 +87,18 @@ int test_lesscherm(VletSpel& s) {
 	klik("Andere les");
 	klik("Terug");
 	kijk(!s.lessen_open() && s.meters().windkracht == wind && s.voorwerpen(versie).empty(), "terug naar gewoon varen, met de wind van eerst");
+	// na een les naar het parkoers dat erbij past
+	s.zet_voortgang("");
+	kijk(s.menu_stand(false) == "Begin hier" && s.menu_stand(true).empty(), "wie nog niets deed, ziet waar hij kan beginnen");
+	kijk(s.begin_les("W1-06", false), "de les over gijpen begint");
+	s.laat_voordoen();
+	vaar(400, {});
+	kijk(staat_er("Volgende les") && staat_er("Parkoers"), "na die les kun je naar een parkoers");
+	klik("Parkoers");
+	kijk(staat_er("Gijpen om de boei") && staat_er("Zelf varen") && !staat_er("Eerst de les"), "en dat gaat over hetzelfde");
+	klik("Terug");
+	klik("Terug");
+	kijk(!s.lessen_open(), "en weer terug");
+	s.zet_voortgang("");
 	return mis;
 }

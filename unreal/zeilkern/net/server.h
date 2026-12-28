@@ -102,6 +102,7 @@ private:
 	void verzoek(Speler& s, const Wens& w, double nu);
 	void weiger(int van, const std::string& reden, double nu);
 	void weg(int van);
+	void nieuwe_baas();
 	void allen(const Bytes& b, bool vast = true);
 	void neem_pas(Klant& k, int id, const Bytes& b);
 	void kijk_naam(Eigen& e);

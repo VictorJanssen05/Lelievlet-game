@@ -25,7 +25,28 @@ int test_sluis(const std::string& spel) {
 	route::Sluizen kaart;
 	kaart.lees(zeil::Variant::lees_json(lees_los(spel, "route.json"))["sluizen"]);
 	double lekt = 0.0, hoort = 0.0, kraakt = 0.0;
+	double kort = 99.0, lang = 0.0, stang_scheef = 0.0, in_kort = 99.0, in_lang = 0.0;      // de duwstangen, de eerste drie van de Bergsluis, terwijl de deuren draaien
+	bool cilinder_goed = true;
+	const auto stangen = [&] {
+		const route::Sluis& sl = kaart.lijst[1];
+		for (int i = 2; i < 4; i++) for (int k = 0; k < 2; k++) {
+			const SluisKant& d = s.sluisdeuren()[static_cast<size_t>(i)];
+			const double zij = k == 0 ? -1.0 : 1.0;
+			const zeil::Vector2 eind = i == 2 ? sl.a : sl.b, kast = eind + sl.r * 1.05 + sl.q * (zij * 3.75), as = (sl.r * 1.40 + sl.q * (zij * 1.75)).normalized();
+			const zeil::Vector2 stang(std::cos(d.stang_draai[k]), -std::sin(d.stang_draai[k]));
+			const double ver = kast.distance_to(zeil::Vector2(d.stang[k].x, d.stang[k].z));
+			kort = std::fmin(kort, ver);
+			lang = std::fmax(lang, ver);
+			stang_scheef = std::fmax(stang_scheef, std::acos(std::fmin(1.0, zeil::getal(stang.dot(as)))));
+			const SluisKant& c = s.sluisdeuren()[static_cast<size_t>(i - 2)];      // het Kralingseverlaat: de stang komt voor uit de cilinder en stoot achter niet door
+			const double uit = std::hypot(c.cilinder[k].x - c.stang[k].x, c.cilinder[k].z - c.stang[k].z);
+			in_kort = std::fmin(in_kort, uit);
+			in_lang = std::fmax(in_lang, uit);
+			cilinder_goed = cilinder_goed && c.cilinders && !d.cilinders;
+		}
+	};
 	const auto tik = [&](const Invoer& in) {
+		stangen();
 		s.verder(1.0 / 60.0, in);
 		const Punt p = s.boot().plek;
 		s.effecten({p.x, p.y + 4.0, p.z});
@@ -118,6 +139,14 @@ int test_sluis(const std::string& spel) {
 			meld(s.meters().vast == 0, naam + ", weer los", s.meters().vast, 0.0);
 		}
 	}
+	// hij blijft in de kast van 0,6 m breed en 2,24 m lang, en komt er aan de achterkant niet uit
+	meld(kort > 0.5 && lang > kort + 0.4 && lang < 1.65 && 1.75 - kort < 2.2 && stang_scheef < 0.28, "Bergsluis, de duwstang schuift in de witte kast (m van kast tot blad: kortst, langst; rad scheef " + std::to_string(stang_scheef) + ")", kort, lang);
+	meld(cilinder_goed && in_kort > 1.98 && in_lang > in_kort + 0.8 && in_lang < 1.98 + 1.65, "Kralingseverlaat, de duwstang schuift in de witte cilinder van 2 m (m van achterste punt tot blad: kortst, langst)", in_kort, in_lang);
+	const auto rand = [](double x, double breed) {      // links en rechts van wat de sluiswachter zegt, op het scherm
+		for (const MeterDing& d : naambordje("Hoi! Wil je schutten?", kleur::WIT, x, 500.0, breed)) if (d.soort == MeterDing::VAK) return std::pair<double, double>(d.punten[0], d.punten[0] + d.punten[2]);
+		return std::pair<double, double>(-999.0, 9999.0);
+	};
+	meld(rand(3.0, 1920.0).first >= 0.0 && rand(1900.0, 1920.0).second <= 1920.0 && rand(1900.0, 0.0).second > 1920.0, "wat de sluiswachter zegt valt aan de rand niet buiten beeld (px)", rand(3.0, 1920.0).first, rand(1900.0, 1920.0).second);
 	// de wachtplaatsen: l en d (m) in de assen van de sluis, op het water naast de steiger, met de boeg naar de deuren
 	s.zet_windkracht(3.0);
 	struct { int nr; double l, d, op, schuin, peil; } wacht[] = {{0, -20.0, 2.9, 1.0, 0.107, 1.35}, {1, -62.0, -16.95, 1.0, 0.235, 1.35}, {1, 158.0, 12.8, -1.0, 0.0, 1.95}};      // schuin: zo ligt de steiger ten opzichte van de kolk

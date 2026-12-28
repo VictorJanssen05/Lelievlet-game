@@ -4,6 +4,7 @@
 #include "scherm_delen.h"
 #include "voorkeuren.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace vletspel {
@@ -16,11 +17,13 @@ static constexpr double START_S = 1.5;      // zo lang blijft "Start!" staan
 
 static std::string plaats_tekst(int n) { return std::to_string(n) + "e"; }
 
-/// De naam van een computerboot of een andere speler op het scherm, midden boven (x, y).
-std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y) {
+/// De naam van een computerboot of een andere speler op het scherm, midden boven (x, y). Met breed (het scherm) schuift hij aan de rand naar binnen, zodat je alles kunt lezen.
+std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y, double breed) {
 	Doek d;
+	const double maat = 1.0 + 0.1 * wil(TEKST_MAAT), half = (tekst_breed(naam, 30.0) * 0.5 + 30.0) * maat + 12.0;
+	if (x > 0.0 && x < breed && breed > half * 2.0) x = std::clamp(x, half, breed - half);
 	d.pil(x, y - 52.0, naam, kleur, 30);
-	schaal_dingen(d.uit, 0, x, y, 1.0 + 0.1 * wil(TEKST_MAAT));
+	schaal_dingen(d.uit, 0, x, y, maat);
 	return d.uit;
 }
 
@@ -32,6 +35,11 @@ void BaanScherm::race_balk(double x, double y, double b) {
 	if (samen && samen->fase == BaanSpel::Samen::WACHT) {
 		doek.vak(x, y, b, 68, 0x1E5570F0, 18.0);
 		doek.blok(midden, y + 14, b - 40, samen->wacht, WIT, 28, 0);
+	}
+	if (samen && samen->kijker && samen->fase == BaanSpel::Samen::VAREN && spel.zin_t <= 0.0) {
+		doek.vak(x, y, b, 68, 0x1E5570F0, 18.0);
+		doek.tekst(midden, y + 14, "Je kijkt mee. Bij de volgende ronde doe je mee.", WIT, 28, 0);
+		return;
 	}
 	if (spel.zin_t <= 0.0 && !raad.empty() && wil_aan(VAARREGELS)) {
 		const size_t regels = regels_van(raad, 28, b - 40).size();
@@ -75,7 +83,7 @@ void BaanScherm::race_tussen() {
 }
 
 void BaanScherm::race_uitleg(double x, double y) {
-	sterren_rij(doek, x + 14, y + 16, 12, 3);
+	sterren_rij(doek, x + 14, y + 16, 12, spel.voorsprong > 0 ? 2 : 3);
 	doek.tekst(x + 100, y, "als je eerste wordt", DIM, 26);
 	doek.tekst(x, y + 42, "Let op de voorrang: een fout kost 10 seconden.", DIM, 24);
 }

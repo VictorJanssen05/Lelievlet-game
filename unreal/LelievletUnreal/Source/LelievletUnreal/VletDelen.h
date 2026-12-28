@@ -147,6 +147,7 @@ struct FVletKlanken
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rond;            // volgorde van vletspel::Lus
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Kant;
 	UPROPERTY() TMap<FString, TObjectPtr<USoundWave>> Opnames;
+	UPROPERTY() TObjectPtr<USoundAttenuation> Eigen;                // je eigen motor: van dichtbij rondom, van een afstand van de boot (VletGeluid.cpp)
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Viertakt;        // je eigen Baldur, Whaly of Animal: stationair en op toeren (VletGeluid.cpp)
 	UPROPERTY() TObjectPtr<UReverbEffect> Galm;                      // onder een brug en in de kolk
 	float GalmNu = 0.0f;                                             // hoe hard die nu staat, 0..1
@@ -200,7 +201,7 @@ USTRUCT()
 struct FVletSluis
 {
 	GENERATED_BODY()
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;      // per kant van een sluis acht
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;      // per kant van een sluis tien
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Stof;   // steen en hout, nat tot aan het water
 	TArray<int32> StofNr;                                            // welk peil bij die stof hoort
 	TArray<FLinearColor> Peil;                                       // van elke kant, en daarna van elke kolk

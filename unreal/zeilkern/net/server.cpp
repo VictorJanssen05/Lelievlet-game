@@ -1,6 +1,8 @@
 // Een spel op de server: berichten aannemen, controleren en doorgeven (scripts/net/net_server.gd).
 #include "server.h"
 
+#include <utility>
+
 namespace net {
 
 namespace {
@@ -92,6 +94,7 @@ void Server::verder(double nu) {
 		leider.stap(t, spelers);
 		if (leider.anders) allen(pak_wedloop(leider.stand));
 		leider.anders = false;
+		if (!leider.zin.empty()) zeg(0, std::exchange(leider.zin, ""));
 	}
 	if (t < stand_t) return;
 	stand_t = std::max(stand_t + STAND_ELKE, t);
@@ -200,6 +203,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	s.naam = vrije_naam(fout.empty() ? wens : "Zeiler", 0);
 	s.boot = vrije_boot(h.boot, 0);
 	s.beheerder = !inst.sleutel.empty() && h.sleutel == inst.sleutel;
+	if (s.beheerder) for (Speler& p : spelers) p.beheerder = false;      // wie het spel opende is terug
 	for (bool bezet = true; bezet;) {
 		bezet = false;
 		for (const Speler& p : spelers) bezet = bezet || p.plek == s.plek;
@@ -224,13 +228,16 @@ void Server::weg(int van) {
 	const int id = id_van(van);
 	klanten.erase(van);
 	if (id == 0) return;
-	if (const Speler* s = zoek(id)) noteer(s->naam + " is weg");
+	const Speler* wie = zoek(id);
+	const bool baas = wie && wie->beheerder;
+	if (wie) noteer(wie->naam + " is weg");
 	verbinding_van.erase(id);
 	std::erase_if(spelers, [&](const Speler& s) { return s.id == id; });
 	passen.erase(id);
 	laat_motor(id);
 	neem_kar(id, {Wens::KAR, 0, Kar().d});
 	if (inst.race) leider.weg(id);
+	if (baas) nieuwe_baas();
 	allen(pak_spelers(spelers));
 }
 

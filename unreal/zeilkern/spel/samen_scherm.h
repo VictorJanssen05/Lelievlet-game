@@ -2,6 +2,7 @@
 // (scripts/net/lobby_ui.gd). Wat de knoppen doen staat in samen_scherm.cpp,
 // een spel ingaan en wat je ziet als dat mislukt in samen_poging.cpp, hoe het eruitziet in samen_kaarten.cpp en samen_namen.cpp.
 #pragma once
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -42,6 +43,7 @@ public:
 	virtual std::string keur(const std::string& naam) const = 0;      // wat er mis is met je naam, of leeg
 	virtual uint32_t kleur_van(int boot) const = 0;
 	virtual std::string boot_van(const net::Speler& s) const = 0;      // de naam van zijn eigen vlet, of die van de club
+	virtual std::string waar_is(const net::Speler& s) const = 0;       // hoe ver en welke kant op vanaf jou, of leeg
 	virtual void mee(const SamenDoel& d) = 0;
 	virtual void weg(const std::string& zin) = 0;
 	virtual std::string zet_open(net::Instellingen i) = 0;      // op deze computer; leeg als het lukt
@@ -58,6 +60,8 @@ public:
 	void open();                            // de lijst, of als je al meedoet het spel zelf
 	void wacht(const SamenDoel& d);         // we komen net van een andere kaart en gaan een spel in
 	void dicht() { naar(DICHT, -1); }
+	/// Uit samen zeilen en dan verder met iets anders. Stopt het spel daarmee voor iedereen, dan komt eerst de vraag.
+	void weg_en_dan(std::function<void()> verder);
 	std::string openen(int plek);           // zet een spel open: plek 0 op deze computer, anders op een van servers(); leeg als het lukt
 	/// Elk beeld, ook als het scherm dicht is.
 	void werk();
@@ -111,6 +115,7 @@ private:
 	// samen_stoppen.cpp
 	bool stopt_voor_iedereen() const;
 	void teken_stoppen();
+	std::function<void()> daarna;           // wat je koos, en nog wacht op die vraag
 	// samen_kaarten.cpp
 	void teken();
 	void teken_lijst();

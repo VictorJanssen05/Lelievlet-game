@@ -22,6 +22,7 @@ void LesSpel::klaarzetten(const Variant& l) {
 
 void LesSpel::begin(bool met_robot) {
 	voordoen = met_robot;
+	telt_mee = false;
 	waarom_t = 0.0;
 	leg_klaar();
 }
