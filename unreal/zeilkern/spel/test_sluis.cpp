@@ -135,6 +135,11 @@ int test_sluis(const std::string& spel) {
 	}
 	// hij blijft in de kast van 0,6 m breed en 2,24 m lang, en komt er aan de achterkant niet uit
 	meld(kort > 0.5 && lang > kort + 0.4 && lang < 1.65 && 1.75 - kort < 2.2 && stang_scheef < 0.28, "Bergsluis, de duwstang schuift in de witte kast (m van kast tot blad: kortst, langst; rad scheef " + std::to_string(stang_scheef) + ")", kort, lang);
+	const auto rand = [](double x, double breed) {      // links en rechts van wat de sluiswachter zegt, op het scherm
+		for (const MeterDing& d : naambordje("Hoi! Wil je schutten?", kleur::WIT, x, 500.0, breed)) if (d.soort == MeterDing::VAK) return std::pair<double, double>(d.punten[0], d.punten[0] + d.punten[2]);
+		return std::pair<double, double>(-999.0, 9999.0);
+	};
+	meld(rand(3.0, 1920.0).first >= 0.0 && rand(1900.0, 1920.0).second <= 1920.0 && rand(1900.0, 0.0).second > 1920.0, "wat de sluiswachter zegt valt aan de rand niet buiten beeld (px)", rand(3.0, 1920.0).first, rand(1900.0, 1920.0).second);
 	// de wachtplaatsen: l en d (m) in de assen van de sluis, op het water naast de steiger, met de boeg naar de deuren
 	s.zet_windkracht(3.0);
 	struct { int nr; double l, d, op, schuin, peil; } wacht[] = {{0, -20.0, 2.9, 1.0, 0.107, 1.35}, {1, -62.0, -16.95, 1.0, 0.235, 1.35}, {1, 158.0, 12.8, -1.0, 0.0, 1.95}};      // schuin: zo ligt de steiger ten opzichte van de kolk

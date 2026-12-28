@@ -228,6 +228,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
 | Sluis: kades, seinen, steigers, masten, reddingsboei | `gereedschap/sluis/kade.py` | `kades`, `lampen`, `steiger` |
 | Bergsluis: de duwstang uit de witte kast die een deur open en dicht duwt | `gereedschap/sluis/bergkade.py`, `spel/vlet_sluis.cpp` | `stang`, `STANG_UIT`, `sluisdeuren` |
+| Bergsluis: het betegelde erf om het huisje, en gras tot aan de kade | `gereedschap/sluis/bergkade.py`, `gereedschap/sluis/grondkaart.py` | `erf`, `HELLING`; `vlakken` |
 | Bergsluis: lichtmasten, leuningen, witte kasten van de deuren, bedieningshuisje | `gereedschap/sluis/bergkade.py` | `MASTEN`, `KAST`, `KOP`, `H0` |
 | Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
 | Bergsluis: kademuren ervoor en erachter, wachtplaatsen in het water, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `WACHTPLAATSEN`, `GELEIDING`, `balken`, `hekwerk`, `botsen` |
