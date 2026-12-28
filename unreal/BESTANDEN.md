@@ -101,6 +101,8 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `rijder.h`, `rijder.cpp`, `schipper_beeld.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `windroos.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
+- `wegwijzer.h`, `wegwijzer.cpp`: pijltjes voor wie aan wal loopt; `wal/test_wal.cpp` loopt er een achterna
+- `motor_tips.h`: wanneer een motorboot klem ligt of planeert; test in `test_motorvaart.cpp`
 - `rib_gevoel.h`, `rib_gevoel.cpp`: hoe hard de RIB aanvoelt; `test_ribgevoel.cpp` geeft vol gas en laat hem steigeren
 - `vrij.h`, `vlet_vrij.cpp`: de boten die rondvaren bij vrij zeilen; `test_vrij.cpp`
 - `tuig.h`: wat er per soort zeilboot anders is, en hoe hij er na een rekenstap bij staat

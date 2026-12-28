@@ -132,6 +132,7 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.motorboot = aan_stuur >= 0 ? motorboten[aan_stuur].naam : "";
 	meters.motor_soort = aan_stuur >= 0 ? motorboten[aan_stuur].sleutel : "";
 	meters.toeren = 0.0;
+	meters.motor_klem = 0;
 	if (aan_stuur < 0) return;
 	const boten::Motorboot& b = *motorboten[aan_stuur].boot;
 	double x = 0.0, z = 0.0;
@@ -143,7 +144,8 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.motortrim = b.stand(1.0).w[boten::W_TRIM];
 	meters.motor_vast = b.vast;
 	meters.vliegt_s = b.vliegt_s();
-	meters.planeert = b.planeert();
+	meters.planeert = motor_tips.planeert();
+	meters.motor_klem = motor_tips.klem();
 	meters.slaat_om = b.slaat_om();
 	meters.op_schip = motorboten[aan_stuur].dek != nullptr;
 	meters.kan_uit = meters.op_schip || uit_motorboot(x, z);
