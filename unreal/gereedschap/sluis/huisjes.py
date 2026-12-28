@@ -1,6 +1,7 @@
 """Wat er op de kade van het Kralingseverlaat staat: het groene bedieningshuisje, de kas, bloembakken, borden. Hoort bij kade.py."""
 import numpy as np
 
+import letters
 from voorhaven import letter_p
 
 PLANTVAK = (7.4, 26.6)      # m langs de smalle kade: een strook aarde tegen het hek, met struiken (heesters.py)
@@ -129,9 +130,10 @@ def borden(k):
         k.balk("wit", (x, y + 1.55, z + 0.035), [(0.27, 0, 0), (0, 0.27, 0), (0, 0, 0.008)], af=0.004)
         k.balk("blauw", (x, y + 1.55, z + 0.037), [(0.25, 0, 0), (0, 0.25, 0), (0, 0, 0.008)])
         letter_p(k, (x, y + 1.55, z + 0.048), (1, 0, 0), (0, 0, 1))
-    k.blok("wit", (0.35, 0.40), (s.half + 2.0, s.half + 3.1), (s.kade + 0.9, s.kade + 1.6), af=0.006)      # het bord met de sluistijden
-    for i in range(5):
-        k.blok("zwart", (0.342, 0.350), (s.half + 2.1, s.half + 3.0 - 0.17 * (i % 3)), (s.kade + 1.02 + i * 0.10, s.kade + 1.045 + i * 0.10))
+    k.blok("wit", (0.35, 0.40), (s.half + 2.0, s.half + 3.1), (s.kade + 0.9, s.kade + 1.6), af=0.006)      # wat je hier moet doen
+    k.blok("blauw", (0.340, 0.352), (s.half + 2.03, s.half + 3.07), (s.kade + 1.36, s.kade + 1.57))
+    for stof, regel, y, hoog in (("wit", "Kralingseverlaat", 1.42, 0.09), ("zwart", "Schutten: druk op de knop", 1.20, 0.06), ("zwart", "Vaar pas bij groen licht", 1.04, 0.06)):
+        letters.schrijf(k, stof, regel, s.plek(0.336, s.half + 3.0, s.kade + y), (-s.q[0], 0, -s.q[1]), hoog, 0.9)
     for d in (s.half + 2.1, s.half + 3.0):
         k.pijp("zink", [(0.42, d, s.kade), (0.42, d, s.kade + 1.6)], 0.025, 8)
     for x, z, y in ((*knop, 1.80), (-789.5, 138.4, 0.45)):      # de knop op de steigers

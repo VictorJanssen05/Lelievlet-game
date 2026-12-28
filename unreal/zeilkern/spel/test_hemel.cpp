@@ -16,6 +16,9 @@ int test_hemel() {
 	kijk(std::fabs(zonstand(5.68).hoogte + 0.83) < 0.8 && std::fabs(zonstand(21.9).hoogte + 0.83) < 0.8, "de zon gaat op tijd op en onder");
 	kijk(std::fabs(zonstand(13.8).hoogte - 59.5) < 0.5 && std::fabs(zonstand(13.8).kant - 180.0) < 2.0, "midden op de dag staat hij in het zuiden");
 	kijk(zonstand(8.5).kant < 100.0 && zonstand(20.5).kant > 280.0, "'s ochtends in het oosten, 's avonds in het westen");
+	const Wolkkleur dag = wolkkleur(zonstand(17.2).hoogte), avond = wolkkleur(zonstand(20.55).hoogte), rood = wolkkleur(zonstand(6.35).hoogte), schemer = wolkkleur(zonstand(21.48).hoogte);
+	std::printf("     overdag %.2f %.2f %.2f, avondzon %.2f %.2f %.2f\n", dag.r, dag.g, dag.b, avond.r, avond.g, avond.b);
+	kijk(std::fabs(rood.b - 1.0) < 1e-9 && std::fabs(schemer.b - 1.0) < 1e-9 && dag.b > dag.r && avond.b > dag.b && avond.b < 3.0, "wolken bijna wit bij hoge zon, warm bij zonsopkomst en schemering");
 	bool op = true;
 	for (double b = 1.0; b < 8.0; b += 0.25) {
 		const Wolkendek p = wolkendek(b), q = wolkendek(b + 0.25);

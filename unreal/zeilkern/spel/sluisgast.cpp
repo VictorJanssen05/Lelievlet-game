@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "eigen.h"
 #include "samen.h"
 #include "voorkeuren.h"
 #include "vrij.h"
@@ -17,6 +18,7 @@ static constexpr double DRAAI = 0.32, KIJK = 3.0;                 // rad/s, en z
 static constexpr double RUIM = 2.0, STOP = 5.5;                   // m tot de hartlijn van een andere boot, en zo ver vooruit kijkt hij
 static constexpr double DEUR = 6.5, DIEP = 30.0;                  // m van de deuren waar hij stilligt, en verder vaart hij de kolk niet in
 static constexpr double WRIK = 3.4, WRIK_ROER = 0.55;             // rad/s, en hoe ver het roer uitslaat
+static constexpr double KLAAR = 30.0;                              // m voorbij de deuren: dan haalt hij zijn stootwillen binnen
 static constexpr double BRUG = 28.0;                               // m tot een lage brug: dan gaat de mast plat
 static constexpr double RUST = 3.0;                               // s nadat de deuren open zijn
 
@@ -69,6 +71,8 @@ void VletSpel::Binnen::SluisGast::erbij(int sluis_nr, int kant) {
 	vloot = b.vrij->vrije_boot();
 	doet = WACHT;
 	muur = KANTEN[nr][van].wal;
+	spullen = std::make_shared<Uiterlijk>(b.eigen->romp, b.eigen->huid);
+	spullen->stoot = 1;
 	vaart = wrik = plat = wacht_t = 0.0;
 	nu = BootStand();
 	nu.plek = p;
@@ -195,6 +199,7 @@ void VletSpel::Binnen::SluisGast::stap() {
 	if ((doet == ERIN || doet == ERUIT) && tot > DEUR - 0.8 && tot < DEUR + 1.2 && !open(kant)) vaart = move_toward(vaart, 0.0, 2.0 * REM * STAP);
 	else if (doet == ERIN || doet == ERUIT) volg_pad();
 	if (doet == ERIN && deel >= pad.size()) doet = LIGT;
+	if (doet == ERUIT && tot < -KLAAR) spullen->stoot = 2;
 	if (doet == WACHT || doet == LIGT) vaart = 0.0;
 	double brug = 0.0;
 	plat = move_toward(plat, b.plas.route->bruggen.bij(nu.plek, BRUG, brug) ? 1.0 : 0.0, STAP / 3.0);      // onder een lage brug gaat de mast plat
@@ -222,6 +227,7 @@ void VletSpel::Binnen::SluisGast::maak(AndereBoot& uit, double t, double dt) con
 	uit.vloot = vloot;
 	uit.naam.clear();
 	uit.bemand = true;
+	uit.uiterlijk = spullen;
 	uit.scouts = 3;
 	BootStand s = meng(vorig, nu, t);
 	s.giek = -(uit.wrikker ? uit.wrikker->giek_opzij() : 0.0);

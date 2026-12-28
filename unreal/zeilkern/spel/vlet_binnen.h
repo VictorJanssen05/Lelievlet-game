@@ -53,10 +53,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
 	Wrikker wrikker;               // jij, met de zeilen neer (wrik_beeld.cpp)
-	void teken_wrikken(double dt);
 	Hozer hozer;                   // wie er hoost (hoos_beeld.cpp)
-	void teken_hozen(double dt);
-	void wrik_ander(AndereBoot& uit, double dt);
+	void teken_wrikken(double dt); void teken_hozen(double dt); void wrik_ander(AndereBoot& uit, double dt);
 	Overboord overboord;           // als je in- of uitstapt; bij welke motorboot, -1 je eigen boot (overboord_beeld.cpp)
 	int overboord_boot = -1;
 	void begin_overboord(bool uit, int motor);
@@ -147,6 +145,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Loods;                  // de reservevlet en de klussende scouts (loods.h)
 	std::unique_ptr<Loods> loods;
 	SluisWacht sluiswacht;         // de sluiswachter bij elke sluis
+	SluisKijkers sluiskijkers;     // en de wandelaars die blijven kijken
 	struct Vrij;                   // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	std::unique_ptr<Vrij> vrij;
 	struct SluisGast;              // de vlet die met je mee de sluis in gaat (sluisgast.h)
@@ -276,7 +275,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
 	void maak_schoten(double dt);
 	RifRol rol;
-	void maak_rif();
+	static void maak_rif(RifRol& rol, SailCloth& g, const ZeilVorm& net, bool is_schouw);
 	void maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const;
 	void maak_banden(Beeld& uit) const;
 	void langs_mast(std::vector<Vector3>& v, double mx) const;

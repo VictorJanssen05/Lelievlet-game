@@ -17,7 +17,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wat een toets met de boot doet | `spel/vlet_bestuur.cpp` | `bestuur` |
 | Uitleg over het zeilen: wat er aan en uit kan | `spel/uitleg.h` | `Toon`, `Merk`, `Meting` |
 | Krachtpijlen (toets X) en zeilpunten (K) | `spel/vlet_uitleg.cpp` | `maak_pijlen`, `maak_punten`, `wissel_uitleg` |
-| Druk op het zeil (P), wolletjes, luchtstroom (O) | `spel/vlet_lucht.cpp` | `maak_druk`, `maak_wol`, `maak_stroom` |
+| Druk op het zeil (P), wolletjes, luchtstroom (O) | `spel/vlet_lucht.cpp` | `maak_druk`, `maak_wol`, `naast_doek`, `maak_stroom` |
 | Welke meetgegevens er zijn | `spel/vlet_meting.cpp` | `maak_meting` |
 | Hoe meetgegevens (T) en grafieken (G) eruitzien | `spel/meetpaneel.cpp` | `lijst`, `polair`, `zeildruk`, `stabiel` |
 | Hoe pijlen, punten en stroomlijnen eruitzien | `spel/uitleg_beeld.cpp` | `uitlegbeeld`, `drukkleuren` |
@@ -27,7 +27,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Welke kaarten en startplekken er zijn | `spel/gebied.h` | `GEBIEDEN`, `STARTPLEKKEN`, `gebied_pad` |
 | Naar de andere kaart (Harderhaven) gaan | `Source/VletGebied.cpp` | `Reis`, `KiesPlek`, `LeesGebied` |
 | Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag`, `ZonBreed`, `SchaduwContrast`, `LichtContrast` |
-| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkendek`, `drijf` |
+| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkkleur`, `wolkendek`, `drijf` |
 | Lantaarns die 's avonds echt licht geven op pad en water | `Source/VletLantaarns.cpp` | `MaakLantaarns`, `KiesLantaarns`, `TekenLantaarns` |
 | Wolken: materiaal, schaduw op het water, drijven met de wind | `Python/plas/wolken.py`, `Source/VletWolken.cpp` | `CODE`, `LICHT`, `SCHADUW`; `TekenWolken` |
 | Gras, riet en blad waaien met de echte wind mee, met vlagen | `Python/plas/materialen.py`, `Source/VletWaaien.cpp`, `spel/hemel.cpp` | `VLAAG`, `windknoop`; `MaakPlantenwind`; `waai` |
@@ -106,6 +106,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
 | Bos en land aan de overkant bij Harderhaven, tot 7 km | `gereedschap/grond/harderhaven_ver.py`; `bomen` in `Python/plas/neerzetten.py` | `bomen`, `verre_grond`; maakt `Bron/harderhaven/bos.json` en `grond_ver.glb` |
 | Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
+| Wat je achter de ramen van de huizen ziet: kamers, gordijnen, lamellen, planten, licht | `Python/plas/ruit.py`; maat van elke ruit: `gereedschap/grond/ruiten.py` | `RUIT`, `KLEUR`, `LICHT`; `ruit` |
 | Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`, `bosrand` (eilanden); `Groei::lees_strook` |
 | Vaarroute: groene oever in plaats van een stenen kade | `gereedschap/grond/groene_oever.py` | `groene_stukken`, `balk` |
 | Vaarroute: hekken, muurtjes en geluidsschermen; waar echt een kademuur staat | `gereedschap/grond/hekken.py` (`Bron/route_hekken.glb`) | `hek`, `scherm`, `kademuren` |
@@ -226,6 +227,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
@@ -249,13 +251,15 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bergsluis: de duwstang uit de witte kast die een deur open en dicht duwt | `gereedschap/sluis/bergkade.py`, `spel/vlet_sluis.cpp` | `stang`, `STANG_UIT`, `sluisdeuren` |
 | Kralingseverlaat: de witte cilinders die de deuren duwen | `gereedschap/sluis/kade.py`, `spel/vlet_sluis.cpp` | `cilinder`, `cilindervoeten`; `STANG_UIT`, `sluisdeuren` |
 | Tegels op de kades en het terras van de sluizen, geen twee even licht | `Python/plas/sluis.py` | `TEGELS`, `stof` |
+| Tekst op de borden bij het Kralingseverlaat | `gereedschap/sluis/letters.py`, gebruikt in `gereedschap/sluis/brug.py` en `gereedschap/sluis/huisjes.py` | `schrijf` |
 | Tuin van het sluishuis en het groene prieel naast de Langepadbrug | `gereedschap/sluis/tuin.py`, struiken in `gereedschap/sluis/heesters.py` | `tuin`, `schuur`, `vlonder`, `prieel`, `talud`; `TUIN`, `HAAG` |
 | Bergsluis: het betegelde erf om het huisje, en gras tot aan de kade | `gereedschap/sluis/bergkade.py`, `gereedschap/sluis/grondkaart.py` | `erf`, `HELLING`; `vlakken` |
 | Bergsluis: lichtmasten, leuningen, witte kasten van de deuren, bedieningshuisje | `gereedschap/sluis/bergkade.py` | `MASTEN`, `KAST`, `KOP`, `H0` |
 | Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
 | Bergsluis: kademuren ervoor en erachter, wachtplaatsen in het water, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `WACHTPLAATSEN`, `GELEIDING`, `balken`, `hekwerk`, `botsen` |
 | Varens en gras in de muren van de kolk | `gereedschap/sluis/muurgroen.py`, `Python/plas/sluis.py` | `planten`, `groen` |
-| Struiken naast de sluizen | `gereedschap/sluis/heesters.py` | `GAZON`, `PLANTVAK` |
+| De treurwilg en de wilg naast het Kralingseverlaat | `gereedschap/sluis/treurwilg.py` (plek en maat), `treurwilg.mjs` (het model uit TreeGen Studio) | `BOMEN`, `KEER` |
+| Struiken naast de sluizen | `gereedschap/sluis/heesters.py` | `GAZON`, `PLANTVAK`, `OEVER` |
 | Bergsluis: waar je kunt lopen, en tot waar | `gereedschap/sluis/lopen.py`, `wal/loopkaart.cpp` | `berg`, `buiten`, `houdt_tegen` |
 | Sluis: loop je op hout, steen of gras | `spel/vlet_sluis.cpp` | `sluisvloer` |
 | Langepadbrug en de beschoeiing langs de vaargeul | `gereedschap/sluis/brug.py` | `brug`, `oever`, `oeverlijnen` |
@@ -308,6 +312,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB die op volle vaart een steiger of boot raakt | `boten/motorboten.cpp` | `houd_buiten` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `WOLKEN`, `bomen` |
+| Bomen langs de vaarroute op de kant in plaats van in het water | `gereedschap/grond/bomen_droog.py` | `droog` |
 | Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |
@@ -433,7 +438,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
-| Onderdelen uitzetten om te meten (`-zonder=`), dure schaduwen | `Source/VletMeten.cpp` | `Zonder`, `SchaduwLijst` |
+| Onderdelen uitzetten om te meten (`-zonder=`), dure schaduwen | `Source/VletMeten.cpp` | `Zonder`, `ZonderNu`, `SchaduwLijst` |
+| Meten wat elke instelling en elk onderdeel kost, in een rit (`-fpsproef`) | `Source/VletFpsProef.cpp` | `Proeven`, `FpsProef`, `FpsWeg` |
 
 `Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`, `boten/` is `zeilkern/boten/`, `wal/` is `zeilkern/wal/`, `route/` is `zeilkern/route/`, `net/` is `zeilkern/net/`, `eigen/` is `zeilkern/eigen/`, `helling/` is `zeilkern/helling/`, `helling/` is `zeilkern/helling/`.
 

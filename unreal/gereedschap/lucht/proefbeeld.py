@@ -1,6 +1,7 @@
 """Tekent de wolken met de code uit plas/wolken.py in een browser zonder venster (WebGL), om ze te bekijken zonder Unreal. Licht en lucht zijn hier maar een benadering.
 
-    python3 unreal/gereedschap/lucht/proefbeeld.py <uit.jpg> bedekking=0.35 onder=900 dik=900 dicht=0.03 zonhoogte=40 zonkant=218 kijk=218 [breed=960]
+    python3 unreal/gereedschap/lucht/proefbeeld.py <uit.jpg> bedekking=0.35 onder=900 dik=900 dicht=0.03 zonhoogte=40 zonkant=218 kijk=218 [breed=960] [stappen=58] [meter=5000]
+Zonder stappen heel fijn; met stappen neemt hij er zo weinig als Unreal (dat aantal vanaf zoveel meter door de laag, minder op een korter stuk), dan zie je ook de korrel.
 """
 import base64, os, re, subprocess, sys, tempfile
 
@@ -8,7 +9,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 WORTEL = os.path.join(HIER, '../../LelievletUnreal')
 
 BEELD = """
-uniform vec4 Laag, Drijf; uniform vec2 maat; uniform vec3 zon; uniform float kijk;
+uniform vec4 Laag, Drijf; uniform vec2 maat; uniform vec3 zon; uniform float kijk, stappen, meter;
 float fase(float c, float g) { return (1.0 - g*g) / (12.566 * pow(1.0 + g*g - 2.0*g*c, 1.5)); }
 vec3 hemel(vec3 d) { float laag = clamp(1.0 - zon.y * 3.0, 0.0, 1.0); float o = pow(1.0 - max(d.y, 0.0), 4.0);
   vec3 k = mix(vec3(0.10, 0.25, 0.62), vec3(0.50, 0.68, 0.92), o) * mix(1.0, 0.5, laag);
@@ -20,7 +21,7 @@ void main() {
   vec3 d = normalize(voor * 1.25 + rechts * u.x + op * u.y); vec3 k = hemel(d); vec3 zonkleur = mix(vec3(1.0, 0.45, 0.16), vec3(1.0, 0.95, 0.88), clamp(zon.y * 2.2, 0.0, 1.0)) * 3.6;
   if (d.y > 0.004) {
     float R = 6360000.0, b = d.y * R, t0 = -b + sqrt(b*b + 2.0*R*Laag.x), t1 = min(-b + sqrt(b*b + 2.0*R*(Laag.x+Laag.y)), t0 + 20000.0);
-    float T = 1.0, n = 110.0, s = (t1 - t0) / n; vec3 L = vec3(0); float schud = fract(sin(dot(gl_FragCoord.xy, vec2(12.9, 78.2))) * 43758.5), ver = 0.0, w = 0.0; float c = dot(d, zon);
+    float T = 1.0, n = stappen > 0.0 ? clamp((t1 - t0) / meter, 0.0, 1.0) * stappen + 2.0 : 110.0, s = (t1 - t0) / n; vec3 L = vec3(0); float schud = fract(sin(dot(gl_FragCoord.xy, vec2(12.9, 78.2))) * 43758.5), ver = 0.0, w = 0.0; float c = dot(d, zon);
     for (float i = 0.0; i < n && T > 0.02; i += 1.0) { vec3 p = d * (t0 + s * (i + schud)); float e = dicht(p); if (e <= 0.0) continue;
       float diep = 0.0, l = 25.0; vec3 q = p; for (int j = 0; j < 6; j++) { q += zon * l; diep += dicht(q) * l; l *= 1.6; }
       float f = 0.0, am = 1.0, oc = 1.0, g = 1.0; for (int o = 0; o < 3; o++) { f += am * exp(-diep * oc) * mix(fase(c, 0.55*g), fase(c, -0.2*g), 0.45); am *= 0.6; oc *= 0.3; g *= 0.5; }
@@ -54,7 +55,7 @@ const P=g.createProgram();g.attachShader(P,s(g.VERTEX_SHADER,'#version 300 es\\n
 let i=0;for(const [n,u] of [['Kaart','kaart'],['Korrel','korrel']]){const im=new Image();im.src='data:image/png;base64,'+plaat[u];await im.decode();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,g.createTexture());g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE);
 g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,im);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.uniform1i(g.getUniformLocation(P,n),i++);}
 const U=n=>g.getUniformLocation(P,n),h=w.zonhoogte*Math.PI/180,a=w.zonkant*Math.PI/180;g.uniform4f(U('Laag'),w.onder,w.dik,w.bedekking,w.dicht);g.uniform4f(U('Drijf'),w.x||0,w.z||0,0,0);g.uniform2f(U('maat'),B,H);
-g.uniform3f(U('zon'),Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h));g.uniform1f(U('kijk'),w.kijk);g.enable(g.SCISSOR_TEST);
+g.uniform3f(U('zon'),Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h));g.uniform1f(U('kijk'),w.kijk);g.uniform1f(U('stappen'),w.stappen||0);g.uniform1f(U('meter'),w.meter||15000);g.enable(g.SCISSOR_TEST);
 for(let y=0;y<H;y+=30){g.scissor(0,y,B,30);g.drawArrays(g.TRIANGLES,0,3);g.finish();}return c.toDataURL('image/jpeg',0.92)},[w,plaat,frag]);
 require('fs').writeFileSync(process.argv[3],Buffer.from(uit.split(',')[1],'base64'));await b.close()})()"""
     import json

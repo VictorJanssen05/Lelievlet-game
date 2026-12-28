@@ -1,4 +1,4 @@
-"""Waar het gemaaide gras op het haventerrein staat: pollen van groei_weide op dezelfde plekken waar VELD in Python/plas/haventerrein.py gras tekent."""
+"""Waar het gemaaide gras op het haventerrein staat: pollen van groei_kort op dezelfde plekken waar VELD in Python/plas/haventerrein.py gras tekent."""
 import os
 import struct
 

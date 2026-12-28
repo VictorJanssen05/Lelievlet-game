@@ -143,7 +143,7 @@ private:
 	void MaakWater();
 	void LegOever();
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
-	void TekenWol(); void KleurZeilen(); void TekenSchoten(); void TekenRif();
+	void TekenWol(); void KleurZeilen(); void TekenSchoten(); void TekenRif(FRifDoek& F, const vletspel::RifRol* Rol, UStaticMeshComponent* Giek, UStaticMeshComponent* Lijn, const UProceduralMeshComponent* Zeil);
 	void UitlegFotos(float DeltaSeconds);
 	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void TekenSluisLicht(); void TekenSluisRamen();
 	void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
@@ -153,7 +153,7 @@ private:
 	bool FilmCamera();
 	void BootFotos(float DeltaSeconds); void SchaduwProef(double Tijd, double Toen); double ZonKant(double Graden) const;
 	bool VlagCamera(); bool ZwaanCamera(); void ZwaanFotos(float DeltaSeconds);
-	void RouteFotos(float DeltaSeconds);
+	void RouteFotos(float DeltaSeconds); void FpsProef(float DeltaSeconds); void FpsWeg(const FString& Wat, bool bWeg);
 	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);
 	void MaakEffecten(); void TekenEffecten(); void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
@@ -183,7 +183,7 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lijnen;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leuvers; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bindsels; UPROPERTY() TObjectPtr<UProceduralMeshComponent> RifDoek; double RifGetekend = -1.0;      // haakjes van de fok aan de voorstag; bij een rif de lijn om de mast en het doek om de giek (VletRif.cpp)
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leuvers; UPROPERTY() FRifDoek Rif;      // haakjes van de fok aan de voorstag; bij een rif de lijn om de mast en het doek om de giek (VletRif.cpp)
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NaamDeel;               // de letters op de boeg
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
@@ -283,7 +283,7 @@ private:
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
-	bool bEffectFoto = false, bBootFoto = false;      // -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
+	bool bEffectFoto = false, bBootFoto = false, bFpsProef = false;      // -fpsproef: wat kost elke instelling; -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
 	bool bNatuurFoto = false, bRouteFoto = false, bZwaanFoto = false;      // -zwaanfoto: de zwanen; -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
 	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op

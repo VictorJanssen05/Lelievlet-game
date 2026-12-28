@@ -47,6 +47,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" onderweg
 "$map/test_spel" "$spel" "$map" avontuursluis
 "$map/test_spel" "$spel" "$map" sluisgast
+"$map/test_spel" "$spel" "$map" sluiskijkers
 "$map/test_spel" "$spel" "$map" sluislijnen
 "$map/test_spel" "$spel" "$map" overboord
 "$map/test_spel" "$spel" "$map" wrikken

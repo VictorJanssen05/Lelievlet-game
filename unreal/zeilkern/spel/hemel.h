@@ -10,6 +10,12 @@ struct ZonStand { double hoogte = 0.0, kant = 0.0; };
 /// Boven Rotterdam, half juli. uur: zoals op de klok (zomertijd), 17.5 is half zes.
 ZonStand zonstand(double uur);
 
+/// Hoeveel keer het zonlicht in de wolken. De lucht kleurt een lage zon warm, en dikke stapelwolken worden daarvan bruingeel.
+/// Dit haalt er het grootste deel weer uit, even licht; bij zonsopkomst en schemering blijft de kleur zoals hij is.
+struct Wolkkleur { double r = 1.0, g = 1.0, b = 1.0; };
+/// wit: hoeveel van de kleur eruit gaat, 0 niets en 1 alles.
+Wolkkleur wolkkleur(double zonhoogte, double wit = 0.75);
+
 struct Wolkendek {
 	double bedekking = 0.0;      // deel van de lucht, 0..1
 	double onder = 0.0, dik = 0.0;      // m

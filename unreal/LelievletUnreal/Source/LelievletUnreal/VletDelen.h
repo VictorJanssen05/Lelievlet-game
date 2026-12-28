@@ -72,6 +72,16 @@ struct FLoper
 
 namespace vletspel { struct Uiterlijk; }
 
+/// Het doek dat bij een rif om de giek zit, met de losse bindsels erboven (VletRif.cpp).
+USTRUCT()
+struct FRifDoek
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Doek;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bindsels;
+	double Getekend = -1.0;            // m doek
+};
+
 /// De losse delen van een computerboot of de boot van een andere speler (VletAnderen.cpp, VletUiterlijk.cpp).
 USTRUCT()
 struct FAndereVlet
@@ -86,6 +96,7 @@ struct FAndereVlet
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stoot;      // stootwillen: buitenboord, binnenboord
 	UPROPERTY() FVletVerf Verf;                                      // als hij in zijn eigen vlet vaart
 	UPROPERTY() FVletSchade Schade;
+	UPROPERTY() FRifDoek Rif;
 	std::shared_ptr<vletspel::Uiterlijk> Van;                        // van wie dit het laatst was
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;
