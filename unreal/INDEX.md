@@ -223,11 +223,12 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bergsluis: lichtmasten, leuningen, witte kasten van de deuren, bedieningshuisje | `gereedschap/sluis/bergkade.py` | `MASTEN`, `KAST`, `KOP`, `H0` |
 | Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
 | Bergsluis: kademuren ervoor en erachter, wachtplaatsen in het water, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `WACHTPLAATSEN`, `GELEIDING`, `balken`, `hekwerk`, `botsen` |
+| Varens en gras in de muren van de kolk | `gereedschap/sluis/muurgroen.py`, `Python/plas/sluis.py` | `planten`, `groen` |
 | Struiken naast de sluizen | `gereedschap/sluis/heesters.py` | `GAZON`, `PLANTVAK` |
 | Bergsluis: waar je kunt lopen, en tot waar | `gereedschap/sluis/lopen.py`, `wal/loopkaart.cpp` | `berg`, `buiten`, `houdt_tegen` |
 | Sluis: loop je op hout, steen of gras | `spel/vlet_sluis.cpp` | `sluisvloer` |
 | Langepadbrug en de beschoeiing langs de vaargeul | `gereedschap/sluis/brug.py` | `brug`, `oever`, `oeverlijnen` |
-| Sluis: hoe steen en hout eruitzien, nat tot aan het water | `Python/plas/sluis.py` | `STOFFEN`, `stof`, `kade`, `beweegt` |
+| Sluis: hoe steen en hout eruitzien, algen, nat tot aan het water, vuile ladders | `Python/plas/sluis.py` | `STOFFEN`, `stof`, `aanslag`, `kade`, `beweegt` |
 | Oefenpontons: waar ze liggen, meedraaien met de wind, waar je ertegen botst, welke les erbij hoort | `lessen/pontons.cpp`, inhoud in `data/leerlijn/ponton.json` | `zet_wind`, `als_les`, `passend`, `ruimte` |
 | Oefenpontons: een oefening varen, ronde na ronde, boeien, uitslag | `spel/ponton_spel.cpp` | `ronde`, `stap`, `klaar`, `leg_spullen` |
 | Oefenpontons: het scherm waar je een oefening kiest (spatie) | `spel/ponton_scherm.cpp` | `doe_open` |

@@ -15,10 +15,10 @@ namespace
 /// De stenen en het hout van dit model krijgen het peil van water Nr (TekenSluis).
 void AVletPawn::NatteStof(UStaticMeshComponent* Deel, int32 Nr)
 {
-	const TArray<FName> Namen = Deel->GetMaterialSlotNames();
-	for (int32 I = 0; I < Namen.Num(); I++)
+	for (int32 I = 0; I < Deel->GetNumMaterials(); I++)
 	{
-		if (!Namen[I].ToString().StartsWith(TEXT("sluis_"))) continue;
+		const UMaterialInterface* Eerst = Deel->GetMaterial(I);
+		if (!Eerst || !Eerst->GetName().StartsWith(TEXT("M_sluis"))) continue;      // de namen uit plas/sluis.py
 		if (UMaterialInstanceDynamic* Stof = Deel->CreateDynamicMaterialInstance(I))
 		{
 			Sluis.Stof.Add(Stof);
