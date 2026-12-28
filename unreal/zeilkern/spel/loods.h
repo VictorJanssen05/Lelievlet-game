@@ -42,7 +42,8 @@ struct VletSpel::Binnen::Loods {
 	void maak_ruimte(double x, double z);      // hier begin je opnieuw
 	int vrije_plek() const;                // -1: bij samen zeilen kan de loods vol zijn
 	/// Gereedschap in de hand van iemand die klust; bank: aan de werkbank, anders tegen een romp.
-	static void geef_in_hand(AndereLoper& wie, int spul, bool bank);
+	/// Werkt hij, dan komt zijn hand zo dat het gereedschap het vlak voor hem raakt (klusser_hand.cpp). werkhand: van het vorige beeld.
+	void geef_in_hand(AndereLoper& wie, Lijf& lijf, int spul, bool bank, Werkhand& werkhand);
 	void draai_om() { tweede.boeg_achter = !tweede.boeg_achter; zet_boot(); }
 	void hinder(const Vector2& bij, Variant& uit) const;
 	void romp(std::vector<Loper::Romp>& uit) const;
@@ -61,6 +62,11 @@ struct VletSpel::Binnen::Loods {
 private:
 	helling::Klussers klussers{b.helling->t};
 	std::unique_ptr<Lijf> lijven[helling::Klussers::AANTAL];
+	Werkhand gereedschap[helling::Klussers::AANTAL];
+	struct Vlak { bool er = false; Vector3 punt, normaal; };      // in de assen van wie er werkt
+	Vlak hout_voor(const Stand3& mens, const Vector3& hand) const;
+	Vlak romp_voor(const Stand3& mens, double hoog, double opzij, int* zone = nullptr) const;
+	double zoek_hoogte(const Stand3& mens, int spul) const;
 	int getoond = -1;                      // welke boot beeld nu is
 	Vector2 hartlijn() const;              // halve lengte, naar de boeg
 	void schrammen(int zaad);

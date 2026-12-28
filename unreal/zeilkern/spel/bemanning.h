@@ -7,6 +7,7 @@
 #include "../eigen/eigen_staat.h"
 #include "../wal/lijf.h"
 #include "overstap.h"
+#include "rijder.h"
 #include "stuurman.h"
 
 namespace vletspel {
@@ -51,8 +52,9 @@ public:
 	void volg(double dt, const AanBoord& houding, const Lijf& mal, bool schouw, double roer, int kant, int aantal, const Gevoel& g, int nummer);
 	/// Wat ze voelen, uit de assen van de boot op de kaart: x naar de boeg, en hoe ver de as naar stuurboord omhoog wijst.
 	Gevoel voel(double dt, double x_x, double x_y, double x_z, double z_y);
-	/// Iemand in een motorboot, in de assen van zijn plek.
-	void stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer);
+	/// Iemand in een motorboot, in de assen van zijn plek; w: wat hij vasthoudt.
+	void stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer, const Stuurwerk& w);
+	const Rijder& aan_motor() const { return rijder; }
 	/// De stuurman ben jij of een andere speler.
 	void kleed(const eigen::Zeiler& z) { wie[0].kleren = z; }
 
@@ -64,6 +66,7 @@ public:
 private:
 	Stuurman stuurman[2];                  // bakboord, stuurboord
 	Overstap overstap[PLEKKEN];
+	Rijder rijder;
 	int nu_kant = 0;
 	Blik blik[PLEKKEN];
 	int gekleed = -1;

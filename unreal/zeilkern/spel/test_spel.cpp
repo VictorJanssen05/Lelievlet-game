@@ -11,6 +11,7 @@
 #include "geluid.h"
 #include "lees_los.h"
 #include "test_bemanning.h"
+#include "test_rijder.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -170,6 +171,7 @@ int main(int argc, char** argv) {
 		if (!ok) mis++;
 		std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms);
 	}
+	mis += toets_rijder(spel + "/unreal/LelievletUnreal/Bron");
 	mis += toets_bemanning(lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.json"), lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.json"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.json"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.bin"));
 	// de golf achter de boot: zelfde bocht als in meetspel.gd, en het net moet gelijk zijn aan losse punten
 	{

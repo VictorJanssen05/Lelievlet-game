@@ -26,25 +26,42 @@ def kleed(m):
     m.set_editor_property("materials", nieuw)
 
 
-def maak_lichter(s, m):
-    """Het beste model alleen dichtbij: de bemanning van een andere boot heeft een fractie van de driehoeken nodig."""
-    if not s.regenerate_lod(m, len(LICHTER)):
-        raise RuntimeError("geen lichtere versies")
-    alles = m.get_editor_property("lod_info")
-    for i, (deel, groot) in enumerate(LICHTER):
-        q = alles[i]
+def lod_instelling():
+    """Hoe licht elke versie is en vanaf waar je hem ziet. Een los bestand, want bij het model zelf kan Python er niet bij (lod_info is afgeschermd)."""
+    pad = MAP + "/materialen/LOD_mens"
+    if eal.does_asset_exist(pad):
+        d = eal.load_asset(pad)
+    else:
+        maker = unreal.DataAssetFactory()
+        maker.set_editor_property("data_asset_class", unreal.SkeletalMeshLODSettings)
+        d = unreal.AssetToolsHelpers.get_asset_tools().create_asset("LOD_mens", MAP + "/materialen", unreal.SkeletalMeshLODSettings, maker)
+    if not d:
+        raise RuntimeError("geen LOD_mens")
+    groepen = []
+    for deel, groot in LICHTER:
+        q = unreal.SkeletalMeshLODGroupSettings()
         q.set_editor_property("screen_size", unreal.PerPlatformFloat(groot))
         q.set_editor_property("lod_hysteresis", 0.02)
-        if i:
-            r = q.get_editor_property("reduction_settings")
-            r.set_editor_property("termination_criterion", unreal.SkeletalMeshTerminationCriterion.SMTC_NUM_OF_TRIANGLES)
-            r.set_editor_property("num_of_triangles_percentage", deel)
-            r.set_editor_property("base_lod", 0)
-            q.set_editor_property("reduction_settings", r)
-        alles[i] = q
-    m.set_editor_property("lod_info", alles)
+        r = q.get_editor_property("reduction_settings")
+        r.set_editor_property("num_of_triangles_percentage", deel)
+        r.set_editor_property("base_lod", 0)
+        q.set_editor_property("reduction_settings", r)
+        groepen.append(q)
+    d.set_editor_property("lod_groups", groepen)
+    eal.save_loaded_asset(d)
+    return d
+
+
+def maak_lichter(s, m):
+    """Het beste model alleen dichtbij: de bemanning van een andere boot heeft een fractie van de driehoeken nodig. Lukt onze instelling niet, dan blijven de lichtere versies zoals Unreal ze maakt."""
+    if not s.regenerate_lod(m, len(LICHTER)):
+        raise RuntimeError("geen lichtere versies")
+    m.set_editor_property("lod_settings", lod_instelling())
     if not s.regenerate_lod(m, len(LICHTER)):
         raise RuntimeError("lichtere versies niet opnieuw gemaakt")
+    n = [s.get_num_verts(m, i) for i in range(s.get_lod_count(m))]
+    if len(n) != len(LICHTER) or n[1] > 0.6 * n[0] or n[-1] > 0.2 * n[0]:
+        zeg("LET OP mens: de lichtere versies volgen LICHTER niet, punten %s" % n)
 
 
 def lees_in(naam):

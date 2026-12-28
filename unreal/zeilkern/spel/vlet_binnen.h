@@ -201,7 +201,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
 	void meters_sleep();
 	void meng_motorboten(double t, double dt);
-	void zet_schipper(MotorBeeld& uit, int nr, double dt);
+	void zet_schipper(MotorBeeld& uit, int nr, double dt, const std::vector<Stand3>& delen, const double* waarden);
 	void meters_motorboot();
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
