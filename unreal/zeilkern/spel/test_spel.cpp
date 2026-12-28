@@ -98,6 +98,7 @@ int test_vrij(VletSpel& s);
 int test_zwanen(const std::string& spel);
 int test_sluisgast(const std::string& spel);
 int test_sluislijnen(const std::string& spel);
+int test_overboord(const std::string& spel);
 int test_avontuursluis(const std::string& spel);
 int test_uitwijken();
 int test_ribgevoel(VletSpel& s);
@@ -141,6 +142,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "avontuursluis") return test_avontuursluis(spel);
 	if (argc > 3 && std::string(argv[3]) == "sluisgast") return test_sluisgast(spel);
 	if (argc > 3 && std::string(argv[3]) == "sluislijnen") return test_sluislijnen(spel);
+	if (argc > 3 && std::string(argv[3]) == "overboord") return test_overboord(spel);
 	if (argc > 3 && std::string(argv[3]) == "tips") return test_tips(s) + test_ribgevoel(s) + test_minikaart(s);
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s) + test_bedienen(s);
 	if (argc > 3 && std::string(argv[3]) == "bouwen") return test_bouwen(s);
