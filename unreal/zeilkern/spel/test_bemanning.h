@@ -10,5 +10,7 @@ struct AanBoord;
 int toets_gebaren(const Lijf& mal);
 /// Van kant wisselen, bukken en uithangen (test_overstap.cpp).
 int toets_overstap(const AanBoord& houding, const Lijf& mal);
+/// Naar een andere boot kijken en zwaaien (test_groet.cpp).
+int toets_groet(const AanBoord& houding, const Lijf& mal);
 
 }  // namespace vletspel

@@ -101,7 +101,10 @@ void VletSpel::Binnen::Helling::vraag_lijn(double dt) {
 	const Vector3 neus = b.vlet.get_boat_basis() * b.boeg + b.vlet.pos;
 	const Vector2 p(neus.x, neus.z);
 	const Plek op = t.naar_terrein(p.x, p.y);
-	if (op.a < -12.0 || op.a > 45.0 || op.d < -8.0 || op.d > 55.0) return;
+	if (op.a < -12.0 || op.a > 45.0 || op.d < -8.0 || op.d > 55.0) {
+		lijn_mag = true;
+		return hulp.lijn_klaar(false);
+	}
 	const Vector3 langs = b.vlet.get_boat_basis() * Vector3(1.0, 0.0, 0.0);
 	double best = 1e9;
 	Vector2 rand;

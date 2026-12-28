@@ -164,6 +164,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	double lijn_haal = 0.0;       // -1 doorhalen .. 1 vieren
 	bool hulp_lijnen = false;     // de bemanning houdt de lijnen bij
 	double tot_boot();
+	void zoek_buur(Gevoel& g, const Houding& boot) const;      // buurboot.cpp
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();
 	void in_uit(), laat_vlet_los();

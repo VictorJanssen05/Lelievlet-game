@@ -89,6 +89,8 @@ public:
 	void kijk(double links, double op);
 	/// In plaats van volg: hij zit in deze houding (27 x 12, uit aan_boord.bin) en leeft daar een beetje in. Zijn handen blijven waar ze zijn (lijf_zit.cpp).
 	void zit(const std::vector<float>& houding, const Leven& doet);
+	/// Meteen na zit: hij zwaait met zijn linker- of rechterhand (0, 1), t s nadat hij begon. sterk: 0..1, om er eerder mee op te houden. Geeft hoe lang het duurt (lijf_groet.cpp).
+	double groet(int kant, double t, uint32_t wie, double sterk = 1.0);
 	/// Een houding tussen twee andere in (f van 0 tot 1), waarbij elk gewricht blijft kloppen: armen draaien, ze worden nooit korter.
 	std::vector<float> tussen(const std::vector<float>& a, const std::vector<float>& b, double f) const;
 	/// De houding met zijn heupen, voeten en handen ergens anders; alle gewrichten blijven kloppen.

@@ -350,6 +350,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen | `helling/hulp.cpp` | `roep`, `naar_huis`, `verder` |
 | Scouts aan wal bij Maasgroep 18 en Stella Maris: waar ze zitten, kletsen en lopen, waar ze naar kijken en wanneer ze zwaaien | `helling/thuis.cpp`, neerzetten in `spel/scouts_aan_wal.cpp` | `THUIS`, `leef`, `klets`, `let_op`, `zet_thuis`, `kijk_rond`; test `spel/test_walscouts.cpp` |
+| Bemanning kijkt naar een andere boot die dichtbij komt, en een van de maten zwaait | `spel/buurboot.cpp`, `spel/bemanning.cpp`, `wal/lijf_groet.cpp` | `zoek_buur`, `Bemanning::groet`, `Lijf::groet`; test `spel/test_groet.cpp` |
 | Een scout pakt je lijn aan als je aanlegt | `helling/lijn_aan.cpp`, wanneer in `spel/scouts_aan_wal.cpp`, hurken in `wal/lijf_verzet.cpp` | `pak_lijn`, `lijn_klaar`, `hand_aan_lijn`, `vraag_lijn`, `hurk` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
 | Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
