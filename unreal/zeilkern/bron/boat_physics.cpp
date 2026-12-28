@@ -5,6 +5,8 @@ namespace zeil {
 
 const Variant BoatPhysics::ROER_MASSA = Variant::lijst({Variant::lijst({8.9, Vector3(-2.633, -0.085, 0.0), 0.00113, 0.72}), Variant::lijst({6.0, Vector3(-2.604, 0.304, 0.0), 0.00077, 0.0}), Variant::lijst({1.3, Vector3(-2.783, 0.741, 0.0), 0.00016, 0.0}), Variant::lijst({0.6, Vector3(-2.493, 0.807, 0.0), 0.00115, 0.0})});
 
+const Vector2 BoatPhysics::ROEI_DOL = Vector2(-0.12, 0.87);
+
 // Neemt de instellingen van data/vlet_physics.json over (Variant::lees_json).
 void BoatPhysics::load_config(Variant instellingen) {
 	cfg = instellingen;
@@ -469,6 +471,11 @@ Vector3 BoatPhysics::_golfkracht(double hs, double tp, double richting_lichaam, 
 
 void BoatPhysics::reset_state(double start_x, double start_z, double compass_heading) {
 	pos = Vector3(start_x, 0.04, start_z);
+	roei_x = 0.5;
+	roei_diep = false;
+	roei_draai = 0.0;
+	roei_kracht = 0.0;
+	_roei_t = 0.0;
 	yaw = GD_PI * 0.5 - compass_heading;
 	pitch = 0.0;
 	phi = 0.0;
@@ -847,7 +854,7 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 
 	// ---- 1. Dynamic 3D crew weight CG (2..4 scouts) + Gerstner 3D wave orbitals + 102-tri exact waterline hydrostatics ----
 	hydro.step_bilge(basis, dt);
-	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count, ja(input.get("wrikstand", false)));
+	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count, ja(input.get("wrikstand", false)), ja(input.get("roeistand", false)));
 	mass = hydro.total_mass;
 	x_cg_vs = hydro.cg_local.x + 2.85;
 	Vector3 vel_w = get_world_velocity();
@@ -1042,7 +1049,8 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 	double cphi = std::cos(phi);
 	double sphi = std::sin(phi);
 	Vector3 aw_hull = wind_at_local(Vector3(0.0, 0.5, 0.0));
-	double qah = 0.5 * RHO_A * getal(w_cfg["windvang_cd"]) * getal(w_cfg["windvang_romp_bemanning_m2"]) * aw_hull.length();
+	double vang = getal(w_cfg["windvang_romp_bemanning_m2"]) + (ja(input.get("wrikstand", false)) ? WRIKKER_WIND : 0.0);
+	double qah = 0.5 * RHO_A * getal(w_cfg["windvang_cd"]) * vang * aw_hull.length();
 	Vector3 f_hull_wind = qah * aw_hull;
 	Vector3 r_hull_wind = Vector3(0.0, 0.5, 0.0) - cg_l;
 	Vector3 m_hull_wind = r_hull_wind.cross(f_hull_wind);
@@ -1705,7 +1713,12 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 	// vooruit: de boot stuurt achteruit zoals met het roer. Lig je ergens tegenaan, dan duwt de bemanning af op de
 	// steiger, de paal, de wal of de andere boot: twee man samen ~280 N, tot je er goed los van bent.
 	double wrik = clampf(getal(input.get("wrik", 0.0)), -1.0, 1.0);
+	double roei = clampf(getal(input.get("roei", 0.0)), -1.0, 1.0);
 	afduw_t = in_contact || on_land || grond_romp > 0.0 ? AFDUW_NA : maxf(0.0, afduw_t - dt);
+	if (roei < 0.0 && afduw_t > 0.0) {  // wie roeit duwt met zijn riem af
+		wrik = roei;
+		roei = 0.0;
+	}
 	wrik_kracht = 0.0;
 	if (wrik != 0.0 && in_water > 0.0) {
 		double t_wrik = (wrik < 0.0 && afduw_t > 0.0 ? AFDUW_N : 110.0) * wrik * clampf(1.0 - signf(wrik) * u / 1.5, 0.0, 1.2);
@@ -1716,6 +1729,19 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 		fy_tot += f_lat_w;
 		n_tot += wrik_x * f_lat_w;
 		wrik_kracht = t_wrik;
+	}
+	_roei_slag(in_water > 0.0 ? roei : 0.0, dt);
+	if (roei_diep) {
+		double hoek = lerpf(-ROEI_UITSLAG, ROEI_UITSLAG, roei_x);
+		for (double kant : Variant::lijst({-1.0, 1.0})) {
+			double f_blad = _roei_blad(hoek, roei_draai, kant);
+			double f_voor = f_blad * std::cos(hoek);
+			double f_bak = -kant * f_blad * std::sin(hoek);
+			fx_tot += f_voor;
+			fy_tot += f_bak;
+			n_tot += (ROEI_DOL.x - ROEI_BUITEN * std::sin(hoek)) * f_bak + kant * (ROEI_DOL.y + ROEI_BUITEN * std::cos(hoek)) * f_voor;
+			roei_kracht += f_voor;
+		}
 	}
 	double i_roll = hydro.inertia_local.x;
 	double i_yaw = hydro.inertia_local.y;
@@ -1853,6 +1879,64 @@ Variant BoatPhysics::_stap(Variant input, EnvState& env, LakeData* lake, double 
 	telemetry = Variant::boek({{"twa_deg", twa_deg}, {"vmg_kn", vmg_kn}, {"schijnbare_wind_hoek", rad_to_deg(gamma0)}, {"schijnbare_wind", a_spd}, {"awa_leeway_shift_deg", awa_leeway_shift_deg}, {"vlm_main_dp_front", vlm.main_dp_front}, {"vlm_main_dp_back", vlm.main_dp_back}, {"vlm_main_luff_front", vlm.main_luff_front}, {"vlm_main_luff_back", vlm.main_luff_back}, {"vlm_main_backwind", vlm.main_backwind_front}, {"vlm_main_wrong_side_frac", vlm.main_wrong_side_frac}, {"vlm_main_f_sep", vlm.main_f_sep_avg}, {"vlm_aic_valid", vlm._lu_valid}, {"vlm_aic_failure_count", vlm.aic_failure_count}, {"vlm_aic_failure_reason", vlm.aic_failure_reason}, {"vlm_aic_pivot_ratio", vlm.aic_pivot_ratio}, {"vlm_aic_min_pivot", vlm.aic_min_pivot}, {"vlm_aic_max_pivot", vlm.aic_max_pivot}, {"vlm_jib_f_sep", vlm.jib_f_sep_avg}, {"vlm_mast_bubble", vlm.mast_bubble_deficit}, {"vlm_main_chord_dp", vlm.main_chord_dp.duplicate()}, {"vlm_main_chord_luff", vlm.main_chord_luff.duplicate()}, {"vlm_jib_chord_dp", vlm.jib_chord_dp.duplicate()}, {"vlm_slot_downwash_span", vlm.slot_downwash_span.duplicate()}, {"vlm_slot_upwash_jib_deg", vlm.slot_upwash_jib_deg}, {"vlm_slot_downwash_main_deg", vlm.slot_downwash_main_deg}, {"main_drive_N", (basis * vlm.main_force).dot(fwd) * main_hoist}, {"jib_drive_N", (basis * vlm.jib_force).dot(fwd) * jib_hoist}, {"main_sheet_tension_N", main_cloth.main_sheet_tension_N}, {"jib_sheet_tension_N", jib_cloth.jib_sheet_tension_N}, {"gaff_twist_deg", rad_to_deg(absf(main_cloth.gaff_twist_rad))}, {"gybe_jolt_Nm", absf(main_cloth.gybe_roll_Nm)}, {"boom_in_water", boom_in_water}, {"R_wrijving_N", r_wrijving}, {"R_golf_N", r_golf}, {"R_bow_N", r_bow}, {"R_transom_N", r_transom}, {"R_induced_N", r_induced_n}, {"R_totaal_N", r_tot}, {"effective_draft_m", effective_draft_m}, {"orb_surge_ms", u_orb}, {"froude", fn_num}, {"S_nat_live", s_nat_cur}, {"Lwl_live", lwl_cur}, {"Awp_live", hydro.awp_live}, {"draft_m", hydro.draft_live}, {"bow_area", hydro.bow_proj_area}, {"transom_area", hydro.transom_area}, {"pitch_deg", rad_to_deg(pitch)}, {"heave_added_mass_ratio", heave_added_mass_ratio}, {"heave_residual_damping_per_s", heave_residual_damping}, {"crew_count", crew_count}, {"total_mass_kg", mass}, {"kb_m", hydro.kb_live}, {"kg_m", hydro.kg_live}, {"bm_t_m", hydro.bm_t_live}, {"gm_t_solid_m", hydro.gm_t_solid}, {"gm_t_fluid_m", hydro.gm_t_fluid}, {"gm_l_m", hydro.gm_l_live}, {"fsc_m", hydro.fsc_live}, {"gz_m", hydro.gz_live}, {"cg_x", hydro.cg_local.x}, {"cg_y", hydro.cg_local.y}, {"cg_z", hydro.cg_local.z}, {"cb_x", hydro.cb_local.x}, {"cb_y", hydro.cb_local.y}, {"cb_z", hydro.cb_local.z}, {"golf_Hs", hs}, {"golf_kracht_x_N", golf_f.x}, {"golf_kracht_y_N", golf_f.y}, {"drifthoek_graden", rad_to_deg(leeway)}, {"roer_N", froer}, {"ce_x_m", ce}, {"ce_resultant_defined", ce_valid}, {"ce_local_m", ce_point}, {"grootzeil_punt_local", sail_pts[0]}, {"fok_punt_local", sail_pts[1]}, {"grootzeil_kracht_local", sail_f[0]}, {"fok_kracht_local", sail_f[1]}, {"grootzeil_gier_Nm", sail_yaws[0]}, {"fok_gier_Nm", sail_yaws[1]}, {"clr_local_m", clr_point}, {"ce_clr_cross_m", separation.dot(stbd)}, {"heel_drive_yaw_Nm", drive_yaw}, {"hull_asym_yaw_Nm", asym_yaw}, {"hull_drag_yaw_Nm", drag_yaw}, {"luff_rate_deg_s", ws_eff > 0.1 ? rad_to_deg(r) * signf(std::sin(wr)) : 0.0}, {"zeil_zij_gier_Nm", side_yaw}, {"main_yaw_Nm", (basis * vlm.main_torque).y * main_hoist}, {"jib_yaw_Nm", (basis * vlm.jib_torque).y * jib_hoist}, {"clr_x_m", clr}, {"clr_resultant_defined", ja(clr_result["defined"])}, {"ce_clr_lead_m", separation.dot(fwd)}, {"sail_Fx_N", sail_world.dot(fwd)}, {"sail_Fport_N", sail_port}, {"sail_Fup_N", sail_world.y}, {"grootzeil_Fx_N", (basis * vlm.main_force).dot(fwd) * main_hoist}, {"grootzeil_Fport_N", (basis * vlm.main_force).dot(port) * main_hoist}, {"fok_Fx_N", (basis * vlm.jib_force).dot(fwd) * jib_hoist}, {"fok_Fport_N", (basis * vlm.jib_force).dot(port) * jib_hoist}, {"sail_lateral_force_N", sail_port}, {"sail_yaw_moment_Nm", sail_yaw}, {"water_lateral_force_N", water_fy}, {"water_yaw_moment_Nm", water_n}, {"water_lateral_fx_moment_Nm", water_yfx}, {"zwaard_Fx_N", zwaard_fx}, {"zwaard_Fport_N", zwaard_fy}, {"romp_lateraal_Fx_N", romp_lateraal_fx}, {"romp_lateraal_Fport_N", romp_lateraal_fy}, {"roer_Fx_N", roer_fx}, {"roer_Fport_N", roer_fy}, {"zwaard_inflow_speed_ms", vl_z}, {"zwaard_alpha_deg", rad_to_deg(a_z)}, {"zwaard_dynamic_pressure_Pa", zwaard_qbar}, {"zwaard_aspect_ratio", ar_z}, {"zwaard_ondergedompeld_oppervlak_m2", opp_z}, {"zwaard_blootstellingsfractie", (opp_z / maxf(getal(zw_cfg["oppervlak_m2"]), 1e-4))}, {"roer_inflow_speed_ms", vl_ro}, {"roer_zog_factor", lerpf(1.0, wake_speed, wake_share)}, {"roer_gier_Nm", (basis * rudder_moment).y}, {"zeilen_gier_Nm", sail_yaw}, {"romp_zwaard_gier_Nm", water_n}, {"roer_cp_local", rudder_cp_model}, {"roer_local_forward_flow_ms", ux_ro}, {"roer_local_lateral_flow_ms", uy_ro}, {"roer_angle_deg", rad_to_deg(roer_vs)}, {"roer_alpha_deg", rad_to_deg(a_roer)}, {"roer_pomp_graden", rudder_pitch_deg}, {"roer_massa_kracht_N", rudder_nc_force}, {"roer_water_m3s", roer_water_m3s}, {"roer_pompkracht_N", roer_pompkracht.length()}, {"roer_loslating", rudder_sep}, {"roer_dynamic_pressure_Pa", roer_qbar}, {"roer_aspect_ratio", ar_ro}, {"romp_lateraal_aspect_ratio", ar_rl}, {"zwaard_lateral_force_N", board_side_force}, {"roer_lateral_force_N", rudder_side_force}, {"roer_roerkoningmoment_Nm", rudder_stock_moment_Nm}, {"sum_force_surge_N", fx_tot}, {"sum_force_sway_N", fy_tot}, {"sum_moment_roll_Nm", k_tot}, {"sum_moment_yaw_Nm", n_tot}, {"sum_moment_pitch_Nm", m_pitch}, {"inertia_roll_kgm2", i_roll}, {"inertia_yaw_kgm2", i_yaw}, {"inertia_pitch_kgm2", i_pitch}, {"inertia_Ixy_kgm2", ip.x}, {"inertia_Ixz_kgm2", ip.y}, {"inertia_Iyz_kgm2", ip.z}, {"angular_accel_roll_rad_s2", dp}, {"angular_accel_yaw_rad_s2", dr}, {"angular_accel_pitch_rad_s2", dq}, {"icr_defined", ja(icr["defined"])}, {"icr_x_m", getal(icr["x"])}, {"icr_y_port_m", getal(icr["y_port"])}, {"turn_radius_m", getal(icr["radius"])}, {"yaw_rate_rad_s", r}, {"yaw_acceleration_rad_s2", dr}, {"roer_neerstroming_graden", rad_to_deg(neer)}, {"roer_kick_N", 0.0}, {"roer_alpha_defined", rudder_loaded}, {"roer_ventilatie", rudder_ventilation}, {"munk_moment_Nm", munk}, {"helling_graden", rad_to_deg(phi)}, {"volgelopen", flooded}, {"water_in_boat_kg", hydro.water_in_boat_kg}, {"freeboard_m", hydro.gunwale_min_freeboard}});  // Legacy telemetry key.
 
 	return Variant::boek({{"apparent", a_spd}, {"awa", std::atan2(fr, -fa)}, {"gust", gust}, {"speed", std::sqrt(u * u + v * v)}, {"vx", u}});
+}
+
+// Een riem (kant 1 stuurboord, -1 bakboord) die met draai rad/s om de dol gaat: de kracht van het water op het blad, haaks op de riem.
+// Het blad slipt door het water: die kracht gaat met het kwadraat van het verschil tussen hoe snel het blad gaat en hoe snel de boot
+// daar vaart. Vaart de boot harder, dan moet de roeier dus sneller trekken voor dezelfde kracht.
+double BoatPhysics::_roei_blad(double hoek, double draai, double kant) {
+	double bx = ROEI_DOL.x - ROEI_BUITEN * std::sin(hoek);
+	double bz = ROEI_DOL.y + ROEI_BUITEN * std::cos(hoek);
+	double slip = draai * ROEI_BUITEN - (u + r * kant * bz) * std::cos(hoek) + kant * std::sin(hoek) * (v + r * bx);
+	return 0.5 * RHO_W * ROEI_BLAD * slip * absf(slip);
+}
+
+// Een stap van de roeislag: het blad gaat door het water van inpik naar uitpik (strijken: andersom) en door de lucht terug. Hoe snel de
+// haal gaat volgt uit de kracht van de roeiers tegen die van het water; dat evenwicht wordt gezocht door steeds te halveren.
+void BoatPhysics::_roei_slag(double roei, double dt) {
+	roei_kracht = 0.0;
+	roei_draai = 0.0;
+	if (roei == 0.0) {  // rust: de bladen uit het water, de riemen dwars
+		roei_diep = false;
+		_roei_t = 0.0;
+		roei_x = move_toward(roei_x, 0.5, dt * 0.6);
+		return;
+	}
+	double heen = signf(roei);
+	double eind = heen > 0.0 ? 1.0 : 0.0;
+	if (!roei_diep) {
+		if (_roei_t <= 0.0) {
+			_roei_van = roei_x;
+		}
+		_roei_t += dt;
+		roei_x = lerpf(_roei_van, 1.0 - eind, smoothstep(0.0, 1.0, _roei_t / ROEI_TERUG));
+		if (_roei_t < ROEI_TERUG) {
+			return;
+		}
+		roei_diep = true;
+		_roei_t = 0.0;
+	}
+	double hoek = lerpf(-ROEI_UITSLAG, ROEI_UITSLAG, roei_x);
+	double deel = absf(roei_x - (1.0 - eind));  // zo ver is de haal
+	double kracht = ROEI_N * (0.35 + 0.65 * absf(roei)) * (heen > 0.0 ? 1.0 : ROEI_STRIJK) * clampf(minf(0.45 + 3.5 * deel, 0.45 + 3.5 * (1.0 - deel)), 0.0, 1.0);
+	double laag = 0.0;
+	double hoog = ROEI_VLUG / ROEI_BINNEN;
+	for (int64_t i = 0; i < 14; i++) {
+		double om = 0.5 * (laag + hoog);
+		double water = heen * (_roei_blad(hoek, heen * om, -1.0) + _roei_blad(hoek, heen * om, 1.0)) * ROEI_BUITEN;
+		double trek = 2.0 * kracht * (1.0 - om * ROEI_BINNEN / ROEI_VLUG) * ROEI_BINNEN;
+		if (water < trek) {
+			laag = om;
+		} else {
+			hoog = om;
+		}
+	}
+	roei_draai = heen * 0.5 * (laag + hoog);
+	roei_x = clampf(roei_x + roei_draai * dt / (2.0 * ROEI_UITSLAG), 0.0, 1.0);
+	if (absf(roei_x - eind) < 0.001) {  // uitpik
+		roei_diep = false;
+		_roei_t = 0.0;
+	}
 }
 
 void BoatPhysics::_sorteer_op_massa(Variant tab) {

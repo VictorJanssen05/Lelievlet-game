@@ -175,8 +175,10 @@ public:
 	// Update dynamic 3D crew positions (2..4 scouts), sloshed bilge water CG + analytical Free-Surface Correction
 	// (Rawson & Tupper: FSC = I_fs / V), exact total Center of Gravity (cg_local), and Inertia tensor!
 	// staand: de stuurman wrikt, staand op het achterdek (zwaartepunt van een staande scout ~0,8 m boven zijn voeten)
+	// roeien: de tweede en de derde zitten naast elkaar op de voorste doft, ieder aan zijn kant
+	static const Vector3 ROEIER_POS;  // zwaartepunt van wie op de doft zit, aan stuurboord
 	static const Vector3 WRIKKER_POS;  // stuurboord, achter het wrikgat
-	void update_crew_mass(double crew_trim_x, double crew_hike_z, bool auto_hike, double phi_rad, double pitch_rad = 0.0, int64_t p_crew_count = 2, bool staand = false);
+	void update_crew_mass(double crew_trim_x, double crew_hike_z, bool auto_hike, double phi_rad, double pitch_rad = 0.0, int64_t p_crew_count = 2, bool staand = false, bool roeien = false);
 	// Integrate exact 3D waterline-clipped hydrostatic pressure & vertical/angular radiation damping.
 	// Transforms the 64 shared hull vertices ONCE (with inlined wave lookup) -> ultra-fast (< 1 ms/step)!
 	// Radiation damping below (1800 N s/m3 normal, 420 vertical) is for the vertical-plane motions only:

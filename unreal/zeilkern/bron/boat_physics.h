@@ -230,6 +230,23 @@ public:
 	double afduw_t = 0.0;  // s, zo lang kun je na de laatste aanraking nog afduwen
 	static constexpr double AFDUW_N = 280.0;
 	static constexpr double AFDUW_NA = 1.5;
+	// ---- Roeien: twee roeiers naast elkaar op de voorste doft, elk met een riem van 3,12 m (het model van de vlet) ----
+	static const Vector2 ROEI_DOL;  // m, de dollen: x, en z aan stuurboord
+	static constexpr double ROEI_BINNEN = 0.73;  // m van de dol tot het midden van zijn twee handen
+	static constexpr double ROEI_BUITEN = 1.90;  // m van de dol tot het midden van het blad onder water
+	static constexpr double ROEI_BLAD = 0.105;  // m2, Cd x oppervlak: 0,70 m blad van gemiddeld 0,10 m breed in het water, Cd 1,5
+	static constexpr double ROEI_UITSLAG = 0.50;  // rad naar voren en naar achteren: 0,70 m aan het handvat
+	static constexpr double ROEI_N = 290.0;  // N die een roeier aan een stilstaand handvat trekt; hoe sneller het gaat, hoe minder
+	static constexpr double ROEI_VLUG = 3.0;  // m/s, zo snel kan hij het handvat zonder weerstand trekken
+	static constexpr double ROEI_TERUG = 1.15;  // s om het blad door de lucht terug te brengen
+	static constexpr double ROEI_STRIJK = 0.6;  // deel van de kracht dat overblijft als hij het handvat van zich af duwt
+	static constexpr double WRIKKER_WIND = 0.40;  // m2, zoveel meer wind vangt de stuurman als hij staat te wrikken
+	double roei_kracht = 0.0;  // N naar voren van de twee riemen samen
+	double roei_x = 0.5;  // waar het handvat is: 0 ver naar achteren in de boot (inpik), 1 bij zijn buik (uitpik)
+	bool roei_diep = false;  // de bladen zijn in het water
+	double roei_draai = 0.0;  // rad/s van de riemen om de dol
+	double _roei_t = 0.0;  // s dat het blad al door de lucht teruggaat
+	double _roei_van = 0.5;
 	bool _was_on_land = false;
 	bool flooded = false;
 	double crew_side = 1.0;
@@ -328,6 +345,13 @@ public:
 	Vector3 get_world_velocity();
 	Variant step(Variant input, EnvState& env, LakeData* lake, double dt);
 	Variant _stap(Variant input, EnvState& env, LakeData* lake, double dt);
+	// Een riem (kant 1 stuurboord, -1 bakboord) die met draai rad/s om de dol gaat: de kracht van het water op het blad, haaks op de riem.
+	// Het blad slipt door het water: die kracht gaat met het kwadraat van het verschil tussen hoe snel het blad gaat en hoe snel de boot
+	// daar vaart. Vaart de boot harder, dan moet de roeier dus sneller trekken voor dezelfde kracht.
+	double _roei_blad(double hoek, double draai, double kant);
+	// Een stap van de roeislag: het blad gaat door het water van inpik naar uitpik (strijken: andersom) en door de lucht terug. Hoe snel de
+	// haal gaat volgt uit de kracht van de roeiers tegen die van het water; dat evenwicht wordt gezocht door steeds te halveren.
+	void _roei_slag(double roei, double dt);
 	static void _sorteer_op_massa(Variant tab);
 };
 
