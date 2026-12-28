@@ -16,8 +16,21 @@ struct Aanlegmanier {
 	double houdt_vanaf = 0.0;      // m van het doel waar dat begint
 	double groot_neer = 0.0, fok_neer = 0.0;      // m van het doel waar dat zeil zakt; 0 = blijft staan
 
-	/// hoek: graden tussen de wind en de steiger; wind in m/s.
-	static Aanlegmanier kies(double hoek, double wind);
+	/// hoek: graden tussen de wind en de steiger; wind in m/s. Afgesteld op drie man; twee_man is om met Godot te vergelijken.
+	static Aanlegmanier kies(double hoek, double wind, bool twee_man = false);
+};
+
+/// Aan lager wal bij gewone wind: grootzeil omlaag, en met de fok langzamer naarmate hij dichterbij komt.
+struct Uitdrijven {
+	double afstand = 44.0;         // m voor de steiger gaat het grootzeil neer
+	double opzij = 3.8;            // m van de steiger af loopt die lijn
+	double uitloop = 5.5;          // m die hij nog doorschuift
+	double remhoek = 47.0;         // graden naar de wind om af te remmen
+	double vaart = 0.276;          // m/s naast de aanlegplek
+	double per_meter = 0.069;      // m/s erbij voor elke meter die hij nog moet
+	double hoger = 8.0;            // graden die hij hoger stuurt dan de steiger ligt
+	/// Een vlet met drie man is zwaarder en heeft een korter stuk nodig; met twee man geldt wat Godot deed.
+	static Uitdrijven kies(double wind, bool twee_man);
 };
 
 /// Aan lager wal bij harde wind: allebei de zeilen zakken op tijd, en de wind duwt hem het laatste stuk naar de steiger.
