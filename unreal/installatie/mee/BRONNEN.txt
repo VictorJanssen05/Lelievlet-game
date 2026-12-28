@@ -1,0 +1,53 @@
+﻿BRONNEN VAN HET SPEL LELIEVLET
+==============================
+
+UNREAL ENGINE
+  Lelievlet uses Unreal® Engine. Unreal® is a trademark or registered
+  trademark of Epic Games, Inc. in the United States of America and elsewhere.
+  Unreal® Engine, Copyright 1998 - 2026, Epic Games, Inc. All rights reserved.
+
+MODELLEN MET NAAMSVERMELDING (CC BY 4.0)
+  Licentie: https://creativecommons.org/licenses/by/4.0/
+  De mensen: "Joe | Realistic Human 3D Model" van Arjun P Krishna, door ons
+  aangepast (skelet, kleuren van kleren, haar en huid, lichtere versies).
+  https://sketchfab.com/3d-models/joe-realistic-human-3d-model-2a108401fe5547409a3ad666b9b7d6b3
+  Buitenboordmotor: "Game-ready-outboard-motor" van Dakta.Grower.Nzl, door ons
+  aangepast (langere staart, helmstok uitgeklapt).
+  https://sketchfab.com/3d-models/game-ready-outboard-motor-d71fc2461dd0424fadae9a2fd90a3e8d
+
+KAARTEN EN GEBOUWEN
+  (c) OpenStreetMap-bijdragers, Open Database License:
+  https://www.openstreetmap.org/copyright
+  3DBAG, (c) tudelft3d en 3DGI, CC BY 4.0, bewerkt: https://3dbag.nl
+  Luchtfoto's: (c) Beeldmateriaal Nederland via PDOK, CC BY 4.0, bewerkt
+  BRT TOP10NL: Kadaster via PDOK, CC BY 4.0, bewerkt
+  Gebouwen in Rotterdam: 3D Rotterdam, Gemeente Rotterdam
+  BGT, BAG en AHN: via PDOK, CC0
+
+BEWEGINGEN
+  Microsoft Rocketbox, MIT-licentie (Licenties\mensen-en-bewegingen.txt).
+  Zwemmen: the data used in this project was obtained from mocap.cs.cmu.edu.
+  The database was created with funding from NSF EIA-0196217.
+
+BOMEN EN PLANTEN
+  TreeGen Studio, (c) 2026 SamG-Coder and contributors, MIT-licentie
+  (Licenties\bomen.txt)
+
+MATERIALEN EN DIEREN (CC0, vermelding hoeft niet, wel bedankt)
+  Materialen, meubels en gereedschap: Poly Haven en ambientCG
+  Zwaan, eend, gans en reiger: Mint (mint.gg)
+
+GELUIDEN
+  Echte opnames van freesound.org, allemaal CC0. Alle makers staan in
+  Licenties\geluiden.txt.
+
+LETTERS
+  Fredoka, (c) The Fredoka Project Authors, SIL Open Font License 1.1
+  (Licenties\letter-fredoka.txt). Bootnamen: Ranchers, (c) Pablo Impallari en
+  Brenda Gallo, SIL Open Font License 1.1.
+
+PROGRAMMA'S EN LIJSTEN
+  ENet, (c) Lee Salzman, MIT-licentie (Licenties\enet.txt)
+  Woordenlijsten van het naamfilter: LDNOOBW, (c) Shutterstock en medewerkers,
+  CC BY 4.0, aangepast; profanities en cuss, (c) Titus Wormer, MIT-licentie
+  (Licenties\naamfilter.txt)
