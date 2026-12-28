@@ -3,7 +3,7 @@
 	"name": "Afvaren vanaf lager wal",
 	"tier": 2,
 	"order": 3,
-	"description": "Je ligt tegen de steiger en de wind drukt je erop (lager wal). Je bemanning heeft de boeg al een stukje van de steiger afgeduwd. Haal snel de schoten aan, zeil scherp aan de wind van de steiger weg en kom over de lijn 'Vrij!' zonder de steiger nog te raken.",
+	"description": "Je ligt aan de steiger en de wind duwt je ertegen. De boeg is al een stukje afgeduwd. Trek snel de schoten aan en vaar schuin weg, zonder de steiger te raken. Voorbij de lijn ben je vrij!",
 	"anchor": "start",
 	"wind": {"from_deg": 225, "bft": 4, "seed": 2203},
 	"start": {"x": 33.1, "z": 62.5, "heading_deg": 155},

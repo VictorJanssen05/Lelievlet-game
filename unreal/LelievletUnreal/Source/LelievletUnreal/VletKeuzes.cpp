@@ -95,6 +95,7 @@ void AVletPawn::LeesKeuzes()
 	if (FParse::Value(FCommandLine::Get(), TEXT("-boot="), BootNr)) BootNr = FMath::Clamp(BootNr - 1, 0, Keuzes()[BOOT].Standen.Num() - 1);      // -boot=7 is de eerste schouw
 	if (!bPlekVast) Lees(PLEK, PlekNr);
 	if (PlekNr >= Keuzes()[PLEK].Standen.Num()) PlekNr = 0;      // dat level zit er niet in
+	if (!bOnthouden) BeginWind = 2;      // op de foto's al sinds het begin windkracht 4, dan blijven ze te vergelijken
 	Lees(WIND, BeginWind);
 	Lees(TIJD, Dag);
 	Lees(BEELD, BeeldNr);

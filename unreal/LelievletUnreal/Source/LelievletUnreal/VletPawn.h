@@ -51,7 +51,7 @@ public:
 	UTexture2D* MenuPlaatje(const FString& Naam);
 
 	// de zeillessen (VletLessen.cpp)
-	void OpenLessen(); void OpenParkoersen();
+	void OpenLessen(); void OpenParkoersen(); FString MenuStand(bool bParkoersen) const;
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
@@ -255,7 +255,7 @@ private:
 	bool bMenu = false, bOnderweg = false;
 	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
 	int32 ToonNr = -1;                 // de boot die er nu staat (VolgBoot)
-	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 2;
+	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 1;
 	double MenuTijd = 0.0;
 	TArray<FVletKeuze> KeuzeLijst;
 	int32 Gebied = 0;                  // welke van vletspel::GEBIEDEN

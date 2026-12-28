@@ -259,6 +259,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_anderen(double t, double dt);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();
+	ZeilKoers zeil_koers();      // voor de tips bij vrij zeilen
 	void meng_beeld(double t, double dt);
 };
 
