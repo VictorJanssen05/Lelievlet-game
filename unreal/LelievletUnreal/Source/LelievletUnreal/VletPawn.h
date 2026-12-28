@@ -153,7 +153,7 @@ private:
 	bool FilmCamera();
 	void BootFotos(float DeltaSeconds); void SchaduwProef(double Tijd, double Toen); double ZonKant(double Graden) const;
 	bool VlagCamera(); bool ZwaanCamera(); void ZwaanFotos(float DeltaSeconds);
-	void RouteFotos(float DeltaSeconds);
+	void RouteFotos(float DeltaSeconds); void FpsProef(float DeltaSeconds); void FpsWeg(const FString& Wat, bool bWeg);
 	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);
 	void MaakEffecten(); void TekenEffecten(); void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
@@ -283,7 +283,7 @@ private:
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
-	bool bEffectFoto = false, bBootFoto = false;      // -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
+	bool bEffectFoto = false, bBootFoto = false, bFpsProef = false;      // -fpsproef: wat kost elke instelling; -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
 	bool bNatuurFoto = false, bRouteFoto = false, bZwaanFoto = false;      // -zwaanfoto: de zwanen; -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
 	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
