@@ -78,13 +78,14 @@ class Bak:
         f = np.r_[np.c_[a, b, c], np.c_[a, c, d]]
         self.erbij(stof, g.reshape(-1, 3), f[:, ::-1] if om else f, uv=uv)
 
-    def snij(self, stof, g, stoffen, uv=None):
+    def snij(self, stof, g, stoffen, om=False):
         """Een net in stoffen verdelen langs vloeiende lijnen. stoffen: [(stof, functie van de punten)], waar de functie boven nul is hoort het bij die stof."""
         g = np.asarray(g, float)
         r, k = g.shape[:2]
         i = np.arange(r * k).reshape(r, k)
         a, b, c, d = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel()
         p, f = g.reshape(-1, 3), np.r_[np.c_[a, b, c], np.c_[a, c, d]]
+        f = f[:, ::-1] if om else f
         n = np.zeros_like(p)
         plat = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
         for h in range(3):
