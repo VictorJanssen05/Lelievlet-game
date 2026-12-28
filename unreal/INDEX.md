@@ -104,7 +104,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
-| Riet, vogels, oever, jachthaven, zeilen, gijp en golfklappen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `eenmalig` |
+| Riet, vogels, oever, jachthaven, zeilen, gijp, golfklappen, hijsen, wrikken, hozen en aanleggen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `aan_boord`, `eenmalig` |
 | Wat er om je heen geluid maakt: riet, bomen, masten, motoren van anderen | `spel/vlet_klank.cpp` | `kijk_rond`, `luister` |
 | Welke vogel waar en wanneer roept | `spel/vogels.cpp` | `VOGELS`, `zoek` |
 | Die geluiden afspelen, van links en rechts | `Source/VletKlanken.cpp` | `MaakKlanken`, `SpeelKlanken` |
@@ -209,7 +209,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluisdeuren, schuiven, lampen en natte kolkmuren tekenen | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `NatteStof` |
 | Foto's van de vaarroute en van het schutten (-routefoto) | `Source/VletSluisFoto.cpp` | `RouteFotos` |
 | Lichtmasten bij de sluizen laten branden | `Source/VletSluisLicht.cpp` | `TekenSluisLicht` |
-| Geluid van de sluis: stromend water, deuren | `Source/VletGeluid.cpp` | `SpeelSluis` |
+| Geluid van de sluis: stromend water, deuren | `spel/vlet_sluis.cpp`, `spel/klanken.cpp`, `Source/VletKlanken.cpp` | `hoor_sluis`, `aan_boord` |
 | Sluis: echte maten van de kolken, en waar je tegenaan vaart | `gereedschap/sluis/maat.py`, `gereedschap/sluis/opmaat.py` | `HALF`, `LANG`, `STEIGER`, `maten`, `botsen` |
 | Kralingseverlaat: diepte van de vaarlijn onder de brug door | `gereedschap/sluis/vaargeul.py` | `LIJNEN`, `vaargeul` |
 | Sluis: deuren en schuiven als model | `gereedschap/sluis/deuren.py` | `blad`, `schuif` |

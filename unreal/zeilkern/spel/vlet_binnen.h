@@ -37,7 +37,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Klanken klanken;               // wat je om je heen hoort (vlet_klank.cpp)
 	KlankStand klankstand;
 	std::unordered_map<int64_t, float> bomen;      // hoeveel er per vak staan
-	double klank_tijd = 0.0, klank_wacht = 0.0;
+	double klank_tijd = 0.0, klank_wacht = 0.0, klank_hijs = 0.0;
 	void tel_bomen(const Variant& scene);
 	void kijk_rond(KlankStand& s);
 	void luister(const Punt& oor, int dag);
