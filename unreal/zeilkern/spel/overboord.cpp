@@ -65,8 +65,7 @@ void Overboord::begin(bool naar_wal, bool uit_water) {
 	nat = uit_water && !uit;
 	klaar_gezet = bij_deur = false;
 	houding_was.clear();
-	hand_over = 0.0;
-	t = 0.0;
+	t = hand_over = 0.0;
 	deel_zit = uit ? 1.0 : 0.0;
 }
 
@@ -280,7 +279,6 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 	}
 	houding_was.swap(volgende);
 	hand_over = handen_uiteen(doel, houding_was);
-	const Stand& basis = houding_was;
 	v.schuif[0] = heup.x, v.schuif[1] = heup.y, v.schuif[2] = heup.z;
 	v.draai = draai;
 	v.buk = 0.75 * std::sin(GD_PI * op) + 0.22 * maxf(los[0], los[1]) * op * (1.0 - wal);
@@ -296,7 +294,7 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 	}
 	for (size_t k = 0; k < 2; k++) v.enkel[k][0] = e[k].x, v.enkel[k][1] = e[k].y, v.enkel[k][2] = e[k].z;
 	const Basis terug = eigen.basis.transposed();
-	return in_assen_van(lijf.verzet(basis, v), {terug, terug * (nul - eigen.plek)});
+	return in_assen_van(lijf.verzet(houding_was, v), {terug, terug * (nul - eigen.plek)});
 }
 
 }  // namespace vletspel
