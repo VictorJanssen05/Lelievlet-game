@@ -15,7 +15,7 @@ static constexpr double AFSTAND = 44.0, OPZIJ = 3.8, UITLOOP = 5.5, REMHOEK = 47
 
 /// Vaart die hij langs een steiger met losse zeilen per meter verliest; schuin op de wind remt hij minder.
 double Stuurautomaat::remming(double wind) const {
-	return REM * wind_ms * 1.15 * pow(std::cos(minf(absf(wrapf(plan.koers - wind, -GD_PI, GD_PI)), 1.2)), 2.0);
+	return plan.manier.remt * REM * wind_ms * 1.15 * pow(std::cos(minf(absf(wrapf(plan.koers - wind, -GD_PI, GD_PI)), 1.2)), 2.0);
 }
 
 void Stuurautomaat::maak_plan(const Poort& g, const Vector2& plek, double wind) {
@@ -41,15 +41,16 @@ void Stuurautomaat::maak_plan(const Poort& g, const Vector2& plek, double wind) 
 	double s = signf(wrapf(kompas_van(steiger ? g.richting : g.midden - plek) - wind, -GD_PI, GD_PI));
 	if (s == 0.0) s = 1.0;
 	plan.kant = s;
-	plan.rest = steiger ? 0.38 : 0.23;
 	plan.ruim = steiger ? 2.3 : 2.45;
 	const double hoek = rad_to_deg(absf(wrapf(kompas_van(g.richting) - wind, -GD_PI, GD_PI)));      // steiger: hoe ver hij van de wind af ligt
+	if (steiger) plan.manier = Aanlegmanier::kies(hoek, wind_ms);
+	plan.rest = steiger ? plan.manier.rest : 0.23;
 	plan.koers = steiger ? fposmod(kompas_van(g.richting) - s * deg_to_rad(clampf(hoek - 55.0, 8.0, 18.0)), GD_TAU) : fposmod(wind + s * deg_to_rad(18.0), GD_TAU);
 	plan.max_hoek = deg_to_rad(steiger ? maxf(60.0, hoek) : 45.0);
 	if (steiger) {
 		// hoe verder van de wind af, hoe langer hij doorschuift en hoe meer hij van de steiger af drijft
-		plan.doel = g.midden + g.normaal * (AanlegKeuring::HALF_BREED + clampf(1.4 - hoek * 0.016 - 0.1 * maxf(wind_ms - 4.5, 0.0), 0.3, 0.9))
-				+ g.richting * clampf(1.8 - 0.27 * plan.rest / remming(wind), -2.0, clampf((50.0 - hoek) * 0.05, -1.5, 1.0));
+		plan.doel = g.midden + g.normaal * (AanlegKeuring::HALF_BREED + clampf(1.4 - hoek * 0.016 - 0.1 * maxf(wind_ms - 4.5, 0.0), 0.3, 0.9) + plan.manier.opzij)
+				+ g.richting * (plan.manier.langs + clampf(1.8 - 0.27 * plan.rest / remming(wind), -2.0, clampf((50.0 - hoek) * 0.05, -1.5, 1.0)));
 		const double erbij = clampf(61.0 - hoek, -20.0, 31.0);
 		plan.aanloop_hoek = deg_to_rad(hoek + erbij);
 		plan.aanloop.richting = richting_van(fposmod(kompas_van(g.richting) + s * deg_to_rad(erbij), GD_TAU));
@@ -113,7 +114,7 @@ bool Stuurautomaat::aanleg(const Poort& g, const Vector2& plek, double wind, dou
 	const double ver = plek.distance_to(plan.doel);
 	const double rem = g.soort == Poort::AANLEG ? remming(wind) : REM * wind_ms;
 	if (!laatste) {
-		if (!plan.drijven) plan.aanloop.midden = mik - richting_van(plan.koers) * (maxf(vaart - plan.rest, 0.0) / rem + plan.ruim);
+		if (!plan.drijven) plan.aanloop.midden = mik - richting_van(plan.koers) * (maxf(vaart - plan.rest, 0.0) / rem + plan.ruim) - g.normaal * plan.manier.binnen;
 		const Vector2 bij = plek - plan.aanloop.midden;
 		const double langs = bij.dot(plan.aanloop.richting);
 		if (plan.drijven) laatste = !plan.uit && langs > -1.0 && absf(bij.dot(rechts_van(plan.aanloop.richting))) < 6.0;
@@ -157,16 +158,23 @@ bool Stuurautomaat::aanleg(const Poort& g, const Vector2& plek, double wind, dou
 	}
 	const double s = plan.kant, mikpunt = kompas_van(mik + richting_van(plan.koers) * 1.5 - plek);
 	double rel = clampf(wrapf(mikpunt - wind, -GD_PI, GD_PI) * s, deg_to_rad(10.0), plan.max_hoek);
+	const Aanlegmanier& m = plan.manier;
+	if (m.drift > 0.0) rel = maxf(rel - m.drift * std::atan2(verlijert, maxf(vaart, 0.3)), deg_to_rad(10.0));
 	const double nodig = plan.rest + rem * maxf(plek.distance_to(mik) - 0.5, 0.0);
 	double zeil = 1.0;
 	if (g.soort == Poort::AANLEG) {      // vaart regelen met de schoten, en vlak ervoor evenwijdig aan de steiger draaien
-		if (rel > deg_to_rad(30.0)) zeil = lerpf(schoot(rad_to_deg(rel)), 1.0, clampf((vaart - nodig) / 0.25 + 0.6, 0.0, 1.0));
-		if (ver < 3.0 || vaart > nodig + 0.35) rel = maxf(absf(wrapf(plan.koers - wind, -GD_PI, GD_PI)), deg_to_rad(16.0));
+		const double evenwijdig = absf(wrapf(plan.koers - wind, -GD_PI, GD_PI)), te_gaan = (plan.doel - plek).dot(g.richting);
+		if (rel > deg_to_rad(m.macht)) zeil = lerpf(schoot(rad_to_deg(rel)), 1.0, clampf((vaart - nodig) / 0.25 + 0.6, 0.0, 1.0));
+		if (ver < 3.0 || vaart > nodig + 0.35) rel = maxf(evenwijdig, deg_to_rad(16.0));
+		if (m.hoek > 0.0 && (ver < m.houdt_vanaf || te_gaan < 0.0)) {      // stilhouden: zo hoog dat hij niet wegwaait, en de schoten geven net genoeg vaart
+			rel = maxf(evenwijdig, deg_to_rad(m.hoek));
+			zeil = lerpf(1.0, schoot(rad_to_deg(rel)), clampf((clampf(te_gaan * 0.25, 0.0, 0.5) - vaart) / 0.25, 0.0, 1.0));
+		}
 	} else {
 		if (vaart < nodig - 0.12 && rel > deg_to_rad(30.0)) zeil = schoot(rad_to_deg(rel));
 		if (vaart > nodig || ver < 1.8) rel = deg_to_rad(16.0);      // te veel vaart of er al naast: in de wind
 	}
-	uit = {fposmod(wind + rel * s, GD_TAU), zeil, zeil, "normal"};
+	uit = {fposmod(wind + rel * s, GD_TAU), zeil, zeil, "normal", 1.0, ver < m.groot_neer ? 0.0 : 1.0, ver < m.fok_neer ? 0.0 : 1.0};
 	return true;
 }
 
@@ -174,7 +182,7 @@ Variant Stuurautomaat::naar_steiger(const Eind& e, double koers, BoatPhysics& ph
 	const double fout = wrapf(e.koers - koers, -GD_PI, GD_PI), k = phys.u >= 0.0 ? 1.0 : -1.0;
 	fout_som = clampf(fout_som + fout * dt, -0.5, 0.5);
 	return Variant::boek({{"rudder", phys.pilot_helm((fout * 2.2 + fout_som * 0.8) * k + phys.r * 1.4)}, {"sheet", e.groot}, {"jib_sheet", e.fok}, {"jib_mode", e.fok_stand}, {"board", e.zwaard},
-			{"piekeval", 0.55}, {"outhaul", 0.5}, {"jib_lead", 0.45}, {"main_hoist", e.groot_op}, {"jib_hoist", 1.0}, {"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", 2},
+			{"piekeval", 0.55}, {"outhaul", 0.5}, {"jib_lead", 0.45}, {"main_hoist", e.groot_op}, {"jib_hoist", e.fok_op}, {"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", 2},
 			{"auto_hike", true}, {"bailing", false}});
 }
 

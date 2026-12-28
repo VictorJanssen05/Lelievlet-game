@@ -109,6 +109,7 @@ void AVletPawn::Teken()
 	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenWol();
+	TekenSchoten();
 	TekenBemanning(Bemanning, &Spel->opvarenden(), Wortel, Stand == ECamera::AanBoord && !Spel->te_voet() && Spel->aan_stuur() < 0);
 	TekenAnderen();
 	TekenAndereLopers();

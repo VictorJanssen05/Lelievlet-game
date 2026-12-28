@@ -11,7 +11,7 @@
 namespace
 {
 	constexpr double FOTO_BEGIN = 20.0, PER_FOTO = 5.0;      // s
-	constexpr int32 FOTOS = 16;
+	constexpr int32 FOTOS = 4 * vletspel::WaterVogel::SOORTEN;
 	constexpr double HALS_VER = 12000.0;                     // cm: verder weg zie je zijn hals niet meer bewegen
 }
 

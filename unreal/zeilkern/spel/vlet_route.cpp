@@ -34,6 +34,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	meters.brug.clear();
 	meters.sluis_knop = false;
 	meters.sluis_water = meters.sluis_deur = 0.0;
+	klankstand.sluis.water = klankstand.sluis.deur = klankstand.sluis.lek = 0.0;
 	bool dicht = false;
 	if (plas.op_route(vlet.pos.x)) {
 		double ver = 0.0;
@@ -122,8 +123,8 @@ void VletSpel::Binnen::zeg_sluis(int nr, const Vector2& ik) {
 	else if (wacht > Sluizen::OPEN) {
 		const double om = PEIL[Sluizen::water_aan(nr, naar)] - PEIL[Sluizen::water_aan(nr, 1 - naar)];
 		const double nog = absf(PEIL[Sluizen::water_aan(nr, naar)] - s.kolk_peil(nr, env.sim_time));
-		zeg = !in_kolk ? "Wacht op het groene licht" : los ? "Het water woelt. Maak je boot vast" : nog < GELIJK ? "Het water staat gelijk. Zo gaan de deuren open" : "Het water gaat nog " + meter(nog) + (om > 0.0 ? " omhoog" : " omlaag") + (vast != 0 ? om > 0.0 ? ". Je haalt de lijnen in" : ". Je viert de lijnen" : "");
-	} else zeg = "De deuren gaan open";
+		zeg = !in_kolk ? "Wacht op het groene licht" : los ? "Het water woelt. Maak je boot vast" : nog < GELIJK ? "Het water staat gelijk. Zo gaan de deuren open" : "Het water gaat nog " + meter(nog) + (om > 0.0 ? " omhoog" : " omlaag");
+	} else zeg = in_kolk && mijn_vlet ? "Rood en groen: maak je klaar. De deuren gaan open" : "Rood en groen: maak je klaar";
 }
 
 Stand3 VletSpel::Binnen::mast_stand(double plat_, double mast_x) const {

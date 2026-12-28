@@ -84,6 +84,7 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 		soort = 2;
 		uit.push_back({boeg, Vector3(paal->a.x, plas.peil(paal->a.x, paal->a.y, env.sim_time) + PAAL_HOOG, paal->a.y), 0.0, 0.0, Vector3()});
 	}
+	for (Landvast& l : uit) l.hand = l.wal.y - (stand * l.oog + vlet.pos).y;
 	for (Landvast& l : uit) l.lang = maxf(soort == 2 ? KORT : 0.4, (stand * l.oog + vlet.pos).distance_to(l.wal) + 0.05);
 	return soort;
 }
@@ -132,12 +133,18 @@ void VletSpel::Binnen::trek_lijnen() {
 	const Basis stand = vlet.get_boat_basis();
 	const Vector3 snel = vlet.get_world_velocity();
 	bool strak = false;
+	meters.lijnen.clear();
+	if (!landvasten.empty() && landvasten[0].vlak > 0.0) {
+		std::vector<double> boven;
+		for (const Landvast& l : landvasten) boven.push_back(l.wal.y - (stand * l.oog + vlet.pos).y);
+		houd_lijnen(boven);
+	}
 	for (Landvast& l : landvasten) {
 		const Vector3 arm = stand * l.oog, r = l.wal - (arm + vlet.pos);
 		const double d = r.length();
 		if (l.vlak > 0.0) {      // de bemanning haalt hem rustig binnen, tot de boot langs de kant ligt
-			if (d < std::hypot(l.vlak, r.y) + HAAL_REK) l.vlak = maxf(0.4, l.vlak - HAAL * STAP);
-			l.lang = std::hypot(l.vlak, r.y);
+			if (d < std::hypot(l.vlak, l.hand) + HAAL_REK && absf(l.hand - r.y) < 0.02) l.vlak = maxf(0.4, l.vlak - HAAL * STAP);
+			l.lang = std::hypot(l.vlak, l.hand);
 		}
 		if (d > l.lang + KNAPT) {
 			vast = 0;

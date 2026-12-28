@@ -74,7 +74,7 @@ void AVletPawn::TekenSluis()
 			const FVector Schaal(1.0, K.spiegel[I] ? -1.0 : 1.0, 1.0), Hier = Plek(K.scharnier[I]);
 			Sluis.Delen[Nr * PER_KANT + I]->SetWorldTransform(FTransform(Draai, Hier, Schaal));
 			Sluis.Delen[Nr * PER_KANT + 2 + I]->SetWorldTransform(FTransform(Draai, Hier + FVector(0.0, 0.0, K.schuif * SCHUIF_OP * 100.0), Schaal));
-			Sluis.Delen[Nr * PER_KANT + 4 + I]->SetVisibility(K.groen);
+			Sluis.Delen[Nr * PER_KANT + 4 + I]->SetVisibility(K.groen || K.klaar);
 			Sluis.Delen[Nr * PER_KANT + 6 + I]->SetVisibility(!K.groen);
 		}
 		Peil[Nr] = FLinearColor(K.kolk, K.hoog, K.laag, K.nat);

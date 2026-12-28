@@ -33,7 +33,7 @@ def planten(naam, assen):
         return
     m = mesh("groei_" + naam)
     eigen = naam in MATEN      # kleuren uit het palet, geen foto met doorzichtige randen
-    if naam == "weide":      # heeft geen eigen kleuren: helemaal die van de grond
+    if naam in ("weide", "riet"):      # geen plaatje in het model: het materiaal weet de kleur
         plaat = None
     elif eigen:
         plaat = [a for a in (eal.load_asset(p) for p in eal.list_assets(MAP + "/groei_" + naam, recursive=True)) if isinstance(a, unreal.Texture2D)][0]
@@ -62,6 +62,12 @@ def buig_code(hoog, zwaai, assen):
 KLEUR_CODE = ("float3 k = K * lerp(float3(0.80, 0.86, 0.75), float3(1.22, 1.10, 1.20), R);\n"      # elke plant net een andere kleur
               "return k * lerp(0.50, 1.0, smoothstep(0.0, 0.55, H + 0.55 * Plat));")                # onderin is het donker
 
+# Riet: grijsgroen zoals in de zomer, met bruine pluimen; hier en daar gele halmen van vorig jaar. D = welk deel van de plant (gereedschap/grond/riet.py).
+RIET_CODE = ("float3 oud = float3(0.235, 0.190, 0.085);\n"
+             "float3 halm = D < 0.25 ? lerp(float3(0.150, 0.165, 0.060), oud, 0.3) : D < 0.75 ? float3(0.095, 0.158, 0.046) : float3(0.165, 0.118, 0.078);\n"
+             "if (D < 0.75) halm = lerp(halm, oud, step(frac(R * 5.17), 0.12) * 0.8);\n"
+             "halm *= lerp(float3(0.82, 0.86, 0.80), float3(1.20, 1.12, 1.15), R);\n"
+             "return halm * lerp(0.45, 1.0, smoothstep(0.0, 0.55, H));")
 
 # Gras: onderaan de kleur van de grond (zelfde sommen als zacht() in ondergrond.py), naar de punt lichter, en golven als er een vlaag overheen trekt.
 GRAS_CODE = (RUIS + "float2 p = P.xy * 0.01, wind = float2(0.86, 0.51);\n" + VLAAG +
@@ -87,6 +93,12 @@ def gras_kleur(m, soort, k, toeval, h, assen):
     return hlsl(m, GRAS_CODE % ((GROND,) + GRAS[soort]), invoer, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
 
 
+def riet_kleur(m, uv, toeval, h):
+    deel = knoop(m, unreal.MaterialExpressionComponentMask, -1000, 500, r=False, g=True, b=False, a=False)
+    mel.connect_material_expressions(uv, "", deel, "")
+    return hlsl(m, RIET_CODE, [("R", toeval, ""), ("H", h, ""), ("D", deel, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
+
+
 def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
     m = nieuw_materiaal(naam)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
@@ -94,13 +106,13 @@ def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     soort = naam[len("M_groei_"):]
-    t = knoop(m, unreal.MaterialExpressionTextureSample, -1200, 0, texture=plaat) if plaat else kleur(m, *GRAS[soort])
+    t = knoop(m, unreal.MaterialExpressionTextureSample, -1200, 0, texture=plaat) if plaat else kleur(m, *GRAS.get(soort, (0.0, 0.0, 0.0)))
     uv = knoop(m, unreal.MaterialExpressionTextureCoordinate, -1200, 300, coordinate_index=1 if plaat else 0)
     h = knoop(m, unreal.MaterialExpressionComponentMask, -1000, 300, r=True, g=False, b=False, a=False)
     mel.connect_material_expressions(uv, "", h, "")
     toeval = knoop(m, unreal.MaterialExpressionPerInstanceRandom, -1200, 400)
     plat = getal(m, 1.0 if hoog < 0.2 else 0.0, 450)      # een waterlelie heeft geen donkere voet
-    k = gras_kleur(m, soort, (t, "RGB" if plaat else ""), toeval, h, assen) if soort in GRAS else hlsl(m, KLEUR_CODE, [("K", t, "RGB"), ("R", toeval, ""), ("H", h, ""), ("Plat", plat, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
+    k = gras_kleur(m, soort, (t, "RGB" if plaat else ""), toeval, h, assen) if soort in GRAS else riet_kleur(m, uv, toeval, h) if soort == "riet" else hlsl(m, KLEUR_CODE, [("K", t, "RGB"), ("R", toeval, ""), ("H", h, ""), ("Plat", plat, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
     vast(k, "", MP.MP_BASE_COLOR)
     door = knoop(m, unreal.MaterialExpressionMultiply, -300, 600)
     mel.connect_material_expressions(k, "", door, "A")
@@ -108,7 +120,7 @@ def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
     vast(door, "", MP.MP_SUBSURFACE_COLOR)
     vast(getal(m, 0.8, 800), "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.12, 900), "", MP.MP_SPECULAR)
-    if not plaat:      # naar boven gericht, ook de achterkant van een spriet: even licht als de grond
+    if soort == "weide":      # naar boven gericht, ook de achterkant van een spriet: even licht als de grond
         m.set_editor_property("tangent_space_normal", False)
         vast(knoop(m, unreal.MaterialExpressionConstant3Vector, -300, 1400, constant=unreal.LinearColor(0.0, 0.0, 1.0, 1.0)), "", MP.MP_NORMAL)
     if masker:

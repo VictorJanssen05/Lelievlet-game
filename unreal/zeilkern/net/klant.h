@@ -17,7 +17,7 @@ void vaar_door(MotorStaat& m, double s);
 
 class Klant {
 public:
-	static constexpr double KIJK_ACHTER = 0.12;      // s: anderen laten we iets later zien, dan bewegen ze vloeiend
+	static constexpr double KIJK_ACHTER = 0.12;      // s: anderen laten we minstens zoveel later zien, dan bewegen ze vloeiend
 
 	enum Stand { UIT, VERBINDEN, BINNEN } stand = UIT;
 	std::string waarom;                 // waarom het niet lukte of ophield
@@ -60,6 +60,9 @@ public:
 	const Speler* zoek(int id) const;
 	/// Hoe een ander er op tijd t bij lag, voor het beeld. Nee als we nog niets weten.
 	bool toen(int id, double t, Staat& uit) const;
+	/// Voor het beeld op tijd t van de server: zoveel terug als zijn wifi nodig heeft, en zonder schokken (klant_zicht.cpp).
+	bool zien(int id, double t, Staat& uit) const;
+	double achter(int id) const;        // s: zoveel terug
 	/// Waar hij nu ongeveer is, om niet tegenaan te varen.
 	bool nu(int id, double t, Staat& uit) const;
 
@@ -71,12 +74,20 @@ private:
 	static constexpr double PAS_ELKE = 1.0;      // s
 	double pas_t = 0.0;
 	Bytes pas_was;                      // zoals de server hem heeft
-	std::map<int, std::deque<Staat>> standen;
+	struct Zicht {
+		std::deque<Staat> rij;
+		std::deque<double> oud;         // s: hoe oud de laatste stand was toen de volgende kwam
+		double achter = KIJK_ACHTER;
+		double boot[4] = {}, loper[4] = {}, motor[4] = {};      // x, y, z en koers: zoveel staat hij in beeld nog naast de goede plek
+	};
+	std::map<int, Zicht> standen;
 	std::deque<Peiling> peilingen;
 	double verschil = 0.0, rtt = 0.0, begonnen = 0.0, laatst = 0.0, peil_t = 0.0, stuur_t = 0.0, vorig_nu = 0.0;
 	void bericht(const Bytes& b, double nu);
 	void op(const std::string& reden);
 	void stel_klok(double dt);
+	void neem_stand(int id, const Staat& s, double nu);
+	void stel_zicht(double dt);
 };
 
 }  // namespace net
