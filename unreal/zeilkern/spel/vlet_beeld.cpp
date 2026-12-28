@@ -114,7 +114,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	beeld.kant = nieuw.kant;
 	Gevoel g = mensen.voel(dt, beeld.boot.x.x, beeld.boot.x.y, beeld.boot.x.z, beeld.boot.z.y);
 	const Houding& gk = beeld.deel[GIEK];
-	g.om = {0.0, {gk.plek.x, gk.plek.y, std::atan2(-gk.x.z, gk.x.x), vlet.main_hoist > 0.5 ? vlet.main_cloth.boom_len : 0.0}, {vlet.sheet, vlet.jib_sheet}, {roer.x, roer.y, roer.z}, {roer_as.x, roer_as.y, roer_as.z}, beeld.roer * vlet.rudder_max_angle_rad, true};
+	g.om = {0.0, {gk.plek.x, gk.plek.y, std::atan2(-gk.x.z, gk.x.x), vlet.main_hoist > 0.5 ? vlet.main_cloth.boom_len : 0.0}, {vlet.sheet, vlet.jib_sheet}, {roer.x, roer.y, roer.z}, {roer_as.x, roer_as.y, roer_as.z}, beeld.roer * vlet.rudder_max_angle_rad, {vlet.main_hoist, vlet.jib_hoist}, true};
 	zoek_buur(g, beeld.boot);
 	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, g, boot_nr);
 	mensen.kleed(eigen->p.zeiler);

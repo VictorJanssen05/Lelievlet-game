@@ -15,6 +15,7 @@ struct Omgeving {
 	double schoot[2] = {};                            // hoe ver de grootschoot en de fokkenschoot staan, 0..1
 	std::array<double, 3> roer{}, roer_as{};          // waar het roer draait en om welke as; geen as: de helmstok staat zoals in de houding
 	double roer_hoek = 0.0;                           // rad
+	double op[2] = {1.0, 1.0};                        // hoe ver het grootzeil en de fok gehesen zijn, 0..1
 	bool kast = true;                                 // er staat een zwaardkast midden in de boot
 };
 
@@ -43,13 +44,16 @@ public:
 	bool onderweg() const { return plek > 0.0 && plek < 1.0; }
 	/// 1 als hij midden in de oversteek zit, vloeiend naar 0 aan elke kant.
 	double midden() const;
+	/// 1 als hij bij de mast staat om een zeil te hijsen of te strijken.
+	static constexpr double VAL = 0.06;               // m: zo ver achter en naast het hart van de mast lopen de vallen
+	double bij_mast() const { return staat; }
 	/// Hoe ver hij buigt voor de giek, en hoe ver hij op het boord hangt, 0..1.
 	double duikt() const { return buk; }
 	double hangt() const { return hang; }
 	/// Houden zijn handen iets vast of zijn ze ermee bezig?
 	bool bezig(int kant) const { return vast[kant]; }
 	/// 1 als hij zo gaat of op het boord zit: dan krabt of wijst hij niet.
-	double rustig() const { return rust > 0.0 || onderweg() ? 1.0 : hang > 0.1 ? 1.0 : hang * 10.0; }
+	double rustig() const { return staat > 0.0 || rust > 0.0 || onderweg() ? 1.0 : hang > 0.1 ? 1.0 : hang * 10.0; }
 	/// Waar het eind van zijn schoot is, en of hij die nu vasthoudt.
 	const std::array<double, 3>& schoot() const { return eind; }
 	bool houdt_schoot() const { return heeft_schoot; }
@@ -67,6 +71,11 @@ private:
 	bool vast[2] = {}, heeft_schoot = false;
 	std::array<double, 3> eind{}, stok_nu{}, langs{1.0, 0.0, 0.0};      // waar hij de helmstok vastpakt, en waar die heen wijst
 	double achteruit = 0.0;                           // m dat hij naar achteren schuift omdat de helmstok dwars staat
+	double op_was[2] = {-1.0, -1.0}, hijst_nog = 0.0, staat = 0.0, haal = 0.0;      // s dat er nog iets te hijsen is; 0..1: hij staat bij de mast
+	bool omhoog = true;
+	void kijk_zeil(double dt, bool meteen, const Omgeving& om);      // overstap_hijs.cpp
+	void ga_staan(const std::vector<float>& basis, std::array<double, 3>& heup, double (&wil)[2][3], double kant, const Omgeving& om, Verzet& v) const;
+	void trek_val(const Zitplaats& z, double kant, const Omgeving& om, Verzet& v);
 	void ga(double dt, double ver, int naar, double wacht);
 	void zet_voeten(double dt, bool meteen, const double (&wil)[2][3], const Omgeving& om);
 	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, const Omgeving& om);

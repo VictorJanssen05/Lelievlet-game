@@ -71,7 +71,7 @@ void Overstap::stuurhanden(double dt, bool meteen, const Zitplaats& z, Verzet& v
 
 void Overstap::fokhanden(double dt, bool meteen, const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, Verzet& v) {
 	const int aan = plek > 0.5 ? 1 : 0;
-	const bool mag = !onderweg() && rust <= 0.0 && doel == aan && buk < 0.3;
+	const bool mag = staat <= 0.0 && !onderweg() && rust <= 0.0 && doel == aan && buk < 0.3;
 	const double kant = aan == 1 ? 1.0 : -1.0, draai = v.draai + kant * 0.12;
 	for (int k = 0; k < 2; k++) {
 		const bool houdt = mag && z.hand[aan] == k;
