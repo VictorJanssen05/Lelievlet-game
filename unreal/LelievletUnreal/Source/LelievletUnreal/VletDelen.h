@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Engine/Texture2D.h"
 #include "Math/Float16Color.h"
+#include "PixelFormat.h"
 #include "RHITypes.h"
 #include "Tasks/Task.h"
 #include <memory>
