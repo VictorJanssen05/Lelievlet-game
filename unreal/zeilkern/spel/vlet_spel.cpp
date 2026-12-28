@@ -19,7 +19,7 @@ ZeilKoers VletSpel::Binnen::zeil_koers() {
 	const wedstrijd::Poort* doel = baan.bezig() && baan.gestart() && !baan.voordoen ? baan.verloop().doel() : nullptr;
 	const bool onderweg = doel && doel->soort != wedstrijd::Poort::AANLEG && doel->soort != wedstrijd::Poort::DRENKELING;
 	k.er = (!bezig() || onderweg) && !ponton.bezig() && meters.grootzeil_op;
-	k.wrikt = !bezig() && !ponton.bezig() && meters.wrikt && klemmen.hier.is_empty() && meters.sluis.empty() && meters.brug.empty() && plat <= 0.0;
+	k.wrikt = !bezig() && !ponton.bezig() && meters.wrikt && klemmen.hier.is_empty() && meters.sluis.empty() && (plat <= 0.0 || !meters.brug.empty());
 	k.rel = rad_to_deg(wrapf(vlet.get_compass_heading() - vlet.wind_van, -GD_PI, GD_PI));
 	k.schoot = meters.grootschoot;
 	k.ruimte = !bezig() && klemmen.hier.is_empty();
@@ -56,6 +56,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.plaats = invoer["crew_trim_x"];
 	meters.uitzitten = invoer["crew_hike_z"];
 	meters.wrikt = ja(invoer["wrikstand"]);
+	meters.roeit = ja(invoer["roeistand"]);
 	meters.in_les = bezig();
 	meters.oefent = ponton.bezig();
 	meters.ponton = kan_oefenen() ? lessen::Pontons::LIJST[ponton.bezig() ? ponton.ponton : ponton.bij].naam : "";
@@ -71,6 +72,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.vol = vlet.flooded;
 	meters.toon = uitleg.toon;
 	meters.scouts = bezig() ? 3 : scouts;
+	meters.scouts_min = minst();
 	meters.vast = vast;
 	meters.kan_vast = kan_vast();
 	double x = 0.0, z = 0.0;
@@ -217,6 +219,8 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->eigen->verder(dt);
 	b->klus->verder(dt);
 	b->loods->verder(dt);
+	int versie = 0;
+	b->teken_drenkeling(dt, voorwerpen(versie));
 	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
 	samen.na(dt);

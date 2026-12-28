@@ -25,10 +25,21 @@
 #include "rib_gevoel.h"
 #include "ponton_scherm.h"
 #include "schootloop.h"
+#include "drenkeling.h"
 #include "sluiswacht.h"
 #include "spetters.h"
 #include "stand3.h"
 #include "tuig.h"
 #include "vlet_spel.h"
+#include "hozer.h"
+#include "roeier.h"
+#include "wrikker.h"
+#include "stootwillen.h"
+#include "zwaardhand.h"
 #include "zeil_tips.h"
 #include "zwanen.h"
+
+namespace vletspel::rif {
+/// m van het hart van de giek tot de buitenkant van het doek eromheen, met m meter doek gerold; langs: m achter het voorlijk (vlet_rif.cpp).
+double dikte(double m, double langs);
+}

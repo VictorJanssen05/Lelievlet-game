@@ -455,9 +455,11 @@ void HullHydrostatics::step_bilge(const Basis& basis_w, double dt) {
 	water_cg_local += water_cg_vel * dt;
 }
 
+const Vector3 HullHydrostatics::ROEIER_POS = Vector3(0.40, 0.62, 0.36);
+
 const Vector3 HullHydrostatics::WRIKKER_POS = Vector3(-1.62, 0.473 + 0.80, 0.34);
 
-void HullHydrostatics::update_crew_mass(double crew_trim_x, double crew_hike_z, bool auto_hike, double phi_rad, double pitch_rad, int64_t p_crew_count, bool staand) {
+void HullHydrostatics::update_crew_mass(double crew_trim_x, double crew_hike_z, bool auto_hike, double phi_rad, double pitch_rad, int64_t p_crew_count, bool staand, bool roeien) {
 	crew_count = clampi(p_crew_count, 2, 4);
 	double trim_c = clampf(crew_trim_x, -1.0, 1.0);
 	double hike_c = clampf(crew_hike_z, -1.0, 1.0);
@@ -492,6 +494,11 @@ void HullHydrostatics::update_crew_mass(double crew_trim_x, double crew_hike_z, 
 		Vector3 p_crew = Vector3(cx, cy, cz);
 		if (staand && crew_positions.is_empty()) {
 			p_crew = wrikker_pos;
+		}
+		if (roeien && (crew_positions.size() == 1 || crew_positions.size() == 2)) {
+			p_crew = Vector3(ROEIER_POS.x, ROEIER_POS.y, crew_positions.size() == 1 ? ROEIER_POS.z : -ROEIER_POS.z);
+		} else if (roeien && crew_positions.size() == 3) {
+			p_crew = Vector3(-1.45, cy, -0.42);
 		}
 		crew_positions.append(p_crew);
 		m_sum += kg_b;

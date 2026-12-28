@@ -12,6 +12,7 @@ namespace {
 constexpr double ZIJWAARTS = 0.95, OMHOOG = 0.40, OMLAAG = -0.35;      // rad: verder draait hij zijn hoofd niet
 constexpr double KIJKT_BOOT = 35.0, UIT_ZICHT = 45.0, GROET = 24.0;      // m: zo dichtbij kijken ze naar een andere boot, dan niet meer, en dan zwaait er iemand
 constexpr double PI = 3.14159265358979;
+constexpr double SCHUIFT = 1.4;     // s om op te schuiven op de bank
 constexpr double VERZET = 0.7;      // s om een voet te verzetten
 constexpr double STOK[2][2] = {{0.644, 0.562}, {0.420, 0.783}};      // m boven en voor de as van het roer, uit aan_boord.bin met het roer recht
 /// Van de bank naar het boord, gemeten aan vlet_romp.glb en schouw_romp.glb: naar voren, omhoog, naar buiten; per boot voor de twee banken.
@@ -165,6 +166,8 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 	om.helling = g.helling;
 	om.kast = !schouw;
 	const int buur = schouw ? 1 : 2;      // op zijn bank zit ook de vierde
+	const double wil_vol = aantal == PLEKKEN ? 1.0 : 0.0;
+	vol = vol < 0.0 ? wil_vol : vol + std::clamp(wil_vol - vol, -dt / SCHUIFT, dt / SCHUIFT);
 	for (int i = 0; i < PLEKKEN; i++) {
 		Opvarende& o = wie[static_cast<size_t>(i)];
 		o.zichtbaar = i < aantal;
@@ -188,8 +191,12 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		} else {
 			for (int k = 0; k < 2; k++) {
 				// met zijn tweeen op een bank zit wie het laatst aan de lage kant zat midden op de bank: zo schuiven ze achter elkaar aan in plaats van door elkaar heen
-				const bool midden = aantal == PLEKKEN && ((i == 3 && k == 0) || (i == buur && k == 1));
+				const bool midden = (i == 3 || vol > 0.0) && ((i == 3 && k == 0) || (i == buur && k == 1));
 				z.aan[k] = &b.maat[midden ? 2 : i == 3 ? buur - 1 : i - 1][k];
+				if (midden && i < 3 && vol < 1.0) {      // er komt iemand bij: hij schuift op
+					schuift[k] = o.lijf->tussen(b.maat[i - 1][k], b.maat[2][k], zeil::smoothstep(0.0, 1.0, vol));
+					z.aan[k] = &schuift[k];
+				}
 				z.buiten[k] = !midden;
 				z.hand[k] = 1 - k;
 				z.greep[k] = &b.maat[0][k];
@@ -201,7 +208,11 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 			std::copy(BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1], BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1] + 3, z.boord);
 			if (aantal == PLEKKEN && (i == 3 || i == buur)) wacht = (i == 3) == (kant == 1) ? 0.05 : 0.30;      // wie voorop zit gaat eerst
 		}
-		const std::vector<float>& stand = overstap[i].volg(dt, *o.lijf, z, kant, wacht, om);
+		std::vector<float> stand = overstap[i].volg(dt, *o.lijf, z, kant, wacht, om);
+		if (i == 0) {
+			const Stuurman& q = stuurman[overstap[0].waar() > 0.5 ? 1 : 0];
+			stand = stuurhand.volg(dt, *o.lijf, stand, q.hand(), z, om, overstap[0].onderweg() ? 0.0 : zeil::smoothstep(0.75, 1.0, q.pakt()) * (1.0 - overstap[0].duikt()));
+		}
 		const float* h = &stand[18 * 12];
 		Leven doet = blik[i].volg(dt, g, {h[6], h[7], h[8]}, i == 3 ? 0.0 : kant == 1 ? 1.0 : -1.0, i == 0, static_cast<uint32_t>(nummer * PLEKKEN + i + 1));
 		for (int k = 0; k < 2; k++) doet.houdt[k] = overstap[i].bezig(k);      // helmstok en schoot

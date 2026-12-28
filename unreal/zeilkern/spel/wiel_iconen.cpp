@@ -135,6 +135,13 @@ struct Stift {
 		lijn({{-0.1, -0.7}, {-0.8, 0.55}}, GEEL);
 		lijn({{-0.72, 0.42}, {-0.95, 0.85}}, GEEL, 0.26);
 	}
+	void roeien() const {      // van boven: een boot met aan elke kant een riem
+		vlak({{-0.85, 0.0}, {-0.5, -0.26}, {0.35, -0.26}, {0.9, 0.0}, {0.35, 0.26}, {-0.5, 0.26}});
+		for (const double kant : {-1.0, 1.0}) {
+			lijn({{0.12, 0.08 * kant}, {-0.12, 0.72 * kant}}, GEEL);
+			lijn({{-0.08, 0.62 * kant}, {-0.2, 0.95 * kant}}, GEEL, 0.24);
+		}
+	}
 	void zwaard(bool op) const {
 		vlak(ROMP, 0.85, {-0.15, -0.4});
 		vlak({{-0.4, 0.05}, {0.15, 0.05}, {0.0, 0.85}, {-0.4, 0.85}}, 1.0, {0.0, 0.0}, GEEL);
@@ -169,6 +176,8 @@ const std::map<std::string, Teken> ICONEN = {
 		s.vlak({{-0.95, 0.4}, {0.95, 0.4}, {0.95, 0.75}, {-0.95, 0.75}}, 1.0, {0.0, 0.0}, GEEL); }},
 	{"wrikken", [](const Stift& s) { s.wrikken(); }},
 	{"wrikken_stop", [](const Stift& s) { s.wrikken(); s.kruis(); }},
+	{"roeien", [](const Stift& s) { s.roeien(); }},
+	{"roeien_stop", [](const Stift& s) { s.roeien(); s.kruis(); }},
 	{"stootwil", [](const Stift& s) {      // een stootwil aan zijn lijntje, tegen de romp
 		s.vlak({{-0.9, -0.5}, {-0.15, -0.5}, {-0.3, 0.85}, {-0.9, 0.85}}, 1.0, {0.0, 0.0}, HALF);
 		s.lijn({{-0.3, -0.75}, {0.25, -0.75}, {0.25, -0.35}}, W, 0.09);

@@ -90,7 +90,7 @@ void VletSpel::Binnen::Helling::zet_mij(double dt, const Toen& mix) {
 	t.naar_kaart(p, x, z);
 	l.x = lerpf(l.x, x, k);
 	l.z = lerpf(l.z, z, k);
-	l.y = KADE;
+	l.y = lerpf(l.y, t.hoogte(t.naar_terrein(l.x, l.z)), k);
 	l.koers = t.koers(kijk_a, kijk_d);
 	l.vaart = erf.duwt && snel > 0.2 ? 1.0 : 0.0;
 	l.buk = 0.0;
@@ -142,8 +142,8 @@ void VletSpel::Binnen::Helling::zet_hun_helpers(double dt) {
 		const Plek p = ander.vrij ? e.duwplek(i + 1) : trekplek(i + 1, ander.kar.d), f = ander.vrij ? e.duwkijk(i + 1) : Plek{0.0, 1.0};
 		double x = 0.0, z = 0.0;
 		t.naar_kaart(p, x, z);
-		if (!ander.vrij) pak_vast(*l, i + 1, {x, KADE, z}, t.koers(f.a, f.d));
-		helpers.push_back({{x, KADE, z}, t.koers(f.a, f.d), l.get(), "", b.boot_nr, eigen::iemand(i), "", {}});
+		if (!ander.vrij) pak_vast(*l, i + 1, {x, t.hoogte(p), z}, t.koers(f.a, f.d));
+		helpers.push_back({{x, t.hoogte(p), z}, t.koers(f.a, f.d), l.get(), "", b.boot_nr, eigen::iemand(i), "", {}});
 	}
 }
 
@@ -161,7 +161,7 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 	if (ander.vrij) mix = {kar.d, ander.gereden, ander.kar};
 
 	Stand3 k;
-	if (vrij) k = stel({mix.los.a, mix.los.d}, KADE, mix.los.hoek);
+	if (vrij) k = stel({mix.los.a, mix.los.d}, kar_op(mix.los), mix.los.hoek);
 	else {
 		const Assen h = assen(mix.kar_d);
 		k = stel({SLIP_A, mix.kar_d}, (h.voor + h.achter) * 0.5, 0.0) * Stand3{draai_z(std::atan2(h.achter - h.voor, 2.0 * AS)), Vector3()};
@@ -180,7 +180,7 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 		const Stand& s = LOODS_PLEK[i];
 		const bool tweede = i == b.loods->tweede.plek;
 		const Buur* q = buur(i);
-		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + 0.05, s.hoek + ((q ? q->boeg_achter : tweede ? b.loods->tweede.boeg_achter : kar.boeg_land) ? 0.0 : GD_PI)));
+		beeld.bok[i] = houding(stel({s.a, s.d}, KADE + LOODS_VLOER, s.hoek + ((q ? q->boeg_achter : tweede ? b.loods->tweede.boeg_achter : kar.boeg_land) ? 0.0 : GD_PI)));
 		beeld.nummer[i] = houding(stel({s.a, s.d}, KADE + 0.056, s.hoek + GD_PI));
 		beeld.bok[i].zichtbaar = q || tweede || erf.plek == i;
 		beeld.nummer[i].zichtbaar = !beeld.bok[i].zichtbaar;

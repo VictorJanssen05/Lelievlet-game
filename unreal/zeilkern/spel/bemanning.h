@@ -8,6 +8,7 @@
 #include "../wal/lijf.h"
 #include "overstap.h"
 #include "rijder.h"
+#include "stuurhand.h"
 #include "stuurman.h"
 
 namespace vletspel {
@@ -72,7 +73,10 @@ private:
 	Stuurman stuurman[2];                  // bakboord, stuurboord
 	Overstap overstap[PLEKKEN];
 	Rijder rijder;
+	double vol = -1.0;                     // 0..1: hoe ver de derde is opgeschoven voor de vierde
+	std::vector<float> schuift[2];
 	int nu_kant = 0;
+	Stuurhand stuurhand;
 	Blik blik[PLEKKEN];
 	int gekleed = -1;
 	double koers = 0.0, draait = 0.0;

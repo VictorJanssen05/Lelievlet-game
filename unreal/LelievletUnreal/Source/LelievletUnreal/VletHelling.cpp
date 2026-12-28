@@ -40,6 +40,7 @@ void AVletPawn::MaakHelling()
 		UStaticMeshComponent* Deel = MaakModel(*Naam);
 		Deel->SetUsingAbsoluteLocation(true);
 		Deel->SetUsingAbsoluteRotation(true);
+		Deel->SetUsingAbsoluteScale(true);      // zie MaakAnder
 		return Deel;
 	};
 	Helling.Kar = Los(TEXT("loods_kar"));
@@ -56,6 +57,7 @@ void AVletPawn::MaakHelling()
 	Helling.TouwPlek->SetupAttachment(Wortel);
 	Helling.TouwPlek->SetUsingAbsoluteLocation(true);
 	Helling.TouwPlek->SetUsingAbsoluteRotation(true);
+	Helling.TouwPlek->SetUsingAbsoluteScale(true);
 	Helling.TouwPlek->RegisterComponent();
 	// de tl-buizen (gereedschap/loods/inboedel.py, TL). Ze schijnen alleen omlaag, zodat er zonder schaduw geen licht op het dak of het erf komt
 	FParse::Value(FCommandLine::Get(), TEXT("-loodslicht="), Helling.Licht);
@@ -66,6 +68,7 @@ void AVletPawn::MaakHelling()
 		Lamp->SetupAttachment(Wortel);
 		Lamp->SetUsingAbsoluteLocation(true);
 		Lamp->SetUsingAbsoluteRotation(true);
+		Lamp->SetUsingAbsoluteScale(true);
 		Lamp->RegisterComponent();
 		const FVector Hier = Plek(OpKaart(Buis.X, Buis.Y, 0.7 + 2.62)), Verder = Plek(OpKaart(Buis.X, Buis.Y + 1.0, 0.7 + 2.62));
 		Lamp->SetWorldLocationAndRotation(Hier, FRotationMatrix::MakeFromXY(FVector::DownVector, Verder - Hier).ToQuat());

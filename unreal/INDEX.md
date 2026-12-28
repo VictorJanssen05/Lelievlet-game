@@ -27,7 +27,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Welke kaarten en startplekken er zijn | `spel/gebied.h` | `GEBIEDEN`, `STARTPLEKKEN`, `gebied_pad` |
 | Naar de andere kaart (Harderhaven) gaan | `Source/VletGebied.cpp` | `Reis`, `KiesPlek`, `LeesGebied` |
 | Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag`, `ZonBreed`, `SchaduwContrast`, `LichtContrast` |
-| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkkleur`, `wolkendek`, `drijf` |
+| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkkleur`, `luchtkleur`, `wolkendek`, `drijf` |
 | Lantaarns die 's avonds echt licht geven op pad en water | `Source/VletLantaarns.cpp` | `MaakLantaarns`, `KiesLantaarns`, `TekenLantaarns` |
 | Wolken: materiaal, schaduw op het water, drijven met de wind | `Python/plas/wolken.py`, `Source/VletWolken.cpp` | `CODE`, `LICHT`, `SCHADUW`; `TekenWolken` |
 | Gras, riet en blad waaien met de echte wind mee, met vlagen | `Python/plas/materialen.py`, `Source/VletWaaien.cpp`, `spel/hemel.cpp` | `VLAAG`, `windknoop`; `MaakPlantenwind`; `waai` |
@@ -66,7 +66,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Schipper van een motorboot: handen aan het stuurwiel, de helmstok en de gashendel, opzij stappen, meeveren | `spel/rijder.cpp`, waar alles zit in `spel/schipper_beeld.cpp` | `HENDELS`, `pak_over`, `volg`, `zet_schipper`; test `spel/test_rijder.cpp` |
 | In en uit een open boot stappen: opstaan, over het boord, gaan zitten, vanuit het water; waar je aan wal komt | `spel/overboord.cpp`, wanneer in `spel/overboord_beeld.cpp`, medespelers in `spel/samen_overstap.cpp`, de plek in `spel/vlet_wal.cpp` | `plan`, `voet_nu`, `begin_overboord`, `uitstap`; test `spel/test_overboord.cpp` |
 | Handen aan helmstok en schoot tijdens het overstappen | `spel/overstap_handen.cpp` | `pak_stok`, `stuurhanden`, `fokhanden` |
-| Zeilen hijsen en strijken: fokkenmaat bij de mast, hand over hand aan de val; de vallen langs de mast | `spel/overstap_hijs.cpp`, de lijnen in `spel/vlet_boot.cpp` | `kijk_zeil`, `ga_staan`, `trek_val`; test `spel/test_hijs.cpp` |
+| Zeilen hijsen, strijken en reven: fokkenmaat bij de mast, hand over hand aan de val of aan de giek; de vallen langs de mast | `spel/overstap_hijs.cpp`, de lijnen in `spel/vlet_boot.cpp` | `kijk_zeil`, `ga_staan`, `trek_val`, `aan_giek`; test `spel/test_hijs.cpp`, `spel/test_reven.cpp` |
+| Wrikken in beeld: de riem door het wrikgat, de stuurman die staat; ook bij andere boten | `spel/wrikker.cpp`, wanneer in `spel/wrik_beeld.cpp`; de riem uit de romp: `gereedschap/wrikriem.py` (na export.gd) | `volg`, `sta`, `teken_wrikken`, `wrik_ander`; test `spel/test_wrikken.cpp` |
+| Roeien: twee man op de voorste doft, elk een riem; de krachten staan in `scripts/core/boat_physics.gd` (`ROEI_`) | `spel/roeier.cpp`, wanneer in `spel/roei_beeld.cpp`, de toetsen in `spel/vlet_roeien.cpp`; de dollen: `gereedschap/dol.py` | `Roeier::volg`, `teken_roeien`, `roei_ander`, `wissel_roeien`, `trek_riemen`; test `spel/test_roeien.cpp` |
+| Een vuist om een touw of riem | `spel/vuist.cpp` | `draai_vuist` |
 | Iemand die zit verplaatsen: heupen, voeten, handen, ellebogen | `wal/lijf_verzet.cpp`, rekenwerk in `wal/lijf_reken.h` | `verzet`, `werk_op`, `draai_mee`, `palm_in`, `Draai` |
 | Mensen lichter tekenen op afstand | `Python/plas/mensen.py` | `LICHTER`, `maak_lichter` |
 | Zittende houding laten leven zonder dat de handen loslaten | `wal/lijf_zit.cpp` | `zit`, `uit_zichzelf`, `blijf_erbij`, `tussen` |
@@ -237,6 +240,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| Wie er overboord ligt: water trappelen, naar je kijken, zwaaien | `spel/drenkeling.cpp` | `Drenkeling::stap`; test `spel/test_drenkeling.cpp` |
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
@@ -401,6 +405,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen | `helling/hulp.cpp` | `roep`, `naar_huis`, `verder` |
 | Scouts aan wal bij Maasgroep 18 en Stella Maris: waar ze zitten, kletsen en lopen, waar ze naar kijken en wanneer ze zwaaien | `helling/thuis.cpp`, neerzetten in `spel/scouts_aan_wal.cpp` | `THUIS`, `leef`, `klets`, `let_op`, `zet_thuis`, `kijk_rond`; test `spel/test_walscouts.cpp` |
+| Hozen in beeld: scheppen, tillen en aan lij overboord gooien; wie het doet | `spel/hozer.cpp`, wanneer in `spel/hoos_beeld.cpp`; de puts uit de romp: `gereedschap/wrikriem.py` (na export.gd) | `volg`, `schep`, `teken_hozen`, `puts_rust`; test `spel/test_hozen.cpp` |
+| Iemand pakt de hendel als het zwaard op of neer gaat | `spel/zwaardhand.cpp`, wie en wanneer in `spel/zwaard_beeld.cpp` | `Zwaardhand::volg`, `pak`, `teken_zwaardhand`, `middelste`; test `spel/test_zwaardhand.cpp` |
+| De bemanning hangt de stootwillen buiten en haalt ze binnen; ergens bij reiken vanaf de bank | `spel/stootwillen.cpp`, wie welke in `spel/stootwil_beeld.cpp`, reiken in `spel/reiker.cpp`; het losse model: `gereedschap/wrikriem.py` | `Stootwillen::volg`, `til`, `teken_stootwillen`, `Reiker::reik`; test `spel/test_stootwillen.cpp` |
+| De hand van de stuurman aan de helmstok, ook als die ver opzij staat | `spel/stuurhand.cpp` | `Stuurhand::volg`; test `spel/test_bemanning.cpp` |
 | Bemanning kijkt naar een andere boot die dichtbij komt, en een van de maten zwaait | `spel/buurboot.cpp`, `spel/bemanning.cpp`, `wal/lijf_groet.cpp` | `zoek_buur`, `Bemanning::groet`, `Lijf::groet`; test `spel/test_groet.cpp` |
 | Een scout pakt je lijn aan als je aanlegt | `helling/lijn_aan.cpp`, wanneer in `spel/scouts_aan_wal.cpp`, hurken in `wal/lijf_verzet.cpp` | `pak_lijn`, `lijn_klaar`, `hand_aan_lijn`, `vraag_lijn`, `hurk` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |

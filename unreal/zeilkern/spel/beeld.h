@@ -13,11 +13,15 @@
 
 namespace vletspel {
 
+class Wrikker;
+class Roeier;
+
 /// Plek en stand van een onderdeel: de drie assen (met schaal erin) en het nulpunt.
 struct Houding {
 	Punt x{1.0, 0.0, 0.0}, y{0.0, 1.0, 0.0}, z{0.0, 0.0, 1.0}, plek;
 	bool zichtbaar = true;
 };
+Houding puts_rust(bool schouw);       // waar de puts staat als niemand hoost
 
 /// Een touw door deze punten, r m dik van het midden af. Er zijn er altijd evenveel.
 struct Touw {
@@ -55,6 +59,7 @@ struct AndereBoot {
 	std::shared_ptr<Bemanning> mensen;         // wie erin zitten; leeg: niemand
 	double giek_lang = 0.0;                    // m, 0 als het grootzeil niet op is; daar bukken ze voor
 	double hijs[2] = {1.0, 1.0};               // hoe ver het grootzeil en de fok op zijn
+	double rif = 0.0;                          // m doek om zijn giek
 	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	int scouts = 3;                            // aan boord, met de stuurman erbij
@@ -64,6 +69,14 @@ struct AndereBoot {
 	std::shared_ptr<Uiterlijk> uiterlijk;      // van een speler: zijn eigen vlet, zijn kleren en stootwillen; leeg: zoals de club hem heeft
 	std::shared_ptr<RifRol> rol;               // het doek om zijn giek; leeg: hij heeft nog niet gereefd
 	bool kaal = false;                         // op bokken in de loods: alleen de romp met zijn naam
+	bool wrikt = false;                        // de zeilen zijn neer en de stuurman wrikt; hoe hard: wrik, -1..1
+	double wrik = 0.0, plat = 0.0;             // plat: 1 als de mast ligt, dan bukt hij
+	Houding riem;                              // de wrikriem
+	std::shared_ptr<Wrikker> wrikker;
+	bool roeit = false;                        // er roeien er twee; wrik zegt welke kant op
+	double roei_tijd = 0.0;
+	Houding roeiriem[2], dol[2];               // bakboord en stuurboord
+	std::shared_ptr<Roeier> roeier;
 	bool stil = false;                         // hij ligt afgemeerd: de zeilen veranderen niet
 };
 

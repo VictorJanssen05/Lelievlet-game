@@ -53,6 +53,7 @@ void VletSpel::Binnen::Loods::neem_over(const eigen::Profiel& p) {
 }
 
 void VletSpel::Binnen::Loods::verder(double dt) {
+	scouts.clear();
 	if (!b.helling->er) return;
 	if (schade.verder(dt) > 0 && schade.bewaar(staat)) b.eigen->veranderd();      // de verf is droog: die plek is weg
 	if (tweede.plek >= 0 && tweede.plek == b.helling->erf.plek) tweede.plek = tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;      // net tegelijk neergezet
@@ -94,7 +95,7 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 		AndereLoper l;
 		double x = 0.0, z = 0.0;
 		h.t.naar_kaart(w.p, x, z);
-		l.plek = {x, KADE + 0.05, z};
+		l.plek = {x, h.t.hoogte(w.p), z};
 		l.koers = h.t.koers(std::cos(w.hoek), std::sin(w.hoek));
 		l.lijf = lijven[i].get();
 		l.naam = w.zegt;

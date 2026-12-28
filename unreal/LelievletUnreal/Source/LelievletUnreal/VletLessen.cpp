@@ -175,7 +175,7 @@ void AVletPawn::TekenSpullen()
 		for (const vletspel::Voorwerp& V : Lijst)
 		{
 			UStaticMeshComponent* Deel = Zet(SOORT_NAAM[V.soort], V);
-			if (V.soort == vletspel::Voorwerp::STEIGER) Deel->SetVisibility(false);      // het dek ligt hieronder, in stukken
+			if (V.soort == vletspel::Voorwerp::STEIGER || V.soort == vletspel::Voorwerp::DRENKELING) Deel->SetVisibility(false);      // het dek ligt hieronder, in stukken; de drenkeling is een mens (spel/drenkeling.cpp)
 		}
 		for (const vletspel::Voorwerp& V : Lijst)
 		{

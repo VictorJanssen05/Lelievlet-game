@@ -66,7 +66,7 @@ void AVletPawn::LeesMens()
 	}
 }
 
-/// Een mens in de kleren van het model: vast aan zijn plek in een boot, of los op de kaart.
+/// Een mens in de kleren van eigen::Zeiler(): vast aan zijn plek in een boot, of los op de kaart.
 UMeshComponent* AVletPawn::MaakMens(USceneComponent* Boot)
 {
 	UMeshComponent* M = nullptr;
@@ -77,6 +77,7 @@ UMeshComponent* AVletPawn::MaakMens(USceneComponent* Boot)
 	M->SetupAttachment(Boot ? Boot : Wortel.Get());
 	M->SetUsingAbsoluteLocation(!Boot);
 	M->SetUsingAbsoluteRotation(!Boot);
+	M->SetUsingAbsoluteScale(!Boot);      // zie MaakAnder
 	if (UPoseableMeshComponent* Pop = Cast<UPoseableMeshComponent>(M))
 	{
 		Pop->SetSkinnedAssetAndUpdate(Mens.Model);
@@ -85,6 +86,7 @@ UMeshComponent* AVletPawn::MaakMens(USceneComponent* Boot)
 	}
 	M->RegisterComponent();
 	if (UProceduralMeshComponent* Huid = Cast<UProceduralMeshComponent>(M)) if (KleedHuid(Huid, Spel->lijf(), TEXT("te_voet"))) TekenHuid(Huid, Spel->lijf(), true);
+	KleedZeiler(M, eigen::Zeiler());      // zo is hij nooit grijs en wit, zoals het model zelf
 	return M;
 }
 

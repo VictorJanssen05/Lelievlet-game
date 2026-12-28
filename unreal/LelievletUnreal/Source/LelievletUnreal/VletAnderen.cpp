@@ -12,8 +12,8 @@
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Riem, Puts, RoeiBb, RoeiSb, DolBb, DolSb, Aantal };
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"), TEXT("riem"), TEXT("puts"), TEXT("riem"), TEXT("riem"), TEXT("dol"), TEXT("dol") };
 	constexpr double DOEK_VER = 12000.0;    // cm: verder weg zie je de zeilen niet meer elk beeld bewegen
 	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
@@ -25,6 +25,7 @@ void AVletPawn::MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot)
 	Nieuw.Wortel->SetupAttachment(Wortel);
 	Nieuw.Wortel->SetUsingAbsoluteLocation(true);
 	Nieuw.Wortel->SetUsingAbsoluteRotation(true);
+	Nieuw.Wortel->SetUsingAbsoluteScale(true);      // pas met alle drie slaat Unreal deze boot over als de eigen boot schuift
 	Nieuw.Wortel->RegisterComponent();
 	for (const TCHAR* Naam : MODEL)
 	{
@@ -50,10 +51,11 @@ void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 	A.Vloot = -1;      // opnieuw verven
 	for (int32 I = 0; I < Aantal; I++)
 	{
-		const bool bGeen = Boot.schouw && I == Stagen;      // die zitten bij een schouw aan de mast vast
+		const bool bGeen = Boot.schouw && (I == Stagen || I >= RoeiBb);      // stagen zitten bij een schouw aan de mast vast, en geroeid wordt er alleen in de vlet
 		A.Delen[I]->EmptyOverrideMaterials();
-		A.Delen[I]->SetStaticMesh(bGeen ? nullptr : LaadModel(Boot.schouw ? FString(TEXT("schouw_")) + MODEL[I] : FString(MODEL[I])));
+		A.Delen[I]->SetStaticMesh(bGeen ? nullptr : LaadModel(Boot.schouw && I != Puts ? FString(TEXT("schouw_")) + MODEL[I] : FString(MODEL[I])));
 	}
+	A.Delen[Puts]->SetRelativeTransform(Omzetten(vletspel::puts_rust(Boot.schouw)));
 	ZetFok(A.Zeilen, Boot.schouw);
 	for (int32 I = 0; I < 4; I++) VulDoek(A.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, Boot.schouw, true);
 }
@@ -109,6 +111,13 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
 	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 	A.Delen[Stagen]->SetVisibility(B.stagen);
+	A.Delen[Riem]->SetRelativeTransform(Omzetten(B.riem));
+	for (int32 K = 0; K < 2; K++)
+	{
+		A.Delen[RoeiBb + K]->SetRelativeTransform(Omzetten(B.roeiriem[K]));
+		A.Delen[DolBb + K]->SetRelativeTransform(Omzetten(B.dol[K]));
+		A.Delen[DolBb + K]->SetVisibility(B.roeier != nullptr);
+	}
 	for (int32 Nr : { 0, 2 }) SchaduwDichtbij(A.Zeilen[Nr], Afstand, DOEK_VER);      // de andere kant van het doek geeft nooit schaduw
 	if (B.stil && !bOpnieuw && !bWasKaal && !DoekBeweegt(A.Zeilen[0]) && !DoekBeweegt(A.Zeilen[2])) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
 	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false, bVer);

@@ -49,6 +49,7 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	const double heel = g.boom_len - g.luff_off;
 	g.rif_m = z.rif;
 	const auto& hijs = z.hijs;
+	uit.rif = z.rif;
 	uit.hijs[0] = hijs[0];
 	uit.hijs[1] = hijs[1];
 	const Tuig::Doekmaat::Fok& f = t.maat.fok[z.stormfok ? 1 : 0];
@@ -65,6 +66,9 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	uit.roer = houding({Basis(t.roer_as, s.roer * t.maat.roer_max), t.roer});
 	uit.mast = houding(mast_stand(z.plat, g.mast_x));
 	uit.stagen = z.plat <= 0.0;
+	uit.plat = z.plat;
+	uit.riem = houding(Wrikker::rust(&t == &tuigen[1]));
+	for (int k = 0; k < 2; k++) uit.roeiriem[k] = houding(Roeier::rust(k));
 	uit.zeil[0].gereefd = z.rif > 0.001 ? z.rif / g._heel_zeil().y : 0.0;
 	uit.schouw = &t == &tuigen[1];
 	if (z.rif > 0.001 && !uit.rol) uit.rol = std::make_shared<RifRol>();
@@ -117,11 +121,13 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 	Gevoel g = m.voel(dt, h.x.x, h.x.y, h.x.z, h.z.y);
 	const Tuig& t = tuigen[uit.schouw ? 1 : 0];
 	const double giek = std::atan2(-uit.giek.x.z, uit.giek.x.x);
-	g.om = {0.0, {uit.giek.plek.x, uit.giek.plek.y, giek, uit.giek_lang}, {absf(giek) / boten::GIEK_MAX, absf(giek) / boten::GIEK_MAX}, {t.roer.x, t.roer.y, t.roer.z}, {t.roer_as.x, t.roer_as.y, t.roer_as.z}, roer * t.maat.roer_max, {uit.hijs[0], uit.hijs[1]}, true};      // hoe hun schoten staan zie je alleen aan de giek
+	g.om = {0.0, {uit.giek.plek.x, uit.giek.plek.y, giek, uit.giek_lang}, {absf(giek) / boten::GIEK_MAX, absf(giek) / boten::GIEK_MAX}, {t.roer.x, t.roer.y, t.roer.z}, {t.roer_as.x, t.roer_as.y, t.roer_as.z}, roer * t.maat.roer_max, {uit.hijs[0], uit.hijs[1]}, true, {uit.rif, rif::dikte(uit.rif, 0.25)}};      // hoe hun schoten staan zie je alleen aan de giek
 	zoek_buur(g, h);
 	m.volg(dt, houdingen, lijf, uit.schouw, roer, uit.aan_stuurboord ? 1 : 0, uit.scouts, g, uit.vloot);
 	m.wie[0].zichtbaar = uit.bemand;
 	if (uit.uiterlijk) m.kleed(uit.uiterlijk->zeiler);
+	wrik_ander(uit, dt);
+	roei_ander(uit, dt);
 }
 
 void VletSpel::Binnen::maak_anderen(double t, double dt) {

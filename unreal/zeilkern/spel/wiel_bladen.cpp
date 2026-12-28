@@ -51,7 +51,8 @@ WielBlad zeilen(const Meters& m) {
 	if (m.heeft_stormfok) k.push_back(knop("stormfok", m.stormfok ? "Gewone fok" : "Stormfok", tik(&Invoer::stormfok), m.stormfok ? "stormfok staat" : "gewone fok staat", m.stormfok));
 	const bool neer = m.zwaard > 0.5;
 	k.push_back(knop(neer ? "zwaard_op" : "zwaard_neer", neer ? "Zwaard op" : "Zwaard neer", tik(&Invoer::zwaard), neer ? "omlaag" : "omhoog", neer));
-	if (!m.in_les) k.push_back(knop(m.wrikt ? "wrikken_stop" : "wrikken", m.wrikt ? "Stoppen met wrikken" : "Wrikken", tik(&Invoer::wrikken), m.wrikt ? "zeilen hijsen" : "zeilen neer en los", m.wrikt));
+	if (!m.in_les) k.push_back(knop(m.wrikt ? "wrikken_stop" : "wrikken", m.wrikt ? "Stoppen met wrikken" : m.roeit ? "Meewrikken" : "Wrikken", tik(&Invoer::wrikken), m.roeit ? m.wrikt ? "jij stuurt dan weer" : "gaat iets harder" : m.wrikt ? "zeilen hijsen" : "zeilen neer en los", m.wrikt));
+	if (!m.in_les && m.scouts_min > 2) k.push_back(knop(m.roeit ? "roeien_stop" : "roeien", m.roeit ? "Stoppen met roeien" : "Roeien", tik(&Invoer::roeien), m.roeit ? m.wrikt ? "verder met wrikken" : "zeilen hijsen" : "twee aan de riemen", m.roeit));      // niet in de schouw
 	if (m.heeft_stootwillen) k.push_back(knop("stootwil", m.stootwillen ? "Stootwillen binnen" : "Stootwillen buiten", tik(&Invoer::stootwillen), m.stootwillen ? "hangen buiten" : "", m.stootwillen));
 	k.push_back(knop("hozen", "Water hozen", tik(&Invoer::hozen), m.hoost ? "aan" : "uit", m.hoost));
 	return b;

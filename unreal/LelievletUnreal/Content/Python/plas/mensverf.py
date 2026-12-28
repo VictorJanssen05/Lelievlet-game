@@ -16,7 +16,10 @@ BENEN, LICHTER = 6, 1.25      # op het plaatje van Joe zijn zijn benen donkerder
 SHIRT = (0.588, 0.588, 0.588, 1.0)
 RUW_HUID, RUW = 0.52, {2: 0.08, 4: 0.62, 7: 0.45, 8: 0.55, 9: 0.85, 10: 0.88, 11: 0.88}      # natte ogen, doffe kleren
 GAATJES = 0.42
+HUIDKLEUR = 0.76                          # hoeveel er van de kleur van zijn huid overblijft; gekozen op beelden van VERSIE 51 en 52
+DOOR_HUID = (0.50, 0.27, 0.20)            # het licht dat door zijn huid heen komt
 HAARTINT = (0.12, 0.066, 0.036, 1.0)      # donkerblond, tot het spel de gekozen kleur geeft
+RUW_KRUIN, KRUIN_SPIEGELT = 0.90, 0.10      # een geschilderde kruin heeft geen losse haren die het licht breken
 HAAR_SPIEGELT, HAAR_LICHTST = 0.28, 0.78      # een haar glimt minder dan een gladde bol, en wit haar kaatst nooit meer licht terug dan er op valt
 
 
@@ -46,24 +49,29 @@ def verfstof(naam, tex, ruw, masker=False, tint=(1.0, 1.0, 1.0, 1.0), relief=Non
         feller = knoop(m, unreal.MaterialExpressionMultiply, -200, 0, const_b=licht)
         mel.connect_material_expressions(maal, "", feller, "A")
         maal = feller
+    if huid:      # in beeld worden de kleuren sterker dan op het plaatje; zonder dit is hij oranje
+        maal = hlsl(m, "return lerp(dot(K, float3(0.2126, 0.7152, 0.0722)).xxx, K, %.2f);" % HUIDKLEUR, [("K", maal, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 100)
     if haarkaart:      # het haar dat op de hoofdhuid is geschilderd en de wenkbrauwen, in de kleur van zijn haar (eigen::tint van HAARDOS)
         haar = knoop(m, unreal.MaterialExpressionVectorParameter, -1000, 300, parameter_name="Haarkleur", default_value=unreal.LinearColor(*HAARTINT))
         waar = knoop(m, unreal.MaterialExpressionTextureSample, -1000, 500, texture=haarkaart, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
         maal = hlsl(m, "return lerp(Huid, min(Haar * pow(Waar.g, 2.2), %.2f), Waar.r);" % HAAR_LICHTST, [("Huid", maal, ""), ("Haar", haar, ""), ("Waar", waar, "RGB")],
                     unreal.CustomMaterialOutputType.CMOT_FLOAT3, 300)
+        # onder zijn haar glimt zijn hoofd als haar en niet als huid, anders krijgt zijn kruin een witte vlek
+        ruw = hlsl(m, "return lerp(%.2f, %.2f, Waar.r);" % (ruw, RUW_KRUIN), [("Waar", waar, "RGB")], unreal.CustomMaterialOutputType.CMOT_FLOAT1, 400)
+        vast(hlsl(m, "return lerp(0.5, %.2f, Waar.r);" % KRUIN_SPIEGELT, [("Waar", waar, "RGB")], unreal.CustomMaterialOutputType.CMOT_FLOAT1, 500), "", MP.MP_SPECULAR)
     if masker:
         maal = hlsl(m, "return min(K, %.2f);" % HAAR_LICHTST, [("K", maal, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 300)
         vast(getal(m, HAAR_SPIEGELT, 500), "", MP.MP_SPECULAR)
     vast(maal, "", MP.MP_BASE_COLOR)
-    vast(getal(m, ruw, 400), "", MP.MP_ROUGHNESS)
+    vast(ruw if haarkaart else getal(m, ruw, 400), "", MP.MP_ROUGHNESS)
     if relief:
         plaat = knoop(m, unreal.MaterialExpressionTextureSample, -700, 600, texture=relief, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         vast(plaat, "RGB", MP.MP_NORMAL)
     if huid:      # licht dringt een stukje in de huid door: de rand van de schaduw wordt warm in plaats van grijs
         m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_PREINTEGRATED_SKIN)
-        onder = hlsl(m, "return saturate(K) * float3(0.62, 0.20, 0.13);", [("K", maal, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 800)
+        onder = hlsl(m, "return saturate(K) * float3(%.2f, %.2f, %.2f);" % DOOR_HUID, [("K", maal, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 800)
         vast(onder, "", MP.MP_SUBSURFACE_COLOR)
-        vast(getal(m, 0.55, 1000), "", MP.MP_OPACITY)
+        vast(getal(m, 0.70, 1000), "", MP.MP_OPACITY)
     if masker:
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
         m.set_editor_property("two_sided", True)

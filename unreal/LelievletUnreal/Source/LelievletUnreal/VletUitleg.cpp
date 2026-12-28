@@ -119,9 +119,13 @@ void AVletPawn::UitlegFotos(float DeltaSeconds)
 		{ 62.0, vletspel::TOON_GRAFIEKEN, 215.0, 0.18, 12.0, TEXT("uitleg_7_grafieken") },
 		{ 76.0, vletspel::TOON_DRUK | vletspel::TOON_PIJLEN, 215.0, 0.18, 12.0, TEXT("uitleg_8_voor_de_wind") },
 		{ 79.0, 0, 205.0, 0.55, 5.5, TEXT("uitleg_9_met_zijn_vieren") },
-		{ 82.0, 0, 205.0, 0.55, 5.5, TEXT("uitleg_10_met_zijn_tweeen") },
-		{ 85.0, 0, 215.0, 0.18, 12.0, TEXT("uitleg_11_sturen_met_de_muis") },
-		{ 88.0, 0, 215.0, 0.18, 12.0, TEXT("uitleg_12_ontwikkelmodus_grote_tekst") },
+		{ 83.4, 0, 205.0, 0.55, 5.5, TEXT("uitleg_9_hozen") },
+		{ 87.0, 0, 205.0, 0.55, 5.5, TEXT("uitleg_10_met_zijn_drieen") },
+		{ 90.0, 0, 215.0, 0.18, 12.0, TEXT("uitleg_11_sturen_met_de_muis") },
+		{ 93.0, 0, 215.0, 0.18, 12.0, TEXT("uitleg_12_ontwikkelmodus_grote_tekst") },
+		{ 107.0, 0, 35.0, 0.30, 5.5, TEXT("uitleg_13_roeien_van_voren") },
+		{ 109.0, 0, 215.0, 0.35, 6.5, TEXT("uitleg_14_roeien") },
+		{ 117.0, 0, 215.0, 0.35, 6.5, TEXT("uitleg_15_roeien_en_wrikken") },
 	};
 	if (Nu(25.0)) BeginPlek();
 	double Vorige = 26.0;
@@ -139,8 +143,17 @@ void AVletPawn::UitlegFotos(float DeltaSeconds)
 		if (Nu(M.Tijd)) Foto(M.Naam);
 		Vorige = M.Tijd + 0.5;
 	}
-	WalIn.scouts = Nu(77.0) || Nu(80.0);      // van drie naar vier, en naar twee
-	if (Nu(83.0)) vletspel::zet_voorkeur(vletspel::MUIS_STUREN, 1.0);
-	if (Nu(86.0)) { vletspel::zet_voorkeur(vletspel::ONTWIKKEL, 1.0); vletspel::zet_voorkeur(vletspel::TEKST_MAAT, 2.0); }
-	if (Nu(90.0)) Stoppen();
+	WalIn.scouts = Nu(77.0) || Nu(85.0);      // van drie naar vier, en terug naar drie
+	WalIn.hozen = Nu(80.4) || Nu(84.0);
+	if (ProefWacht > 80.0 && ProefWacht < 84.0) Spel->giet(3.0);      // een laagje, anders valt er niets te scheppen
+	if (Nu(88.0)) vletspel::zet_voorkeur(vletspel::MUIS_STUREN, 1.0);
+	if (Nu(91.0)) { vletspel::zet_voorkeur(vletspel::ONTWIKKEL, 1.0); vletspel::zet_voorkeur(vletspel::TEKST_MAAT, 2.0); }
+	if (ProefWacht > 95.0)      // zeilen neer en roeien, daarna wrikt de stuurman mee
+	{
+		WalIn.automaat = false;
+		WalIn.roeien = Nu(96.0);
+		WalIn.wrikken = Nu(110.0);
+		WalIn.groot_trigger = 1.0;
+	}
+	if (Nu(119.0)) Stoppen();
 }

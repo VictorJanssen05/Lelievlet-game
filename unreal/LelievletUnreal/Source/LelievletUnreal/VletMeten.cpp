@@ -7,6 +7,8 @@
 #include "GameFramework/Actor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "UObject/ObjectKey.h"
+#include "UObject/UObjectIterator.h"
 #include "VletHulp.h"
 
 namespace
@@ -77,5 +79,32 @@ FString vletunreal::SchaduwLijst(const UWorld* Wereld)
 	Algo::Sort(Lijst, [](const FSoort& A, const FSoort& B) { return A.Straal * A.Aantal > B.Straal * B.Aantal; });
 	FString Uit = FString::Printf(TEXT("schaduw zonder Nanite: %d stuks\n"), Totaal);
 	for (const FSoort& S : Lijst) Uit += FString::Printf(TEXT("  %s: %d keer, straal %.1f m\n"), *S.Naam, S.Aantal, S.Straal);
+	return Uit;
+}
+
+/// Welke zichtbare modellen verschoven zijn sinds de vorige keer dat je dit vroeg, de meeste eerst. Elk ervan kost de tekendraad tijd.
+FString vletunreal::SchuifLijst(const UWorld* Wereld)
+{
+	static TMap<FObjectKey, FTransform> Was;
+	TMap<FObjectKey, FTransform> Nu;
+	TMap<FString, int32> Soorten;
+	int32 Samen = 0;
+	for (TObjectIterator<UPrimitiveComponent> Deel; Deel; ++Deel)
+	{
+		if (Deel->GetWorld() != Wereld || !Deel->IsRegistered() || !Deel->IsVisible()) continue;
+		const FTransform& T = Deel->GetComponentTransform();
+		const FTransform* Oud = Was.Find(FObjectKey(*Deel));
+		if (Oud && !Oud->Equals(T, UE_SMALL_NUMBER))
+		{
+			const UStaticMeshComponent* Vast = Cast<UStaticMeshComponent>(*Deel);
+			Soorten.FindOrAdd(Vast && Vast->GetStaticMesh() ? Vast->GetStaticMesh()->GetName() : Deel->GetClass()->GetName())++;
+			Samen++;
+		}
+		Nu.Add(FObjectKey(*Deel), T);
+	}
+	Was = MoveTemp(Nu);
+	Soorten.ValueSort([](int32 A, int32 B) { return A > B; });
+	FString Uit = FString::Printf(TEXT("verschoven in een beeld: %d\n"), Samen);
+	for (const TPair<FString, int32>& S : Soorten) Uit += FString::Printf(TEXT("  %d keer %s\n"), S.Value, *S.Key);
 	return Uit;
 }
