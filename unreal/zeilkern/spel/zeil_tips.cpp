@@ -96,8 +96,12 @@ std::string zeiltip_tekst(const Meters& m, const MeterVraag& v) {
 }
 
 std::string zeilstand_tekst(const Meters& m, const MeterVraag& v) {
-	if (!m.grootzeil_op && !m.fok_op && m.vast == 0)      // zonder zeilen drijf je maar wat, dus staat erbij hoe je verder komt
-		return "Zeilen neer. Hijsen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK)) + ". Wrikken: " + (v.controller ? pad_tekst("RT") : toets_naam(GROOT_AAN));
+	if (!m.grootzeil_op && !m.fok_op && m.vast == 0) {      // zonder zeilen drijf je maar wat, dus staat erbij hoe je verder komt
+		if (m.roeit) return "";
+		const std::string wrik = "Zeilen neer. Wrikken: " + (v.controller ? pad_tekst("RT") : toets_naam(GROOT_AAN)), houd = ": houd " + pad_naam(PAD_L3) + " vast";
+		if (v.controller) return wrik + (m.kan_roeien ? ". Hijsen of roeien" : ". Hijsen") + houd;
+		return wrik + ". Hijsen: " + toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK) + (m.kan_roeien ? ". Roeien: " + toets_naam(ROEIEN_OM) : "");
+	}
 	std::string uit;
 	const auto erbij = [&](bool is_zo, const std::string& wat) {
 		if (is_zo) uit += (uit.empty() ? "" : ", ") + wat;

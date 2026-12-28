@@ -14,6 +14,8 @@ constexpr double HUD_RAND = 28.0, HUD_BOVEN = 18.0, HUD_ONDER = 1052.0;      // 
 double hud_maat(double breed);
 /// Alles vanaf nummer van in de lijst zo veel groter, vanuit zijn hoek.
 void hud_groot(std::vector<MeterDing>& uit, size_t van, HudPlek plek, double breed);
+/// Schuift alles vanaf nummer van opzij als een blok daarvan over een paneel links heen valt: rechts en boven zijn de randen van dat paneel.
+void naast_paneel(std::vector<MeterDing>& uit, size_t van, double rechts, double boven);
 void schaal_dingen(std::vector<MeterDing>& uit, size_t van, double ax, double ay, double maat);
 
 }  // namespace vletspel

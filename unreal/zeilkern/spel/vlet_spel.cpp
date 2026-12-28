@@ -57,6 +57,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.uitzitten = invoer["crew_hike_z"];
 	meters.wrikt = ja(invoer["wrikstand"]);
 	meters.roeit = ja(invoer["roeistand"]);
+	meters.kan_roeien = !schouw && !bezig();
 	meters.in_les = bezig();
 	meters.oefent = ponton.bezig();
 	meters.ponton = kan_oefenen() ? lessen::Pontons::LIJST[ponton.bezig() ? ponton.ponton : ponton.bij].naam : "";

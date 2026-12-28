@@ -59,7 +59,17 @@ std::string tekst_van(int wat, const Meters& m) {
 
 }  // namespace
 
-double BedienPaneel::maat(bool links) const { return links ? std::fmin(1.15, hud_maat(breed)) : hud_maat(breed); }
+static double maat_links(double breed) { return std::fmin(1.15, hud_maat(breed)); }
+
+double BedienPaneel::maat(bool links) const { return links ? maat_links(breed) : hud_maat(breed); }
+
+/// In een les kiest de les het weer en de trim, en staat op die plek de uitleg.
+bool BedienPaneel::met_trim(const Meters& m) { return wil_aan(ONTWIKKEL) && !m.in_les && !m.oefent; }
+
+void BedienPaneel::maak_ruimte(std::vector<MeterDing>& uit, size_t van, const Meters& m, double breed) {
+	const double k = maat_links(breed);
+	if (met_trim(m)) naast_paneel(uit, van, HUD_RAND + (LX + LB - HUD_RAND) * k, HUD_RAND + (LY - HUD_RAND) * k);
+}
 
 BedienPaneel::Muis BedienPaneel::naar(const Muis& m, bool links) const {
 	Muis u = m;
@@ -95,7 +105,7 @@ void BedienPaneel::werk(double b, bool tonen, const Muis& muis, const Meters& m)
 	zetten.clear();
 	knop = ACTIES;
 	breed = b;
-	trim = wil_aan(ONTWIKKEL) && !m.in_les && !m.oefent;      // daar kiest de les het weer en de trim, en staat op die plek de uitleg
+	trim = met_trim(m);
 	open = tonen && (wil_aan(ONTWIKKEL) || wil_aan(MUIS_STUREN)) && !m.te_voet && m.motorboot.empty() && !m.klus;
 	if (!open || !muis.vast) {
 		vast = -1;
