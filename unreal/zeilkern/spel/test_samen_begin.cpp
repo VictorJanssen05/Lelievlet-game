@@ -238,7 +238,7 @@ void zelf_openen() {
 }
 
 int main(int argc, char** argv) {
-	std::setvbuf(stdout, nullptr, _IOLBF, 0);
+	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	const std::string spel = argv[1];
 	if (argc > 2) svg_map = argv[2];
 	for (VletSpel* s : {&a, &b}) {

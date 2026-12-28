@@ -277,7 +277,7 @@ void vinden() {
 }
 
 int main() {
-	setvbuf(stdout, nullptr, _IOLBF, 0);
+	setvbuf(stdout, nullptr, _IONBF, 0);
 	berichten();
 	race();
 	samen();

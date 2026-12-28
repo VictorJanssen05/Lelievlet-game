@@ -135,7 +135,7 @@ void opnieuw() {
 }  // namespace
 
 int main(int, char** argv) {
-	std::setvbuf(stdout, nullptr, _IOLBF, 0);
+	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	const std::string spel = argv[1];
 	net::Instellingen i;
 	i.naam = "Proefspel";

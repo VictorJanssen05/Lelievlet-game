@@ -42,24 +42,26 @@ void vloeiend() {
 		in(i).automaat = true;
 		in(i).koers_doel = 100.0 + 12.0 * i;
 	}
-	s(GUUS).neem_motorboot(0);
+	s(GUUS).leg_motorboot(0, -489.0, 33.0, 180.0);      // in open water: uit de haven raakt hij soms een steiger of de oever, en dan schokt hij echt
 	in(GUUS).gas = 1.0;
-	in(GUUS).roer = 0.15;
+	in(GUUS).roer = 0.4;
 	w.loop(10.0);
 	Schok boten, rib, eigen;
 	std::vector<Schok> per(ALLEN);
-	double klok = 0.0;
+	double klok = 0.0, traagst = 1e9;
 	w.tot(20.0, [&] {
 		for (int k = 1; k < ALLEN; k++) if (const AndereBoot* b = k == GUUS ? nullptr : w.boot(ANNA, NAMEN[k])) per[k].kijk(b->boot.plek);
 		rib.kijk(s(ANNA).motorboten()[0].boot.plek);
 		eigen.kijk(s(GUUS).vaartuig().plek);
+		traagst = std::fmin(traagst, s(GUUS).meters().vaart_kn);
 		for (int k = 1; k < ALLEN; k++) klok = std::fmax(klok, std::fabs(s(k).tijd() - s(ANNA).tijd()));
 		return false;
 	});
 	for (Schok& q : per) boten.alle.insert(boten.alle.end(), q.alle.begin(), q.alle.end());
 	w.kijk(klok < 0.05, "de klokken schelen hooguit " + getal(klok * 1000.0) + " ms");
 	w.kijk(boten.deel(1.0) < 0.04, "zes vletten varen vloeiend: hooguit " + getal(boten.deel(1.0) * 100.0) + " cm schok in een beeld, meestal onder " + getal(boten.deel(0.99) * 100.0));
-	w.kijk(rib.deel(1.0) < 0.15, "de RIB ook, " + getal(s(GUUS).meters().vaart_kn) + " kn: hooguit " + getal(rib.deel(1.0) * 100.0) + " cm, meestal onder " + getal(rib.deel(0.99) * 100.0) + "; bij Guus zelf " + getal(eigen.deel(1.0) * 100.0));
+	w.kijk(traagst > 15.0, "de RIB vaart nergens tegenaan, minstens " + getal(traagst) + " kn");
+	w.kijk(rib.deel(1.0) < 0.10, "de RIB ook, " + getal(s(GUUS).meters().vaart_kn) + " kn: hooguit " + getal(rib.deel(1.0) * 100.0) + " cm, meestal onder " + getal(rib.deel(0.99) * 100.0) + "; bij Guus zelf " + getal(eigen.deel(1.0) * 100.0));
 	for (int i = 0; i < ALLEN; i++) in(i) = {};
 }
 
@@ -155,7 +157,7 @@ void race() {
 }
 
 int main(int argc, char** argv) {
-	std::setvbuf(stdout, nullptr, _IOLBF, 0);
+	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	if (argc < 2) return 1;
 	w.map = argv[1];
 	const bool is_race = argc > 2 && std::string(argv[2]) == "race";
