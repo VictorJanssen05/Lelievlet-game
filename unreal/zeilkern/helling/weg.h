@@ -17,6 +17,8 @@ public:
 	void rooster();
 	/// Looproute zonder onnodige knikken; het laatste punt is altijd naar.
 	std::vector<Plek> pad(const Plek& van, const Plek& naar) const;
+	/// Kun je deze route echt lopen? pad geeft ook iets als er geen weg is.
+	bool heel(const Plek& van, const std::vector<Plek>& pad) const;
 
 private:
 	Vakken v;

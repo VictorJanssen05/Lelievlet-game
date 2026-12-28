@@ -178,6 +178,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 - `terrein.h`, `terrein.cpp`: maten, muren, vloer en de schuifdeur; `muren.cpp`: gemaakt door `gereedschap/helling_muren.gd`, niet met de hand wijzigen
 - `kar.h`, `kar.cpp`: de kar op de rails; `erf.h`, `erf.cpp`: de kar los over het erf en in de loods; `hulp.h`, `hulp.cpp`: de scouts die komen helpen; `klussers.h`, `klussers.cpp`: de scouts die altijd in de loods klussen; `weg.h`, `weg.cpp`: hun weg zoeken
 - In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`, `spel/scouts_aan_wal.cpp` (wie er niet helpt); de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`, ruilen van boot in `spel/tweede_boot.cpp`
+- `helling/thuis.cpp`: wat de scouts aan wal doen als niemand roept; `helling/lijn_aan.cpp`: een scout die je lijn aanpakt; `spel/test_walscouts.cpp`: de test van allebei, los met `test_spel <map> <metingen> walscouts`
 - `spel/test_helling.cpp`: de test, een hele rit van het water naar de loods en terug, met de metingen van `gereedschap/meet_helling.gd`; los te draaien met `test_spel <map> <metingen> helling`
 
 ## Aan wal: `zeilkern/wal/`
@@ -282,6 +283,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `groene_oever.py`: haalt de stenen kade uit `Bron/route_<n>.glb` waar gras of plantsoen ligt; na `gevels.py`, daarna `route_grond.py`, `route_rand.py`, `groen_buiten.py`, `groen_gemeten.py`, `waterkant.py`, `beschoeiing.py`, `waterkant_route.py` en `straat_route.py`
 - `hekken.py`: `Bron/route_hekken.glb` uit de gemeentekaart, met `ACHTERLAND_CACHE`; na `route_grond.py`
 - `parkeren.py`: `Bron/autos.json`, met `ACHTERLAND_CACHE`; na `route_grond.py`
+- `bloemen.py`: `Bron/groei_paars.glb`, `groei_wit.glb` en `groei_geel.glb`; opnieuw draaien na `export.gd`
 - `riet.py`: `Bron/groei_riet.glb`; opnieuw draaien na `export.gd`, die er een grovere pol neerzet
 - `luchtfoto.py`: haalt de luchtfoto langs de vaarroute op; `groen_gemeten.py`: struiken erbij in `struiken_route.json`, na `groen_buiten.py`; `waterkant_route.py`: hoge halmen in `waterkant.json`, na `waterkant.py`. Alle drie met `ACHTERLAND_CACHE`
 - `bruggen.py`: `Bron/route_bruggen.glb`, uit `data/route/route.json`
@@ -348,6 +350,7 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 ## Overig
 
 - `OVERSTAP.md`: plan, stand en leerpunten
+- `gereedschap/namen_controle.py`: zoekt namen in de C++ die een lid van `AVletPawn` verbergen, want daar bouwt Unreal niet mee.
 - `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand) en `gereedschap/anders_controle.py` (bestaat elk onderdeel uit `ANDERS`)
 - `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; `harderhaven/` is wat daar anders is; niet lezen, wel groot
 - `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie

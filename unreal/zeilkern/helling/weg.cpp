@@ -31,6 +31,15 @@ bool Weg::vrij_zicht(const Plek& p, const Plek& q) const {
 	return true;
 }
 
+bool Weg::heel(const Plek& van, const std::vector<Plek>& pad) const {
+	Plek p = van;
+	for (const Plek& q : pad) {
+		if (!vrij_zicht(p, q)) return false;
+		p = q;
+	}
+	return !pad.empty();
+}
+
 std::vector<Plek> Weg::pad(const Plek& van, const Plek& naar) const {
 	std::vector<Plek> ruw;
 	const int begin = vakje(van), eind = vakje(naar);

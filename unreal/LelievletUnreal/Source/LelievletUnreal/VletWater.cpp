@@ -64,6 +64,8 @@ void AVletPawn::MaakWater()
 			FLinearColor Kleur;
 			if (WaterMateriaal->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Waterkleur")), Kleur)) WaterMateriaal->SetVectorParameterValue(TEXT("Waterkleur"), Kleur * Lichter);
 		}
+		float Fase = 0.0f;      // waar het water zonlicht heen verstrooit: -1 terug naar de zon, 0 alle kanten op, 1 rechtdoor
+		if (FParse::Value(FCommandLine::Get(), TEXT("-waterfase="), Fase)) WaterMateriaal->SetScalarParameterValue(TEXT("Waterfase"), FMath::Clamp(Fase, -0.95f, 0.95f));
 	}
 }
 

@@ -21,6 +21,12 @@ GRAS = {"gras": (0.170, 0.285, 0.055), "gazon": (0.125, 0.172, 0.042), "madelief
 GROND = "float3(0.074, 0.111, 0.025)"      # gemiddelde van ondergrond/gras_kleur.jpg
 
 
+# Bloemen: groene stelen, een geel hart en bloemblaadjes in hun eigen kleur. D = welk deel van de plant (gereedschap/grond/bloemen.py).
+BLOEM = {"paars": (0.300, 0.075, 0.270), "wit": (0.660, 0.660, 0.610), "geel": (0.720, 0.500, 0.025)}
+BLOEM_CODE = ("float3 k = D < 0.25 ? float3(0.070, 0.125, 0.035) * lerp(0.45, 1.15, smoothstep(0.0, 0.6, H)) : D < 0.75 ? float3(0.600, 0.380, 0.030) : float3(%.3f, %.3f, %.3f);\n"
+              "return k * lerp(float3(0.82, 0.86, 0.80), float3(1.16, 1.10, 1.18), R);")
+
+
 def soorten():
     with open(os.path.join(PROJECT, "..", "zeilkern", "wal", "groei.cpp"), encoding="utf-8") as f:
         return re.findall(r'"(\w+)"', re.search(r"GROEI_NAAM\[GROEI_SOORTEN\] = \{(.*?)\};", f.read(), re.S).group(1))
@@ -33,7 +39,7 @@ def planten(naam, assen):
         return
     m = mesh("groei_" + naam)
     eigen = naam in MATEN      # kleuren uit het palet, geen foto met doorzichtige randen
-    if naam in ("weide", "riet"):      # geen plaatje in het model: het materiaal weet de kleur
+    if naam in ("weide", "riet") or naam in BLOEM:      # geen plaatje in het model: het materiaal weet de kleur
         plaat = None
     elif eigen:
         plaat = [a for a in (eal.load_asset(p) for p in eal.list_assets(MAP + "/groei_" + naam, recursive=True)) if isinstance(a, unreal.Texture2D)][0]
@@ -90,10 +96,10 @@ def gras_kleur(m, soort, k, toeval, h, assen):
     return hlsl(m, GRAS_CODE % ((GROND,) + GRAS[soort]), invoer, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
 
 
-def riet_kleur(m, uv, toeval, h):
+def deel_kleur(m, code, uv, toeval, h):
     deel = knoop(m, unreal.MaterialExpressionComponentMask, -1000, 500, r=False, g=True, b=False, a=False)
     mel.connect_material_expressions(uv, "", deel, "")
-    return hlsl(m, RIET_CODE, [("R", toeval, ""), ("H", h, ""), ("D", deel, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
+    return hlsl(m, code, [("R", toeval, ""), ("H", h, ""), ("D", deel, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
 
 
 def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
@@ -109,7 +115,8 @@ def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
     mel.connect_material_expressions(uv, "", h, "")
     toeval = knoop(m, unreal.MaterialExpressionPerInstanceRandom, -1200, 400)
     plat = getal(m, 1.0 if hoog < 0.2 else 0.0, 450)      # een waterlelie heeft geen donkere voet
-    k = gras_kleur(m, soort, (t, "RGB" if plaat else ""), toeval, h, assen) if soort in GRAS else riet_kleur(m, uv, toeval, h) if soort == "riet" else hlsl(m, KLEUR_CODE, [("K", t, "RGB"), ("R", toeval, ""), ("H", h, ""), ("Plat", plat, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
+    code = RIET_CODE if soort == "riet" else BLOEM_CODE % BLOEM[soort] if soort in BLOEM else ""
+    k = gras_kleur(m, soort, (t, "RGB" if plaat else ""), toeval, h, assen) if soort in GRAS else deel_kleur(m, code, uv, toeval, h) if code else hlsl(m, KLEUR_CODE, [("K", t, "RGB"), ("R", toeval, ""), ("H", h, ""), ("Plat", plat, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
     vast(k, "", MP.MP_BASE_COLOR)
     door = knoop(m, unreal.MaterialExpressionMultiply, -300, 600)
     mel.connect_material_expressions(k, "", door, "A")

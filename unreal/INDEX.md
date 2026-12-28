@@ -116,6 +116,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
 | Motoren: welke opname bij welke boot, starten en afslaan, op afstand | `spel/geluid.cpp`, `spel/klanken.cpp`, `spel/vlet_klank.cpp` | `motormix`, `motorklank`, `motoren`, `luister_motoren` |
 | Galm en verkeer onder een brug, dof in een kajuit | `spel/vlet_klank.cpp`, `Source/VletKlanken.cpp` | `luister_hol`, `Ruimte` |
+| Harderhaven: de N302, de Harderbrug en de zeilschool; geluid draagt verder met de wind mee | `spel/vlet_klank.cpp` | `N302`, `luister_wal`, `luister_hol`, `draagt` |
 | Riet, vogels, oever, jachthaven, zeilen, gijp, golfklappen, hijsen, wrikken, hozen en aanleggen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `aan_boord`, `eenmalig` |
 | Andere zeilboten (romp, klapperende zeilen), kinderen op het strand, kinderboerderij, kerkklokken | `spel/vlet_klank.cpp`, `spel/vogels.cpp` | `luister_anderen`, `luister_wal`, `BOERDERIJ` |
 | Wat er om je heen geluid maakt: riet, bomen, masten, motoren van anderen | `spel/vlet_klank.cpp` | `kijk_rond`, `luister` |
@@ -215,7 +216,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
-| In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `LAAT`, `HARD` |
+| In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
@@ -329,8 +330,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Echte kleur van opvallende gebouwen langs de vaarroute (tabel) | `gereedschap/grond/gevelkleur.py` | `GEBOUWEN` |
 | Ramen in de huizen langs de vaarroute | `gereedschap/grond/route_ramen.py`; neerzetten: `Python/plas/sier.py` | `losse_ramen`, `hoger` (boven twaalf lagen), `raam_in`; `sier` |
 | Riet en oevergras in de verte (plas en Harderhaven) | plekken: `gereedschap/grond/oever_ver.py`; neerzetten: `Python/plas/waterkant.py` | `pollen`; `oever_ver` |
+| Kattenstaart, margriet en boterbloem: vorm | `gereedschap/grond/bloemen.py` (`Bron/groei_paars.glb`, `groei_wit.glb`, `groei_geel.glb`); kleur: `Python/plas/groei.py` | `kattenstaart`, `weidebloem`; `BLOEM` |
 | Riet: vorm van stengels, bladeren en pluimen | `gereedschap/grond/riet.py` (`Bron/groei_riet.glb`) | `pol`, `STENGELS` |
-| Riet: kleur | `LelievletUnreal/Content/Python/plas/groei.py` | `riet_kleur`, `RIET_CODE` |
+| Riet: kleur | `LelievletUnreal/Content/Python/plas/groei.py` | `deel_kleur`, `RIET_CODE` |
 | Houten beschoeiing: planken, palen en dekplank, op de plas en de vaarroute | plekken en modellen: `gereedschap/grond/beschoeiing.py`; neerzetten: `Python/plas/beschoeiing.py` | `model`, `stukken`; `beschoeiing` |
 | Struiken langs de waterkant, volle wilgen en elzen tot in het water, het eiland voor de Maasgroep | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken`; `KROON`, `kronen`; `EILAND`, `eiland`; `TONG`, `lage_rand` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |
@@ -362,7 +364,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenhelling: de kar op de rails, hoe zwaar hij trekt | `helling/kar.cpp` | `nodig`, `rij`, `gelicht`, `boven_de_kar` |
 | Botenloods: de kar los over het erf, waar hij past, parkeren | `helling/erf.cpp` | `past`, `rij`, `parkeer`, `op_rails`, `haal` |
 | Helling en loods: scouts die komen helpen | `helling/hulp.cpp` | `roep`, `naar_huis`, `verder` |
-| Scouts aan wal bij Maasgroep 18 en Stella Maris: waar ze zitten, kletsen en lopen | `helling/hulp.cpp`, neerzetten in `spel/scouts_aan_wal.cpp` | `THUIS`, `leef`, `zet_thuis` |
+| Scouts aan wal bij Maasgroep 18 en Stella Maris: waar ze zitten, kletsen en lopen, waar ze naar kijken en wanneer ze zwaaien | `helling/thuis.cpp`, neerzetten in `spel/scouts_aan_wal.cpp` | `THUIS`, `leef`, `klets`, `let_op`, `zet_thuis`, `kijk_rond`; test `spel/test_walscouts.cpp` |
+| Bemanning kijkt naar een andere boot die dichtbij komt, en een van de maten zwaait | `spel/buurboot.cpp`, `spel/bemanning.cpp`, `wal/lijf_groet.cpp` | `zoek_buur`, `Bemanning::groet`, `Lijf::groet`; test `spel/test_groet.cpp` |
+| Een scout pakt je lijn aan als je aanlegt | `helling/lijn_aan.cpp`, wanneer in `spel/scouts_aan_wal.cpp`, hurken in `wal/lijf_verzet.cpp` | `pak_lijn`, `lijn_klaar`, `hand_aan_lijn`, `vraag_lijn`, `hurk` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
 | Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |
