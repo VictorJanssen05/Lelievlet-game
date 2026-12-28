@@ -28,6 +28,21 @@ int test_uitleg(const std::string& spel) {
 	vaar(600);
 	kijk(s.uitleg().merken.empty() && s.uitleg().meting.regels.empty() && s.zeil(0).kleuren.empty(), "eerst staat alles uit");
 	kijk(s.uitleg().wol[0].size() == 4 && s.uitleg().wol[1].size() == 4 && s.uitleg().wol[0][0].size() == 5, "wolletjes: twee per zeil, aan elke kant");
+	double dichtst = 9.0, vast = 0.0;      // m van het doek, aan de goede kant
+	for (int i = 0; i < 300; i++) {
+		vaar(1);
+		for (int kant = 0; kant < 2; kant++) for (size_t w = 0; w < s.uitleg().wol[kant].size(); w++) for (const Punt& p : s.uitleg().wol[kant][w]) {
+			const Zeil& z = s.zeil(w < 2 ? 0 : 1);
+			double ver = 1e9, af = 0.0;
+			for (size_t k = 0; k < z.punten.size(); k++) {
+				const double x = p.x - z.punten[k].x, y = p.y - z.punten[k].y, h = p.z - z.punten[k].z, d = x * x + y * y + h * h;
+				if (d < ver) ver = d, af = (x * z.normalen[k].x + y * z.normalen[k].y + h * z.normalen[k].z) * (kant == 1 ? -1.0 : 1.0);
+			}
+			dichtst = std::fmin(dichtst, af);
+			if (&p == &s.uitleg().wol[kant][w][0]) vast = std::fmax(vast, af);
+		}
+	}
+	kijk(dichtst > 0.008 && vast < 0.02 && s.zeil(0).normalen[200].z < 0.0, "de wolletjes zitten aan hun kant vast op het doek, dichtst bij " + std::to_string(dichtst) + " m, vast op " + std::to_string(vast) + " m");
 
 	druk(TOON_PIJLEN);
 	kijk(s.meters().bericht == "Krachtpijlen: aan" && s.meters().toon == TOON_PIJLEN, "krachtpijlen aan");
