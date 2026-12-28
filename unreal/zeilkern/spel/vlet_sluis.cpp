@@ -15,7 +15,7 @@ constexpr double KAST_LANGS = 1.05, KAST_AF = 0.80;       // m van het scharnier
 constexpr double STANG_UIT = 0.50, STANG_NAAST = 0.33, STANG_HOOG = 0.16;      // m: zo ver van het scharnier zit hij aan het blad, naast de loopplank, en boven de kade
 constexpr double DROOGT = 0.012;                          // m/s: zo snel zakt de natte rand op de muur achter het water aan
 constexpr double ZIE = 160.0, ZIE_LEK = 70.0, HOOR = 45.0; // m
-constexpr int EERSTE = Schroefwater::BOTEN - 2;           // de laatste twee banen van het schroefwater zijn van de schuiven
+constexpr int EERSTE = Schroefwater::BOEGEN - 2;          // twee banen van het schroefwater zijn van de schuiven
 const SchroefSoort SCHUIFSTRAAL{"schuif", 0.55, 0.45, 0.6, 1000.0, 1.0, 5.0, 0.3};
 }  // namespace
 

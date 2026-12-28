@@ -31,7 +31,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 }
 
 void Server::stop() {
-	lijn.sluit();
+	lijn.sluit(true);
 	spelers.clear();
 	klanten.clear();
 }

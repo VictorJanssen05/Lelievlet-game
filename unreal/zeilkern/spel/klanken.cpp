@@ -6,8 +6,10 @@
 
 namespace vletspel {
 
-const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "rib_laag", "diesel_klein", "diesel_groot_laag"};
-const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}, {"stootwil", 4}, {"hoos", 2}, {"anker", 1}, {"sluis_klap", 1}};
+const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "brug", "kinderen", "vaart", "zeil_klapper",
+	"rib_laag", "rib_hoog", "diesel_klein", "diesel_groot_laag", "diesel_groot_hoog", "viertakt_laag", "viertakt_hoog"};
+const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}, {"stootwil", 4}, {"hoos", 2}, {"anker", 1}, {"sluis_klap", 1},
+	{"start_buitenboord", 1}, {"start_diesel", 1}, {"start_schip", 1}, {"uit_buitenboord", 1}, {"uit_diesel", 1}, {"uit_schip", 1}};
 
 namespace {
 double glad_deel(double van, double tot, double x) {
@@ -18,7 +20,13 @@ double meter(const Punt& a, const Punt& b) { return std::hypot(a.x - b.x, a.y - 
 /// Van heel veel wordt het niet meer dan 1.
 double vol_van(double veel, double half) { return veel / (veel + half); }
 
-constexpr double TOEREN[3] = {900.0, 1100.0, 575.0};      // waarbij de drie motoren opgenomen zijn (geluid.cpp)
+// per soort motor (geluid.h): zijn twee lussen, hoe ver hij draagt, en de opnames van starten en afslaan
+constexpr int MOTOR_LUS[KLANKEN][2] = {{L_BUITENBOORD, L_BUITENBOORD_HOOG}, {L_DIESEL, -1}, {L_SCHIP, L_SCHIP_HOOG}, {L_VIERTAKT, L_VIERTAKT_HOOG}};
+constexpr double MOTOR_OOR[KLANKEN] = {15.0, 15.0, 25.0, 13.0};      // m: zo ver weg klinkt hij half zo hard
+const char* const START[KLANKEN] = {"start_buitenboord", "start_diesel", "start_schip", "start_buitenboord"};
+const char* const UIT[KLANKEN] = {"uit_buitenboord", "uit_diesel", "uit_schip", "uit_buitenboord"};
+constexpr double START_VAN[KLANKEN] = {0.9, 0.7, 1.7, 0.9}, START_TOT[KLANKEN] = {2.0, 1.9, 3.8, 2.0};      // s: dan slaat hij aan, en dan is de opname uit
+constexpr double VOGEL_MAX = 0.55;                        // een vogel vlak naast je overstemt geen motor
 constexpr double BOOT_OOR = 10.0;                         // m: zo ver van de boot klinkt hij half zo hard
 }  // namespace
 
@@ -105,23 +113,62 @@ void Klanken::verder(const KlankStand& s, const Vogels::Waar& waar, double dt) {
 		lussen[nr].kant = std::clamp((meter(s.oor, lussen[nr].plek) - 3.0) / 10.0, 0.0, 0.8);
 		zet(nr, buiten * hard, toon, per_s);
 	};
-	deuren(L_SLUIS_WATER, s.sluis.water, s.sluis.water_plek, 0.9 + 0.15 * s.sluis.water, 3.0);
+	deuren(L_SLUIS_WATER, 0.7 * s.sluis.water, s.sluis.water_plek, 0.9 + 0.15 * s.sluis.water, 3.0);
 	deuren(L_SLUIS_DEUR, s.sluis.deur, s.sluis.deur_plek, 1.0, 2.0);
 	deuren(L_SLUIS_LEK, 0.35 * s.sluis.lek, s.sluis.lek_plek, 1.0, 1.5);
+	// onder een brug: auto's boven je hoofd, en alles galmt
+	lussen[L_BRUG].plek = s.brug_plek;
+	lussen[L_BRUG].kant = 0.7 * (1.0 - s.brug);
+	zet(L_BRUG, buiten * 0.5 * s.brug * (s.dag == 3 ? 0.5 : 1.0), 1.0, 1.5);
+	// wat er om je heen vaart en speelt
+	const auto daar = [&](Lus nr, double hard, const Punt& plek, double kant, double toon) {
+		if (hard > 0.0) lussen[nr].plek = plek;
+		lussen[nr].kant = kant;
+		zet(nr, buiten * hard, toon, 2.0);
+	};
+	const double buitenspelen = s.dag >= 2 ? 0.0 : s.dag == 1 ? 0.5 : 1.0;      // 's avonds zijn ze naar huis
+	daar(L_KINDEREN, 0.45 * buitenspelen * s.kinderen * (1.0 - 0.5 * ruist), s.kinderen_plek, 0.8, 1.0);
+	daar(L_ANDER_VAART, 0.7 * s.ander_vaart.hard, s.ander_vaart.plek, 1.0, 1.05);
+	daar(L_ANDER_KLAPPER, 0.8 * s.ander_klapper.hard, s.ander_klapper.plek, 1.0, 0.95);
+	hol += (s.hol - hol) * (eerste ? 1.0 : std::min(1.0, dt * 3.0));
+	binnen = s.binnen;
 	// boten van anderen, of je eigen motorboot terwijl jij op het dek loopt
-	for (int k = 0; k < 3; k++) {
+	for (int k = 0; k < KLANKEN; k++) {
 		const KlankStand::Motor& m = s.motor[k];
-		LusKlank& l = lussen[L_BUITENBOORD + k];
-		if (m.toeren > 1.0) l.plek = m.plek;
-		l.kant = m.ver > 3.0 ? 1.0 : 0.0;      // half om half zou twee keer dezelfde motor zijn
-		zet(static_cast<Lus>(L_BUITENBOORD + k), m.toeren > 1.0 ? (k == 2 ? 0.55 : 0.45) * std::min(1.0, 2.0 * afstand_deel(m.ver, k == 2 ? 25.0 : 15.0) - 0.08) : 0.0, m.toeren > 1.0 ? std::clamp(std::pow(m.toeren / TOEREN[k], 0.7), 0.5, 2.0) : l.toon, 4.0);
+		const bool aan = m.toeren > 1.0;
+		const MotorMix mix = motormix(m.toeren, m.gas, static_cast<Klank>(k));
+		const double hoor = aan ? std::max(0.0, std::min(1.0, 2.0 * afstand_deel(m.ver, MOTOR_OOR[k]) - 0.08)) : 0.0;
+		for (int h = 0; h < 2; h++) {
+			const int nr = MOTOR_LUS[k][h];
+			if (nr < 0) continue;
+			LusKlank& l = lussen[nr];
+			if (aan) l.plek = m.plek;
+			l.kant = m.ver > 3.0 ? 1.0 : 0.0;      // half om half zou twee keer dezelfde motor zijn
+			zet(static_cast<Lus>(nr), hoor * (h == 0 ? mix.laag : mix.hoog), aan ? (h == 0 ? mix.toon_laag : mix.toon_hoog) : l.toon, 4.0);
+		}
 	}
+	motoren(s, dt);
 	aan_boord(s, dt);
 	eenmalig(s, dt);
 	std::vector<VogelRoep> roepen;
 	vogels.verder(s.oor, s.dag, s.stad, s.wind, waar, s.dieren, dt, roepen);
-	for (const VogelRoep& v2 : roepen) eens.push_back({v2.soort->naam, v2.nr, K_NATUUR, std::min(v2.sterkte * buiten, 1.0), v2.toon, v2.plek});
+	for (const VogelRoep& v2 : roepen) eens.push_back({v2.soort->naam, v2.nr, K_NATUUR, std::min(v2.sterkte, VOGEL_MAX) * buiten, v2.toon, v2.plek});
 	eerste = false;
+}
+
+/// Starten en afslaan: eerst de opname van de startmotor, en als de motor aanslaat komen de lussen erin.
+void Klanken::motoren(const KlankStand& s, double dt) {
+	start_t += dt;
+	for (const KlankStand::Startsein& m : s.gestart) {
+		const int k = static_cast<int>(m.klank);
+		const double hoor = m.eigen ? 1.0 : std::min(1.0, 2.0 * afstand_deel(meter(s.oor, m.plek), MOTOR_OOR[k]));
+		roep(m.aan ? START[k] : UIT[k], 1, K_MOTOR, 0.45 * hoor, m.plek);
+		if (!m.eigen || !m.aan) continue;
+		start_t = 0.0;
+		start_van = START_VAN[k];
+		start_tot = START_TOT[k];
+	}
+	start = glad_deel(start_van, std::max(start_tot, start_van + 0.1), start_t);
 }
 
 /// Vastmaken en losgooien, het anker, stootwillen, hozen en de sluisdeur die dichtslaat.

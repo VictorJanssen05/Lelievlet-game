@@ -11,10 +11,14 @@ struct Gevonden {
 	int poort = 0, spelers = 0, hooguit = 0, gebied = 0;
 	bool race = false, vast = false;
 	Wind wind;
+	bool bezig = false;                    // de toeter van de wedstrijd is al gegaan
 	bool vol() const { return spelers >= hooguit; }
 };
 
+/// De VERSIE van wie dit briefje schreef; 0 als het geen briefje van dit spel is.
+int briefje_versie(const std::string& t);
 std::string vraag_briefje(int nr);
+/// Ook van een andere versie. Aan ons antwoord ziet die dat er een spel is waar hij niet bij kan.
 bool is_vraag(const std::string& t, int& nr);
 /// huis: een eigen nummer per server. Zo herken je hem als hij op twee adressen antwoordt, bijvoorbeeld op de wifi en via internet.
 std::string antwoord_briefje(int nr, const std::string& huis, bool mag_openen, const std::vector<Gevonden>& spellen);

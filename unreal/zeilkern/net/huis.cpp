@@ -42,7 +42,7 @@ std::vector<Gevonden> Huis::lijst() const {
 	std::vector<Gevonden> uit;
 	for (const auto& s : spellen) {
 		const Instellingen& i = s->inst;
-		uit.push_back({"", i.naam, i.spelversie, i.poort, static_cast<int>(s->spelers.size()), i.hooguit, i.gebied, i.race, i.vast, i.wind});
+		uit.push_back({"", i.naam, i.spelversie, i.poort, static_cast<int>(s->spelers.size()), i.hooguit, i.gebied, i.race, i.vast, i.wind, i.race && s->wedstrijd()->fase >= net::Wedloop::BEZIG});
 	}
 	return uit;
 }

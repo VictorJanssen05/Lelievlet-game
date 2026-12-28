@@ -38,9 +38,15 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	KlankStand klankstand;
 	std::unordered_map<int64_t, float> bomen;      // hoeveel er per vak staan
 	double klank_tijd = 0.0, klank_wacht = 0.0, klank_hijs = 0.0;
+	struct AnderWas { Punt plek; double vx = 0.0, vz = 0.0; };
+	std::vector<AnderWas> ander_was;
+	std::vector<bool> motor_liep;  // per motorboot, in het vorige beeld
 	void tel_bomen(const Variant& scene);
 	void kijk_rond(KlankStand& s);
 	void luister(const Punt& oor, int dag);
+	void luister_motoren(KlankStand& s);
+	void luister_hol(KlankStand& s);
+	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
@@ -176,6 +182,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Zog { Vector3 was; double vaart = 0.0; bool er = false; } zog[Schroefwater::ZEILERS];
 	void volg_schroef(int nr, double dt);
 	void volg_kielzog(int nr, const Houding& boot, double half_lang, double half_breed, double dt);
+	void volg_boeg(int nr, double dt);
 	void zet_vlaggen(double dt);
 	void zet_zwanen(const Punt& oog, double dt);
 	int kan_motorboot() const;
