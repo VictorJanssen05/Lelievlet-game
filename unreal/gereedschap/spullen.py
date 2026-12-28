@@ -1,4 +1,5 @@
-"""Legt op het voordek van de vlet wat er op een echte vlet ook ligt: een opgeschoten landvast aan het oog op de boeg en een puts om te hozen.
+"""Legt in de kuip van de vlet wat er in een echte vlet ook ligt: een opgeschoten landvast aan stuurboord en een puts om te hozen aan bakboord.
+Ze liggen net achter de voorste doft, vrij van ieders voeten (aan_boord.bin) en van de schoten (VLOER in zeilkern/spel/vlet_schoot.cpp).
 
     python3 unreal/gereedschap/spullen.py
 Draai dit na gereedschap/export.gd en gereedschap/schoot.py. Nog een keer draaien kan geen kwaad. Meters, in de assen van de boot.
@@ -15,9 +16,9 @@ STOFFEN = {TOUW: ([0.56, 0.47, 0.31], 0.0, 0.85), PUTS: ([0.020, 0.021, 0.022], 
 DIK = 0.006                         # m, straal van een landvast van 12 mm
 
 
-def dek(x, z):
-    """Hoogte van het voordek, gemeten aan vlet_romp.glb: het loopt op naar de boeg en is een beetje bol."""
-    return 0.2445 + 0.0555 * x - 0.13 * z * z
+def vloer(x):
+    """Hoogte van de buikdenning in de kuip, gemeten aan vlet_romp.glb: hij loopt een beetje af naar voren."""
+    return -0.1100 - 0.0275 * x
 
 
 def vloeiend(p, per=8):
@@ -55,17 +56,15 @@ def touwtje(pad, dik, rond=7):
 
 
 def landvast():
-    """Zeven bochten die net niet op elkaar liggen, met een paar slagen om het midden, en het vaste eind naar de boeg."""
-    x0, z0, slagen = 1.66, 0.30, 7
+    """Zeven bochten die net niet op elkaar liggen, dwars in de boot, met een paar slagen om het midden en het losse eind ernaast."""
+    x0, z0, slagen = 0.25, 0.30, 7
     a = np.linspace(0.0, slagen * 2 * np.pi, slagen * 30)
-    r = 0.155 + 0.016 * np.sin(a * 0.37 + 0.8) + 0.009 * np.sin(a * 1.13)
-    x, z = x0 + r * 1.35 * np.cos(a) + 0.012 * np.sin(a * 0.61), z0 + r * 0.72 * np.sin(a) + 0.012 * np.cos(a * 0.43)
-    ring = np.c_[x, dek(x, z) + DIK * (1.0 + 1.5 * a / (2 * np.pi)), z]
-    lig = lambda u, v, op=0.0: (u, dek(u, v) + DIK + op, v)
-    vast = vloeiend([ring[-2], ring[-1], lig(1.95, 0.33, 0.03), lig(2.12, 0.24), lig(2.26, 0.11), lig(2.42, 0.07), lig(2.52, 0.02), (2.58, 0.425, 0.0)])
+    r = 0.145 + 0.014 * np.sin(a * 0.37 + 0.8) + 0.008 * np.sin(a * 1.13)
+    x, z = x0 + r * 0.70 * np.sin(a) + 0.010 * np.cos(a * 0.43), z0 + r * 1.30 * np.cos(a) + 0.010 * np.sin(a * 0.61)
+    ring = np.c_[x, vloer(x) + DIK * (1.0 + 1.5 * a / (2 * np.pi)), z]
     b = np.linspace(0.0, 5 * 2 * np.pi, 5 * 16)
-    slag = np.c_[x0 - 0.025 + 0.05 * b / b[-1], dek(x0, z0 + 0.112) + 0.036 + 0.044 * np.cos(b), z0 + 0.112 + 0.030 * np.sin(b)]
-    return [touwtje(ring, DIK), touwtje(vast, DIK), touwtje(slag, DIK)]
+    slag = np.c_[x0 - 0.100 + 0.030 * np.sin(b), vloer(x0) + 0.036 + 0.044 * np.cos(b), z0 - 0.025 + 0.05 * b / b[-1]]
+    return [touwtje(ring, DIK), touwtje(slag, DIK)]
 
 
 def draai(lijn, n=36):
@@ -84,19 +83,19 @@ def draai(lijn, n=36):
 
 def puts():
     """Een zwarte rubberen puts van 24 cm hoog, met zijn hengsel om en een eind touw erin."""
-    x, z, hoog, onder, boven = 2.02, -0.33, 0.24, 0.095, 0.130
+    x, z, hoog, onder, boven = 0.23, -0.33, 0.24, 0.095, 0.130
     vorm = [(0.0, 0.0), (onder - 0.004, 0.0), (onder, 0.004)] + [(onder + (boven - onder) * t, hoog * t) for t in (0.1, 0.5, 0.9)]
     vorm += [(boven + 0.006, hoog * 0.93), (boven + 0.007, hoog - 0.004), (boven + 0.003, hoog), (boven - 0.003, hoog - 0.003)]
     vorm += [(onder - 0.005 + (boven - onder) * t, hoog * t) for t in (0.9, 0.5, 0.06)] + [(onder - 0.02, 0.008), (0.0, 0.008)]
     p, n, f = draai(vorm)
-    zet = np.array([x, dek(x, z), z])
+    zet = np.array([x, vloer(x), z])
     h = np.linspace(0, np.pi, 24)
     beugel = np.c_[(boven + 0.008) * np.cos(h), hoog - 0.018 + 0.012 * np.sin(h), (boven + 0.016) * np.sin(h)] + zet
     a = np.linspace(0, 3.6 * 2 * np.pi, 90)
     r = 0.068 + 0.012 * np.sin(a * 0.7)
     touw = np.c_[r * np.cos(a), 0.016 + DIK * a / 5.0, r * np.sin(a)] + zet
-    op_dek = lambda u, v, op=0.0: (x + u, dek(x + u, z + v) + DIK + op, z + v)
-    over = vloeiend([touw[-2], touw[-1], zet + (0.06, 0.16, 0.09), zet + (0.075, hoog + 0.008, 0.111), zet + (0.09, 0.15, 0.145), op_dek(0.10, 0.17, 0.02), op_dek(0.02, 0.20), op_dek(-0.09, 0.17)])
+    op_vloer = lambda u, v, op=0.0: (x + u, vloer(x + u) + DIK + op, z + v)
+    over = vloeiend([touw[-2], touw[-1], zet + (0.06, 0.16, 0.09), zet + (0.075, hoog + 0.008, 0.111), zet + (0.09, 0.15, 0.145), op_vloer(0.10, 0.17, 0.02), op_vloer(0.02, 0.20), op_vloer(-0.09, 0.17)])
     return (p + zet, n, f), touwtje(beugel, 0.003), [touwtje(touw, DIK * 0.7), touwtje(over, DIK * 0.7)]
 
 
