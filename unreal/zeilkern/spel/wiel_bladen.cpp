@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "pad.h"
+#include "voorkeuren.h"
 
 namespace vletspel {
 
@@ -87,7 +88,7 @@ WielBlad rib(const Meters& m) {
 	stand("trim_half", "Motor half", 0.4);
 	stand("trim_uit", "Motor uittrimmen", 1.0);
 	b.knoppen.push_back(knop("uitstappen", "Uitstappen", tik(&Invoer::in_uit), "bij de kant"));
-	b.knoppen.push_back(knop("rib_weg", "RIB opruimen", tik(&Invoer::roep_motorboot)));
+	b.knoppen.push_back(knop("rib_weg", "RIB opruimen", tik(&Invoer::roep_motorboot), "terug in de vlet"));
 	return b;
 }
 
@@ -124,6 +125,9 @@ WielBlad varen(const Meters& m, const std::string& camera) {
 		b.knoppen.push_back(knop("wind_draai", "Wind draaien", stap(&Invoer::wind_draai, 1), "uit het " + windstreek(m.wind_uit)));
 		b.knoppen.push_back(knop("wind_minder", "Minder wind", stap(&Invoer::windkracht, -1), wind));
 		if (m.motorboot.empty()) b.knoppen.push_back(knop("rib", "Naar de RIB", tik(&Invoer::roep_motorboot)));
+		else if (m.motor_soort != "rib") b.knoppen.push_back(knop("vlet", "Terug in de vlet", tik(&Invoer::roep_motorboot)));
+		static const char* const STAND[] = {"uit", "klein", "groot"};
+		b.knoppen.push_back(knop("kaartje", "Kaartje", tik(&Invoer::kaart), STAND[static_cast<int>(wil(KAARTJE)) % 3]));
 	}
 	b.knoppen.push_back(knop("opnieuw", "Opnieuw", tik(&Invoer::opnieuw), m.oefent ? "deze oefening" : m.motorboot.empty() ? "terug naar het begin" : "terug naar zijn plek"));
 	return b;

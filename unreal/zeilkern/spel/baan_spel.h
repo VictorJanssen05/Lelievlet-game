@@ -71,6 +71,7 @@ public:
 	const std::string& raad(bool& wijken) const;
 	void zeg(const std::string& soort_, const std::string& zin_, double straf = 0.0);
 	int tegenstanders = 2;                     // bij de volgende wedstrijd
+	int voorsprong = 0;                        // minuten, bij de volgende wedstrijd; 0..2
 	int mijn_boot = boten::DRAAK;              // boten::VLOOT; de tegenstanders krijgen een andere
 	double klok() const;                       // s met straf; in een wedstrijd vanaf de toeter
 	int sterren() const;                       // in een wedstrijd naar je plaats

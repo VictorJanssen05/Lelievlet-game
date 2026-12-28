@@ -42,7 +42,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
-| Waar de zeilen vastzitten: gaffel, voorstag, leuvers, marllijn | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py` | `onder_gaffel`, `voorlijk`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn` |
+| Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
 | Zwanen, eenden, ganzen en reigers: waar ze zijn, uitwijken, eten, poetsen, rusten | `spel/zwanen.cpp`, `spel/zwaan_houding.cpp`, `spel/vlet_zwanen.cpp` | `zet_zwanen`, `plek_vrij`, `kies`, `botten` |
@@ -68,6 +68,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zittende houding laten leven zonder dat de handen loslaten | `wal/lijf_zit.cpp` | `zit`, `uit_zichzelf`, `blijf_erbij`, `tussen` |
 | Houdingen van iedereen in de boten (json en bin inlezen) | `spel/aan_boord.cpp`, gemaakt met `gereedschap/mensen/aan_boord.py` | `lees`, `Zoeker` |
 | Het model van iedereen (Joe), met skelet en plaatjes | `gereedschap/mensen/maak_mens.py`, `gereedschap/mensen/lijfmodel.py` | `bouw`, `gewichten`, `onder_shirt`, `plaatjes` |
+| Elke haarkleur past: haar, geschilderd haar op de hoofdhuid en wenkbrauwen | `gereedschap/mensen/haarkleur.py`, `Python/plas/mensverf.py` | `gezicht`, `licht_haar`, `reliefplaat` |
 | Natuurlijk bewegen: opnames van echte mensen inlezen en afspelen | `wal/gebaren.cpp`, gemaakt met `gereedschap/mensen/opnames.py` | `op`, `botten`, `KIES`; test `spel/test_gebaren.cpp` |
 | Wat iemand uit zichzelf doet, en waarin mensen verschillen | `wal/gewoonte.cpp` | `word`, `kies`, `eigen`, `volg` |
 | Welke kleren scouts aanhebben | `eigen/zeiler.cpp` | `iemand`, `tint` |
@@ -131,7 +132,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wanneer een opdracht klaar is en hoeveel punten | `lessen/les_opdracht.cpp` | per soort: `vaar`, `aanleg`, ... |
 | Verloop van een les, opnieuw beginnen, uitslag | `lessen/les_loop.cpp` | `stap`, `opnieuw` |
 | Hoe de computer meehelpt in een les | `lessen/zeil_hulp.cpp` | `na`, `wend`, `kom_los` |
-| Wat de instructeur zegt | `lessen/les_coach.cpp` | `kies`, `bij` |
+| Wat de instructeur zegt | `lessen/les_coach.cpp` | `kies`, `bij`; test `lessen/test_beginner.cpp` |
 | Waardoor iets misging | `lessen/les_oorzaak.cpp`, tekst in `data/leerlijn/oorzaken.json` | `zoek` |
 | Robot die een les voordoet | `lessen/les_robot.cpp`, `lessen/les_robot_aanleg.cpp` | `stuur` |
 | Schermen van de lessen: wat elke knop doet | `spel/les_scherm.cpp` | `doe`, `open_lijst`, `toon_uitslag` |
@@ -156,6 +157,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `kies_eerste`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: een spel ingaan of openen, en wat je ziet als dat niet lukt | `spel/samen_poging.cpp`; wie moet bijwerken: `net/afspraken.cpp` | `ga`, `openen`, `werk`, `mislukt`, `teken_mislukt`, `teken_geen_spel`; `versie_zin`, `andere_versie` in `net/zoeker.h` |
 | Samen zeilen: wie het spel opende stopt ermee, de vraag vooraf en wat de anderen zien | `spel/samen_stoppen.cpp`; bij de anderen `net/klant.cpp` | `stopt_voor_iedereen`, `teken_stoppen`; `verder` |
+| Samen zeilen: waar een ander is, hoe ver en welke kant op; op het kaartje | `spel/samen_waar.cpp`, `spel/vlet_minikaart.cpp` | `waar`, `waar_is`, `hier` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, motorboten en sluizen van anderen, het stuur overnemen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `vraag_motor`, `volg_motorboten`, `vrije_rib`, `nieuwe_sluizen` |
 | Samen zeilen: wie er loopt, ook aan dek van een schip dat vaart, en wie er op een sluisdeur staat | `spel/samen_lopers.cpp` | `mijn_loper`, `maak_lopers`, `op_plank` |
@@ -184,6 +186,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Beheerpagina: inloggen, wie erbij mag | `server/beheer_web.cpp` | `eigen_netwerk`, `log_in`, `opdracht` |
 | Welke namen niet mogen | `net/naam_filter.cpp`, woorden in `data/naamfilter/*.txt` | `oordeel`, `ongepast`, `onzin` |
 | Aftellen, stand en uitwijken van de computerboten | `wedstrijd/race.cpp`, uitwijken in `wedstrijd/uitwijken.cpp` | `stap`, `laat_wijken`, `stand` |
+| Voorsprong in een wedstrijd: de computerboten starten later | `wedstrijd/race_route.cpp`, kiezen in `spel/baan_scherm.cpp` (`VOORSPRONG`) | `stuur` |
 | Route van een computerboot: starten, boeien, opnieuw na een misser | `wedstrijd/race_route.cpp` | `stuur`, `over_een_boeg`, `punten`, `keren` |
 | Waar de wedstrijdbanen liggen | `wedstrijd/race_baan.cpp` | `race_baan`, `kruisbaan`, `rondje` |
 | Wie voorrang heeft, en of je het goed deed | `wedstrijd/voorrang.cpp` | `beslis`, `kijk` |
@@ -207,6 +210,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Motorboten: ligplaats, draaiende delen, getallen | `spel/motorboot_beeld.cpp` | `lees_motorboten`, `meng_motorboten` |
 | Motorboten: tekenen, toetsen, foto's | `Source/VletMotorboot.cpp` | `TekenMotorboten`, `LeesMotorboot`, `MotorFotos` |
 | RIB: bredere kijkhoek, schudden, waarschuwingen, tijd van 0 naar 40 | `spel/rib_gevoel.cpp`, camera in `Source/VletCamera.cpp` | `stap`, `vul`, `rib_tekst`, `ZetCamera` |
+| Motorboten: de tip dat je klem zit, planeren zonder flikkeren | `spel/motor_tips.h` | `stap`, `klem` |
+| Aan wal: pijltjes naar je boot, de motorboten en de loods | `spel/wegwijzer.cpp`, tekenen in `spel/meterbeeld.cpp` | `zoek_wegen` |
 | Motorboten: snelheid en gas in beeld | `spel/meterbeeld.cpp` | `motorboot` |
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |

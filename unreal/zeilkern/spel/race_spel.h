@@ -20,7 +20,7 @@ BootStand meng(const BootStand& a, const BootStand& b, double t);
 class RaceSpel {
 public:
 	static constexpr int MEESTE = 3;           // zoveel computerboten passen er rustig bij
-	RaceSpel(const wedstrijd::Baan& baan, int aantal, zeil::BoatPhysics& boot, zeil::EnvState& weer, const zeil::LakeData& plas, int eigen_boot);
+	RaceSpel(const wedstrijd::Baan& baan, int aantal, zeil::BoatPhysics& boot, zeil::EnvState& weer, const zeil::LakeData& plas, int eigen_boot, double voorsprong = 0.0);
 	~RaceSpel();
 	RaceSpel(const RaceSpel&) = delete;
 
@@ -41,7 +41,7 @@ private:
 	zeil::EnvState& env;
 	zeil::Vector2 was;
 	double kijk_t = 0.0;
-	bool gebotst = false, getoeterd = false;
+	bool gebotst = false, getoeterd = false, los = false;      // los: ook de computerboten mogen
 	std::string dichtstbij(double binnen) const;
 	std::vector<BootStand> standen() const;
 	void leg_in_de_weg();

@@ -65,7 +65,7 @@ void BaanSpel::begin_baan(bool doe_voor) {
 	zet_wind(WIND);
 	maak_klaar(b.start);
 	if (b.groep != 3) return;
-	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas, mijn_boot);
+	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas, mijn_boot, voorsprong * 60.0);
 	zin = "Blijf achter de startlijn tot de toeter.";
 }
 
@@ -267,6 +267,6 @@ double BaanSpel::klok() const {
 	return loop->stand == BaanLoop::WACHT ? 0.0 : loop->netto();
 }
 
-int BaanSpel::sterren() const { return !race ? loop->sterren() : loop->stand != BaanLoop::BINNEN ? 0 : std::max(1, 4 - race->plaats(*loop)); }
+int BaanSpel::sterren() const { return !race ? loop->sterren() : loop->stand != BaanLoop::BINNEN ? 0 : std::max(1, (race->race.voorsprong > 0.0 ? 3 : 4) - race->plaats(*loop)); }
 
 }  // namespace vletspel

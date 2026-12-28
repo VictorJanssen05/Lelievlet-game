@@ -15,7 +15,7 @@ fi
 for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/route/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/net/*.cpp "$spel"/unreal/zeilkern/eigen/*.cpp "$spel"/unreal/zeilkern/helling/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
 	[ -f "$f" ] && echo "$f" || true
 done | xargs -P 4 -I{} sh -c '${CXX:-g++} -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable $(case "$1" in (*/enet_alles.cpp) echo -w ;; esac) -I"$0/unreal/zeilkern/net/enet/include" -c "$1" -o "$2/$(basename "$1" .cpp).o"' "$spel" {} "$map/spel"
-los="test_lessen test_parkoers test_race test_aanleg test_kruisen test_boten test_rib test_motorboten test_route test_net test_pas test_samen test_samen_begin test_samen_eigen test_samen_loods test_samen_velen test_samen_wifi test_namen test_avontuur test_eigen test_schade test_klus test_loods test_reserve"      # programma's op zich
+los="test_lessen test_beginner test_parkoers test_race test_aanleg test_kruisen test_boten test_rib test_motorboten test_route test_net test_pas test_samen test_samen_begin test_samen_eigen test_samen_loods test_samen_velen test_samen_wifi test_namen test_avontuur test_eigen test_schade test_klus test_loods test_reserve"      # programma's op zich
 for t in $los; do mv "$map/spel/$t.o" "$map/"; done
 ${CXX:-g++} "$map"/spel/*.o -o "$map/test_spel" &
 for t in $los; do ${CXX:-g++} "$map/$t.o" $(ls "$map"/spel/*.o | grep -v '/test_') -o "$map/$t" & done
@@ -23,6 +23,9 @@ wait
 # elke les en elk examen varen, vier tegelijk; "fout" als er een niet te halen is
 printf '%s\n' voortgang 1 2 3 4 | xargs -P 4 -I{} sh -c '"$1/test_lessen" "$2" {} > "$1/lessen_{}.txt" || { grep FAIL "$1/lessen_{}.txt"; exit 1; }' sh "$map" "$spel"
 echo "Alle lessen en examens zijn te halen."
+# WSA 1 en 2 als een kind dat alleen doet wat de instructeur zegt
+printf '%s\n' 1 2 | xargs -P 2 -I{} sh -c '"$1/test_beginner" "$2" {} > "$1/beginner_{}.txt" || { cat "$1/beginner_{}.txt"; exit 1; }' sh "$map" "$spel"
+echo "Wie doet wat de instructeur zegt, haalt de lessen van WSA 1 en 2."
 # de parkoersen met de golven van de Godot-test: de tijden moeten op de tiende seconde gelijk zijn
 for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4 -I{} sh -c '"$1/test_parkoers" "$2" {} godot > "$1/baan_{}.txt" || true' sh "$map" "$spel"
 for r in "T1-01: 3:22,6" "T1-02: 4:43,8" "T1-03: 6:48,6" "T1-04: 4:33,7" "T2-03: 0:38,9"; do grep -qh "PASS. $r" "$map"/baan_t*.txt || { echo "FOUT: parkoers $r klopt niet meer met Godot"; exit 1; }; done

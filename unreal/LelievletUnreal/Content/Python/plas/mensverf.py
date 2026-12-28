@@ -10,11 +10,14 @@ from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 
 DELEN = 12      # eigen::MENSDELEN in zeilkern/eigen/zeiler.h: hand, armen, ogen, gezicht, haar, voeten, benen, mond, schoenen, broek, shirt, mouwen
 HUID, HAAR = (0, 1, 3, 5, 6), 4
-ZONDER_KLEUR, ZONDER_RELIEF = (10, 11), (2, 4, 7)
+GEZICHT = 3
+ZONDER_KLEUR, ZONDER_RELIEF = (10, 11), (2, 7)
 BENEN, LICHTER = 6, 1.25      # op het plaatje van Joe zijn zijn benen donkerder dan zijn armen
 SHIRT = (0.588, 0.588, 0.588, 1.0)
-RUW_HUID, RUW = 0.52, {2: 0.08, 4: 0.46, 7: 0.45, 8: 0.55, 9: 0.85, 10: 0.88, 11: 0.88}      # natte ogen, glanzend haar, doffe kleren
+RUW_HUID, RUW = 0.52, {2: 0.08, 4: 0.62, 7: 0.45, 8: 0.55, 9: 0.85, 10: 0.88, 11: 0.88}      # natte ogen, doffe kleren
 GAATJES = 0.42
+HAARTINT = (0.12, 0.066, 0.036, 1.0)      # donkerblond, tot het spel de gekozen kleur geeft
+HAAR_SPIEGELT, HAAR_LICHTST = 0.28, 0.78      # een haar glimt minder dan een gladde bol, en wit haar kaatst nooit meer licht terug dan er op valt
 
 
 def reliefplaat(tex):
@@ -32,7 +35,7 @@ def houd_haar_dik(tex):
     eal.save_loaded_asset(tex)
 
 
-def verfstof(naam, tex, ruw, masker=False, tint=(1.0, 1.0, 1.0, 1.0), relief=None, huid=False, skelet=False, licht=1.0):
+def verfstof(naam, tex, ruw, masker=False, tint=(1.0, 1.0, 1.0, 1.0), relief=None, huid=False, skelet=False, licht=1.0, haarkaart=None):
     m = nieuw_materiaal(naam)
     kleur = knoop(m, unreal.MaterialExpressionVectorParameter, -700, 200, parameter_name="BaseColorFactor", default_value=unreal.LinearColor(*tint))
     beeld = knoop(m, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0, texture=tex, parameter_name="BaseColorTexture")
@@ -43,6 +46,14 @@ def verfstof(naam, tex, ruw, masker=False, tint=(1.0, 1.0, 1.0, 1.0), relief=Non
         feller = knoop(m, unreal.MaterialExpressionMultiply, -200, 0, const_b=licht)
         mel.connect_material_expressions(maal, "", feller, "A")
         maal = feller
+    if haarkaart:      # het haar dat op de hoofdhuid is geschilderd en de wenkbrauwen, in de kleur van zijn haar (eigen::tint van HAARDOS)
+        haar = knoop(m, unreal.MaterialExpressionVectorParameter, -1000, 300, parameter_name="Haarkleur", default_value=unreal.LinearColor(*HAARTINT))
+        waar = knoop(m, unreal.MaterialExpressionTextureSample, -1000, 500, texture=haarkaart, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        maal = hlsl(m, "return lerp(Huid, min(Haar * pow(Waar.g, 2.2), %.2f), Waar.r);" % HAAR_LICHTST, [("Huid", maal, ""), ("Haar", haar, ""), ("Waar", waar, "RGB")],
+                    unreal.CustomMaterialOutputType.CMOT_FLOAT3, 300)
+    if masker:
+        maal = hlsl(m, "return min(K, %.2f);" % HAAR_LICHTST, [("K", maal, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3, 300)
+        vast(getal(m, HAAR_SPIEGELT, 500), "", MP.MP_SPECULAR)
     vast(maal, "", MP.MP_BASE_COLOR)
     vast(getal(m, ruw, 400), "", MP.MP_ROUGHNESS)
     if relief:
@@ -67,7 +78,7 @@ def verf():
     """M_zeiler_0 tot en met 11, in de volgorde van eigen::MensDeel. Een deel zonder kleurplaatje (het shirt) is wit: de kleur komt uit het spel."""
     wit = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
     for i in range(DELEN):
-        beeld = relief = None
+        beeld = relief = haarkaart = None
         if i not in ZONDER_KLEUR:
             beeld = plaatje("joe_%d" % i, ".png" if i == HAAR else ".jpg")
         if i not in ZONDER_RELIEF:
@@ -75,6 +86,11 @@ def verf():
             reliefplaat(relief)
         if i == HAAR:
             probeer("haar van ver", houd_haar_dik, beeld)
-        tint = SHIRT if i in ZONDER_KLEUR else (1.0, 1.0, 1.0, 1.0)
-        verfstof("M_zeiler_%d" % i, beeld or wit, RUW.get(i, RUW_HUID), i == HAAR, tint, relief, i in HUID, True, LICHTER if i == BENEN else 1.0)
+        if i == GEZICHT:
+            haarkaart = plaatje("joe_%d_haar" % i, ".jpg")
+            haarkaart.set_editor_property("srgb", False)
+            haarkaart.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+            eal.save_loaded_asset(haarkaart)
+        tint = SHIRT if i in ZONDER_KLEUR else HAARTINT if i == HAAR else (1.0, 1.0, 1.0, 1.0)
+        verfstof("M_zeiler_%d" % i, beeld or wit, RUW.get(i, RUW_HUID), i == HAAR, tint, relief, i in HUID, True, LICHTER if i == BENEN else 1.0, haarkaart)
     zeg("verf voor mensen: %d delen" % DELEN)

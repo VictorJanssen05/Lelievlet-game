@@ -56,6 +56,19 @@ static void aan_de_randen(VletSpel& s, bool schouw, size_t rij, double& dichtst,
 	}
 }
 
+/// Hoe ver de ogen in het voorlijk van het grootzeil hooguit van het bindsel om de mast zitten, in m.
+static double aan_de_mast(VletSpel& s, size_t rij) {
+	const Houding r = s.deel(RIJGLIJN);
+	const std::vector<Punt>& p = s.zeil(0).punten;
+	double ergst = 0.0;
+	for (size_t k = 0; k < p.size(); k += rij) {      // het oog zit in de tape, vlak achter de rand
+		const zeil::Vector3 rand(p[k].x - r.plek.x, 0.0, p[k].z - r.plek.z), ernaast(p[k + 1].x - p[k].x, 0.0, p[k + 1].z - p[k].z);
+		const zeil::Vector3 oog = rand + ernaast.normalized() * 0.015;
+		ergst = std::fmax(ergst, std::fabs(oog.x * r.z.x + oog.z * r.z.z));
+	}
+	return ergst;
+}
+
 int test_doek(const std::string& spel) {
 	int mis = 0;
 	const auto kijk = [&](bool goed, const char* wat, double w) {
@@ -66,7 +79,7 @@ int test_doek(const std::string& spel) {
 		VletSpel s;
 		s.laad([&](const char* n) { return lees_los(spel, n); });
 		s.zet_boot(boot);
-		double dichtst = 9.0, verst = 0.0, leuver = 0.0, gaffel = 0.0;
+		double dichtst = 9.0, verst = 0.0, leuver = 0.0, gaffel = 0.0, mast = 0.0;
 		for (int i = 0; i < 600; i++) {
 			Invoer in;
 			in.automaat = true;
@@ -74,9 +87,11 @@ int test_doek(const std::string& spel) {
 			in.fok_over = i == 300;
 			s.verder(1.0 / 60.0, in);
 			if (i > 60) aan_de_randen(s, s.schouw(), 19, dichtst, verst, leuver, gaffel);
+			if (i > 60) mast = std::fmax(mast, aan_de_mast(s, 19));
 		}
 		kijk(s.schouw() == (boot == 6) && dichtst > 0.018 && verst < 0.022, "het voorlijk van de fok zit overal 2 cm achter de voorstag, verste punt in m", verst);
 		kijk(leuver < 0.001 && s.leuvers().size() == static_cast<size_t>(doekrand::STAG[boot == 6].leuvers), "elke leuver zit op de voorstag, in m", leuver);
+		kijk(mast < 0.025, "het bindsel om de mast komt bij elk oog van het grootzeil uit, verste oog in m", mast);
 		kijk(gaffel < 0.002, "het grootzeil sluit over de hele lengte aan op de gaffel, in m", gaffel);
 		for (int i = 0; i < 600; i++) {
 			Invoer in;

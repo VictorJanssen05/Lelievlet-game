@@ -4,6 +4,7 @@
 
 #include "meterbeeld.h"
 #include "pad.h"
+#include "voorkeuren.h"
 
 using namespace vletspel;
 
@@ -174,6 +175,10 @@ int test_pad(VletSpel& s) {
 	// de RIB
 	kijk(wiel("Naar de RIB") && s.meters().motor_soort == "rib", "de RIB oproepen");
 	kijk(wiel("Motor uittrimmen") && s.meters().motortrim > 0.99 && wiel("Motor half") && std::fabs(s.meters().motortrim - 0.4) < 0.01, "de motor trimmen");
+	const double kaartje = wil(KAARTJE);
+	const bool om = wiel("Kaartje") && wil(KAARTJE) != kaartje;
+	zet_voorkeur(KAARTJE, kaartje);
+	kijk(om, "het kaartje met het wiel");
 	kijk(wiel("RIB opruimen") && s.meters().motorboot.empty(), "en weer in de vlet");
 
 	// elk vak heeft een plaatje, en de namen passen bij de controller

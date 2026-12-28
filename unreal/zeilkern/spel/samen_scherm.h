@@ -42,6 +42,7 @@ public:
 	virtual std::string keur(const std::string& naam) const = 0;      // wat er mis is met je naam, of leeg
 	virtual uint32_t kleur_van(int boot) const = 0;
 	virtual std::string boot_van(const net::Speler& s) const = 0;      // de naam van zijn eigen vlet, of die van de club
+	virtual std::string waar_is(const net::Speler& s) const = 0;       // hoe ver en welke kant op vanaf jou, of leeg
 	virtual void mee(const SamenDoel& d) = 0;
 	virtual void weg(const std::string& zin) = 0;
 	virtual std::string zet_open(net::Instellingen i) = 0;      // op deze computer; leeg als het lukt

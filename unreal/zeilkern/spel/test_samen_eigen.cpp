@@ -3,6 +3,7 @@
 #include "../eigen/ontvangst.h"
 #include "../net/naam_filter.h"
 #include "test_samen.h"
+#include "voorkeuren.h"
 #include "uiterlijk.h"
 
 namespace {
@@ -22,6 +23,28 @@ void geef(VletSpel& s, const std::string& naam, const std::string& nummer, int b
 }
 Uiterlijk* ziet(const VletSpel& s) { return s.anderen().empty() ? nullptr : s.anderen()[0].uiterlijk.get(); }
 bool heet(const VletSpel& s, const std::string& naam) { return ziet(s) && ziet(s)->boot.er && ziet(s)->boot.naam == naam; }
+
+/// Bram zoekt Anna: eerst loopt ze op de steiger, dan vaart ze in de RIB. Haar vlet ligt dan ergens anders.
+void terugvinden() {
+	b.zet_start(0.0, 0.0, 0.0);
+	const auto zoek = [](const Punt& waar, const std::string& wat) {
+		const int m = static_cast<int>(std::lround(ver(waar, b.boot().plek) / 10.0)) * 10;
+		b.open_samen();
+		kijk(tekst(b).find(std::to_string(m) + " m ") != std::string::npos, "Bram ziet hoe ver Anna is " + wat + ", " + std::to_string(m) + " m");
+		b.sluit_scherm();
+	};
+	loop(0.5);
+	zoek(a.loper(), "op de steiger");
+	a.neem_motorboot(1);
+	loop(1.0);
+	zoek(a.motorboten()[1].boot.plek, "in de RIB");
+	const double was = wil(KAARTJE);
+	zet_voorkeur(KAARTJE, 2.0);
+	bool op_kaart = false;
+	for (const MeterDing& d : b.kaartje(1920.0)) op_kaart = op_kaart || d.tekst == "Anna";
+	kijk(op_kaart, "op het grote kaartje staat haar naam");
+	zet_voorkeur(KAARTJE, was);
+}
 
 void varen() {
 	std::string las;
@@ -75,6 +98,7 @@ void varen() {
 	loop(5.0, vast);
 	loop(0.5, stap);
 	kijk(b.andere_lopers().size() == 1 && b.andere_lopers()[0].kleren.gekozen && b.andere_lopers()[0].kleren.jas == 4, "ook als Anna loopt heeft ze haar eigen kleren aan");
+	terugvinden();
 	// alleen verder
 	b.sluit_samen();
 	loop(1.0);

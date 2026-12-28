@@ -3,6 +3,7 @@
 #pragma once
 #include <cmath>
 #include <cstddef>
+#include "stand3.h"
 
 namespace vletspel::doekrand {
 
@@ -35,5 +36,14 @@ inline double voorlijk(bool schouw, double y) { return op_de_stag(schouw, y) - A
 
 /// Hoeveel een punt van de fok met zijn voorlijk meeschuift: u loopt van 0 aan het voorlijk tot 1 aan het achterlijk.
 inline double mee(double u) { return (1.0 - u) * (1.0 - u); }
+
+/// De lijn waarmee het voorlijk van het grootzeil aan de mast zit (gereedschap/bindsels.py). Hij ligt strak om de mast, dus hij draait om het hart
+/// van de mast, met zijn ogen naar het voorlijk. zwaai: hoe ver de giek uit staat, met de halve draai van de gaffel erbij, want hogerop waait het zeil verder uit.
+constexpr double MAST_HART[2] = {-0.0088, 0.0}, OOG_ACHTER = 0.123;      // m: x van het hart van de mast bij de giek, en waar de ogen zitten
+inline Houding rijglijn(bool schouw, const Vector3& giek, double zwaai, double kort) {
+	const Vector3 hart(MAST_HART[schouw ? 1 : 0], 0.0, 0.0);
+	const Vector3 oog = draai_y(zwaai) * Vector3(-OOG_ACHTER, 0.0, 0.0) - hart;
+	return houding(Stand3{draai_y(std::atan2(oog.z, -oog.x)) * Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, kort, 0.0), Vector3(0.0, 0.0, 1.0)), giek + hart});
+}
 
 }  // namespace vletspel::doekrand

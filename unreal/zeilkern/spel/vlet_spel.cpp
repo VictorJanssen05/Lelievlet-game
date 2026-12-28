@@ -15,10 +15,13 @@ static constexpr int MAX_STAPPEN = 4;      // op een trage computer gaat het spe
 
 ZeilKoers VletSpel::Binnen::zeil_koers() {
 	ZeilKoers k;
-	k.er = !bezig() && !ponton.bezig() && meters.grootzeil_op;
+	// in een parkoers alleen de tip om uit de wind te komen, en niet waar stilliggen de opdracht is
+	const wedstrijd::Poort* doel = baan.bezig() && baan.gestart() && !baan.voordoen ? baan.verloop().doel() : nullptr;
+	const bool onderweg = doel && doel->soort != wedstrijd::Poort::AANLEG && doel->soort != wedstrijd::Poort::DRENKELING;
+	k.er = (!bezig() || onderweg) && !ponton.bezig() && meters.grootzeil_op;
 	k.rel = rad_to_deg(wrapf(vlet.get_compass_heading() - vlet.wind_van, -GD_PI, GD_PI));
 	k.schoot = meters.grootschoot;
-	k.ruimte = klemmen.hier.is_empty();
+	k.ruimte = !bezig() && klemmen.hier.is_empty();
 	return k;
 }
 
@@ -197,6 +200,10 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	if (rib) b->rib_gevoel.stap(*rib, b->motorboten[b->aan_stuur].boot->gas(), dt);
 	else b->rib_gevoel.stop();
 	b->rib_gevoel.vul(b->meters);
+	if (b->aan_stuur >= 0) {
+		const Binnen::Motorplek& m = b->motorboten[b->aan_stuur];
+		b->motor_tips.stap(m.boot->gas(), m.boot->vaart(), m.boot->planeert(), !m.boot->vast && b->sleper < 0, m.sleutel == "avontuur", dt);
+	} else b->motor_tips.stop();
 	b->vrij->vul(b->meters);
 	b->kaart_verder(in.kaart);
 	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt, !b->bezig(), b->zeil_koers());
@@ -206,6 +213,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->eigen->verder(dt);
 	b->klus->verder(dt);
 	b->loods->verder(dt);
+	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
 	samen.na();
 }
