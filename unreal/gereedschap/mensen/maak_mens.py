@@ -4,8 +4,8 @@ alleen de kleuren verschillen (zeilkern/eigen/zeiler.cpp). Draai dit na elke exp
 
     python3 gereedschap/mensen/maak_mens.py <joe-origineel.glb>
 
-Het origineel staat op Sketchfab, zie assets/personen/LICENTIES.md. Vorm en plaatjes blijven zoals de maker ze heeft gemaakt; alleen de broek wordt
-grijs, zodat elke broekkleur erop kan. Hoe hard elk bot aan elk punt trekt komt van het lichtere model uit Godot, dat op dezelfde plek staat.
+Het origineel staat op Sketchfab, zie assets/personen/LICENTIES.md. Vorm en plaatjes blijven zoals de maker ze heeft gemaakt; alleen de broek en
+het haar worden grijs, zodat elke kleur erop kan (haarkleur.py). Hoe hard elk bot aan elk punt trekt komt van het lichtere model uit Godot, dat op dezelfde plek staat.
 
 Alle botten hangen los aan "wortel" en staan in rust in de oorsprong: de standen in te_voet.bin, aan_boord.bin en gebaren.bin zeggen al waar elk punt
 vanuit rust heen gaat (zeilkern/wal/lijf.cpp).
@@ -20,13 +20,13 @@ import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
 
+import haarkleur
 from lijfmodel import BOTTEN, BRON, BROEK, GEZICHT, HAARDOS, SHIRT, SHIRT_RAND, Deel, joe
 
 # de naam van elk deel in het origineel, in de volgorde van eigen::MensDeel
 MATERIAAL = ["Hand", "Torso", "Eyes", "Face", "Hair", "Feet", "Legs", "Mouth", "Shoes", "Shorts", "T-shirt", "T-shirt_0"]
 ERNAAST = 0.012      # m: zo ver mag het lichte model hooguit van het origineel af liggen
 ONDER = 0.004        # m onder de stof
-HAAR_LICHT = 0.60    # gemiddelde grijs van het haar, HAARPLAATJE in zeilkern/eigen/zeiler.cpp
 FLOAT, U8, U32 = 5126, 5121, 5125
 
 
@@ -119,18 +119,8 @@ def bouw(origineel):
     return delen
 
 
-def licht_haar(beeld):
-    """Het haar van Joe is bijna zwart. Hier wordt het lichtgrijs met alleen de lokken erin: zo blijft blond haar egaal in plaats van vol donkere vlekken. De kleur komt uit het spel."""
-    a = np.asarray(beeld.convert("RGBA")).copy()
-    licht = np.maximum(a[..., :3].astype("f4") @ np.array([0.2126, 0.7152, 0.0722], "f4"), 1.0)
-    dekt = a[..., 3] > 107
-    licht = np.where(dekt, licht, np.median(licht[dekt])) ** 0.6
-    a[..., :3] = np.clip(licht / licht[dekt].mean() * HAAR_LICHT * 255.0, 0, 255)[..., None]
-    return Image.fromarray(a)
-
-
 def plaatjes(origineel):
-    """Kleur en reliëf per deel: joe_<nr>.jpg en joe_<nr>_relief.jpg. Alleen het haar heeft gaatjes en is dus een png."""
+    """Kleur en reliëf per deel: joe_<nr>.jpg en joe_<nr>_relief.jpg. Alleen het haar heeft gaatjes en is dus een png. joe_3_haar.jpg is het haar dat op de hoofdhuid is geschilderd."""
     totaal = 0
     for i, naam in enumerate(MATERIAAL):
         for soort in ("kleur", "relief"):
@@ -143,8 +133,12 @@ def plaatjes(origineel):
             pad = os.path.join(BRON, "joe_%d%s" % (i, "_relief" if soort == "relief" else ""))
             if i == HAARDOS:
                 pad += ".png"
-                licht_haar(beeld).save(pad)
+                haarkleur.licht_haar(beeld).save(pad)
+                haarkleur.reliefplaat(beeld).save(os.path.join(BRON, "joe_%d_relief.jpg" % i), quality=93, subsampling=0)
             else:
+                if i == GEZICHT and soort == "kleur":
+                    beeld, haar = haarkleur.gezicht(beeld)
+                    haar.save(pad + "_haar.jpg", quality=93, subsampling=0)
                 pad += ".jpg"
                 beeld.convert("RGB").save(pad, quality=93, subsampling=0)
             totaal += os.path.getsize(pad)

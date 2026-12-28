@@ -225,6 +225,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
 	void kaart_verder(bool wissel);
+	Vector2 hier() const;
 	void maak_pijlen(const Stand3& mee);
 	void maak_punten(const Stand3& mee);
 	void maak_druk();

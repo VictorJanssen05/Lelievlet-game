@@ -92,6 +92,10 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void nieuwe_sluizen();
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
 
+	// samen_waar.cpp
+	std::optional<Vector2> waar(int id) const;      // waar een ander echt is: te voet, in een motorboot of in zijn vlet
+	std::string waar_is(const net::Speler& s) const override;
+
 	// samen_kar.cpp
 	void volg_kar();
 	void meld_kar();

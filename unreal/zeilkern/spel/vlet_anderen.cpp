@@ -59,9 +59,7 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	uit.giek = houding(st_giek);
 	uit.gaffel = houding(st_gaffel);
 	uit.giek_lang = hijs[0] > 0.5 ? g.boom_len : 0.0;
-	Basis kort;
-	kort.m[1][1] = static_cast<float>(maxf(0.03, klauw / t.gaffel_y));
-	uit.rijglijn = houding(st_giek * Stand3{kort, Vector3()});
+	uit.rijglijn = doekrand::rijglijn(&t == &tuigen[1], t.giek, s.giek + twist * hijs[0] * 0.5, maxf(0.03, klauw / t.gaffel_y));
 	uit.roer = houding({Basis(t.roer_as, s.roer * t.maat.roer_max), t.roer});
 	uit.mast = houding(mast_stand(z.plat, g.mast_x));
 	uit.stagen = z.plat <= 0.0;
