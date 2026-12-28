@@ -12,6 +12,7 @@ namespace
 {
 	constexpr double FOTO_BEGIN = 20.0, PER_FOTO = 5.0;      // s
 	constexpr int32 FOTOS = 4 * vletspel::WaterVogel::SOORTEN;
+	constexpr double SCHADUW_TOT = 3500.0, SCHADUW_UIT = 4500.0;      // cm: met de schaduw van elke vogel erbij krijgt de schaduwkaart er te veel (VSM overflow)
 	constexpr double HALS_VER = 12000.0;                     // cm: verder weg zie je zijn hals niet meer bewegen
 }
 
@@ -62,7 +63,10 @@ void AVletZwanen::Volg(const std::vector<vletspel::ZwaanBeeld>& Zwanen, const FV
 		if (!bEr) continue;
 		const FTransform Nu = Omzetten(Zwanen[Nr].stand);
 		ZetAlsTeZien(Dier, Nu, Oog);
-		if (FVector::Dist(Oog, Nu.GetLocation()) < HALS_VER) Modellen[Soorten[Nr]].Buig(Dier, Zwanen[Nr].botten);
+		const double Ver = FVector::Dist(Oog, Nu.GetLocation());
+		const bool bSchaduw = Ver < (Dier->CastShadow ? SCHADUW_UIT : SCHADUW_TOT);
+		if (bSchaduw != static_cast<bool>(Dier->CastShadow)) Dier->SetCastShadow(bSchaduw);
+		if (Ver < HALS_VER) Modellen[Soorten[Nr]].Buig(Dier, Zwanen[Nr].botten);
 	}
 }
 
