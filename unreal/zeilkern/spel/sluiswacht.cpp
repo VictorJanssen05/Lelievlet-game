@@ -47,31 +47,11 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		const bool staat = absf(w.vaart) < 0.15, dichtbij = naar.length() < ZWAAI;
 		const int zegt = !dichtbij ? 0 : bezig > 0.0 ? 2 : werk ? 3 : 1;
 		if (staat || zegt == 0) {
-			if (zegt != w.zei && (zegt == 1 || zegt == 3) && w.zwaait < 0.0) {
-				w.zwaait = 0.0;
-				w.zwaai_f = 1.0;
-			}
+			if (zegt != w.zei && (zegt == 1 || zegt == 3)) w.zwaait.begin();
 			w.zei = zegt;
 		}
-		if (w.zwaait >= 0.0) {
-			w.zwaait += dt;
-			if (!staat || zegt == 2) w.zwaai_f = maxf(0.0, w.zwaai_f - dt * 3.0);
-			if (w.zwaai_f <= 0.0 || w.zwaait >= w.lijf->groet(1, w.zwaait, static_cast<uint32_t>(nr), smoothstep(0.0, 1.0, w.zwaai_f))) w.zwaait = -1.0;
-		}
-		w.let_t -= dt;
-		if (w.let_t <= 0.0) {      // hij houdt jou in de gaten, en soms de deuren of het water
-			w.let_op = !w.let_op;
-			w.let_t = w.let_op ? 4.0 + std::fmod(t * 7.3, 5.0) : 1.0 + std::fmod(t * 5.1, 2.0);
-		}
-		const double opzij_kop = std::remainder(w.koers - std::atan2(naar.x, -getal(naar.y)), GD_TAU);
-		const bool ziet = w.let_op && absf(opzij_kop) < 1.9;
-		const auto veer = [&](double& x, double& v, double wil_x) {
-			v += (16.0 * (wil_x - x) - 8.0 * v) * minf(dt, 0.05);
-			x += v * minf(dt, 0.05);
-		};
-		veer(w.kop, w.kop_v, ziet ? clampf(opzij_kop, -1.15, 1.15) : 0.0);
-		veer(w.op, w.op_v, ziet ? clampf(-1.6 / maxf(2.0, naar.length()), -0.45, 0.0) : 0.0);
-		w.lijf->kijk(w.kop, w.op);
+		w.zwaait.stap(dt, staat && zegt != 2, static_cast<uint32_t>(nr), *w.lijf);
+		w.kijkt.stap(dt, t, w.koers, naar, *w.lijf);      // hij houdt jou in de gaten, en soms de deuren of het water
 		AndereLoper l;
 		l.plek = {p.x, route::Sluizen::KADE[nr], p.y};
 		l.koers = w.koers;

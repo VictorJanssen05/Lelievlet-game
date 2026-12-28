@@ -49,7 +49,7 @@ int test_sluis(const std::string& spel) {
 	std::array<double, 3> hand_was{};
 	const Lijf* zwaaier = nullptr;
 	const auto zwaai = [&] {
-		const Lijf* l = s.klussers().size() == 1 ? s.klussers()[0].lijf : nullptr;
+		const Lijf* l = !s.klussers().empty() ? s.klussers()[0].lijf : nullptr;
 		if (l) {
 			const std::array<double, 3> h = l->palm_in(l->stand_nu(), 1);
 			hand_op = std::fmax(hand_op, h[1] - l->hoofd_in(l->stand_nu())[1]);
@@ -124,7 +124,7 @@ int test_sluis(const std::string& spel) {
 			}
 			const zeil::Vector2 deur = kaart.lijst[nr].a + sl.r * (s.sluisdeuren()[nr * 2].groen ? 0.0 : sl.lang);
 			for (int i = 0; i < 60 * 4; i++) tik(niets);
-			const bool er = s.klussers().size() == 1;
+			const bool er = !s.klussers().empty();
 			const double ver = er ? std::hypot(s.klussers()[0].plek.x - deur.x, s.klussers()[0].plek.z - deur.y) : 99.0;
 			meld(er && ver < sl.half + 2.5, naam + ", de sluiswachter staat bij de open deuren (m)", ver, er);
 			// hooguit twee meldingen, en die staan links
