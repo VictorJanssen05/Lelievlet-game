@@ -266,7 +266,7 @@ void race() {
 }
 
 int main(int argc, char** argv) {
-	std::setvbuf(stdout, nullptr, _IOLBF, 0);
+	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	if (argc < 2) return 1;
 	w.map = argv[1];
 	const bool is_race = argc > 2 && std::string(argv[2]) == "race";

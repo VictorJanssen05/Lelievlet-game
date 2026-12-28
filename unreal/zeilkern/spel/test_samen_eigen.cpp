@@ -138,7 +138,7 @@ void varen() {
 }
 
 int main(int, char** argv) {
-	std::setvbuf(stdout, nullptr, _IOLBF, 0);
+	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	const std::string spel = argv[1];
 	std::ifstream f(spel + "/unreal/LelievletUnreal/Bron/vlet_romp.glb", std::ios::binary);
 	std::ostringstream glb;

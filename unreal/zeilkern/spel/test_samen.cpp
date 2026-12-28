@@ -275,7 +275,7 @@ void ponton() {
 }
 
 int main(int argc, char** argv) {
-	std::setvbuf(stdout, nullptr, _IOLBF, 0);
+	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	const std::string spel = argv[1];
 	const std::string soort = argc > 2 ? argv[2] : "vrij";
 	const bool is_race = soort == "race", is_ponton = soort == "ponton";
