@@ -142,7 +142,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Loods;                  // de reservevlet en de klussende scouts (loods.h)
 	std::unique_ptr<Loods> loods;
 	SluisWacht sluiswacht;         // de sluiswachter bij elke sluis
-	SluisKijkers sluiskijkers;     // en de wandelaars die blijven kijken
+	SluisKijkers sluiskijkers; Drenkeling drenkeling;     // en de wandelaars die blijven kijken; wie er in een les overboord ligt
 	struct Vrij;                   // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	std::unique_ptr<Vrij> vrij;
 	struct SluisGast;              // de vlet die met je mee de sluis in gaat (sluisgast.h)

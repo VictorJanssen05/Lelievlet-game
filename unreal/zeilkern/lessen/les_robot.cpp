@@ -12,6 +12,7 @@ double LesRobot::stuur(Variant& inp, int nr, const LesOpdracht& o, const LesStan
 		bezig_met = nr;
 		fase = 0;
 		t = wend = som = 0.0;
+		weg = false;
 		over = o.is_een_van({"aanleg", "drenkeling"}) ? 66.0 : KRUIS - 5.0;      // wie langzaam aankomt, verlijert meer
 		kant = s.rel != 0.0 ? signf(s.rel) : 1.0;
 	}
@@ -126,7 +127,8 @@ double LesRobot::ga(const Vaart& w, const Vector2& naar, double half, double hx)
 		return houd(w, kant * KRUIS);
 	}
 	if (b * s.rel < 0.0 && absf(b) + s.hoek < 180.0) {      // aan de andere kant van de wind
-		if (s.u > (w.o.soort == "drenkeling" ? 1.12 : WENDT) && s.hoek < 75.0) {
+		const bool redt = w.o.soort == "drenkeling";      // een zware boot verlijert veel als hij langzaam aankomt: iets verder doorvaren
+		if (s.u > (redt ? 1.12 : WENDT) && s.hoek < 75.0 && (!redt || absf(b) > 70.0)) {
 			wend = signf(b);
 			wend_t = 0.0;
 		}
@@ -151,7 +153,7 @@ double LesRobot::overstag(const Vaart& w) {
 		if (!std::isnan(r)) return r;
 	}
 	trim(w);
-	if (w.s.u > 1.25 && w.s.hoek < 65.0 && rak > 7.0 && w.o.gedraaid < static_cast<int>(w.o.getal_uit("keer", 1))) {
+	if ((w.s.u > 1.25 || (w.s.u > WENDT && rak > 14.0)) && w.s.hoek < 65.0 && rak > 7.0 && w.o.gedraaid < static_cast<int>(w.o.getal_uit("keer", 1))) {
 		wend = -signf(w.s.rel);
 		wend_t = 0.0;
 	}

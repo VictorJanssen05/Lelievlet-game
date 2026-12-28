@@ -3,10 +3,16 @@
 
 namespace lessen {
 
+static constexpr double TE_DICHT = 9.0;      // m onder de steiger
+static constexpr double ROER = 0.47;
+
 double LesRobot::aanleg(const Vaart& w) {
 	if (w.o.lagerwal()) return lagerwal(w);
 	if (w.o.tekst_uit("manier") == "opschieter") return opschieter(w);
 	const Vector2 mik = w.o.doel() - Vector2(0.0, BOEG + 0.2);
+	if (fase != 2 && w.s.p.y > w.o.doel().y - TE_DICHT && absf(w.s.p.x - w.o.doel().x) < w.o.getal_uit("lengte", STEIGER) * 0.5 + 6.0) weg = true;
+	if (weg && w.s.p.y < w.o.doel().y - 2.2 * TE_DICHT) weg = false;
+	if (weg) return opnieuw(w, w.o.doel());
 	const double naar = aanloop(w, mik);
 	if (!std::isnan(naar)) return naar;
 	regel(w, clampf(0.28 + 0.075 * w.s.p.distance_to(mik), 0.3, 1.3));
@@ -15,6 +21,20 @@ double LesRobot::aanleg(const Vaart& w) {
 		return houd(w, signf(w.s.rel) * 20.0);
 	}
 	return op_lijn(w, mik);
+}
+
+/// Te dicht onder de steiger om nog overstag te gaan: afvallen, een stuk terug en opnieuw aankomen.
+double LesRobot::opnieuw(const Vaart& w, const Vector2& doel) {
+	const LesStand& s = w.s;
+	wend = 0.0;
+	kant = signf(s.rel);
+	if (s.hoek < 50.0 && s.u < 0.5) {      // hij ligt stil: met de fok bak draait de punt weg
+		schoten(w, 1.0, 0.2, 2.0);
+		w.inp["jib_mode"] = "bak";
+		return kant * ROER * (s.u >= -0.02 ? 1.0 : -1.0);
+	}
+	trim(w);
+	return houd(w, kant * 130.0);
 }
 
 /// Zorgt dat we schuin onder het doel komen, zo dat het aan de wind te halen is met ruimte om langzaam te varen. NAN = we
