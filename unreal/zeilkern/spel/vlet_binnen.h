@@ -21,7 +21,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	ZeilTips tips;
 	MotorTips motor_tips;
 	RibGevoel rib_gevoel;
-	MiniKaart minikaart;
+	MiniKaart minikaart; RouteKaart routekaart;
 	Golfplaatjes water;
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
@@ -236,7 +236,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
 	void kaart_verder(bool wissel);
-	Vector2 hier() const;
+	Vector2 hier() const; bool voorbij_kaart() const;
 	void maak_pijlen(const Stand3& mee);
 	void maak_punten(const Stand3& mee);
 	void maak_druk();
