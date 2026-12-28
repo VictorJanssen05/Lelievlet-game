@@ -1,4 +1,4 @@
-"""Maakt Bron/graskaart.bin (hoe hoog het gras is, per m2) en Bron/groei_weide.glb (een pol van 1 m2 met losse sprieten).
+"""Maakt Bron/graskaart.bin (hoe hoog het gras is, per m2) en Bron/groei_weide.glb en groei_kort.glb (een pol van 1 m2 met losse sprieten; kort is waar gemaaid wordt).
 
     OMGEVING_CACHE=<map> python3 unreal/gereedschap/grond/gras.py
 Dit is het gras dat je vanaf de boot ziet, tot VER m van het water. Gemaaid op de velden, hoger langs de waterkant, onder bomen en tegen struiken:
@@ -28,6 +28,7 @@ N = 2400
 VER, VER_BOS, DUN = 40.0, 14.0, 18.0      # m van het water
 GEMAAID, BOOM, KANT, STRUIK, BOS = 0.16, 0.28, 0.42, 0.38, 0.48      # m
 SPRIETEN = 170
+KORT = 420      # sprieten per pol gemaaid gras, elk een driehoek
 RUIG = 0.40      # m: op de landtong bij de Maasgroep wordt niet gemaaid (foto van Victor)
 
 
@@ -107,12 +108,28 @@ def pol():
     return np.array(V), np.array(W), np.array(U), np.array(F)
 
 
+def kort():
+    """Gemaaid gras: dichte, smalle sprieten die bijna recht staan. Het spel maakt een pol lager maar niet smaller, dus de lange sprieten van pol() liggen dan plat."""
+    r = np.random.default_rng(4)
+    voet, a, n = r.uniform(-0.56, 0.56, (KORT, 2)), r.uniform(0, 2 * np.pi, (2, KORT)), KORT
+    dwars, weg = (np.column_stack([np.cos(q), np.sin(q)]) for q in a)
+    lang, breed, buig = r.uniform(0.55, 1.0, n), r.uniform(0.004, 0.008, n), r.uniform(0.01, 0.06, n)
+    V = np.zeros((n, 3, 3))
+    for k, p in enumerate((voet - dwars * breed[:, None], voet + dwars * breed[:, None], voet + weg * buig[:, None])):
+        V[:, k, 0], V[:, k, 2] = p.T
+    V[:, 2, 1] = lang
+    W = np.repeat(np.column_stack([weg[:, 0] * 0.25, np.ones(n), weg[:, 1] * 0.25]), 3, axis=0)
+    U = np.column_stack([V[:, :, 1].ravel(), np.zeros(3 * n)])
+    return V.reshape(-1, 3), W / np.linalg.norm(W, axis=1, keepdims=True), U, np.arange(3 * n).reshape(-1, 3)
+
+
 def main():
     h = kaart()
     with open(os.path.join(BRON, 'graskaart.bin'), 'wb') as f:
         n = f.write(pak(np.round(h * 50).astype(np.uint8)))
     print('m2 per hoogte', {round(float(q), 2): int((h == q).sum()) for q in np.unique(h)}, n // 1024, 'kB')
     print(glb.schrijf(os.path.join(BRON, 'groei_weide.glb'), 'groei_weide', [('gras', *pol())]) // 1024, 'kB pol')
+    print(glb.schrijf(os.path.join(BRON, 'groei_kort.glb'), 'groei_kort', [('gras', *kort())]) // 1024, 'kB kort')
 
 
 if __name__ == '__main__':

@@ -98,11 +98,11 @@ def _los(soort, rij, assen, terrein):
 
 
 def sprieten(assen):
-    """Gemaaid gras op het terrein. Het eigen onderdeel "terreingras", na plant_weide: het model en het materiaal komen daarvandaan."""
+    """Gemaaid gras op het terrein. Het eigen onderdeel "terreingras", na plant_kort: het model en het materiaal komen daarvandaan."""
     with open(os.path.join(BRON, "haventerrein.json"), encoding="utf-8") as f:
         rijen = json.load(f)["gras"]
-    model = bewaar_als(eal.load_asset(MAP + "/vlet/groei_weide"), "haventerrein_gras")
-    model.set_material(0, vast_materiaal("weide", bij="haventerrein", kaart=0.0))
+    model = bewaar_als(eal.load_asset(MAP + "/vlet/groei_kort"), "haventerrein_gras")
+    model.set_material(0, vast_materiaal("kort", bij="haventerrein", kaart=0.0))
     nanite(model, True, True)
     comp = groep("Terreingras", model, unreal.HierarchicalInstancedStaticMeshComponent)
     comp.set_editor_property("world_position_offset_disable_distance", 2500)

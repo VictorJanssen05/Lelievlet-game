@@ -12,12 +12,13 @@ using namespace planten;
 const char* const GROEI_NAAM[GROEI_SOORTEN] = {
 	"riet", "gras", "paars", "geel", "wit", "lelie",
 	"adelaarsvaren", "wijfjesvaren", "fluitenkruid", "boskortsteel", "kropaar", "kattenstaart", "margriet", "lis", "hazelaar", "vlier",
-	"gazon", "madelief", "weide"
+	"gazon", "madelief", "weide", "kort"
 };
 
 namespace {
 constexpr double TAU_ = 6.283185307179586;
 constexpr double MATEN[GROEI_LAGEN] = {80.0, 40.0, 20.0, 40.0};
+constexpr int GEMAAID = 12;      // tot zo hoog (per 2 cm) is het gras gemaaid: rechte korte sprieten
 constexpr int LANGS_PAD = 1, ZOOM = 2;      // kruiden: laag langs een pad, hoger gras op de rand van het bos; 3 is bosgrond
 
 uint32_t schud(uint32_t h) {
@@ -178,7 +179,7 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 				const int lang = eigen ? eigen->gras[p] : gras[p];
 				if (lang == 0) continue;
 				const double hoog = lang * 0.02 * (1.0 + 0.9 * vlekken(x, z, 0.09, 33) + 0.8 * vlekken(x, z, 0.45, 34)) * t.tussen(0.7, 1.3);      // plekken en pollen met langer en korter gras
-				zet(WEIDE, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
+				zet(lang > GEMAAID ? WEIDE : KORT, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
 				continue;
 			}
 			const int w = wat[p];

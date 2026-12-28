@@ -19,7 +19,7 @@ namespace
 	constexpr double EXTRA = 12.0;         // m verder weg gaat een vak weer weg
 	constexpr double HOOG = 80.0;          // m boven de grond zie je het kleine groen niet meer
 
-	GroeiLaag LaagVan(int32 Soort) { return Soort == planten::WEIDE ? WEI : Soort <= planten::LELIE ? OEVER : Soort >= planten::GAZON ? GRASVELD : KRUIDEN; }
+	GroeiLaag LaagVan(int32 Soort) { return Soort == planten::WEIDE || Soort == planten::KORT ? WEI : Soort <= planten::LELIE ? OEVER : Soort >= planten::GAZON ? GRASVELD : KRUIDEN; }
 
 	FTransform Omzetten(const Plant& P)
 	{
