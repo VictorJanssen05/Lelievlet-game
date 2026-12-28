@@ -50,6 +50,7 @@ struct Verzet {
 		double (*was)[3] = nullptr;                    // waar zijn elleboog het vorige beeld heen wees; daar draait hij rustig vandaan, een stuk mee per beeld
 		double mee = 1.0;
 		const std::vector<float>* zoals = nullptr;     // in welke houding deze hand dat vastheeft: zo staan zijn hand en vingers
+		bool vingers = false;                          // alleen zijn vingers zoals daar, zijn hand blijft zoals hij was
 	} hand[2];
 };
 
@@ -83,8 +84,16 @@ public:
 	Greep grijp(double kant);
 	/// Meteen na volg, bij SCHUUR en KWAST: zijn rechterhand komt op deze plek, en zijn linker als die erbij staat, en zo nodig leunt hij erheen (lijf_verzet.cpp). Geeft hoe ver hij er al is, 0..1.
 	double werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links = nullptr);
+	/// Meteen na volg, als hij stilstaat: hij gaat op zijn hurken (f 0..1), met zijn handen op deze plekken.
+	void hurk(double f, const std::array<double, 3>& links, const std::array<double, 3>& rechts);
+	/// Meteen na volg: hij kijkt zo ver naar links en omhoog (rad), met zijn nek mee.
+	void kijk(double links, double op);
 	/// In plaats van volg: hij zit in deze houding (27 x 12, uit aan_boord.bin) en leeft daar een beetje in. Zijn handen blijven waar ze zijn (lijf_zit.cpp).
 	void zit(const std::vector<float>& houding, const Leven& doet);
+	/// Meteen na zit: hij zwaait met zijn linker- of rechterhand (0, 1), t s nadat hij begon. sterk: 0..1, om er eerder mee op te houden. Geeft hoe lang het duurt (lijf_groet.cpp).
+	double groet(int kant, double t, uint32_t wie, double sterk = 1.0);
+	/// Meteen na zit: zijn handen gaan een stuk f (0..1) naar deze plekken en sluiten zich zoals in greep, links en rechts.
+	void houd(double f, const std::array<double, 3> (&handen)[2], const std::vector<float>* const (&greep)[2]);
 	/// Een houding tussen twee andere in (f van 0 tot 1), waarbij elk gewricht blijft kloppen: armen draaien, ze worden nooit korter.
 	std::vector<float> tussen(const std::vector<float>& a, const std::vector<float>& b, double f) const;
 	/// De houding met zijn heupen, voeten en handen ergens anders; alle gewrichten blijven kloppen.
@@ -128,6 +137,8 @@ private:
 	float maat = 1.0f;                      // hoe groot de standen de rusthouding maken
 	mutable std::vector<float> plek, normaal;
 	mutable bool oud = true;                // de botten zijn verder dan de huid
+	Botten zonder;                          // nu zoals volg hem gaf, dus zonder kijk en hurk; leeg als die er niet waren
+	void onthoud() { if (zonder.empty()) zonder = nu; }
 	Botten nu, van, begin;                  // begin: hoe de nieuwe beweging begon
 	double tijd = 0.0, fase = 0.0, over = 1.0;
 	int soort = -1;
