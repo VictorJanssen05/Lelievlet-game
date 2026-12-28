@@ -87,6 +87,7 @@ int test_motorvaart(VletSpel& s);
 int test_sleep(VletSpel& s);
 int test_dek(VletSpel& s);
 int test_helling(VletSpel& s, const std::string& map);
+int test_walscouts(VletSpel& s);
 int test_wachtschip(VletSpel& s);
 int test_uitleg(const std::string& spel);
 int test_instellen(VletSpel& s);
@@ -131,6 +132,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "dek") return test_dek(s);
 	if (argc > 3 && std::string(argv[3]) == "helling") return test_helling(s, argv[2]);
 	if (argc > 3 && std::string(argv[3]) == "avontuur") return test_wachtschip(s);
+	if (argc > 3 && std::string(argv[3]) == "walscouts") return test_walscouts(s);
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);
@@ -247,7 +249,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_uitwijken() + test_vrij(s);      // harderhaven, klank, onderweg en de sluizen draait test.sh ernaast
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_walscouts(s) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_uitwijken() + test_vrij(s);      // harderhaven, klank, onderweg en de sluizen draait test.sh ernaast
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);

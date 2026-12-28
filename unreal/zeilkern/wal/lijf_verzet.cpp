@@ -12,6 +12,7 @@ namespace vletspel {
 using namespace lijf_reken;
 
 namespace {
+constexpr double NEK = 1.25;            // rad: verder kijkt niemand opzij
 constexpr double OP_SCHOOT = 0.17;      // m van zijn palm tot het midden van zijn dij
 const float* bot_van(const std::vector<float>& h, int nr) { return &h[static_cast<size_t>(nr) * PER_BOT]; }
 /// Een richting in de assen van een bot: x naar links, y omhoog, z naar voren.
@@ -190,6 +191,42 @@ std::vector<float> Lijf::verzet(const std::vector<float>& houding, const Verzet&
 	Botten uit = std::move(nu);
 	nu = hiervoor;
 	return uit;
+}
+
+void Lijf::kijk(double links, double op) {
+	if (scharnier.empty() || (links == 0.0 && op == 0.0)) return;
+	onthoud();
+	const P3 g = gezicht();
+	if (std::hypot(g[0], g[2]) > 0.5) {      // in zijn eigen beweging keek hij misschien al opzij: dat telt minder als hij ergens naar kijkt, en verder dan zijn nek gaat het niet
+		const double zelf = std::atan2(-g[2], g[0]);
+		links = std::clamp(zelf * (1.0 - 0.7 * std::fmin(1.0, std::fabs(links) / 0.4)) + links, -NEK, NEK) - zelf;
+	}
+	const auto bot = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
+	for (const int nr : {17, 18}) {
+		const P3 om = punt(bot(OUDER[nr]), scharnier[static_cast<size_t>(nr)]);
+		const Draai omhoog({0.0, 0.0, 1.0}, op * 0.5, om), opzij({0.0, 1.0, 0.0}, links * 0.5, om);
+		for (int q = nr; q <= 18; q++) {
+			omhoog.zet(bot(q));
+			opzij.zet(bot(q));
+		}
+	}
+	oud = true;
+}
+
+void Lijf::hurk(double f, const std::array<double, 3>& links, const std::array<double, 3>& rechts) {
+	if (scharnier.empty() || f <= 0.0) return;
+	onthoud();
+	Verzet v;
+	for (int kant = 0; kant < 2; kant++) {
+		const P3 e = enkel_in(nu, kant);
+		std::copy(e.begin(), e.end(), v.enkel[kant]);
+		v.hand[kant] = {f, kant == 0 ? links : rechts};
+	}
+	v.schuif[0] = -0.16 * f;      // zijn zitvlak naar achteren, zodat hij niet voorover valt
+	v.schuif[1] = -0.54 * f;
+	v.buk = 0.95 * f;
+	nu = verzet(nu, v);
+	oud = true;
 }
 
 double Lijf::werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links) {

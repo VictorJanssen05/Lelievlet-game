@@ -192,6 +192,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->kaart_verder(in.kaart);
 	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt, !b->bezig());
 	b->lees_meters();
+	b->helling->kijk_rond(dt);
 	b->helling->maak_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->eigen->verder(dt);
 	b->klus->verder(dt);

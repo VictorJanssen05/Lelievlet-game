@@ -174,6 +174,10 @@ double Lijf::gang(Botten& uit, double v, double dt, bool praat) {
 
 void Lijf::volg(double dt, const LijfStand& wil) {
 	tijd += dt;
+	if (!zonder.empty()) {      // anders zou hij bij een nieuwe beweging twee keer zo ver kijken
+		nu.swap(zonder);
+		zonder.clear();
+	}
 	const double v = std::fabs(wil.vaart);
 	const int nieuw = wil.soort == LijfStand::ZWEM && v > CRAWL_VANAF ? static_cast<int>(LijfStand::CRAWL_NR) : static_cast<int>(wil.soort);
 	const bool begint = nieuw != soort;
