@@ -104,6 +104,7 @@ int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
 int test_klanken(const std::string& spel);
+int test_hemel();
 int test_onderweg(const std::string& spel);
 int test_sluis(const std::string& spel);
 int test_pontons(const std::string& spel, const std::string& alleen);
@@ -143,6 +144,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "bouwen") return test_bouwen(s);
 	if (argc > 3 && std::string(argv[3]) == "schouw") return test_schouw(s, spel, argv[2]);
 	if (argc > 3 && std::string(argv[3]) == "groei") return test_groei(s, std::string(argv[2]) + "/groei.ppm");
+	if (argc > 3 && std::string(argv[3]) == "hemel") return test_hemel();
 	if (argc > 3 && std::string(argv[3]) == "wal") return test_wal(s, spel);
 	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_bouwen(s) + test_wedstrijd(s);      // alleen de schermen
 	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
@@ -153,7 +155,7 @@ int main(int argc, char** argv) {
 		mis += vergelijk(recht, goud);
 	}
 	mis += test_doek(spel) + test_schoot(spel);
-	mis += test_vlaggen(spel, "") + test_zwanen(spel);
+	mis += test_vlaggen(spel, "") + test_zwanen(spel) + test_hemel();
 	vaar_uit(s);
 	// de vlagen op het water: verschil tussen ruw en rustig te zien, en wat ze per beeld kosten
 	{
