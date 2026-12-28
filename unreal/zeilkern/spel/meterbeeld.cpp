@@ -152,6 +152,10 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (m.motor_soort == "avontuur" && m.kan_vast != 0 && !m.sluis.empty()) d.pil(mx, 36.0, "Vastmaken: druk op " + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
+	if (m.gas_hoe) {
+		d.pil(mx, y, "Gas geven: " + toets(v, GAS_VOORUIT, "RT") + ". Sturen: " + (v.controller ? std::string("linker stick") : toets_naam(STUUR_BB) + " en " + toets_naam(STUUR_SB)), GEEL, 32);
+		y += 72.0;
+	}
 	if (m.motor_klem != 0) {
 		d.pil(mx, y, std::string("Je zit klem. Vaar ") + (m.motor_klem > 0 ? "achteruit: " + toets(v, GAS_ACHTERUIT, "LT") : "vooruit: " + toets(v, GAS_VOORUIT, "RT")), GEEL, 32);
 		y += 72.0;
