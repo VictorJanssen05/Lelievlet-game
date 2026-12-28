@@ -11,6 +11,7 @@ import re
 
 import numpy as np
 from PIL import Image
+from scipy.ndimage import distance_transform_edt
 
 from bergkade import ERF, KOP, PAD, PAD_TOT, SCHIEPAD, SCHIEPAD_HELLING
 import tuin
@@ -20,6 +21,7 @@ from tuin import OPRIT, PRIEEL, SCHUUR, TERRAS, VLONDER
 VAK, VAK_X, N = 250.0, 50.0, 512      # zie gereedschap/grond/kaartgrond.py
 OM_DE_SLUIS = (45.0, 32.0)            # m voorbij de deuren, en naar de kant van het gebouw
 PAD_KLEUR = (1.49, 1.63)              # groen en blauw ten opzichte van rood in de tint: de klinkers zijn hier grijsbeige (luchtfoto: 121, 114, 102), niet rood
+WACHT, TOT_DE_RAND = 75.0, 2.0        # m voor de deuren, en zo ver loopt het gras door over de strook tegels van de kaart
 OVER = 0.9                            # m: zo ver steekt het gras buiten de tegels uit
 
 
@@ -101,9 +103,14 @@ def main():
         k = np.zeros(x.shape, bool)
         for (l0, l1), (d0, d1) in vlakken(s):
             k |= (l > l0) & (l < l1) & (d > d0 - OVER) & (d < d1 + OVER) if d0 < 0 else (l > l0 - OVER) & (l < l1 + OVER) & (d > d0) & (d < d1 + OVER)
+        t = np.asarray(Image.open(pad).convert("RGB")).copy()
+        haven = (l > -WACHT) & (l < 0.0) & (d < -s.half) & (d > -OM_DE_SLUIS[1])
+        if haven.any():      # langs de wachtplaats aan de Boezem loopt het gras door tot onder de stenen op de rand
+            gras = (t[..., 0] > 128) & haven
+            r = round(TOT_DE_RAND * N / VAK)
+            k |= haven & (t[..., 0] < 255) & (t[..., 1] < 128) & (distance_transform_edt(~gras) <= r) if gras.any() else False
         if not k.any():
             continue
-        t = np.asarray(Image.open(pad).convert("RGB")).copy()
         anders = int((t[k][:, 0] != 255).sum())
         t[k] = np.column_stack([np.full((k.sum(), 2), (255, 0), np.uint8), t[k][:, 2]])
         if anders:

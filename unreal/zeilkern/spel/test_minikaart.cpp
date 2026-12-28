@@ -45,6 +45,21 @@ int test_minikaart(VletSpel& s) {
 	};
 	const double ver = bord("Coolhaven ");
 	meld(ver > 6.0 && ver < 12.0, "voorbij de sluis staat er hoe ver de Coolhaven is (km)", ver, 0.0);
+	// de namen staan nooit over de boot of over elkaar: vlak achter het Kralingseverlaat, in de Schie en vlak voor de Coolhaven
+	for (const Punt& p : {Punt{-870.0, 0.0, 118.0}, Punt{-900.0, 0.0, 112.0}, Punt{-1200.0, 0.0, -283.0}, Punt{-5324.0, 0.0, 1558.0}, Punt{-3794.0, 0.0, 2918.0}}) {
+		s.zet_start(p.x, p.z, 278.0);
+		s.verder(1.0 / 60.0, in);
+		std::vector<MeterDing> borden;
+		double bx = 0.0, by = 0.0;
+		for (const MeterDing& d : s.kaartje(1920.0)) {
+			if (d.soort == MeterDing::TEKST && (d.tekst.rfind("Plas ", 0) == 0 || d.tekst.rfind("Coolhaven ", 0) == 0)) borden.push_back(d);
+			if (d.soort == MeterDing::VLAK && d.punten.size() == 6) bx = (d.punten[0] + d.punten[2] + d.punten[4]) / 3.0, by = (d.punten[1] + d.punten[3] + d.punten[5]) / 3.0;      // het pijltje van de boot
+		}
+		bool los = !borden.empty() && bx > 0.0;
+		for (const MeterDing& d : borden) los = los && (d.punten[1] > by + 6.0 || d.punten[1] + 22.0 < by - 6.0 || d.punten[0] > bx + 10.0 || d.punten[0] + 90.0 < bx);
+		if (borden.size() > 1) los = los && (std::fabs(borden[0].punten[1] - borden[1].punten[1]) > 23.0 || std::fabs(borden[0].punten[0] - borden[1].punten[0]) > 110.0);
+		meld(los, "de namen staan los van de boot en van elkaar (x, aantal)", p.x, static_cast<double>(borden.size()));
+	}
 	s.zet_start(-4650.0, 2820.0, 215.0);
 	const double dicht = bord("Coolhaven "), terug = bord("Plas ");
 	meld(dicht > 0.0 && dicht < 2.0 && terug > ver - 2.0, "vlak bij de Coolhaven (km heen, km terug)", dicht, terug);

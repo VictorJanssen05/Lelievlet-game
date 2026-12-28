@@ -34,6 +34,12 @@ def ligplaatsen(g):
     return p[(af < LANGS) & ~bij_sluis(p) & (np.abs(p) > plek.GROND).any(1)]
 
 
+def bruggen():
+    """De bruggen over de vaarroute, met een meter eromheen: in de hoogtemeting lijkt een laag brugdek op een boot."""
+    with open(os.path.join(K.BRON, 'route.json'), encoding='utf8') as f:
+        return shapely.union_all([shapely.Polygon(b['vlak']).buffer(1.0) for b in json.load(f)['bruggen'] if len(b['vlak']) > 2])
+
+
 def oever(g):
     """Punten op de waterkant, met de richting naar het land."""
     s, land = g.muren
@@ -51,7 +57,8 @@ def boten(g):
     hoog = hoogtekaart(g) - K.peil(np.arange(g.water.shape[1]) + g.x0)[None]
     z, x = np.nonzero((g.fijn[::2, ::2] < 0) & (hoog > 0.9) & (hoog < BOOM))
     cel = np.column_stack([x + g.x0 + 0.5, z + g.z0 + 0.5])
-    maat = hoog[z, x]
+    open_water = ~shapely.contains_xy(bruggen(), cel)
+    cel, maat = cel[open_water], hoog[z, x][open_water]
     van = cKDTree(p).query(cel)
     uit, te_klein, in_de_weg = [], 0, 0
     for i, q in enumerate(p):
@@ -61,7 +68,7 @@ def boten(g):
             continue
         c, h = cel[k], maat[k]
         bij = boom.query_ball_point(np.median(c, 0), 12.0) or [boom.query(np.median(c, 0))[1]]
-        n = land[bij].mean(0)
+        n = np.median(land[bij], 0)                             # de richting van de meeste wal: een hoekje draait de boot niet
         n /= np.linalg.norm(n)
         r = np.array([-n[1], n[0]])
         rand = ((wal[bij] - q) @ n).min()                      # tot waar het water loopt, gezien vanaf de stip

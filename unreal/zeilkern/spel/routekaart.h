@@ -19,8 +19,9 @@ private:
 	double half = 0.0, vak = 0.0;                  // m
 	long bij_x = 0, bij_z = 0;
 	int stand = 0;                                 // 0 nog niets opgezocht, 1 klein, 2 groot
+	struct Vlak { double x, y, b, h; };      // px: hier staat al iets, de boot of een naam
 	/// Van hier langs de vaarweg tot de rand van het beeld, met een bord erbij: waarheen, en hoe ver nog.
-	void weg(Doek& d, double x, double y, double maat, const std::vector<zeil::Vector2>& lijn, const zeil::Vector2& hier, bool naar_eind) const;
+	void weg(Doek& d, double x, double y, double maat, const std::vector<zeil::Vector2>& lijn, const zeil::Vector2& hier, bool naar_eind, std::vector<Vlak>& bezet) const;
 };
 
 }  // namespace vletspel

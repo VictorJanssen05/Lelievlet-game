@@ -41,7 +41,7 @@ void RouteKaart::ververs(const Plas& plas, const Vector2& hier, int groot) {
 	}
 }
 
-void RouteKaart::weg(Doek& d, double x, double y, double maat, const std::vector<Vector2>& lijn, const Vector2& hier, bool naar_eind) const {
+void RouteKaart::weg(Doek& d, double x, double y, double maat, const std::vector<Vector2>& lijn, const Vector2& hier, bool naar_eind, std::vector<Vlak>& bezet) const {
 	std::vector<Vector2> p(lijn);
 	if (!naar_eind) p.assign(lijn.rbegin(), lijn.rend());
 	size_t bij = 1;
@@ -81,12 +81,23 @@ void RouteKaart::weg(Doek& d, double x, double y, double maat, const std::vector
 	const Vector2 q = punt(rand);
 	const double b = tekst_breed(t, LETTER) + 12.0;
 	const double bx = clampf(q.x - b * 0.5, x + 2.0, x + maat - b - 2.0), onder = bx < x + 34.0 ? 32.0 : bx + b > x + maat - 46.0 ? 48.0 : 2.0;      // niet over de N of de windpijl
-	const double by = clampf(q.y - HOOG * 0.5, y + onder, y + maat - HOOG - 2.0);
+	double by = clampf(q.y - HOOG * 0.5, y + onder, y + maat - HOOG - 2.0);
+	const auto vrij = [&](double hoogte) {
+		if (hoogte < y + onder || hoogte > y + maat - HOOG - 2.0) return false;
+		for (const Vlak& v : bezet) if (bx < v.x + v.b && bx + b > v.x && hoogte < v.y + v.h && hoogte + HOOG > v.y) return false;
+		return true;
+	};
+	if (!vrij(by)) {      // niet over de boot of de andere naam: de dichtste vrije plek erboven of eronder
+		double beste = 1e9, wil = by;
+		for (const Vlak& v : bezet) for (const double h : {v.y - HOOG - 2.0, v.y + v.h + 2.0}) if (vrij(h) && std::fabs(h - wil) < beste) beste = std::fabs(h - wil), by = h;
+	}
+	bezet.push_back({bx, by, b, HOOG});
 	d.vak(bx, by, b, HOOG, DICHT, 6);
 	d.tekst(bx + 6.0, by + 1.0, t, naar_eind ? GEEL : WIT, LETTER);
 }
 
 std::vector<MeterDing> RouteKaart::beeld(double breed, int groot, MiniKaart::Boot jij, std::vector<MiniKaart::Stip> stippen, const Vector2& wind, const route::Vaarroute& route) const {
+	constexpr double BOOT = 15.0;      // px om het midden van de boot die vrij blijven
 	Doek d;
 	const Vector2 hier(jij.x, jij.z);
 	if (groot < 1 || stand != groot || route.lijn.size() < 2 || maxf(std::fabs(hier.x - midden.x), std::fabs(hier.y - midden.y)) > half) return d.uit;
@@ -106,8 +117,9 @@ std::vector<MeterDing> RouteKaart::beeld(double breed, int groot, MiniKaart::Boo
 		if (x1 > x0 && y1 > y0) erbij(x0, y0, x1, y1, WATER);
 	}
 	d.uit.push_back(std::move(vakken));
-	weg(d, x, y, maat, route.lijn, hier, false);
-	weg(d, x, y, maat, route.lijn, hier, true);
+	std::vector<Vlak> bezet{{px(hier.x) - BOOT, py(hier.y) - BOOT, 2.0 * BOOT, 2.0 * BOOT}};
+	weg(d, x, y, maat, route.lijn, hier, false, bezet);
+	weg(d, x, y, maat, route.lijn, hier, true, bezet);
 	static const char* const SLUIS[] = {"Kralingseverlaat", "Bergsluis"};
 	for (size_t i = 0; i < route.sluizen.lijst.size() && i < 2; i++) stippen.push_back({(route.sluizen.lijst[i].a.x + route.sluizen.lijst[i].b.x) * 0.5, (route.sluizen.lijst[i].a.y + route.sluizen.lijst[i].b.y) * 0.5, BLAUW, SLUIS[i]});
 	if (groot > 1) {
