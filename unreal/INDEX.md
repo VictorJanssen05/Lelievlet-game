@@ -40,6 +40,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
+| Rolrif: het doek om de giek, het stuk zeil erboven en de bindsels | `spel/vlet_rif.cpp`, tekenen in `Source/VletRif.cpp`, `gereedschap/bindsels.py` | `maak_rif`, `maak_rol`, `dikte`, `een_bindsel`, `TekenRif` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
