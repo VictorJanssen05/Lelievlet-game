@@ -102,6 +102,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bomen, huizen en land verder van het Schiekanaal en de Schie, tegen een lege horizon | `gereedschap/grond/achterland.py`, `gereedschap/grond/achterhuizen.py`; `bos_route` in `Python/plas/neerzetten.py` | `Zicht`, `bomen`, `verre_grond`; `huis`, `maak` |
 | Bos en land aan de overkant bij Harderhaven, tot 7 km | `gereedschap/grond/harderhaven_ver.py`; `bomen` in `Python/plas/neerzetten.py` | `bomen`, `verre_grond`; maakt `Bron/harderhaven/bos.json` en `grond_ver.glb` |
 | Huizen: baksteen, ramen met kamers erachter, deuren, dakpannen, kades | `Python/plas/gevel.py`; welk raam waar zit: `gereedschap/grond/gevels.py` | `KLEUR`, `RAAM`, `PALET_KLEUR`; `gevels`, `verf_stad` |
+| Wat je achter de ramen van de huizen ziet: kamers, gordijnen, lamellen, planten, licht | `Python/plas/ruit.py`; maat van elke ruit: `gereedschap/grond/ruiten.py` | `RUIT`, `KLEUR`, `LICHT`; `ruit` |
 | Gras en struiken daar | `gereedschap/grond/groen_buiten.py` (`Bron/grasstrook.bin`, `struiken_route.json`, `harderhaven/graskaart.bin`) | `gras`, `struiken`, `bosrand` (eilanden); `Groei::lees_strook` |
 | Vaarroute: groene oever in plaats van een stenen kade | `gereedschap/grond/groene_oever.py` | `groene_stukken`, `balk` |
 | Vaarroute: hekken, muurtjes en geluidsschermen; waar echt een kademuur staat | `gereedschap/grond/hekken.py` (`Bron/route_hekken.glb`) | `hek`, `scherm`, `kademuren` |
@@ -429,7 +430,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
-| Onderdelen uitzetten om te meten (`-zonder=`), dure schaduwen | `Source/VletMeten.cpp` | `Zonder`, `SchaduwLijst` |
+| Onderdelen uitzetten om te meten (`-zonder=`), dure schaduwen | `Source/VletMeten.cpp` | `Zonder`, `ZonderNu`, `SchaduwLijst` |
+| Meten wat elke instelling en elk onderdeel kost, in een rit (`-fpsproef`) | `Source/VletFpsProef.cpp` | `Proeven`, `FpsProef`, `FpsWeg` |
 
 `Source/` is `LelievletUnreal/Source/LelievletUnreal/`, `Python/` is `LelievletUnreal/Content/Python/`, `spel/` is `zeilkern/spel/`, `lessen/` is `zeilkern/lessen/`, `wedstrijd/` is `zeilkern/wedstrijd/`, `boten/` is `zeilkern/boten/`, `wal/` is `zeilkern/wal/`, `route/` is `zeilkern/route/`, `net/` is `zeilkern/net/`, `eigen/` is `zeilkern/eigen/`, `helling/` is `zeilkern/helling/`, `helling/` is `zeilkern/helling/`.
 

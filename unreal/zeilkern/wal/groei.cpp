@@ -12,12 +12,13 @@ using namespace planten;
 const char* const GROEI_NAAM[GROEI_SOORTEN] = {
 	"riet", "gras", "paars", "geel", "wit", "lelie",
 	"adelaarsvaren", "wijfjesvaren", "fluitenkruid", "boskortsteel", "kropaar", "kattenstaart", "margriet", "lis", "hazelaar", "vlier",
-	"gazon", "madelief", "weide"
+	"gazon", "madelief", "weide", "kort", "kort_b", "kort_c"
 };
 
 namespace {
 constexpr double TAU_ = 6.283185307179586;
 constexpr double MATEN[GROEI_LAGEN] = {80.0, 40.0, 20.0, 40.0};
+constexpr int GEMAAID = 12;      // tot zo hoog (per 2 cm) is het gras gemaaid: rechte korte sprieten
 constexpr int LANGS_PAD = 1, ZOOM = 2;      // kruiden: laag langs een pad, hoger gras op de rand van het bos; 3 is bosgrond
 
 uint32_t schud(uint32_t h) {
@@ -164,6 +165,14 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 		uit[s].push_back({static_cast<float>(x), static_cast<float>(y - 0.01), static_cast<float>(z), static_cast<float>(draai), static_cast<float>(breed), static_cast<float>(hoog),
 				static_cast<float>(op(x + 0.5, z) - op(x - 0.5, z)), static_cast<float>(op(x, z + 0.5) - op(x, z - 0.5))});
 	};
+	/// Verschuiving van een korte pol: vrij in het gras, maar aan een pad of muur van de rand af. Verder van het water is
+	/// het gras om en om weggelaten (gras.py), dus pas zonder gras op een en op twee meter is het een rand.
+	const auto kaal = [&](int a, int b) {
+		if (eigen) return a >= 0 && b >= 0 && a < m && b < m && eigen->gras[static_cast<size_t>(b * m + a)] == 0;
+		const int u = i * m + a + HALF, v = j * m + b + HALF;
+		return u >= 0 && v >= 0 && u < N && v < N && gras[plek(u, v)] == 0;
+	};
+	const auto schuif = [&](bool min, bool plus) { return t.tussen(min ? 0.1 : -0.4, plus ? -0.1 : 0.4) * (min && plus ? 0.0 : 1.0); };
 	/// Ergens in een vakje van een meter; in het water staat hij op de bodem net onder het oppervlak.
 	const auto pol = [&](GroeiSoort s, double x, double z, double breed, double hoog) {
 		const double px = x + t.r() - 0.5, pz = z + t.r() - 0.5, y = s == LELIE ? 0.05 : std::max(land->land(px, pz), -0.25);
@@ -177,6 +186,14 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 			if (laag == WEI) {
 				const int lang = eigen ? eigen->gras[p] : gras[p];
 				if (lang == 0) continue;
+				if (lang <= GEMAAID) {      // los van het raster en in drie soorten door elkaar, anders zie je rijen
+					const bool west = kaal(a - 1, b) && kaal(a - 2, b), oost = kaal(a + 1, b) && kaal(a + 2, b);
+					const bool noord = kaal(a, b - 1) && kaal(a, b - 2), zuid = kaal(a, b + 1) && kaal(a, b + 2);
+					const double px = x + schuif(west, oost), pz = z + schuif(noord, zuid), smal = west || oost || noord || zuid ? 0.65 : 1.0;
+					const double h = lang * 0.02 * (1.0 + 0.35 * vlekken(px, pz, 0.09, 33) + 0.6 * vlekken(px, pz, 0.45, 34)) * t.tussen(0.85, 1.15);
+					zet(static_cast<GroeiSoort>(KORT + static_cast<int>(t.r() * 3.0)), px, pz, smal * t.tussen(0.95, 1.25), std::max(h, 0.06), t.r() * TAU_);
+					continue;
+				}
 				const double hoog = lang * 0.02 * (1.0 + 0.9 * vlekken(x, z, 0.09, 33) + 0.8 * vlekken(x, z, 0.45, 34)) * t.tussen(0.7, 1.3);      // plekken en pollen met langer en korter gras
 				zet(WEIDE, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
 				continue;
@@ -202,7 +219,7 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 			if (laag == GRASVELD) {
 				if ((w & 48) == 0) continue;
 				const bool bloemen = (w & 48) == 16 && vlekken(x + 69.0, z, 0.078, 21) > 0.22;
-				zet(bloemen ? MADELIEF : GAZON, x, z, 1.02, t.tussen(0.8, 1.2), static_cast<int>(t.r() * 4.0) * TAU_ * 0.25);
+				zet(bloemen ? MADELIEF : GAZON, x + t.tussen(-0.35, 0.35), z + t.tussen(-0.35, 0.35), t.tussen(0.95, 1.15), t.tussen(0.8, 1.2), t.r() * TAU_);
 				continue;
 			}
 			const int kruid = (w >> 2) & 3;
