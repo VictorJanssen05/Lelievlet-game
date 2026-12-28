@@ -37,6 +37,55 @@ def romp(t, stof, plek, graden, lang, breed, hoog, zeeg=0.0, spits=1.0, ringen=1
             t.vlak(dek, kap[0], -achter / np.linalg.norm(achter))
 
 
+def dekzeil(t, stof, plek, graden, lang, breed, hoog, zeeg, spits, nok, over=0.19):
+    """Een zeil over de boot van romp() met dezelfde maten: over een nok op steunen, doorgezakt ertussen, over het boord en met touwen onder de kiel door."""
+    d, a, y = plek
+    h = np.radians(graden)
+    hier = lambda x, z, w: (d + x * np.cos(h) - z * np.sin(h), a + x * np.sin(h) + z * np.cos(h), y + w)
+
+    def spant(q):      # halve breedte, hoogte van het boord en van de kiel
+        w = abs(q)
+        return breed / 2 * max(1 - w ** 2.2 if q > 0 else 1 - spits * w ** 2.6, 0.02), hoog + zeeg * q * q, hoog * 0.55 * w ** 4
+    touwen = np.linspace(-0.86, 0.80, 7)
+    s, v = np.linspace(-1, 1, 71), np.linspace(-1, 1, 45)
+    net = []
+    for q in s:
+        half, boord, _ = spant(q)
+        steun = 1 - 0.13 * np.sin(np.pi * np.clip((q + 0.72) / 0.48 % 1.0, 0, 1)) ** 2 * (abs(q) < 0.72)
+        top = nok * steun * np.clip((1.02 - abs(q)) / 0.30, 0, 1) ** 0.7
+        strak = np.exp(-(np.abs(touwen - q).min() / 0.045) ** 2)      # bij een touw trekt het zeil naar beneden
+        rij = []
+        for w in v:
+            u, kant = abs(w) / 0.80, np.sign(w)
+            if u <= 1:
+                z = half * u
+                hoogte = boord + 0.012 + top * (1 - u) - 0.16 * top * np.sin(np.pi * u) + 0.010 * u * np.sin(q * 47 + 2.1 * kant + 3 * u) + 0.006 * np.sin(q * 23 + w * 9)
+            else:
+                g = (u - 1) / 0.25
+                z = half + 0.014 + g * (0.030 * (1 - strak) + 0.012 * np.sin(q * 61 + kant))
+                hoogte = boord + 0.012 - g * over * (0.86 + 0.14 * strak + 0.05 * np.sin(q * 19 + 2 * kant))
+            rij.append([q * lang / 2, kant * z, hoogte])
+        net.append(np.array(rij))
+    for kop in (0, -1):      # voor en achter hangt het zeil ook over de rand
+        eind, boord = net[kop], spant(s[kop])[1]
+        extra = []
+        for g in (0.15, 0.5, 1.0):
+            r = eind.copy()
+            r[:, 0] += np.sign(s[kop]) * (0.03 + 0.015 * g)
+            r[:, 2] = np.minimum(r[:, 2], boord + 0.012 - g * over)
+            extra.append(r)
+        net = extra[::-1] + net if kop == 0 else net + extra
+    net = np.array([[t.s.plek(*hier(*p)) for p in rij] for rij in net])
+    _huid(t, stof, net, t.s.plek(*hier(0, 0, 0)))
+    for q in touwen:
+        half, boord, kiel = spant(q)
+        w = np.linspace(0.0, np.pi, 25)
+        onder = [(np.cos(k) * (half + 0.012), boord - (boord - kiel + 0.012) * np.sin(k) ** 0.6) for k in w]
+        onder = [(z, hoogte) for z, hoogte in onder if hoogte < boord - over * 0.92]
+        rand = boord - over * 0.80
+        t.pijp("touw", [hier(q * lang / 2, z, hoogte) for z, hoogte in [(half + 0.030, rand), *onder, (-half - 0.030, rand)]], 0.006, 6)
+
+
 def _huid(t, stof, net, midden):
     """Vlakken tussen de spanten, met normalen die over de naden doorlopen."""
     dl, dq = np.gradient(net, axis=0), np.gradient(net, axis=1)
@@ -151,8 +200,10 @@ def alles(t):
     kajaks(t)
     # noordkant: een vlet onder een donker dekzeil en een lege trailer ernaast
     bokken(t, -5.9, -21.0, 90, (-1.3, 1.3), 0.28)
-    romp(t, "stella_blauw", (-5.9, -21.0, KADE + 0.26), 90, 5.5, 1.9, 0.78, 0.22, 0.55, dek="dekzeil", bol=0.42)
+    romp(t, "stella_blauw", (-5.9, -21.0, KADE + 0.26), 90, 5.5, 1.9, 0.78, 0.22, 0.55)
+    dekzeil(t, "dekzeil", (-5.9, -21.0, KADE + 0.26), 90, 5.5, 1.9, 0.78, 0.22, 0.55, 0.42)
     trailer(t, -3.0, -25.3, 90)
     # aan de rand van het gras: een witte sloep op zijn trailer
     trailer(t, -8.3, -3.1, 98, 5.2, 1.8)
-    romp(t, "polyester", (-8.33, -3.3, KADE + 0.60), 98, 5.0, 1.8, 0.72, 0.18, 0.45, dek="zeilblauw", bol=0.16)
+    romp(t, "polyester", (-8.33, -3.3, KADE + 0.60), 98, 5.0, 1.8, 0.72, 0.18, 0.45)
+    dekzeil(t, "zeilblauw", (-8.33, -3.3, KADE + 0.60), 98, 5.0, 1.8, 0.72, 0.18, 0.45, 0.34)
