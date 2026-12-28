@@ -34,7 +34,7 @@ double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
 /// Terug op zijn ligplaats.
 void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 	if (sleper >= 0 && &m == &motorboten[sleper]) sleep_los();
-	m.boot->leg(m.lig.x, m.lig.y, m.koers);
+	leg_neer(m, m.lig.x, m.lig.y, m.koers);
 	m.weg = m.extra && !m.volgt;
 	m.vormen_bij = Vector2(1e9, 1e9);
 	m.hek.vergeet();
@@ -119,7 +119,7 @@ void VletSpel::leg_motorboot(int nr, double x, double z, double koers) {
 	neem_motorboot(nr);
 	if (b->aan_stuur != nr) return;
 	Binnen::Motorplek& m = b->motorboten[nr];
-	m.boot->leg(x, z, deg_to_rad(koers));
+	b->leg_neer(m, x, z, deg_to_rad(koers));
 	m.boot->vast = false;
 	m.vormen_bij = Vector2(1e9, 1e9);
 }
@@ -128,7 +128,7 @@ void VletSpel::neem_sleper(int nr) {
 	Binnen::Motorplek& m = b->motorboten[nr];
 	const double k = b->vlet.get_compass_heading(), ver = b->boeg.x + 4.5 - m.achter;
 	b->leg_motorboot(m);
-	m.boot->leg(b->vlet.pos.x + std::sin(k) * ver, b->vlet.pos.z - std::cos(k) * ver, k);
+	b->leg_neer(m, b->vlet.pos.x + std::sin(k) * ver, b->vlet.pos.z - std::cos(k) * ver, k);
 	m.vormen_bij = Vector2(1e9, 1e9);
 	b->in_motorboot_stappen(nr);
 }
@@ -153,7 +153,7 @@ void VletSpel::Binnen::roep_motorboot() {
 			const Vector2 p(mx + std::cos(a * GD_TAU / 16.0) * r, mz + std::sin(a * GD_TAU / 16.0) * r);
 			if (plas.land_sdf(p.x, p.y) > -3.0 || p.distance_to(Vector2(vlet.pos.x, vlet.pos.z)) < 4.9 || vormen_rond(p, 2.2).size() > 0) continue;
 			const Vector2 g = plas.land_grad(p.x, p.y);
-			m.boot->leg(p.x, p.y, g.length() < 1e-4 ? vlet.get_compass_heading() : std::atan2(-g.x, g.y));      // boeg van de kant af
+			leg_neer(m, p.x, p.y, g.length() < 1e-4 ? vlet.get_compass_heading() : std::atan2(-g.x, g.y));      // boeg van de kant af
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();
 			in_motorboot_stappen(nr);

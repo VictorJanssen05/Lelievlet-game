@@ -22,6 +22,7 @@ WEEG = ("float2 p = P.xz;\n"
         "float2 q = (p - V.xy) / V.z;\n"
         "float3 m = all(abs(q - 0.5) < 0.5) ? M : float3(1, 0, 0);\n"      # buiten de kaart is alles gras
         "float g = smoothstep(0.38, 0.62, m.r + r * 0.4), b = smoothstep(0.38, 0.62, m.g + r * 0.5), h = m.b * 3.0;\n"
+        "h = floor(h) + smoothstep(0.42, 0.58, frac(h));\n"      # twee soorten verharding lopen niet in elkaar over
         "float4 w = saturate(float4(1.0 - h, 1.0 - abs(h - 1.0), 1.0 - abs(h - 2.0), h - 2.0));\n")      # asfalt, klinkers, tegels, schelpen
 
 

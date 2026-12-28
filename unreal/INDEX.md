@@ -47,7 +47,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
-| Zwanen, eenden, ganzen en reigers: waar ze zijn, uitwijken, eten, poetsen, rusten | `spel/zwanen.cpp`, `spel/zwaan_houding.cpp`, `spel/vlet_zwanen.cpp` | `zet_zwanen`, `plek_vrij`, `kies`, `botten` |
+| Zwanen, eenden, ganzen en reigers: waar ze zijn, uitwijken, eten, poetsen, rusten | `spel/zwanen.cpp`, `spel/zwaan_plek.cpp`, `spel/zwaan_houding.cpp`, `spel/vlet_zwanen.cpp` | `zet_zwanen`, `plek_vrij`, `langs_vaarweg`, `kies`, `botten` |
 | Hoeveel vogels per soort, hoe hard, hoe dicht bij elkaar, houdingen | `spel/vogel_soorten.cpp` | `van` |
 | Zwanen en andere vogels tekenen, en foto's ervan (`-zwaanfoto`) | `Source/VletZwanen.cpp`, `Python/plas/zwanen.py` | `Volg`, `ZwaanFotos`, `ZwaanCamera`, `zwanen`, `vogel` |
 | Model van de zwaan: maat, botten, hals | `gereedschap/zwaan/maak_zwaan.py`, `gereedschap/zwaan/kijk_zwaan.py` | `buis`, `BUIS_DIK` |
@@ -215,6 +215,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |
 | Avontuur: touwen en licht in de stuurhut tekenen, foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `TekenLamp`, `AvontuurFotos` |
 | Avontuur op zijn echte maat, en de stootblokken als losse delen | `gereedschap/avontuur_maat.py` | `krimp`, `blokken`, `getallen`, `beeld` |
+| Mast, want en kachelpijp van de Avontuur als losse delen, plat onder een lage brug | `gereedschap/avontuur_mast.py`, `zeilkern/spel/vlet_avontuur.cpp`, `zeilkern/spel/motorboot_beeld.cpp` | `MAST_OM`, `MAST_PLAT`, `B_MAST`, `B_WANT_WEG` |
 | Avontuur: losse delen uit Godot halen | `gereedschap/export/avontuur.gd` | `leg`, `bolders` |
 | Rondlopen op een schip: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
 | Op een schip staan en lopen, voor elk dek gelijk | `wal/schipdek.cpp` | `vloer`, `loop`, `onthoud` |
@@ -302,6 +303,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |
 | Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen; bij vrij zeilen ook stil in de wind en een schoot die verkeerd staat) | `spel/zeil_tips.cpp`, `spel/vlet_spel.cpp` (`zeil_koers`: wat de tips van de boot weten) | `stap`, `kijk`, `zeiltip_tekst`, `zeilstand_tekst` |
+| Kaartje op weg naar de Coolhaven, met hoe ver het nog is | `spel/routekaart.cpp`, wanneer `spel/vlet_minikaart.cpp` | `ververs`, `weg`, `beeld`, `voorbij_kaart` |
 | Kaartje van de plas met de vlagen (Tab) | `spel/minikaart.cpp`, wie erop staan, en de namen op het grote, `spel/vlet_minikaart.cpp`, plaatjes `gereedschap/plaskaart.py` | `beeld`, `namen`, `ververs`, `kaart_verder`, `teken` |
 | Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |
 | Grotere tekst en meters tijdens het varen | `spel/hud_maat.cpp` | `hud_maat`, `hud_groot` |

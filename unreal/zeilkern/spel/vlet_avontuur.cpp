@@ -10,6 +10,7 @@ constexpr double BOORD_R = 0.107, WAL_R = 0.137, TOUW = 0.016;      // m, straal
 constexpr double KOPLIJN = 11.4, SCHUIN = 3.0;           // m van het midden tot waar de koplijn over de boeg gaat, en zoveel wijst hij in een sluis naar achteren
 constexpr double LIGT_STIL = 0.15;                       // m/s: vaart een ander niet harder, dan ligt hij in de sluis aan zijn lijnen
 constexpr int STUKJES = 12, SLAG = 9;                    // stukjes per lijn, en per slag om een bolder
+constexpr double MAST_OM = 50.0, MAST_PLAT = 24.0;       // m van het midden van het schip tot een brug: daartussen gaat de mast plat, voor zijn boeg eronder is
 constexpr double BLOK_VER = 75.0, BLOK_BIJ = 55.0;      // m van de sluis: de bemanning haalt de stootblokken op, want ze passen niet mee de kolk in
 double zacht(double a, double b, double x) { return smoothstep(a, b, x); }
 }  // namespace
@@ -103,6 +104,10 @@ void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) co
 	const double blok = plas.op_route(p.x) ? 1.0 - smoothstep(BLOK_BIJ, BLOK_VER, plas.route->sluizen.ver(Vector2(p.x, p.z))) : 0.0;
 	w[B_BLOK_OP] = minf(blok * 2.0, 1.0);      // eerst omhoog, dan binnenboord
 	w[B_BLOK_IN] = maxf(blok * 2.0 - 1.0, 0.0);
+	double ver = MAST_OM;
+	if (plas.op_route(p.x)) plas.route->bruggen.bij(Vector2(p.x, p.z), MAST_OM, ver);
+	w[B_MAST] = 1.0 - smoothstep(MAST_PLAT, MAST_OM, ver);
+	w[B_WANT_WEG] = w[B_MAST] > 0.01 ? 1.0 : 0.0;
 	const boten::Wachtschip* s = m.boot->wachtschip();
 	w[B_OLIE] = s ? s->olie : 0.0;
 	w[B_AMPERE] = s ? clampf(s->ampere, -30.0, 30.0) : 0.0;

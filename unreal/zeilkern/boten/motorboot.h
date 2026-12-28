@@ -40,7 +40,7 @@ public:
 
 	virtual ~Motorboot() = default;
 	/// Neerleggen, vast aan de kant; koers in rad, 0 = noord.
-	void leg(double x, double z, double koers);
+	void leg(double x, double z, double koers, double water = 0.0);      // water: hoe hoog het daar staat, achter de sluis meer dan 0
 	/// Eén rekenstap. bemand: er zit iemand in, anders staat de motor uit. wal: aan die kant ligt de wal (-1 bakboord, 1 stuurboord, 0 geen).
 	void stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels);
 	/// Tussen de vorige en deze stap, t = 0..1.
