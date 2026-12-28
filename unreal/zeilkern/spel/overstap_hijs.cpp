@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "../bron/gd.h"
+#include "../wal/lijf_reken.h"
 
 namespace vletspel {
 
@@ -12,9 +13,10 @@ namespace {
 constexpr double PI = 3.14159265358979;
 constexpr double OP = 0.90;                           // s om op te staan, en weer te gaan zitten
 constexpr double BELEGT = 0.7;                        // s dat hij nog bij de mast blijft als het zeil staat
-constexpr double ACHTER_MAST = 0.33, NAAST_MAST = 0.38, VOETEN = 0.12;      // m: waar hij staat, en hoe ver zijn voeten uit elkaar
+constexpr double NAAST_MAST = 0.40, VOETEN = 0.12;      // m: waar hij staat, en hoe ver zijn voeten uit elkaar
 constexpr double BEEN = 0.80;                         // m van zijn enkel tot zijn heup, met zijn knieën niet helemaal gestrekt
 constexpr double HOOG = 1.60, LAAG = 1.08;      // m boven zijn enkels: tussen welke hoogtes hij trekt
+constexpr double BORST = 0.30;                        // m boven zijn heup: daarvandaan wijzen zijn onderarmen naar de val
 constexpr double SLAGEN = 1.15, HAALT = 0.56;         // halen per s per hand, en welk deel daarvan hij trekt
 double glad(double a, double b, double x) { return zeil::smoothstep(a, b, x); }
 }
@@ -38,10 +40,10 @@ void Overstap::kijk_zeil(double dt, bool meteen, const Omgeving& om) {
 }
 
 /// Zijn heupen en voeten naar de mast toe. heup: waar hij anders zou zitten.
-void Overstap::ga_staan(const std::vector<float>& basis, std::array<double, 3>& heup, double (&wil)[2][3], double kant, const Omgeving& om, Verzet& v) const {
+void Overstap::ga_staan(const Zitplaats& plaats, const std::vector<float>& basis, std::array<double, 3>& heup, double (&wil)[2][3], double kant, const Omgeving& om, Verzet& v) const {
 	const double s = glad(0.0, 1.0, staat), mast = om.giek[0];
 	if (s <= 0.0) return;
-	const double x = mast - ACHTER_MAST, z = kant * NAAST_MAST, heen = std::atan2(z, mast - x), vloer = 0.5 * (wil[0][1] + wil[1][1]);
+	const double x = mast - plaats.achter_mast, z = kant * NAAST_MAST, heen = std::atan2(z, mast - x), vloer = 0.5 * (wil[0][1] + wil[1][1]);
 	const double nu_ = std::atan2(-basis[8], basis[6]);
 	const double waar_[3] = {x, vloer + BEEN - 0.03 * (1.0 + std::cos(4.0 * PI * haal)), z};
 	for (size_t k = 0; k < 3; k++) {
@@ -58,8 +60,28 @@ void Overstap::ga_staan(const std::vector<float>& basis, std::array<double, 3>& 
 	}
 }
 
+/// Zijn hand om een touw dat rechtop staat: vingers naar heen, duim omhoog. deel: hoe ver al, vanaf hoe hij de schoot vasthield.
+void Overstap::draai_vuist(const Lijf& lijf, int k, std::array<double, 3> heen, double deel) {
+	using P3 = std::array<double, 3>;
+	const auto een = [](P3 a) { const double l = std::fmax(1e-9, std::hypot(a[0], a[1], a[2])); return P3{a[0] / l, a[1] / l, a[2] / l}; };
+	const auto haaks = [&](const P3& a, const P3& op) { const double d = a[0] * op[0] + a[1] * op[1] + a[2] * op[2]; return een({a[0] - op[0] * d, a[1] - op[1] * d, a[2] - op[2] * d}); };
+	const auto kruis = [](const P3& a, const P3& b) { return P3{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]}; };
+	const P3 &palm = lijf.handpalm(k), &pols = lijf.pols(k);
+	const P3 a = een({palm[0] - pols[0], palm[1] - pols[1], palm[2] - pols[2]}), b = haaks({0.0, 0.0, 1.0}, a), c = kruis(a, b);      // in rust wijst zijn duim naar voren
+	const P3 na = een(heen), nb = haaks({0.0, 1.0, 0.0}, na), nc = kruis(na, nb);
+	const size_t hand = static_cast<size_t>(lijf.handbot(k)) * lijf_reken::PER_BOT;
+	float* m = &vuist[k][hand];
+	const double maat = std::hypot(m[0], m[1], m[2]);
+	float wil[9], nu_[lijf_reken::PER_BOT] = {}, los[4][lijf_reken::PER_BOT] = {};
+	for (size_t as = 0; as < 3; as++) for (size_t i = 0; i < 3; i++) wil[as * 3 + i] = static_cast<float>(maat * (na[i] * a[as] + nb[i] * b[as] + nc[i] * c[as]));
+	for (size_t i = 0; i < 4; i++) lijf_reken::los_van(m, m + (i + 1) * lijf_reken::PER_BOT, los[i]);
+	lijf_reken::draai_naar(m, wil, deel, nu_);
+	std::copy(nu_, nu_ + 9, m);
+	for (size_t i = 0; i < 4; i++) lijf_reken::vast_aan(m, los[i], m + (i + 1) * lijf_reken::PER_BOT);
+}
+
 /// Hand over hand: de ene trekt omlaag terwijl de andere weer naar boven gaat.
-void Overstap::trek_val(const Zitplaats& z, double kant, const Omgeving& om, Verzet& v) {
+void Overstap::trek_val(const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, double kant, const Omgeving& om, Verzet& v) {
 	const double f = glad(0.25, 1.0, staat);
 	if (f <= 0.0) return;
 	const double vloer = 0.5 * (voet[0][1] + voet[1][1]);
@@ -74,8 +96,9 @@ void Overstap::trek_val(const Zitplaats& z, double kant, const Omgeving& om, Ver
 		for (size_t as = 0; as < 3; as++) h.plek[as] = (h.f > 0.0 ? h.plek[as] * oud : 0.0) / samen + val[as] * f / samen;
 		h.f = samen;
 		h.knik = std::max(h.knik, f);
-		h.zoals = z.greep[kant > 0.0 ? 1 : 0];
-		h.vingers = true;
+		vuist[k] = *z.greep[1 - k];      // aan bakboord houdt hij de schoot rechts vast, aan stuurboord links
+		draai_vuist(lijf, k, {val[0] - heup[0], val[1] - heup[1] - BORST, val[2] - heup[2]}, f / samen);
+		h.zoals = &vuist[k];
 		vast[k] = true;
 	}
 }

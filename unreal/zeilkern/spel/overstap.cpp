@@ -140,7 +140,7 @@ const std::vector<float>& Overstap::volg(double dt, Lijf& lijf, const Zitplaats&
 			wil[k][2] += (zij - wil[k][2]) * uit;
 		}
 	}
-	if (z.fok) ga_staan(basis, heup, wil, kant, om, v);
+	if (z.fok) ga_staan(z, basis, heup, wil, kant, om, v);
 	zet_voeten(dt, meteen, wil, om);
 	for (int k = 0; k < 2; k++) std::copy(voet[k], voet[k] + 3, v.enkel[k]);
 
@@ -155,7 +155,7 @@ const std::vector<float>& Overstap::volg(double dt, Lijf& lijf, const Zitplaats&
 	}
 	else if (z.fok) {
 		fokhanden(dt, meteen, lijf, z, heup, v);
-		trek_val(z, kant, om, v);
+		trek_val(lijf, z, heup, kant, om, v);
 	}
 	for (int k = 0; k < 2; k++) {
 		v.hand[k].knik = std::max({v.hand[k].knik, los, buk});

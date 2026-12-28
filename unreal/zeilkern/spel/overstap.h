@@ -25,6 +25,7 @@ struct Zitplaats {
 	const Stand* aan[2] = {};                         // zijn houding aan bakboord en aan stuurboord
 	bool buiten[2] = {true, true};                    // zit hij daar tegen het boord aan, of midden op de bank
 	double boord[3] = {};                             // m van zijn bank naar het boord: naar voren, omhoog en naar buiten; nul: hij hangt niet uit
+	double achter_mast = 0.17;                        // m: daar staat hij als hij een zeil hijst, tussen de banken
 	double voorbij = 0.0;                             // m dat hij halverwege naar voren gaat, om de helmstok of de mast heen
 	double dieper = 0.0;                    // rad die hij extra bukt
 	bool stuurt = false, fok = false;                 // hij heeft de helmstok en de grootschoot, of de fokkenschoot
@@ -74,8 +75,10 @@ private:
 	double op_was[2] = {-1.0, -1.0}, hijst_nog = 0.0, staat = 0.0, haal = 0.0;      // s dat er nog iets te hijsen is; 0..1: hij staat bij de mast
 	bool omhoog = true;
 	void kijk_zeil(double dt, bool meteen, const Omgeving& om);      // overstap_hijs.cpp
-	void ga_staan(const std::vector<float>& basis, std::array<double, 3>& heup, double (&wil)[2][3], double kant, const Omgeving& om, Verzet& v) const;
-	void trek_val(const Zitplaats& z, double kant, const Omgeving& om, Verzet& v);
+	void ga_staan(const Zitplaats& z, const std::vector<float>& basis, std::array<double, 3>& heup, double (&wil)[2][3], double kant, const Omgeving& om, Verzet& v) const;
+	void trek_val(const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, double kant, const Omgeving& om, Verzet& v);
+	void draai_vuist(const Lijf& lijf, int k, std::array<double, 3> heen, double deel);
+	std::vector<float> vuist[2];                      // hoe zijn handen om de val zitten
 	void ga(double dt, double ver, int naar, double wacht);
 	void zet_voeten(double dt, bool meteen, const double (&wil)[2][3], const Omgeving& om);
 	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, const Omgeving& om);
