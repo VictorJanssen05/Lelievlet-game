@@ -17,6 +17,8 @@ constexpr double VLAAG_MEE = 0.8;                      // deel van de windsnelhe
 constexpr double ROOD = 5.0, WIT = 9.0;                // graden: onder ROOD houden de wolken hun warme kleur, vanaf WIT zijn ze bijna wit
 constexpr double BOVEN = 0.88;                         // deel van de lucht dat boven de wolken zit
 constexpr double VERSTROOID[] = {0.046, 0.109, 0.265}, OOG[] = {0.21, 0.72, 0.07};      // rood, groen, blauw: wat de lucht recht omhoog verstrooit, en hoe licht je oog het ziet
+constexpr double AVOND[] = {4.0, 9.0, 14.0, 30.0};      // graden: tussen de middelste twee is de lucht het groenst
+constexpr double MINDER_GROEN[] = {1.12, 0.90, 1.04};
 struct Weer { double bft; Wolkendek dek; };
 // van mooi weer met een paar wolkjes tot een lucht vol buienwolken, met steeds nog blauw ertussen
 constexpr Weer WEER[] = {
@@ -51,6 +53,12 @@ Wolkkleur wolkkleur(double zonhoogte, double wit) {
 		wordt += OOG[i] * zon * k[i];
 	}
 	return {k[0] * was / wordt, k[1] * was / wordt, k[2] * was / wordt};
+}
+
+Wolkkleur luchtkleur(double zonhoogte, double warm) {
+	const double op = std::clamp((zonhoogte - AVOND[0]) / (AVOND[1] - AVOND[0]), 0.0, 1.0), af = std::clamp((AVOND[3] - zonhoogte) / (AVOND[3] - AVOND[2]), 0.0, 1.0);
+	const double deel = warm * std::min(op, af);
+	return {1.0 + (MINDER_GROEN[0] - 1.0) * deel, 1.0 + (MINDER_GROEN[1] - 1.0) * deel, 1.0 + (MINDER_GROEN[2] - 1.0) * deel};
 }
 
 Wolkendek wolkendek(double bft) {

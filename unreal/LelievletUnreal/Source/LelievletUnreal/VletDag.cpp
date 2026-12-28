@@ -3,6 +3,7 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
@@ -87,6 +88,12 @@ void AVletPawn::ZetDag(int32 Nr)
 			Licht->MarkRenderStateDirty();
 		}
 	}
+	double Warm = 1.0;      // om te vergelijken: -luchtwarm=0 laat de avondlucht zoals Unreal hem maakt
+	FParse::Value(FCommandLine::Get(), TEXT("-luchtwarm="), Warm);
+	const vletspel::Wolkkleur Lucht = D.Soort == 3 ? vletspel::Wolkkleur() : vletspel::luchtkleur(Zonnetje.hoogte, Warm);
+	for (TActorIterator<ASkyAtmosphere> Boven(GetWorld()); Boven; ++Boven)
+		if (USkyAtmosphereComponent* Deel = Boven->FindComponentByClass<USkyAtmosphereComponent>())
+			Deel->SetSkyLuminanceFactor(FLinearColor(static_cast<float>(Lucht.r), static_cast<float>(Lucht.g), static_cast<float>(Lucht.b)));
 	for (TActorIterator<ASkyLight> Hemel(GetWorld()); Hemel; ++Hemel) Hemel->GetLightComponent()->SetIntensity(D.Hemellicht);
 	Camera->PostProcessSettings.AutoExposureBias = D.Belichting + Wolken.Dek.stops;
 	Camera->PostProcessSettings.bOverride_LocalExposureShadowContrastScale = true;
