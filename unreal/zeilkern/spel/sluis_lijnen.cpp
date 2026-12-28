@@ -7,6 +7,7 @@ namespace vletspel {
 namespace {
 constexpr double HARD = 0.30;       // m/s hoogte die je met de hand bijhoudt; het water gaat hooguit 0,15
 constexpr double LAAT = 0.40;       // m achter op het water: dan doet de bemanning het
+constexpr double TOUW = 0.008;      // m, straal
 constexpr double MERK = 0.06;       // m: zoveel te kort of te lang is te zien
 }
 
@@ -40,6 +41,24 @@ void VletSpel::Binnen::houd_lijnen(const std::vector<double>& boven) {
 	else {
 		meters.lijnen = zakt ? (achter > MERK ? "De lijnen staan strak. Vieren" : "Vier de lijnen") : achter > MERK ? "De lijnen hangen slap. Doorhalen" : "Haal de lijnen door";
 		meters.lijn_toets = zakt ? 1 : -1;
+	}
+}
+
+void VletSpel::Binnen::kolk_lijnen(std::vector<Houding>& uit, const Stand3& boot, const Tuig& t) const {
+	const route::Sluizen* s = plas.op_route(boot.plek.x) ? &plas.route->sluizen : nullptr;
+	const int nr = s ? s->kolk(Vector2(boot.plek.x, boot.plek.z)) : -1;
+	if (nr < 0) return;
+	const route::Sluis& sl = s->lijst[static_cast<size_t>(nr)];
+	const Vector2 muur = sl.q * (signf(s->opzij(nr, Vector2(boot.plek.x, boot.plek.z))) * sl.half);
+	const Basis om = boot.basis.inverse();
+	for (const Vector3& oog : {t.boeg, t.hek_oog}) {
+		const Vector3 w = boot * oog;
+		const double langs = clampf((Vector2(w.x, w.z) - sl.a).dot(sl.r), 0.0, sl.lang);
+		const Vector3 bolder = s->bolder(sl.a + sl.r * langs + muur * 0.5);
+		const Vector2 q = sl.a + sl.r * (Vector2(bolder.x, bolder.z) - sl.a).dot(sl.r) + muur;      // recht voor de bolder over de rand
+		const Vector3 rand = om * (Vector3(q.x, route::Sluizen::KADE[nr] + 0.02, q.y) - boot.plek);
+		maak_lijn(uit, rand, om * (bolder - boot.plek), TOUW);
+		maak_lijn(uit, oog, rand, TOUW);
 	}
 }
 
