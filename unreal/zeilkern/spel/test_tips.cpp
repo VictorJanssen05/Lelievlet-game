@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "meterbeeld.h"
+#include "toetsen.h"
 #include "zeil_tips.h"
 
 using namespace vletspel;
@@ -168,6 +169,9 @@ int test_tips(VletSpel& s) {
 	meld(strijk && staat_er("Je ligt klem. Houd S vast om af te duwen"), "in beeld als je klem ligt", strijk, 1.0);
 	m.zeiltip = ZeilTip::WRIKT_TEGEN;
 	meld(staat_er("Tegen de wind in wrik je langzaam. Zeilen hijsen en kruisen: 7 en 8"), "in beeld als je tegen de wind in wrikt", 1.0, 1.0);
+	m.brug = "Mast plat. Wrik onder de brug door";
+	meld(staat_er("Tegen deze wind in wrik je niet onder de brug door. Minder wind: " + toets_naam(WIND_MINDER)), "in beeld als dat bij een lage brug is", 1.0, 1.0);
+	m.brug.clear();
 	m.zeiltip = ZeilTip::HELLING;
 	v.les = true;
 	meld(!staat_er("Je helt te veel. Grootschoot vieren: S"), "in een les zegt de les het", 0.0, 0.0);

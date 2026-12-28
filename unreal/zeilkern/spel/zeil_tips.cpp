@@ -87,7 +87,9 @@ std::string zeiltip_tekst(const Meters& m, const MeterVraag& v) {
 		}
 		case ZeilTip::TE_LOS: return doe("Je zeil staat te los. Schoot aantrekken", GROOT_AAN, "RT");
 		case ZeilTip::TE_STRAK: return doe("Je zeil staat te strak. Schoot vieren", GROOT_VIER, "RB");
-		case ZeilTip::WRIKT_TEGEN: return "Tegen de wind in wrik je langzaam. Zeilen hijsen en kruisen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK));
+		case ZeilTip::WRIKT_TEGEN:
+			if (!m.brug.empty()) return "Tegen deze wind in wrik je niet onder de brug door. Minder wind: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(WIND_MINDER));
+			return "Tegen de wind in wrik je langzaam. Zeilen hijsen en kruisen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK));
 		case ZeilTip::GEEN: break;
 	}
 	return "";

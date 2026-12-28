@@ -13,7 +13,7 @@ struct ZeilKoers {
 	bool er = false;
 	double rel = 90.0;           // graden van de boeg ten opzichte van de wind, met de klok mee (-180..180)
 	double schoot = 0.5;         // grootschoot, 0 = strak
-	bool wrikt = false;          // hij wrikt op ruim water, zonder sluis of lage brug in de buurt: dan kunnen de zeilen op
+	bool wrikt = false;          // hij wrikt, en er is geen sluis of steiger in de buurt
 	bool ruimte = true;          // geen steiger in de buurt: daar laat je de zeilen met opzet los
 };
 
