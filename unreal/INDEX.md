@@ -52,7 +52,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Verenkleed van het vrouwtje van de eend | `gereedschap/vogels/verenkleed.py`, `Python/plas/zwanen.py` | `veren`, `main`, `ander_kleed` |
 | Vaantje op de mast: rimpelen, en hoe groot en hoe hoog | `Python/plas/vlaggen.py`, `gereedschap/vlaggen.py` | `vaandoek`, `vaantje`, `KLEINER`, `LAGER` |
 | Kleuren en naam van de vletten van Stella Maris | `Python/plas/stella.py`, `gereedschap/stella_maris.py` | `stella_maris`, `stoffen`, `NAAM`, `randen` |
-| Sleper en kajuitboot van Stella Maris | `gereedschap/stella_schepen.py`, `Python/plas/stella.py`, `Python/plas/haven.py` | `kajuitboot`, `sleper`, `schepen_plaat`, `jachtboten` |
+| Sleper en kajuitboot van Stella Maris | `gereedschap/stella_schepen.py`, `gereedschap/jachten/stella_kajuit.py`, `Python/plas/stella.py`, `Python/plas/haven.py` | `kajuitboot`, `sleper`, `schepen_plaat`, `jachtboten` |
 | Foto's van zeilen, lak en vlaggen (`-bootfoto`) | `Source/VletBootfoto.cpp` | `BootFotos`, `VlagCamera` |
 | Zeilen en vlaggen vegen uit of krijgen vlekken in de schaduw | `Source/VletDoek.cpp`, `Python/plas/zeildoek.py` | `ZetDoek`, `SchaduwDichtbij`, `doekbeweging` |
 | Schaduwinstellingen naast elkaar proberen (`-bootfoto -schaduwproef`) | `Source/VletBootfoto.cpp` | `SchaduwProef` |
@@ -83,7 +83,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Geen water in de boten: welke rompen, en het plaatje met hun breedte | `spel/rompen.cpp`, `Python/plas/water.py`, `gereedschap/rompatlas.py`, `gereedschap/rompmeten.py` | `erbij`, `klaar`, `romp_code`, `verhoog` |
 | Geen water op de weg van het aquaduct | `Python/plas/water.py` | `droog_code` |
 | Wit water achter een schroef: natuurkunde en kaart | `spel/schroefwater.cpp`, `spel/schroefkaart.cpp`, `Python/plas/schroef.py` | `straal`, `leg_lint`, `bellen_code` |
-| Schuim en woelig spoor van zeilboten | `spel/vlet_kielzog.cpp` | `volg_kielzog`, `SPIEGEL`, `BOEG` |
+| Schuim en woelig spoor van zeilboten, en de boeggolf van motorboten | `spel/vlet_kielzog.cpp` | `volg_kielzog`, `volg_boeg`, `SPIEGEL`, `BOEG`, `BOEG_ZWAAR` |
 | Spetters en windstrepen | `spel/spetters.cpp`, `Source/VletEffect.cpp` | `TekenEffecten`, `EffectFotos` |
 | Soorten en kleuren van de boten in de jachthavens | `gereedschap/jachten/maak_jachten.py`, `gereedschap/jachten/kleuren.py`, `Python/plas/haven.py` | `keuze`, `KLEUREN`, `_deinend` |
 | Boten op de kant: stempels, schragen, trailers, zwaardboten op de vlonder | `gereedschap/jachten/maak_wal.py`, `gereedschap/jachten/onderstel.py`, `Python/plas/haven.py` | `op_de_kant`, `zwaardboot`, `stempels`, `walboten` |
