@@ -48,20 +48,23 @@ void VletSpel::Binnen::koppel_les() {
 
 // lessen, parkoersen en wedstrijden zijn gemaakt voor de vlet: wie een schouw koos, vaart ze in de Draak
 void VletSpel::open_lessen() {
-	b->samen->weg("");
-	b->neem_vlet();
-	b->les.lijn.alles_open = wil_aan(LESSEN_OPEN);
-	b->scherm.open_lijst();
+	b->samen->scherm.weg_en_dan([this] {
+		b->neem_vlet();
+		b->les.lijn.alles_open = wil_aan(LESSEN_OPEN);
+		b->scherm.open_lijst();
+	});
 }
 void VletSpel::open_parkoersen() {
-	b->samen->weg("");
-	b->neem_vlet();
-	b->baan_scherm.open_lijst();
+	b->samen->scherm.weg_en_dan([this] {
+		b->neem_vlet();
+		b->baan_scherm.open_lijst();
+	});
 }
 void VletSpel::open_bouwen(const std::string& van) {
-	b->samen->weg("");
-	b->neem_vlet();
-	b->baan_scherm.open_bouwen(van);
+	b->samen->scherm.weg_en_dan([this, van] {
+		b->neem_vlet();
+		b->baan_scherm.open_bouwen(van);
+	});
 }
 const std::map<std::string, std::string>& VletSpel::eigen_parkoersen(int& versie) const {
 	const EigenBanen& e = b->baan_scherm.bouw.eigen;

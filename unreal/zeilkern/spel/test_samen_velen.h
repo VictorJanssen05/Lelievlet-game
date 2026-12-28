@@ -47,10 +47,10 @@ struct Proef {
 		return huis.begin(i, true, nu);
 	}
 	/// Laadt het spel voor een speler erbij; meedoen gaat apart.
-	VletSpel& erbij(const std::string& naam) {
+	VletSpel& erbij(const std::string& naam, int gebied = 0) {
 		p.push_back({naam, std::make_unique<VletSpel>(), {}, false, nullptr});
 		VletSpel& s = *p.back().s;
-		const std::string fout = s.laad([&](const char* n) { return lees_los(map, n); });
+		const std::string fout = s.laad([&](const char* n) { return lees_los(map, n); }, gebied);
 		if (!fout.empty()) kijk(false, fout);
 		s.samen_klok([this] { return nu; });
 		s.zet_samen_keuze("0 4 5 0 1 0 60 " + naam);

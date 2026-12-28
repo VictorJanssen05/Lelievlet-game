@@ -205,6 +205,29 @@ void race() {
 	ok(l.stand.fase == Wedloop::UITSLAG && l.stand.vaarders[1].gestopt, "iedereen klaar: de uitslag");
 	l.stap(341.0 + WedloopLeider::UITSLAG_S + 1.0, s);
 	ok(l.stand.fase == Wedloop::WACHT && l.stand.ronde == r + 1, "daarna een nieuwe ronde");
+	l.wens({Wens::RACE_START, 0, 0, 0, 0}, s);
+	l.stap(400.0, s);
+	l.stap(l.stand.start_t, s);
+	const double toeter = l.stand.start_t;
+	l.voortgang(1, {Wens::VOORTGANG, 5, 100.0, 0.0, l.stand.ronde});
+	l.stap(toeter + 100.0, s);
+	ok(l.stand.fase == Wedloop::BEZIG && l.zin.find("Anna is binnen") == 0, "de eerste is binnen: " + l.zin);
+	l.stap(toeter + 99.0 + WedloopLeider::NA_EERSTE, s);
+	const bool nog = l.stand.fase == Wedloop::BEZIG;
+	l.stap(toeter + 101.0 + WedloopLeider::NA_EERSTE, s);
+	ok(nog && l.stand.fase == Wedloop::UITSLAG && l.stand.vaarders[1].gestopt, "wie niet finisht laat de rest niet langer wachten");
+	l.opnieuw(s);
+	l.wens({Wens::RACE_START, 0, 0, 0, 0}, s);
+	l.stap(1000.0, s);
+	l.stap(l.stand.start_t, s);
+	std::vector<Speler> kijker(1);
+	kijker[0].id = 3;
+	kijker[0].naam = "Casper";
+	l.erbij(kijker[0], l.stand.start_t + WedloopLeider::NAKOMER + 1.0);
+	l.weg(1);
+	l.weg(2);
+	l.stap(l.stand.start_t + 70.0, kijker);
+	ok(l.stand.fase == Wedloop::WACHT && l.stand.vaarders.size() == 1 && l.stand.vaarders[0].naam == "Casper", "alle vaarders weg: wie toekeek begint meteen aan een nieuwe ronde");
 }
 
 void vinden() {

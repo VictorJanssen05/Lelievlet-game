@@ -15,6 +15,7 @@ void WedloopLeider::opnieuw(const std::vector<Speler>& spelers) {
 	stand.vaarders.clear();
 	nog.clear();
 	start_nu = false;
+	eerste_t = -1.0;
 	for (const Speler& s : spelers) stand.vaarders.push_back({s.id, 0, -1.0, false, s.naam});
 	anders = true;
 }
@@ -97,9 +98,18 @@ void WedloopLeider::stap(double t, const std::vector<Speler>& spelers) {
 			if (t >= stand.start_t) stand.fase = Wedloop::BEZIG;
 			break;
 		case Wedloop::BEZIG: {
+			if (stand.vaarders.empty()) return opnieuw(spelers);      // wie meedeed is weg; wie toekeek hoeft niet te wachten
 			bool klaar = true;
-			for (const Wedloop::Vaarder& v : stand.vaarders) klaar = klaar && (v.tijd >= 0.0 || v.gestopt);
-			if (!klaar && t - stand.start_t < MAX_DUUR) break;
+			const Wedloop::Vaarder* eerste = nullptr;
+			for (const Wedloop::Vaarder& v : stand.vaarders) {
+				klaar = klaar && (v.tijd >= 0.0 || v.gestopt);
+				if (!eerste && v.tijd >= 0.0) eerste = &v;
+			}
+			if (!klaar && eerste && eerste_t < 0.0) {
+				eerste_t = t;
+				zin = eerste->naam + " is binnen! De rest heeft nog " + std::to_string(static_cast<int>(NA_EERSTE / 60.0)) + " minuten.";
+			}
+			if (!klaar && t - stand.start_t < MAX_DUUR && (eerste_t < 0.0 || t - eerste_t < NA_EERSTE)) break;
 			for (Wedloop::Vaarder& v : stand.vaarders) v.gestopt = v.tijd < 0.0;
 			stand.fase = Wedloop::UITSLAG;
 			eind_t = t;

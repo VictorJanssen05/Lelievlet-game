@@ -139,7 +139,7 @@ private:
 	// wedstrijd
 	int race_ronde = -1, race_soort = -1, race_gezien = 0, gemeld = -1;
 	double race_van = -1.0, race_bft = -1.0, kijk_t = 0.0, meld_t = 0.0;
-	bool getoeterd = false, gebotst = false;
+	bool getoeterd = false, gebotst = false, was_baas = false;
 	Vector2 plek_was;
 	wedstrijd::Scheidsrechter scheids;
 	void leg_race();

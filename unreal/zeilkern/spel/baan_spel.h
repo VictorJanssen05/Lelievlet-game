@@ -58,6 +58,7 @@ public:
 		double start_t = 0.0;                  // env.sim_time van de toeter
 		std::string wacht, raad;               // wat er staat zolang er nog niemand op start drukte; en wie er moet wijken
 		bool raad_wijken = false;
+		bool kijker = false;                   // te laat binnen: hij doet pas bij de volgende ronde mee
 		std::vector<Regel> stand;
 		std::vector<Stip> boten;
 	};
