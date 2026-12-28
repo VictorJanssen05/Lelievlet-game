@@ -36,6 +36,18 @@ int test_harderhaven(const std::string& spel) {
 	tik(varen, 60 * 25);
 	const Punt q = s.boot().plek;
 	meld(std::hypot(q.x - p.x, q.z - p.z) > 25.0 && !s.meters().aan_de_grond, "25 s zeilen (m, knopen)", std::hypot(q.x - p.x, q.z - p.z), s.meters().vaart_kn);
+	// de N302 bij de Harderbrug, de galm eronder, en het terrein van de zeilschool
+	const auto hoor = [&](const Punt& oor) {
+		for (int i = 0; i < 300; i++) {
+			s.verder(1.0 / 60.0, {});
+			s.klanken(oor, 0);
+		}
+		return s.klanken(oor, 0);
+	};
+	const Klanken onder = hoor({-614.0, 1.5, 199.0}), midden = hoor({60.0, 1.5, -120.0}), school = hoor({-362.0, 1.5, -430.0});
+	meld(onder.galm() > 0.9 && midden.galm() < 0.01, "onder de Harderbrug galmt het, op het water niet", onder.galm(), midden.galm());
+	meld(onder.lus(L_WEG).sterkte > 0.3 && midden.lus(L_WEG).sterkte < 0.08 && midden.lus(L_WEG).sterkte > 0.005, "de N302: onder de brug hard, ver weg zacht", onder.lus(L_WEG).sterkte, midden.lus(L_WEG).sterkte);
+	meld(school.lus(L_KINDEREN).sterkte > 0.2 && midden.lus(L_KINDEREN).sterkte < 0.01, "kinderen bij de zeilschool", school.lus(L_KINDEREN).sterkte, midden.lus(L_KINDEREN).sterkte);
 	s.zet_boot(9);
 	tik({}, 5);
 	meld(s.schouw() && std::string(s.vloot()[s.boot_nr()].naam) == "Poseidon", "de schouw kan ook", s.boot_nr(), 0.0);

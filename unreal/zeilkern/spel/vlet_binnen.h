@@ -46,7 +46,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void luister(const Punt& oor, int dag);
 	void luister_motoren(KlankStand& s);
 	void luister_hol(KlankStand& s);
-	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s);
+	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s); double draagt(const KlankStand& s, const Punt& van);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
