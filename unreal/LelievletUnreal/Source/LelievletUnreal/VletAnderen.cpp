@@ -11,8 +11,8 @@
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Riem, Aantal };
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"), TEXT("riem") };
 	constexpr double DOEK_VER = 12000.0;    // cm: verder weg zie je de zeilen niet meer elk beeld bewegen
 	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
@@ -101,6 +101,7 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
 	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 	A.Delen[Stagen]->SetVisibility(B.stagen);
+	A.Delen[Riem]->SetRelativeTransform(Omzetten(B.riem));
 	const double Afstand = FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation());
 	for (int32 Nr : { 0, 2 }) SchaduwDichtbij(A.Zeilen[Nr], Afstand, DOEK_VER);      // de andere kant van het doek geeft nooit schaduw
 	if (B.stil && !bOpnieuw && !bWasKaal && !DoekBeweegt(A.Zeilen[0]) && !DoekBeweegt(A.Zeilen[2])) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn

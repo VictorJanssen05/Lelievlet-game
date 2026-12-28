@@ -5,7 +5,7 @@
 
 namespace vletspel {
 
-const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "stoot_buiten", "stoot_binnen", "mast", "stagen"};
+const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "stoot_buiten", "stoot_binnen", "mast", "stagen", "riem"};
 
 /// Leest vlet.json of schouw.json (gereedschap/export/vlet.gd).
 void Tuig::lees(const Variant& d) {

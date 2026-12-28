@@ -30,5 +30,6 @@
 #include "stand3.h"
 #include "tuig.h"
 #include "vlet_spel.h"
+#include "wrikker.h"
 #include "zeil_tips.h"
 #include "zwanen.h"

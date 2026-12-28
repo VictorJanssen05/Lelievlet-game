@@ -78,6 +78,8 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_bemanning.cpp`, `spel/test_bemanning.h`: handen blijven vast, niemand schokt, iedereen kijkt rond
 - `spel/test_overstap.cpp`: vier mensen gaan overstag in de vlet en de schouw; niemand schokt, raakt de giek of de mast, of laat de helmstok te lang los
 - `spel/test_hijs.cpp`: de fokkenmaat hijst en strijkt in de vlet en de schouw; hij staat op de vloer, houdt de val vast en gaat weer zitten
+- `spel/wrikker.h`, `spel/wrikker.cpp`, `spel/wrik_beeld.cpp`: staand wrikken met de riem door het wrikgat; `test_wrikken.cpp` meet het na in de vlet en de schouw
+- `spel/vuist.h`, `spel/vuist.cpp`: een hand om een touw of riem
 - `spel/duwers.cpp`: de handen van wie de kar duwt tegen de boot; `test_duwers.h` meet dat na in `test_loods.cpp`
 - `spel/klusser_hand.cpp`: het gereedschap van wie er klust, op de romp of het hout
 - `spel/overboord.h`, `spel/overboord.cpp`, `spel/overboord_beeld.cpp`, `spel/samen_overstap.cpp`: in en uit een open boot stappen, voet voor voet; `test_overboord.cpp` meet het na bij elke boot

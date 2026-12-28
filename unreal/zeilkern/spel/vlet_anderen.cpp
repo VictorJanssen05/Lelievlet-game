@@ -65,6 +65,8 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	uit.roer = houding({Basis(t.roer_as, s.roer * t.maat.roer_max), t.roer});
 	uit.mast = houding(mast_stand(z.plat, g.mast_x));
 	uit.stagen = z.plat <= 0.0;
+	uit.plat = z.plat;
+	uit.riem = houding(Wrikker::rust(&t == &tuigen[1]));
 	uit.zeil[0].gereefd = z.rif > 0.001 ? z.rif / g._heel_zeil().y : 0.0;
 	uit.schouw = &t == &tuigen[1];
 	uit.aan_stuurboord = s.wind > 0.0;      // de bemanning zit aan loef
@@ -120,6 +122,7 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 	m.volg(dt, houdingen, lijf, uit.schouw, roer, uit.aan_stuurboord ? 1 : 0, uit.scouts, g, uit.vloot);
 	m.wie[0].zichtbaar = uit.bemand;
 	if (uit.uiterlijk) m.kleed(uit.uiterlijk->zeiler);
+	wrik_ander(uit, dt);
 }
 
 void VletSpel::Binnen::maak_anderen(double t, double dt) {

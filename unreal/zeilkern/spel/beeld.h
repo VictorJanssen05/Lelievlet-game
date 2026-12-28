@@ -13,6 +13,8 @@
 
 namespace vletspel {
 
+class Wrikker;
+
 /// Plek en stand van een onderdeel: de drie assen (met schaal erin) en het nulpunt.
 struct Houding {
 	Punt x{1.0, 0.0, 0.0}, y{0.0, 1.0, 0.0}, z{0.0, 0.0, 1.0}, plek;
@@ -61,6 +63,10 @@ struct AndereBoot {
 	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of zijn landvasten; anders leeg
 	std::shared_ptr<Uiterlijk> uiterlijk;      // van een speler: zijn eigen vlet, zijn kleren en stootwillen; leeg: zoals de club hem heeft
 	bool kaal = false;                         // op bokken in de loods: alleen de romp met zijn naam
+	bool wrikt = false;                        // de zeilen zijn neer en de stuurman wrikt; hoe hard: wrik, -1..1
+	double wrik = 0.0, plat = 0.0;             // plat: 1 als de mast ligt, dan bukt hij
+	Houding riem;                              // de wrikriem
+	std::shared_ptr<Wrikker> wrikker;
 	bool stil = false;                         // hij ligt afgemeerd: de zeilen veranderen niet
 };
 

@@ -223,8 +223,11 @@ void VletSpel::Binnen::SluisGast::maak(AndereBoot& uit, double t, double dt) con
 	uit.naam.clear();
 	uit.bemand = true;
 	uit.scouts = 3;
-	const BootStand s = meng(vorig, nu, t);
+	BootStand s = meng(vorig, nu, t);
+	s.giek = -(uit.wrikker ? uit.wrikker->giek_opzij() : 0.0);
 	b.maak_ander(uit, s, tuig, {{0.0, 0.0}, plat});
+	uit.wrikt = doet == ERIN || doet == ERUIT;
+	uit.wrik = vaart > 0.05 ? 0.6 : 0.0;
 	b.stuur_ander(uit, s.roer, dt);
 	uit.sleeplijn.clear();
 	if (doet == LIGT) b.kolk_lijnen(uit.sleeplijn, stand(uit.boot), tuig);

@@ -66,6 +66,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | In en uit een open boot stappen: opstaan, over het boord, gaan zitten, vanuit het water; waar je aan wal komt | `spel/overboord.cpp`, wanneer in `spel/overboord_beeld.cpp`, medespelers in `spel/samen_overstap.cpp`, de plek in `spel/vlet_wal.cpp` | `plan`, `voet_nu`, `begin_overboord`, `uitstap`; test `spel/test_overboord.cpp` |
 | Handen aan helmstok en schoot tijdens het overstappen | `spel/overstap_handen.cpp` | `pak_stok`, `stuurhanden`, `fokhanden` |
 | Zeilen hijsen en strijken: fokkenmaat bij de mast, hand over hand aan de val; de vallen langs de mast | `spel/overstap_hijs.cpp`, de lijnen in `spel/vlet_boot.cpp` | `kijk_zeil`, `ga_staan`, `trek_val`; test `spel/test_hijs.cpp` |
+| Wrikken in beeld: de riem door het wrikgat, de stuurman die staat; ook bij andere boten | `spel/wrikker.cpp`, wanneer in `spel/wrik_beeld.cpp`; de riem uit de romp: `gereedschap/wrikriem.py` (na export.gd) | `volg`, `sta`, `teken_wrikken`, `wrik_ander`; test `spel/test_wrikken.cpp` |
+| Een vuist om een touw of riem | `spel/vuist.cpp` | `draai_vuist` |
 | Iemand die zit verplaatsen: heupen, voeten, handen, ellebogen | `wal/lijf_verzet.cpp`, rekenwerk in `wal/lijf_reken.h` | `verzet`, `werk_op`, `draai_mee`, `palm_in`, `Draai` |
 | Mensen lichter tekenen op afstand | `Python/plas/mensen.py` | `LICHTER`, `maak_lichter` |
 | Zittende houding laten leven zonder dat de handen loslaten | `wal/lijf_zit.cpp` | `zit`, `uit_zichzelf`, `blijf_erbij`, `tussen` |

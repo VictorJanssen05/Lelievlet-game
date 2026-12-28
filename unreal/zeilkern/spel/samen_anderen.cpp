@@ -9,6 +9,7 @@ namespace vletspel {
 namespace {
 constexpr double DICHTBIJ = 25.0;            // m: verder weg hoeft de botsing het niet te weten
 constexpr double HIJSTIJD = 2.0;             // s
+constexpr double VAART_WRIK = 0.2;           // m/s
 constexpr double THUIS = 3.0;                // m: zover van zijn ligplaats ligt een motorboot niet meer thuis
 constexpr double SCHEEF = 0.3;               // m: ligt een motorboot verder van de plek die de server noemt, dan leggen we hem goed
 }
@@ -61,6 +62,10 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
 		const double hoger = a.toen.droog ? 0.0 : b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, b.env.sim_time - klant.achter(a.id));
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[u.vloot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
+		// of hij wrikt staat niet in zijn bericht: zijn zeilen zijn neer, hij is los en hij gaat vooruit of achteruit
+		const double vooruit = q.vx * std::cos(q.yaw) - q.vz * std::sin(q.yaw);
+		u.wrikt = maxf(a.hijs[0], a.hijs[1]) < 0.05 && !q.vast && a.toen.sleper < 0 && a.toen.motor < 0 && !a.toen.te_voet && !a.toen.droog;
+		u.wrik = absf(vooruit) > VAART_WRIK ? signf(vooruit) * 0.7 : 0.0;
 		b.stuur_ander(u, q.roer, dt);
 		maak_sleeplijn(u, a, b.tuigen[u.schouw ? 1 : 0]);
 		if (q.vast && u.sleeplijn.empty()) b.kolk_lijnen(u.sleeplijn, vletspel::stand(u.boot), b.tuigen[u.schouw ? 1 : 0]);

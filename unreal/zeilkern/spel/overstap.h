@@ -77,7 +77,6 @@ private:
 	void kijk_zeil(double dt, bool meteen, const Omgeving& om);      // overstap_hijs.cpp
 	void ga_staan(const Zitplaats& z, const std::vector<float>& basis, std::array<double, 3>& heup, double (&wil)[2][3], double kant, const Omgeving& om, Verzet& v) const;
 	void trek_val(const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, double kant, const Omgeving& om, Verzet& v);
-	void draai_vuist(const Lijf& lijf, int k, std::array<double, 3> heen, double deel);
 	std::vector<float> vuist[2];                      // hoe zijn handen om de val zitten
 	void ga(double dt, double ver, int naar, double wacht);
 	void zet_voeten(double dt, bool meteen, const double (&wil)[2][3], const Omgeving& om);
