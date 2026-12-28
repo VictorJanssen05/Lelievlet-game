@@ -11,7 +11,6 @@ namespace vletspel {
 
 namespace {
 constexpr double OVERPAK = 0.50;                      // s om een hand te verplaatsen
-constexpr double STOK_LANG = 0.50;                    // m: over zoveel van de helmstok kan hij hem vastpakken
 constexpr double LOS = 0.62;                          // zo ver onderweg laat zijn oude hand de helmstok los; de nieuwe had hem toen al
 constexpr double NAAST = 0.09;                        // m tussen twee handen aan dezelfde helmstok
 double glad(double a, double b, double x) { return zeil::smoothstep(a, b, x); }
@@ -26,18 +25,20 @@ void Overstap::pak_stok(const Zitplaats& z, const std::array<double, 3>& heup, c
 	const lijf_reken::Draai om_as(om.roer_as, om.roer_hoek, om.roer);
 	const auto op = [&](double x) {
 		float b[12] = {};
-		for (size_t k = 0; k < 3; k++) b[9 + k] = static_cast<float>(om.roer[k] + (k == 0 ? x : k == 1 ? z.stok_hoog : 0.0));
+		const std::array<double, 3> q = z.helm.punt(x);
+		for (size_t k = 0; k < 3; k++) b[9 + k] = static_cast<float>(om.roer[k] + q[k]);
 		om_as.zet(b);
 		return std::array<double, 3>{b[9], b[10], b[11]};
 	};
-	const std::array<double, 3> a = op(z.stok_van), e = op(z.stok_van + STOK_LANG), schouder{heup[0] - 0.10, heup[1] + 0.45, heup[2]};
+	const std::array<double, 3> a = op(z.helm.begin), e = op(z.helm.eind), schouder{heup[0] - 0.10, heup[1] + 0.45, heup[2]};
+	const double stok_lang = z.helm.eind - z.helm.begin;
 	double lang = 0.0, ver = 0.0;
 	for (size_t k = 0; k < 3; k++) {
-		langs[k] = (e[k] - a[k]) / STOK_LANG;
+		langs[k] = (e[k] - a[k]) / stok_lang;
 		lang += langs[k] * langs[k];
 		ver += (schouder[k] - a[k]) * langs[k];
 	}
-	ver = std::clamp(ver / lang, 0.0, STOK_LANG);
+	ver = std::clamp(ver / lang, 0.0, stok_lang);
 	for (size_t k = 0; k < 3; k++) stok_nu[k] = a[k] + langs[k] * ver;
 }
 
@@ -62,7 +63,9 @@ void Overstap::stuurhanden(double dt, bool meteen, const Zitplaats& z, Verzet& v
 		h.knik = 1.0;
 		h.zoals = nullptr;
 		for (size_t as = 0; as < 3; as++) h.plek[as] = schoot[as] + (stok_nu[as] + langs[as] * (k == 0 ? -0.5 : 0.5) * NAAST * samen - schoot[as]) * f;
-		h.plek[0] += 0.10 * std::sin(3.14159265358979 * pak[k]);      // met een boogje voor zijn buik langs
+		const double boog = std::sin(3.14159265358979 * pak[k]);      // met een boogje voor zijn buik langs, niet vlak onder zijn oksel door
+		h.plek[0] += 0.10 * boog;
+		h.plek[1] -= 0.14 * boog;
 		const double w = trek * (1.0 - f);      // aantrekken of vieren: die hand gaat heen en weer
 		h.plek[0] += 0.09 * w * std::sin(klok * 7.0);
 		h.plek[1] += 0.05 * w * std::cos(klok * 7.0);

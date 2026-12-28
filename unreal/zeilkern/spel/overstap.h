@@ -21,6 +21,12 @@ struct Omgeving {
 };
 
 /// Wie hij is en waar hij zit.
+/// Waar je de helmstok vast kunt pakken met het roer recht, vanaf de as van het roer: naar voren van begin tot eind, en hoe hoog dat is.
+struct Helmstok {
+	double begin = 0.30, eind = 0.58, hoog = 0.589, helt = 0.21;      // m, m, m bij het begin, en m omhoog per m naar voren
+	std::array<double, 3> punt(double x) const { return {x, hoog + helt * (x - begin), 0.0}; }
+};
+
 struct Zitplaats {
 	using Stand = std::vector<float>;
 	const Stand* aan[2] = {};                         // zijn houding aan bakboord en aan stuurboord
@@ -34,7 +40,7 @@ struct Zitplaats {
 	const Stand* greep[2] = {};                       // in welke houding die hand dat doet
 	std::array<double, 3> vrij[2]{};                  // waar hij aan elke kant de grootschoot vasthoudt
 	std::array<double, 3> stok[2]{};                  // en de helmstok
-	double stok_hoog = 0.64, stok_van = 0.56;         // m: zo ver boven en voor de as van het roer pakt hij hem vast, als het roer recht staat
+	Helmstok helm;                                     // van zijn boot
 };
 
 class Overstap {

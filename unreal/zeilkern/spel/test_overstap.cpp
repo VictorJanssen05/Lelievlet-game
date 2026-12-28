@@ -26,7 +26,8 @@ int toets_overstap(const AanBoord& houding, const Lijf& mal) {
 		om.giek[3] = 2.88;
 		om.roer = {soort == 0 ? -2.56 : -2.9715, soort == 0 ? 0.319 : 0.286, 0.0};
 		om.roer_as = {soort == 0 ? -0.5969 : -0.3077, soort == 0 ? 0.8023 : 0.9515, 0.0};
-		const double hoog = soort == 0 ? 0.644 : 0.420;
+		const Helmstok helm = soort == 0 ? Helmstok{} : Helmstok{0.50, 0.80, 0.420, 0.0};
+		const double hout = soort == 0 ? 0.622 : 0.843;      // m voor de as: daar houdt hij op
 		double giek = 0.22, roer = 0.0, schok = 0.0, los = 0.0, langst = 0.0, raakt = 9.0, mast = 9.0, dichtbij = 9.0, klaar = 0.0, gebukt = 0.0, laag = 9.0, uit_ = 9.0, schoot = 0.0;
 		std::array<double, 3> eind{};
 		std::vector<float> was[4];
@@ -73,7 +74,8 @@ int toets_overstap(const AanBoord& houding, const Lijf& mal) {
 				float b[12] = {};
 				for (size_t k = 0; k < 3; k++) b[9 + k] = static_cast<float>(p[k]);
 				terug.zet(b);
-				ernaast = std::fmin(ernaast, std::hypot(b[10] - om.roer[1] - hoog, b[11]));
+				const double lang = b[9] - om.roer[0], op = std::clamp(lang, 0.2, hout);
+				ernaast = std::fmin(ernaast, std::hypot(lang - op, b[10] - om.roer[1] - helm.punt(op)[1], b[11]));
 			}
 			los = ernaast > 0.18 ? los + DT : 0.0;      // onder de giek door kan hij er even niet bij
 			langst = std::fmax(langst, los);

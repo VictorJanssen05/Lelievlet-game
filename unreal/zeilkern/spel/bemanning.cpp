@@ -14,7 +14,8 @@ constexpr double KIJKT_BOOT = 35.0, UIT_ZICHT = 45.0, GROET = 24.0;      // m: z
 constexpr double PI = 3.14159265358979;
 constexpr double SCHUIFT = 1.4;     // s om op te schuiven op de bank
 constexpr double VERZET = 0.7;      // s om een voet te verzetten
-constexpr double STOK[2][2] = {{0.644, 0.562}, {0.420, 0.783}};      // m boven en voor de as van het roer, uit aan_boord.bin met het roer recht
+/// Gemeten aan vlet_roer.glb en schouw_roer.glb: het hout houdt op bij 0,62 en 0,84 m. In aan_boord.bin zit zijn hand op 0,56 en 0,78 m.
+constexpr Helmstok STOK[2] = {{0.30, 0.58, 0.589, 0.21}, {0.50, 0.80, 0.420, 0.0}};
 /// Van de bank naar het boord, gemeten aan vlet_romp.glb en schouw_romp.glb: naar voren, omhoog, naar buiten; per boot voor de twee banken.
 constexpr double BOORD[2][2][3] = {{{0.28, 0.14, 0.17}, {0.30, 0.09, 0.17}}, {{0.30, 0.22, 0.17}, {0.24, 0.25, 0.13}}};
 }
@@ -176,9 +177,8 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		double wacht = 0.05 + 0.06 * ((nummer + i * 3) % 4);
 		if (i == 0) {
 			z.stuurt = true;
-			z.voorbij = 0.22;
-			z.stok_hoog = STOK[schouw ? 1 : 0][0];
-			z.stok_van = STOK[schouw ? 1 : 0][1];
+			z.voorbij = 0.10;
+			z.helm = STOK[schouw ? 1 : 0];
 			wacht += 0.15;
 			for (int k = 0; k < 2; k++) {
 				// was hij aan de andere kant nog niet nodig, dan telt deze
