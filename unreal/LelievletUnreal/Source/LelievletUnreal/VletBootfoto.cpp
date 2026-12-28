@@ -50,6 +50,7 @@ void AVletPawn::BootFotos(float DeltaSeconds)
 		{ 51.0, 200.0, 0.75, 3.0, TEXT("boot_7_hout") }, { 60.0, ZonKant(80.0), 0.12, 6.0, TEXT("boot_8_rif") },
 	};
 	WalIn.fok_over = Nu(34.5) || Nu(43.5);
+	if (Nu(51.2)) BeginPlek();      // na een minuut varen ligt er een steiger met boten tussen de camera en het rif
 	WalIn.rif_stap = Nu(51.5) ? 2 : 0;
 	const vletspel::Houding B = Spel->vaartuig();
 	Stand = ECamera::Vrij;

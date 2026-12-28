@@ -52,6 +52,8 @@ public:
 	double opzij(int nr, const Vector2& p) const { return (p - lijst[static_cast<size_t>(nr)].a).dot(lijst[static_cast<size_t>(nr)].q); }
 	/// De bolder op de kade het dichtst bij deze plek in een kolk: het midden van de kop, m boven de plas.
 	Vector3 bolder(const Vector2& p) const;
+	/// Waar een lijn naar deze bolder over de rand van de kade gaat: net boven en net voor de dekstenen.
+	Vector3 over_rand(const Vector3& bolder) const;
 	bool in_kolk(const Vector2& p) const { return gebied(p.x, p.y) >= KOLK; }
 	double deur_open(int nr, int kant, double t) const;      // 0..1
 	double bezig(int nr, double t) const;                    // s tot de deuren open zijn

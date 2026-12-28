@@ -48,7 +48,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void voor(double dt);
 	/// Hoeveel de klok van het spel deze rekenstap vooruit gaat; achter: wat er dit beeld nog te rekenen valt.
 	double tik(double achter);
-	void na();
+	void na(double dt);
 	void kies_wind(double bft, double van) override;
 	void ligplek();
 
@@ -67,6 +67,12 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 		std::unique_ptr<Lijf> lijf;
 		Werkhand gereedschap;              // hoe hij het vasthoudt bij het klussen
 		std::shared_ptr<Uiterlijk> uiterlijk;      // leeg zolang we het nog niet weten
+		Overboord over;                    // hij stapt in of uit (samen_overstap.cpp)
+		int over_boot = -1, motor_was = -1;      // de motorboot daarbij, en die hij het vorige beeld voer; -1 zijn eigen boot
+		int boot_nr = -1;                  // zijn boot in de lijst van dit beeld
+		bool liep = false, stond = false, zwom = false, gezien = false;       // het vorige beeld: te voet, niet aan dek, in het water
+		Stand3 wal;                        // waar hij het laatst stond
+		std::vector<float> zat;            // en hoe hij het laatst in zijn boot zat
 	};
 	std::vector<Ander> anderen;
 	std::vector<AndereLoper> lopers;
@@ -74,6 +80,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	/// Wie er loopt, nadat de schepen op hun plek voor dit beeld liggen (samen_lopers.cpp).
 	void maak_lopers();
 	net::LoperStaat mijn_loper() const;
+	void teken_overstap(double dt);        // na maak_lopers: wie er in of uit een boot stapt
 	std::string op_plank() const;          // wie er op een sluisdeur in de buurt staat, of leeg
 	int vloot_nr(const net::Speler& s) const;      // waarin hij vaart: bij een wedstrijd is dat altijd een vlet, net als bij hemzelf
 	void maak_boten(std::vector<AndereBoot>& uit, double dt);

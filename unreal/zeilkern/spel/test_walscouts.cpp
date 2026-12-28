@@ -32,7 +32,7 @@ int test_walscouts(VletSpel& s) {
 		t.naar_kaart({a, d}, x, z);
 		s.zet_start(x, z, zeil::rad_to_deg(t.koers(da, dd)));
 	};
-	struct Vorig { double koers = 0.0, kijk = 0.0; Punt p; bool er = false; };
+	struct Vorig { double koers = 0.0, kijk = 0.0; Punt p; bool er = false, op = false; };
 	std::map<const Lijf*, Vorig> was;
 	double draait = 0.0, kopt = 0.0, sprong = 0.0;
 	int zwaait = 0, tegelijk = 0;
@@ -41,12 +41,13 @@ int test_walscouts(VletSpel& s) {
 		int nu = 0;
 		for (const AndereLoper& l : s.klussers()) {
 			Vorig& v = was[l.lijf];
+			const bool op = std::hypot(l.lijf->gezicht()[0], l.lijf->gezicht()[2]) > 0.5;
 			if (v.er) {
 				draait = std::fmax(draait, std::fabs(hoek(l.koers - v.koers)));
-				if (std::hypot(l.lijf->gezicht()[0], l.lijf->gezicht()[2]) > 0.5) kopt = std::fmax(kopt, std::fabs(hoek(kijkt(l) - v.kijk)));      // niet als hij naar de grond kijkt
+				if (op && v.op) kopt = std::fmax(kopt, std::fabs(hoek(kijkt(l) - v.kijk)));      // niet als hij naar de grond kijkt
 				sprong = std::fmax(sprong, std::hypot(l.plek.x - v.p.x, l.plek.y - v.p.y, l.plek.z - v.p.z));
 			}
-			v = {l.koers, kijkt(l), l.plek, true};
+			v = {l.koers, kijkt(l), l.plek, true, op};
 			nu += l.lijf->doet() == LijfStand::ZWAAI;
 		}
 		zwaait += nu > 0;

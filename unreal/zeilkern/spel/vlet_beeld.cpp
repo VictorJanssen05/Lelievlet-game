@@ -70,7 +70,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const Basis terug = vlet.get_boat_basis().inverse();
 	for (size_t i = 0; i < 2; i++) {
 		const bool er = i < landvasten.size(), om_bolder = er && landvasten[i].vlak > 0.0;      // in de sluis over de rand van de kade naar een bolder
-		const Vector3 wal = er ? terug * (landvasten[i].wal - vlet.pos) : Vector3();
+		const Vector3 wal = er ? terug * ((om_bolder ? plas.route->sluizen.over_rand(landvasten[i].bolder) : landvasten[i].wal) - vlet.pos) : Vector3();
 		const Vector3 oog = er ? landvasten[i].oog : Vector3(), omlaag = terug * Vector3(0.0, -1.0, 0.0);
 		const double d = oog.distance_to(wal), zak = er ? minf(ZAK, std::sqrt(0.375 * d * maxf(landvasten[i].lang - d, 0.0))) : 0.0;
 		Vector3 vorige = oog;
@@ -116,14 +116,14 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	beeld.kant = nieuw.kant;
 	Gevoel g = mensen.voel(dt, beeld.boot.x.x, beeld.boot.x.y, beeld.boot.x.z, beeld.boot.z.y);
 	const Houding& gk = beeld.deel[GIEK];
-	g.om = {0.0, {gk.plek.x, gk.plek.y, std::atan2(-gk.x.z, gk.x.x), vlet.main_hoist > 0.5 ? vlet.main_cloth.boom_len : 0.0}, {vlet.sheet, vlet.jib_sheet}, {roer.x, roer.y, roer.z}, {roer_as.x, roer_as.y, roer_as.z}, beeld.roer * vlet.rudder_max_angle_rad, true};
+	g.om = {0.0, {gk.plek.x, gk.plek.y, std::atan2(-gk.x.z, gk.x.x), vlet.main_hoist > 0.5 ? vlet.main_cloth.boom_len : 0.0}, {vlet.sheet, vlet.jib_sheet}, {roer.x, roer.y, roer.z}, {roer_as.x, roer_as.y, roer_as.z}, beeld.roer * vlet.rudder_max_angle_rad, {vlet.main_hoist, vlet.jib_hoist}, true};
 	zoek_buur(g, beeld.boot);
 	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, g, boot_nr);
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
 	teken_sluislijnen(dt);
 	maak_schoten(dt);
-	maak_rif();
+	maak_rif(rol, vlet.main_cloth, vorm[0], schouw);
 	maak_anderen(t, dt);
 }
 

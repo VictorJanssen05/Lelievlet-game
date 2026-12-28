@@ -7,6 +7,7 @@
 
 #include "../route/sluizen.h"
 #include "lees_los.h"
+#include "uiterlijk.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -104,11 +105,14 @@ int test_sluisgast(const std::string& spel) {
 		}
 		const auto ligt = [&] { const double l = in_sluis(sl, gast().boot.plek).x; return l > 5.5 && l < sl.lang - 5.5 && gast().sleeplijn.size() == 4; };
 		const double erin = wacht(150.0, ligt);
+		const auto wil = [&] { return gast().uiterlijk ? gast().uiterlijk->stoot : 0; };
+		const int in_kolk = wil();
 		meld(erin < 140.0, naam + ", vaart erin en legt vast (s)", erin, in_sluis(sl, gast().boot.plek).x);
 		wacht(2.0, [] { return false; });
 		druk();
 		const double eruit = wacht(260.0, [&] { const double l = in_sluis(sl, gast().boot.plek).x; return w.kant == 0 ? l > sl.lang + 60.0 : l < -60.0; });
 		meld(eruit < 250.0, naam + ", vaart er aan de andere kant uit (s, m hoger)", eruit, hoogte - hoog0);
+		meld(in_kolk == 1 && wil() == 2, naam + ", stootwillen buiten in de sluis en binnen erna", in_kolk, wil());
 		meld(muur > 0.6 && kant > 0.7 && sprong < 0.05, naam + ", raakt de muur en de wal niet (m vanaf de kiel)", muur, kant);
 		meld(deur > 0.55, naam + ", raakt de deuren niet (m)", deur, sprong);
 	}

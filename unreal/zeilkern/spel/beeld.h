@@ -43,6 +43,7 @@ struct Voorwerp {
 };
 
 struct Uiterlijk;                              // uiterlijk.h
+struct RifRol;
 
 /// Een computerboot in een wedstrijd of de boot van een andere speler, met dezelfde modellen als de eigen vlet. De delen staan in de assen van die boot.
 struct AndereBoot {
@@ -52,6 +53,7 @@ struct AndereBoot {
 	bool schouw = false, bemand = true;        // bemand: er zit iemand aan het roer; de rest van de bemanning blijft altijd aan boord
 	std::shared_ptr<Bemanning> mensen;         // wie erin zitten; leeg: niemand
 	double giek_lang = 0.0;                    // m, 0 als het grootzeil niet op is; daar bukken ze voor
+	double hijs[2] = {1.0, 1.0};               // hoe ver het grootzeil en de fok op zijn
 	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	int scouts = 3;                            // aan boord, met de stuurman erbij
@@ -59,6 +61,7 @@ struct AndereBoot {
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of zijn landvasten; anders leeg
 	std::shared_ptr<Uiterlijk> uiterlijk;      // van een speler: zijn eigen vlet, zijn kleren en stootwillen; leeg: zoals de club hem heeft
+	std::shared_ptr<RifRol> rol;               // het doek om zijn giek; leeg: hij heeft nog niet gereefd
 	bool kaal = false;                         // op bokken in de loods: alleen de romp met zijn naam
 	bool stil = false;                         // hij ligt afgemeerd: de zeilen veranderen niet
 };

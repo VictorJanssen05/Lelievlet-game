@@ -101,12 +101,13 @@ const std::vector<float>& Overstap::volg(double dt, Lijf& lijf, const Zitplaats&
 	if (meteen) {
 		plek = doel = naar;
 		snel = rust = 0.0;
-	} else ga(dt, std::hypot(h1[0] - h0[0], h1[2] - h0[2]), naar, wacht);
+	} else if (staat <= 0.0) ga(dt, std::hypot(h1[0] - h0[0], h1[2] - h0[2]), naar, wacht);
 	const std::vector<float> basis = plek <= 0.0 ? *z.aan[0] : plek >= 1.0 ? *z.aan[1] : lijf.tussen(*z.aan[0], *z.aan[1], plek);
 
 	// aan loef in een vlaag: op het boord, met zijn rug naar het water
 	const double kant = plek > 0.5 ? 1.0 : -1.0;
-	const bool kan = !onderweg() && doel == static_cast<int>(plek) && z.buiten[plek > 0.5 ? 1 : 0] && om.helling * kant < 0.0;
+	if (z.fok) kijk_zeil(dt, meteen, om);
+	const bool kan = staat <= 0.0 && !onderweg() && doel == static_cast<int>(plek) && z.buiten[plek > 0.5 ? 1 : 0] && om.helling * kant < 0.0;
 	const double wil_hang = kan ? glad(7.0 * PI / 180.0, 15.0 * PI / 180.0, std::fabs(om.helling)) : 0.0;
 	hang = meteen ? wil_hang : naar_toe(hang, wil_hang, dt * (kan ? 1.0 : 1.7));
 	const double h = glad(0.0, 1.0, hang), uit = z.boord[2] > 0.0 ? h : 0.0;
@@ -139,6 +140,7 @@ const std::vector<float>& Overstap::volg(double dt, Lijf& lijf, const Zitplaats&
 			wil[k][2] += (zij - wil[k][2]) * uit;
 		}
 	}
+	if (z.fok) ga_staan(z, basis, heup, wil, kant, om, v);
 	zet_voeten(dt, meteen, wil, om);
 	for (int k = 0; k < 2; k++) std::copy(voet[k], voet[k] + 3, v.enkel[k]);
 
@@ -151,7 +153,10 @@ const std::vector<float>& Overstap::volg(double dt, Lijf& lijf, const Zitplaats&
 		pak_stok(z, heup, om);
 		stuurhanden(dt, meteen, z, v);
 	}
-	else if (z.fok) fokhanden(dt, meteen, lijf, z, heup, v);
+	else if (z.fok) {
+		fokhanden(dt, meteen, lijf, z, heup, v);
+		trek_val(lijf, z, heup, kant, om, v);
+	}
 	for (int k = 0; k < 2; k++) {
 		v.hand[k].knik = std::max({v.hand[k].knik, los, buk});
 		v.hand[k].was = &elleboog[k];

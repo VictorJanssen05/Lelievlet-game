@@ -71,13 +71,21 @@ void AVletPawn::ZetDag(int32 Nr)
 	const vletspel::ZonStand Zonnetje = Uur < 0.0 ? MAAN : vletspel::zonstand(Uur);
 	const double A = FMath::DegreesToRadians(Zonnetje.kant), H = FMath::DegreesToRadians(Zonnetje.hoogte);
 	const Punt NaarZon{ FMath::Sin(A) * FMath::Cos(H), FMath::Sin(H), -FMath::Cos(A) * FMath::Cos(H) };
+	vletspel::Wolkkleur Wolk = D.Soort == 3 ? vletspel::Wolkkleur() : vletspel::wolkkleur(Zonnetje.hoogte);
+	double Wit = 0.0;      // om te vergelijken: -wolkenwit=0 laat de wolken de kleur van de zon, 1 maakt ze helemaal wit
+	if (FParse::Value(FCommandLine::Get(), TEXT("-wolkenwit="), Wit)) Wolk = vletspel::wolkkleur(Zonnetje.hoogte, Wit);
 	for (TActorIterator<ADirectionalLight> Zon(GetWorld()); Zon; ++Zon)
 	{
 		Zon->SetActorRotation((-Richting(NaarZon)).Rotation());
 		Zon->GetLightComponent()->SetIntensity(D.Sterkte);
 		Zon->GetLightComponent()->SetLightColor(D.Kleur);
 		Zon->GetLightComponent()->SetIndirectLightingIntensity(Weerkaatst);
-		if (UDirectionalLightComponent* Licht = Cast<UDirectionalLightComponent>(Zon->GetLightComponent())) Licht->SetLightSourceAngle(ZonBreed);
+		if (UDirectionalLightComponent* Licht = Cast<UDirectionalLightComponent>(Zon->GetLightComponent()))
+		{
+			Licht->SetLightSourceAngle(ZonBreed);
+			Licht->CloudScatteredLuminanceScale = FLinearColor(static_cast<float>(Wolk.r), static_cast<float>(Wolk.g), static_cast<float>(Wolk.b));
+			Licht->MarkRenderStateDirty();
+		}
 	}
 	for (TActorIterator<ASkyLight> Hemel(GetWorld()); Hemel; ++Hemel) Hemel->GetLightComponent()->SetIntensity(D.Hemellicht);
 	Camera->PostProcessSettings.AutoExposureBias = D.Belichting + Wolken.Dek.stops;

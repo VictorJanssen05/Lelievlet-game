@@ -45,8 +45,15 @@ def _stof(s):
     return uit
 
 
-def schrijf(pad, naam, delen, stoffen=None):
-    """delen: [(materiaal, punten, normalen, uv, driehoeken, en misschien nog meer uv's)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid, en misschien eigen licht (r, g, b))}."""
+def png_rand(naam, fotos):
+    """Heeft de kleurfoto van dit materiaal doorzichtige stukken? In een png staat op byte 25 de soort: 6 is met alfa."""
+    q = (fotos or {}).get(naam)
+    return bool(q) and q[0][25] == 6
+
+
+def schrijf(pad, naam, delen, stoffen=None, fotos=None):
+    """delen: [(materiaal, punten, normalen, uv, driehoeken, en misschien nog meer uv's)]. stoffen: {materiaal: ((r, g, b) lineair, metaal, ruwheid, en misschien eigen licht (r, g, b))}.
+    fotos: {materiaal: (png van de kleur, png van het reliëf of None)}."""
     buf, zicht, acc, prim = bytearray(), [], [], []
 
     def erbij(a, t, soort, doel):
@@ -64,7 +71,18 @@ def schrijf(pad, naam, delen, stoffen=None):
         for nr, u in enumerate(uv1):
             prim[-1]['attributes']['TEXCOORD_%d' % (nr + 1)] = erbij(u, '<f4', 'VEC2', 34962)
     j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=naam)], meshes=[dict(name=naam, primitives=prim)],
-             materials=[dict(name=d[0], **_stof((stoffen or {}).get(d[0]))) for d in delen], accessors=acc, bufferViews=zicht, buffers=[dict(byteLength=len(buf))])
+             materials=[dict(name=d[0], **_stof((stoffen or {}).get(d[0]))) for d in delen], accessors=acc, bufferViews=zicht)
+    for m in j['materials']:
+        if png_rand(m['name'], fotos):
+            m.update(alphaMode='MASK', alphaCutoff=0.45, doubleSided=True)
+        for soort, png in zip(('baseColorTexture', 'normalTexture'), (fotos or {}).get(m['name'], ())):
+            if png:
+                zicht.append(dict(buffer=0, byteOffset=len(buf), byteLength=len(png)))
+                buf.extend(png + b'\0' * (-len(png) % 4))
+                j.setdefault('images', []).append(dict(bufferView=len(zicht) - 1, mimeType='image/png', name='%s_%s' % (m['name'], soort[:6])))
+                j.setdefault('textures', []).append(dict(source=len(j['images']) - 1))
+                (m if soort[0] == 'n' else m.setdefault('pbrMetallicRoughness', {}))[soort] = dict(index=len(j['images']) - 1)
+    j['buffers'] = [dict(byteLength=len(buf))]
     k = json.dumps(j, separators=(',', ':')).encode()
     k += b' ' * (-len(k) % 4)
     with open(pad, 'wb') as f:

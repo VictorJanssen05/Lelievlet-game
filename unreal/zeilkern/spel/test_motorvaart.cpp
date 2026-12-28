@@ -105,7 +105,7 @@ int test_motorvaart(VletSpel& s) {
 	double snel = 0.0, klap = 0.0, sprong = 0.0;
 	bool plan = false;
 	Punt was = uit;
-	for (int i = 0; i < 60 * 14; i++) {      // vol gas naar open water, en een bocht
+	for (int i = 0; i < 60 * 11; i++) {      // vol gas naar open water, en een bocht; na 13 s is hij rond en ligt hij soms al tegen de steiger
 		Invoer in;
 		in.gas = 1.0;
 		in.roer = i > 420 && i < 600 ? 1.0 : 0.0;

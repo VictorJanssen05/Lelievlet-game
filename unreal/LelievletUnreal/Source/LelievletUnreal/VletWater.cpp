@@ -67,6 +67,8 @@ void AVletPawn::MaakWater()
 		}
 		float Fase = 0.0f;      // waar het water zonlicht heen verstrooit: -1 terug naar de zon, 0 alle kanten op, 1 rechtdoor
 		if (FParse::Value(FCommandLine::Get(), TEXT("-waterfase="), Fase)) WaterMateriaal->SetScalarParameterValue(TEXT("Waterfase"), FMath::Clamp(Fase, -0.95f, 0.95f));
+		float Ruw = 0.0f;      // hoe wazig het water spiegelt: 0 als een spiegel, 0.4 als bij harde wind
+		if (FParse::Value(FCommandLine::Get(), TEXT("-waterruw="), Ruw)) WaterMateriaal->SetScalarParameterValue(TEXT("Waterruw"), FMath::Clamp(Ruw, 0.02f, 0.6f));
 	}
 }
 
