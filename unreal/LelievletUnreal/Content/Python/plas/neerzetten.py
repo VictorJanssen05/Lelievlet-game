@@ -157,6 +157,7 @@ WOLKEN = {"view_sample_count_scale": 0.6, "shadow_view_sample_count_scale": 0.5,
 
 
 def licht(s, assen):
+    from .wolken import SCHADUW, wolken      # hier, want wolken.py gebruikt zelf iets uit dit bestand
     z = assen.richting([-q for q in s["zon"]])
     zon = zet(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(z), "Zon")
     c = zon.get_component_by_class(unreal.DirectionalLightComponent)
@@ -164,10 +165,15 @@ def licht(s, assen):
     c.set_editor_property("intensity", 9.0)
     c.set_editor_property("atmosphere_sun_light", True)
     c.set_editor_property("light_source_angle", 0.6)
+    for k, deel in SCHADUW.items():
+        probeer("schaduw van de wolken " + k, c.set_editor_property, k, deel)
     zet(unreal.SkyAtmosphere, naam="Lucht")
     w = zet(unreal.VolumetricCloud, naam="Wolken").get_component_by_class(unreal.VolumetricCloudComponent)
     for k, deel in WOLKEN.items():
         probeer("wolken " + k, w.set_editor_property, k, deel)
+    stof = probeer("wolkenmateriaal", wolken, assen)
+    if stof:
+        w.set_material(stof)
     h = zet(unreal.SkyLight, unreal.Vector(0, 0, 2000), naam="Hemellicht").get_component_by_class(unreal.SkyLightComponent)
     h.set_mobility(unreal.ComponentMobility.MOVABLE)
     h.set_editor_property("real_time_capture", True)

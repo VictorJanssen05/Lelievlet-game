@@ -7,6 +7,7 @@
 #include "VletEigen.h"
 #include "VletSchade.h"
 #include "../../../zeilkern/eigen/eigen_staat.h"
+#include "../../../zeilkern/spel/hemel.h"
 
 #include "VletDelen.generated.h"
 
@@ -20,6 +21,7 @@ class UCameraComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMeshComponent;
+class UVolumetricCloudComponent;
 class UPointLightComponent;
 class UPoseableMeshComponent;
 class URectLightComponent;
@@ -201,4 +203,18 @@ struct FVletSluis
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ramen;          // het licht achter de ramen (VletSluisRamen.cpp)
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RaamStof; // een per strook, van onder naar boven
 	UPROPERTY() TObjectPtr<UPointLightComponent> RaamLamp;           // wat er door de erker op de kade valt
+};
+
+/// De wolken boven de plas (VletWolken.cpp).
+USTRUCT()
+struct FVletWolken
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UVolumetricCloudComponent> Laag;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Stof;           // leeg: de gewone wolken van Unreal
+	vletspel::Wolkendek Dek;                                         // zoals het er nu uitziet
+	vletspel::Punt Drijf;
+	double Onder = 0.0, Dik = 0.0;                                   // m, zoals de laag nu staat
+	double Zelf = -1.0;                                              // -bedekking= op de opdrachtregel
+	bool bVast = false, bKlaar = false;                              // bVast: -belichting= gaat voor; bKlaar: past al een keer bij het weer
 };
