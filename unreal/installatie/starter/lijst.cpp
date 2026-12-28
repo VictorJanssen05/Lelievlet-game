@@ -39,6 +39,7 @@ bool lees_lijst(const std::string& tekst, Lijst& uit) {
 		if (soort == "versie") r >> uit.versie;
 		else if (soort == "tijd") r >> uit.tijd;
 		else if (soort == "gegevens") r >> uit.gegevens;
+		else if (soort == "deel") r >> uit.deel;
 		else if (soort == "start") std::getline(r >> std::ws, uit.start);
 		else if (soort == "b") {
 			if (!vol()) return false;
@@ -62,7 +63,7 @@ bool lees_lijst(const std::string& tekst, Lijst& uit) {
 
 std::string schrijf_lijst(const Lijst& l) {
 	std::ostringstream o;
-	o << "LELIEVLET 1\nversie " << l.versie << "\ntijd " << l.tijd << "\nstart " << l.start << "\ngegevens " << l.gegevens << "\n";
+	o << "LELIEVLET 1\nversie " << l.versie << "\ntijd " << l.tijd << "\nstart " << l.start << "\ngegevens " << l.gegevens << "\ndeel " << l.deel << "\n";
 	for (const Bestand& b : l.bestanden) {
 		o << "b " << b.maat << " " << b.som << " " << b.pad << "\n";
 		for (const Stuk& s : b.stukken) o << "s " << s.plek << " " << s.maat << " " << s.som << "\n";

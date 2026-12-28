@@ -3,6 +3,7 @@
 // Elk bestand wordt geknipt waar de inhoud dat zegt, niet op vaste afstanden: komt er iets tussen, dan blijven de stukken erna gelijk.
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <map>
@@ -17,7 +18,7 @@ namespace {
 
 constexpr uint32_t KLEINSTE_STUK = 128 * 1024;
 constexpr int BITS = 19;      // gemiddeld een half miljoen bytes erbij
-constexpr uint64_t GRENS = 2ull * 1024 * 1024 * 1024 - 1;      // groter mag een bestand bij een release van GitHub niet zijn
+constexpr uint64_t DEEL = 1900ull * 1024 * 1024;      // GitHub neemt bij een release bestanden tot 2 GB; wat erboven komt gaat in een volgend deel
 
 struct Knipper {
 	uint64_t tabel[256];
@@ -57,11 +58,13 @@ int klaag(const std::string& wat) {
 }  // namespace
 
 int main(int n, char** arg) {
-	if (n != 5) return klaag("gebruik: pakken <map met het spel> <doelmap> <nummer> <programma dat gestart wordt>");
+	if (n != 5 && n != 6) return klaag("gebruik: pakken <map met het spel> <doelmap> <nummer> <programma dat gestart wordt> [bytes per deel, voor de test]");
 	const fs::path map = arg[1], doel = arg[2];
 	Lijst l;
 	l.versie = arg[3];
 	l.start = arg[4];
+	l.deel = n == 6 ? std::strtoull(arg[5], nullptr, 10) : DEEL;
+	if (l.deel < GROOTSTE_STUK) return klaag("een deel moet minstens zo groot zijn als een stuk");
 	l.tijd = static_cast<int64_t>(time(nullptr));
 	l.gegevens = "gegevens-" + l.versie + ".bin";
 	if (!veilig_pad(l.gegevens) || l.versie.find_first_of(" /") != std::string::npos) return klaag("in het nummer mogen alleen cijfers, letters, punten en streepjes");
@@ -76,10 +79,19 @@ int main(int n, char** arg) {
 	if (fout || paden.empty()) return klaag("geen spel gevonden in " + map.string());
 	std::sort(paden.begin(), paden.end());
 	fs::create_directories(doel, fout);
-	std::ofstream uit(doel / l.gegevens, std::ios::binary | std::ios::trunc);
+	std::vector<std::string> delen;
+	std::ofstream uit;
+	bool geschreven = true;
+	const auto open_deel = [&] {
+		if (uit.is_open()) uit.close();
+		geschreven = geschreven && uit;
+		delen.push_back(l.deel_naam(delen.size()));
+		uit.open(doel / delen.back(), std::ios::binary | std::ios::trunc);
+	};
+	open_deel();
 	const Knipper knipper;
 	std::map<std::string, uint64_t> gehad;
-	uint64_t plek = 0, alles = 0;
+	uint64_t plek = 0, alles = 0, samen = 0;
 	const size_t VENSTER = 16 * 1024 * 1024;
 	for (const std::string& pad : paden) {
 		if (!veilig_pad(pad)) return klaag("deze naam kan niet mee: " + pad);
@@ -105,11 +117,16 @@ int main(int n, char** arg) {
 			s.maat = static_cast<uint32_t>(maat);
 			s.som = som_van(p, maat);
 			heel.erbij(p, maat);
+			if (!gehad.count(s.som) && plek % l.deel + maat > l.deel) {      // een stuk staat altijd heel in een deel
+				plek = (plek / l.deel + 1) * l.deel;
+			}
+			if (!gehad.count(s.som) && plek / l.deel >= delen.size()) open_deel();
 			const auto [al, nieuw] = gehad.emplace(s.som, plek);
 			s.plek = al->second;
 			if (nieuw) {
 				uit.write(p, static_cast<std::streamsize>(maat));
 				plek += maat;
+				samen += maat;
 			}
 			b.maat += maat;
 			b.stukken.push_back(s);
@@ -121,12 +138,14 @@ int main(int n, char** arg) {
 		l.bestanden.push_back(b);
 	}
 	uit.close();
-	if (!uit) return klaag("schrijven mislukt, is de schijf vol?");
+	if (!uit || !geschreven) return klaag("schrijven mislukt, is de schijf vol?");
 	const std::string tekst = schrijf_lijst(l), naam = "lijst-" + l.versie + ".txt";
 	Lijst terug;
 	if (!lees_lijst(tekst, terug)) return klaag("de lijst klopt niet; bestaat " + l.start + "?");
 	if (!schrijf_tekst(doel / naam, tekst) || !schrijf_tekst(doel / "versie.txt", std::to_string(l.tijd) + " " + l.versie + " " + naam + " " + som_van(tekst.data(), tekst.size()) + "\n")) return klaag("schrijven mislukt");
-	printf("Versie %s: %zu bestanden, %.0f MB op de schijf, %.0f MB te downloaden\n", l.versie.c_str(), paden.size(), double(alles) / 1e6, double(plek) / 1e6);
-	if (plek > GRENS) return klaag("groter dan 2 GB: dat past niet als een bestand bij een release van GitHub (op een usb-stick wel)");
+	printf("Versie %s: %zu bestanden, %.0f MB op de schijf, %.0f MB te downloaden\n", l.versie.c_str(), paden.size(), double(alles) / 1e6, double(samen) / 1e6);
+	printf("Uitbrengen:");
+	for (const std::string& d : delen) printf(" %s", d.c_str());
+	printf(" %s versie.txt\n", naam.c_str());
 	return 0;
 }

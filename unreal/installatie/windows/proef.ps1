@@ -33,9 +33,9 @@ $b = New-Object byte[] 60000000
 [IO.File]::WriteAllBytes("$Werk\s2\L\d.ucas", [byte[]](7, 7, 7) + $b)
 [IO.File]::AppendAllText("$Werk\s2\Lelievlet.exe", "nieuwer")      # de starter werkt ook zichzelf bij
 Set-Content "$Werk\s1\weg.txt" "weg"
-& "$Gereedschap\pakken.exe" "$Werk\s1" "$Werk\u1" 1.1 L/B/Spel.exe
+& "$Gereedschap\pakken.exe" "$Werk\s1" "$Werk\u1" 1.1 L/B/Spel.exe 25000000
 Start-Sleep 2
-& "$Gereedschap\pakken.exe" "$Werk\s2" "$Werk\u2" 1.2 L/B/Spel.exe
+& "$Gereedschap\pakken.exe" "$Werk\s2" "$Werk\u2" 1.2 L/B/Spel.exe 25000000
 $server = Start-Process python -ArgumentList "`"$PSScriptRoot\proefserver.py`"", "`"$Werk\www`"" -PassThru -WindowStyle Hidden
 Start-Sleep 2
 

@@ -9,7 +9,7 @@
 constexpr uint32_t GROOTSTE_STUK = 2 * 1024 * 1024;
 
 struct Stuk {
-	uint64_t plek = 0;      // in het gegevensbestand op internet
+	uint64_t plek = 0;      // in de gegevens op internet, over alle delen heen geteld
 	uint32_t maat = 0;
 	std::string som;
 };
@@ -24,8 +24,10 @@ struct Bestand {
 struct Lijst {
 	std::string versie, start, gegevens;      // nummer, programma dat gestart wordt, naam van het gegevensbestand
 	int64_t tijd = 0;
+	uint64_t deel = 0;      // zoveel bytes telt elk deel van de gegevens; 0: alles in een bestand
 	std::vector<Bestand> bestanden;
 	const Bestand* zoek(const std::string& pad) const;
+	std::string deel_naam(uint64_t nr) const { return nr == 0 ? gegevens : gegevens + "." + std::to_string(nr); }
 };
 
 // versie.txt: "<tijd> <nummer> <naam van de lijst> <som van de lijst>"

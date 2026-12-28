@@ -403,6 +403,6 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `starter/pakken.cpp`: een losse versie in stukken knippen; `starter/bouwen.sh`: starter en pakker bouwen op Linux
 - `starter/test_bijwerken.cpp`, `test.sh`: test zonder Windows
 - `test_gegevens.sh` met `zet_gegevens_klaar.py` en `test_gegevens.cpp`: zit alles wat het spel zelf leest in de losse versie
-- `mee/`: `LEESMIJ.txt` (uitleg voor spelers) en `BRONNEN.txt` (makers en licenties), gaan met het spel mee
-- `windows/`: `installatie_maken.bat`, `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`
+- `mee/`: `LEESMIJ.txt` (uitleg voor spelers) en `BRONNEN.txt` (makers en licenties), gaan met het spel mee; `downloadpagina.md`, de tekst op GitHub
+- `windows/`: `installatie_maken.bat`, `uitbrengen.bat` (online zetten), `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`
 - `mac/`: `installatie_maken.sh` en de proef `proef.sh`

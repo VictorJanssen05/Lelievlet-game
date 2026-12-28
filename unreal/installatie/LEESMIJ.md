@@ -40,13 +40,11 @@ het spel start, geluid heeft, je keuzes onthoudt en van dichtbij klussen goed to
 
 ## Uitbrengen
 
-De starter kijkt in de release `unreal` van deze repo. Maak die als voorlopige release, anders denkt het Godot-spel dat dit zijn nieuwe versie is:
+De starter kijkt in de release `unreal` van deze repo. Dat moet een voorlopige release zijn, anders denkt het Godot-spel dat dit zijn nieuwe versie is:
 
-    gh release create unreal --prerelease --latest=false --title "Lelievlet (Unreal)" --notes "..."
-    gh release upload unreal --clobber gegevens-11.1.bin lijst-11.1.txt Lelievlet.exe
-    gh release upload unreal --clobber versie.txt
+    unreal\installatie\windows\uitbrengen.bat C:\pad\naar\doelmap\installatie 11.1
 
-`versie.txt` gaat altijd als laatste. Laat de vorige `gegevens` en `lijst` staan tot iedereen klaar kan zijn met downloaden. Een bestand mag bij GitHub niet groter zijn dan 2 GB; `pakken` waarschuwt daarvoor.
+`versie.txt` gaat altijd als laatste. Laat de vorige `gegevens` en `lijst` staan tot iedereen klaar kan zijn met downloaden. Een bestand mag bij GitHub niet groter zijn dan 2 GB; `pakken` knipt de gegevens daarom in delen (`gegevens-11.1.bin`, `gegevens-11.1.bin.1`, ...). De tekst van de downloadpagina staat in `mee/downloadpagina.md`.
 Modellen van Fab zitten dan alleen ingepakt in het spel, niet los in de repo.
 
 ## Mac (doen we nu niet)

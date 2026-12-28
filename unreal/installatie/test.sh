@@ -15,7 +15,8 @@ echo nee > "$w/spel1/Engine/Extras/vc.exe"; echo nee > "$w/spel1/LelievletUnreal
 cp -r "$w/spel1" "$w/spel2"
 rm "$w/spel2/oud.txt"; echo nieuw > "$w/spel2/start.exe"
 { head -c 15000000 "$w/spel1/groot.bin"; echo "hier komt iets tussen"; tail -c +15000001 "$w/spel1/groot.bin"; } > "$w/spel2/groot.bin"
-"$w/pakken" "$w/spel1" "$w/uit1" 1.1 start.exe
-"$w/pakken" "$w/spel2" "$w/uit2" 1.2 start.exe
+"$w/pakken" "$w/spel1" "$w/uit1" 1.1 start.exe 7000000
+"$w/pakken" "$w/spel2" "$w/uit2" 1.2 start.exe 9000000      # in delen, zoals bij een spel van meer dan 2 GB
+[ -f "$w/uit2/gegevens-1.2.bin.2" ] || { echo "FOUT: niet in delen geknipt"; exit 1; }
 if grep -q "Extras\|Saved" "$w"/uit1/lijst-*; then echo "FOUT: er gaat iets mee dat niet mee mag"; exit 1; fi
 "$w/test" "$w"

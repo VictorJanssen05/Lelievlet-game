@@ -61,13 +61,14 @@ struct Ophaler {
 		uint64_t naar;
 	};
 	Bron& bron;
-	const std::string& naam;
+	const Lijst& lijst;
 	std::ostream& uit;
 	Voortgang& v;
 	const std::function<void(uint64_t)>& klaar;
 	std::vector<Vraag> rij;
 
-	bool past(const Stuk& s) const { return rij.empty() || (rij.back().stuk->plek + rij.back().stuk->maat == s.plek && s.plek + s.maat - rij.front().stuk->plek <= PER_KEER); }
+	uint64_t nr(const Stuk& s) const { return lijst.deel ? s.plek / lijst.deel : 0; }
+	bool past(const Stuk& s) const { return rij.empty() || (nr(*rij.front().stuk) == nr(s) && rij.back().stuk->plek + rij.back().stuk->maat == s.plek && s.plek + s.maat - rij.front().stuk->plek <= PER_KEER); }
 
 	Uitslag haal() {
 		size_t af = 0;
@@ -76,7 +77,7 @@ struct Ophaler {
 			const size_t eerst = af;
 			std::string binnen;
 			bool schrijffout = false;
-			bron.haal(naam, begin, eind - begin, [&](const char* p, size_t n) {
+			bron.haal(lijst.deel_naam(nr(*rij[af].stuk)), lijst.deel ? begin % lijst.deel : begin, eind - begin, [&](const char* p, size_t n) {
 				v.gedownload += n;
 				while (n > 0 && af < rij.size()) {
 					const Stuk& s = *rij[af].stuk;
@@ -166,7 +167,7 @@ Uitslag zet_klaar(const fs::path& map, const Lijst& nieuw, Bron& bron, Voortgang
 		if (!fs::exists(doel)) std::ofstream(doel, std::ios::binary);
 		std::fstream f(doel, std::ios::binary | std::ios::in | std::ios::out);
 		if (!f) return Uitslag::NIET_SCHRIJVEN;
-		Ophaler op{bron, nieuw.gegevens, f, v, erbij, {}};
+		Ophaler op{bron, nieuw, f, v, erbij, {}};
 		uint64_t naar = 0;
 		std::string inhoud;
 		for (const Stuk& s : b->stukken) {
