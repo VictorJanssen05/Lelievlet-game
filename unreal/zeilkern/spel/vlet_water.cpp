@@ -1,7 +1,50 @@
 // Wind en water voor het beeld: de getallen voor het watermateriaal de golf achter de boten staat in golfburen.cpp.
 #include "vlet_binnen.h"
 
+#include <algorithm>
+
 namespace vletspel {
+
+namespace {
+
+/// EnvState::vnoise met een geheugen: de toevalsgetallen op de hoekpunten veranderen nooit, en vlagen gebruiken steeds dezelfde paar honderd.
+class Ruis {
+public:
+	double op(double x, double y) {
+		const double ix = std::floor(x), iy = std::floor(y), fx = x - ix, fy = y - iy;
+		const double ux = fx * fx * (3.0 - 2.0 * fx), uy = fy * fy * (3.0 - 2.0 * fy);
+		const double a = punt(ix, iy), b = punt(ix + 1.0, iy), c = punt(ix, iy + 1.0), d = punt(ix + 1.0, iy + 1.0);
+		return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+	}
+
+private:
+	static constexpr int M = 128;                 // hoekpunten per richting; het fijnste patroon heeft er ruim 90 nodig
+	struct Vak { double x = 0.5, y = 0.5, w = 0.0; };      // 0,5 is geen hoekpunt: dit vak is nog leeg
+	std::vector<Vak> vakken = std::vector<Vak>(static_cast<size_t>(M * M));
+
+	double punt(double x, double y) {
+		Vak& v = vakken[static_cast<size_t>((static_cast<int64_t>(y) & (M - 1)) * M + (static_cast<int64_t>(x) & (M - 1)))];
+		if (v.x != x || v.y != y) v = {x, y, EnvState::hash2(x, y)};
+		return v.w;
+	}
+};
+
+}  // namespace
+
+void vlagenrij(EnvState& env, double x0, double stap, double z, double t, int n, float* uit) {
+	static thread_local Ruis breed, vlek, half_, fijn;      // per patroon een eigen geheugen, anders duwen ze elkaar eruit
+	constexpr double L = EnvState::GUST_L;
+	const Vector2 w = env.wind_vec();
+	const double adv = env.wind_speed * 0.85 * t, sterk = 1.25 * minf(1.0, env.wind_speed / 3.0);
+	for (int i = 0; i < n; i++) {
+		double qx = (x0 + i * stap - w.x * adv) / L + t * 0.004, qz = (z - w.y * adv) / L - t * 0.003;
+		const double wx = breed.op(qx * 0.6 + 3.1, qz * 0.6 + 1.7) - 0.5, wz = breed.op(qx * 0.6 + 7.7, qz * 0.6 + 4.2) - 0.5;
+		qx += wx * 1.4;
+		qz += wz * 1.4;
+		const double v = 0.55 * vlek.op(qx, qz) + 0.3 * half_.op(qx * 2.07 + 5.3, qz * 2.07 + 2.9) + 0.15 * fijn.op(qx * 4.3 + 9.1, qz * 4.3 + 6.4);
+		uit[i] = static_cast<float>(1.0 + (v - 0.5) * sterk);
+	}
+}
 
 /// Legt het veld om deze plek: op de plas ligt het vast, op de vaarroute gaat het mee.
 void VletSpel::Binnen::leg_veld(double x, double z) {
@@ -89,10 +132,9 @@ void VletSpel::Binnen::vul_veld() {
 void VletSpel::Binnen::reken_vlagen(int rijen) {
 	constexpr int N = Golfplaatjes::VELD;
 	for (int j = 0; j < rijen; j++) {
-		for (int i = 0; i < N; i++) {
-			const double x = water.veld_x + i * Golfplaatjes::VAK, z = water.veld_z + vlaag_rij * Golfplaatjes::VAK;
-			vlaag_ruw[static_cast<size_t>(vlaag_rij * N + i)] = static_cast<float>(env.gust_enabled ? env.gust_raw(x, z, beeld.tijd) : 1.0);
-		}
+		float* rij = vlaag_ruw.data() + static_cast<size_t>(vlaag_rij * N);
+		if (env.gust_enabled) vlagenrij(env, water.veld_x, Golfplaatjes::VAK, water.veld_z + vlaag_rij * Golfplaatjes::VAK, beeld.tijd, N, rij);
+		else std::fill(rij, rij + N, 1.0f);
 		if (++vlaag_rij == N) {
 			vlaag_rij = 0;
 			verzacht_vlagen(2);
