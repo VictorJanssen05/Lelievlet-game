@@ -76,7 +76,7 @@ std::string SamenScherm::openen(int plek) {
 
 void SamenScherm::werk() {
 	const double nu = spel.nu();
-	if (wat == DICHT || wat == MEEDOEN || wat == NAMEN) {
+	if (wat == DICHT || wat == MEEDOEN || wat == NAMEN || wat == STOPPEN) {
 		if (wat != DICHT && !spel.aan()) {      // de verbinding viel weg terwijl je keek
 			open();
 			fout = spel.waarom;

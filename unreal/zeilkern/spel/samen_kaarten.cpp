@@ -21,6 +21,7 @@ void SamenScherm::teken() {
 		case LIJST: teken_lijst(); break;
 		case NIEUW: teken_nieuw(); break;
 		case WACHTEN: teken_wachten(); break;
+		case STOPPEN: teken_stoppen(); break;
 		case MISLUKT: teken_mislukt(); break;
 		case MEEDOEN: teken_spel(); break;
 		case NAMEN: teken_namen(); break;
