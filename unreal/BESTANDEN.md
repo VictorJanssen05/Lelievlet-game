@@ -106,7 +106,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `sluisramen.cpp`: welke ramen bij het Kralingseverlaat 's avonds verlicht zijn; maten uit `gereedschap/sluis/huis.py`
 - `sluiswacht.h`, `sluiswacht.cpp`: de sluiswachter bij elke sluis; `test_sluis.cpp` kijkt of hij bij de deuren staat
 - `meeleven.h`, `meeleven.cpp`: juichen als er iets gehaald is en naar voren schieten bij een klap; test `test_meeleven.cpp`
-- `drenkeling.h`, `drenkeling.cpp`, `drenkeling_redden.cpp`: de mens die in een les of parkoers overboord ligt; `test_drenkeling.cpp`; `_redden`: hoe hij aan boord klimt en als vierde gaat zitten
+- `drenkeling.h`, `drenkeling.cpp`, `drenkeling_redden.cpp`: de mens die in een les of parkoers overboord ligt; `test_drenkeling.cpp`, `test_loefkant.cpp`; `_redden`: hoe hij aan boord klimt en als vierde gaat zitten
 - `test_voordoen.cpp`: "Doe het voor" bij elke vaarles in het echte spel
 - `sluiskijkers.h`, `sluiskijkers.cpp`: wandelaars die bij de sluizen blijven kijken, en hoe zij en de sluiswachter kijken en zwaaien; `test_sluiskijkers.cpp`
 - `hemel.h`, `hemel.cpp`: stand van de zon en het weer in de lucht; `test_hemel.cpp` kijkt dat na
@@ -388,7 +388,7 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `OVERSTAP.md`: plan, stand en leerpunten
 - `gereedschap/voeg_scene.py`: lost een samenvoegconflict in `Bron/scene.json` op, per waarde.
 - `gereedschap/namen_controle.py`: zoekt namen in de C++ die een lid van `AVletPawn` verbergen, want daar bouwt Unreal niet mee.
-- `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand) en `gereedschap/anders_controle.py` (bestaat elk onderdeel uit `ANDERS`)
+- `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand) en `gereedschap/glb_controle.py`, `gereedschap/anders_controle.py` (bestaat elk onderdeel uit `ANDERS`)
 - `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; `harderhaven/` is wat daar anders is; niet lezen, wel groot
 - `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie
 - `LelievletUnreal/Config/`: instellingen van het project
@@ -400,5 +400,7 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `starter/bijwerken.h`, `bijwerken.cpp`: een versie klaarzetten en plaatsen; `lijst.h`, `lijst.cpp`: de lijst met bestanden en stukken; `som.h`, `som.cpp`: SHA-256
 - `starter/pakken.cpp`: een losse versie in stukken knippen; `starter/bouwen.sh`: starter en pakker bouwen op Linux
 - `starter/test_bijwerken.cpp`, `test.sh`: test zonder Windows
+- `test_gegevens.sh` met `zet_gegevens_klaar.py` en `test_gegevens.cpp`: zit alles wat het spel zelf leest in de losse versie
+- `mee/`: `LEESMIJ.txt` (uitleg voor spelers) en `BRONNEN.txt` (makers en licenties), gaan met het spel mee
 - `windows/`: `installatie_maken.bat`, `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`
 - `mac/`: `installatie_maken.sh` en de proef `proef.sh`

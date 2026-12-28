@@ -1,6 +1,6 @@
 # Installeren en bijwerken
 
-Er wordt pas iets uitgebracht als Victor dat zegt. Het Godot-spel blijft tot dan de gewone download.
+Victor gaf op 2026-12-28 akkoord om de Unreal-versie voor zijn vrienden online te zetten, na een goede test. Het Godot-spel blijft daarnaast de gewone download (`releases/latest`).
 
 ## Windows: hoe het werkt
 
@@ -31,12 +31,14 @@ Dat bouwt de losse versie (Shipping), zet de onderdelen van Visual C++ ernaast, 
 | `lijst-<nummer>.txt` | alle bestanden en hun stukken |
 | `gegevens-<nummer>.bin` | de stukken zelf |
 
+De uitleg voor spelers en de bronvermelding (`mee/`) en de licentieteksten gaan in de map van het spel mee. Komt er een model, geluid of lettertype bij, zet het dan in `mee/BRONNEN.txt`.
+
 Met `alleen-inpakken` erachter slaat hij Unreal over en pakt hij de bestaande losse versie in.
 
 Shipping is anders dan Development: er is geen logboek en geen console, en bewaren gaat naar `%LOCALAPPDATA%\LelievletUnreal\Saved`. Kijk de eerste keer dus na of
 het spel start, geluid heeft, je keuzes onthoudt en van dichtbij klussen goed toont (`r.SetNearClipPlane` in `VletKlus.cpp`).
 
-## Uitbrengen (pas na akkoord van Victor)
+## Uitbrengen
 
 De starter kijkt in de release `unreal` van deze repo. Maak die als voorlopige release, anders denkt het Godot-spel dat dit zijn nieuwe versie is:
 
@@ -81,4 +83,5 @@ Bronnen: [eisen voor de Mac](https://dev.epicgames.com/documentation/en-us/unrea
 ## Testen
 
 - `sh unreal/installatie/test.sh`: installeren, bijwerken en herstellen met een nagemaakt spel, zonder Windows.
+- `sh unreal/installatie/test_gegevens.sh`: zitten alle bestanden die het spel zelf leest in de losse versie? Draai dit als `plas/gegevens.py` of het inlezen verandert.
 - `.github/workflows/unreal_installatie.yml` doet bij elke wijziging in deze map hetzelfde echt op een schone Windows (`windows/proef.ps1`). De uitslag staat in de stappen; de run wordt niet rood.

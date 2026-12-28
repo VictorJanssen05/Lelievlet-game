@@ -21,6 +21,18 @@ if not exist "%BIN%\%EXE%" echo Niet gevonden: %BIN%\%EXE% & goto mis
 call "%~dp0starter_bouwen.bat" "%DOEL%\gereedschap" || goto mis
 copy /y "%DOEL%\gereedschap\Lelievlet.exe" "%SPEL%\" >nul || goto mis
 
+rem Uitleg, bronnen en licenties: die moeten met het spel mee
+set "REPO=%~dp0..\..\.."
+if not exist "%SPEL%\Licenties" mkdir "%SPEL%\Licenties"
+copy /y "%~dp0..\mee\LEESMIJ.txt" "%SPEL%\" >nul || goto mis
+copy /y "%~dp0..\mee\BRONNEN.txt" "%SPEL%\" >nul || goto mis
+copy /y "%REPO%\assets\personen\LICENTIES.md" "%SPEL%\Licenties\mensen-en-bewegingen.txt" >nul || goto mis
+copy /y "%REPO%\assets\bos\LICENTIES.md" "%SPEL%\Licenties\bomen.txt" >nul || goto mis
+copy /y "%REPO%\assets\geluid\BRONNEN.md" "%SPEL%\Licenties\geluiden.txt" >nul || goto mis
+copy /y "%REPO%\assets\fonts\OFL.txt" "%SPEL%\Licenties\letter-fredoka.txt" >nul || goto mis
+copy /y "%REPO%\data\naamfilter\BRONNEN.txt" "%SPEL%\Licenties\naamfilter.txt" >nul || goto mis
+copy /y "%REPO%\unreal\zeilkern\net\enet\LICENSE" "%SPEL%\Licenties\enet.txt" >nul || goto mis
+
 rem De onderdelen van Visual C++ naast het spel zetten: dan hoeft niemand ze als beheerder te installeren
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 set "CRT="

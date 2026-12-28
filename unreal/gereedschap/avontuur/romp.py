@@ -16,7 +16,8 @@ with open(os.path.join(HIER, "vorm.json"), encoding="utf-8") as _f:
     V = {k: np.array(v) for k, v in json.load(_f).items()}
 KOP, KONT, KOP_R, KONT_R = 9.0, -8.6, 1.9, 1.8
 S0, S1 = KONT - np.pi / 2 * KONT_R, KOP + np.pi / 2 * KOP_R
-DIEP = 0.87                      # m diepgang, uit de meetbrief
+DIEP = 0.65                      # m, de vlakke bodem: zo weegt hij 45 ton (Victor, 2026-12-28)
+HAK = 0.87                       # m, onderkant van scheg, roer en schroef: de diepgang uit de meetbrief
 AS_Y = -0.42                     # m, hart van de schroefas
 VERF = ((-11.5, 0.17), (-4.0, 0.15), (4.0, 0.17), (8.0, 0.21), (12.0, 0.24))      # bovenkant van de zwarte onderkant
 _vlak = RectBivariateSpline(V["s"], V["v"], V["r"], kx=3, ky=3)
@@ -24,7 +25,7 @@ _vlak = RectBivariateSpline(V["s"], V["v"], V["r"], kx=3, ky=3)
 _DEK = np.array([(-11.6, 1.08), (-11.2, 1.04), (-10.6, 0.95), (-10.0, 0.87), (-9.4, 0.81), (-8.8, 0.78), (-8.2, 0.757), (-7.6, 0.742), (-7.0, 0.735), (-4.0, 0.732), (-2.2, 0.765), (-1.0, 0.788), (0.2, 0.809), (1.4, 0.829),
                  (2.6, 0.864), (3.8, 0.90), (5.0, 0.936), (6.2, 1.003), (7.0, 1.06), (8.0, 1.153), (9.2, 1.275), (10.0, 1.36), (10.6, 1.44), (11.2, 1.51), (11.8, 1.58)])
 STEVEN = [(11.735, 1.985), (11.70, 1.82), (11.65, 1.67), (11.60, 1.53), (11.54, 1.38), (11.47, 1.23), (11.40, 1.09), (11.33, 0.94), (11.27, 0.79), (11.19, 0.65), (11.09, 0.50), (10.99, 0.355), (10.88, 0.21), (10.78, 0.063),
-          (10.62, -0.12), (10.40, -0.34), (10.12, -0.56), (9.80, -0.74), (9.40, -0.87)]
+          *((x, -DIEP * f) for x, f in ((10.62, 0.14), (10.40, 0.39), (10.12, 0.64), (9.80, 0.85), (9.40, 1.0)))]
 # om het hek is de band op het oog nagemeten: s, onderkant, bovenkant
 HEK = np.array([(-11.43, 1.065, 1.155), (-11.2, 1.00, 1.14), (-11.1, 0.95, 1.12), (-10.9, 0.845, 1.03), (-10.65, 0.70, 0.86), (-10.45, 0.61, 0.79)])
 SPUIGAT = (4.7, 3.05, 1.15, -1.0, -2.65, -4.57, -6.2, -8.0, -9.57)
@@ -104,14 +105,14 @@ def huid(b):
         z = np.abs(p[:, 2])
         return np.where(p[:, 0] < -9.0, np.where(p[:, 1] > 1.0, 0.68 - z, 0.57 - np.hypot(z, (1.0 - p[:, 1]) * 1.72)), -1.0)
 
-    b.snij("rood", g, [("onderwater", verf), ("geel", geel)])
+    b.snij("rood", g, [("onderwater", verf), ("geel", geel)], om=True)
 
 
 def strook(b, stof, s, onder, boven, profiel):
     """Een lat over de huid: profiel is [(deel van onder naar boven, m uit de huid)]."""
     s = np.asarray(s, float)
     o, h = np.broadcast_to(onder, s.shape), np.broadcast_to(boven, s.shape)
-    b.net(stof, np.array([plek(s, o + (h - o) * f, np.full(s.shape, float(d)))[0] for f, d in profiel]))
+    b.net(stof, np.array([plek(s, o + (h - o) * f, np.full(s.shape, float(d)))[0] for f, d in profiel]), om=True)
 
 
 def banden(b):
@@ -146,7 +147,7 @@ def naden(b):
         y = float(lijn("reling", x)) - 0.205
         h = np.linspace(0, np.pi, 9)
         p, n = plek(x + np.cos(h) * 0.062, y + np.sin(h) * 0.05, np.full(9, 0.004))
-        b.erbij("rubber", p, [[0, i, i + 1] for i in range(1, 8)], n=n)
+        b.erbij("rubber", p, [[0, i + 1, i] for i in range(1, 8)], n=n)
 
 
 def reling(b):
@@ -154,9 +155,9 @@ def reling(b):
     top = lijn("reling", s)
     r = straal(s, top)
     rij = [(-0.02, -0.077), (0.012, -0.074), (0.014, -0.012), (0.010, 0.0), (-0.085, 0.0), (-0.090, -0.008), (-0.088, -0.035), (-0.030, -0.040)]
-    b.net("zwart", np.array([leg(s, (straal(s, top + h) if h < -0.05 else r) + d, top + h) for d, h in rij]))
+    b.net("zwart", np.array([leg(s, (straal(s, top + h) if h < -0.05 else r) + d, top + h) for d, h in rij]), om=True)
     voet = dek(leg(s, r, 0)[:, 0], 1.6) - 0.02      # de binnenkant tot op het dek
-    b.net("zwart", np.array([leg(s, r - 0.030, top - 0.04), leg(s, straal(s, voet) - 0.035, voet)]))
+    b.net("zwart", np.array([leg(s, r - 0.030, top - 0.04), leg(s, straal(s, voet) - 0.035, voet)]), om=True)
 
 
 def vloer(b):
@@ -164,11 +165,11 @@ def vloer(b):
     x = np.unique(np.r_[np.linspace(_rand[:, 0].min() + 0.03, -10.0, 14), np.linspace(-10.0, 9.6, 50), np.linspace(9.6, _rand[:, 0].max() - 0.03, 16)])
     w = np.maximum(breed(x) - 0.03, 0.0)
     g = np.array([np.stack([x, dek(x, w * t), w * t], 1) for t in np.linspace(-1, 1, 15)])
-    b.net("dekplaat", g, om=False, uv=g.reshape(-1, 3)[:, [0, 2]])
+    b.net("dekplaat", g, om=True, uv=g.reshape(-1, 3)[:, [0, 2]])
     for x0, x1, z0, z1 in ((8.85, 10.1, 0.95, 1.42), (8.75, 10.15, -1.50, -0.95), (7.7, 7.95, -1.25, -1.05)):      # hier is de verf eraf gelopen
         u, t = np.meshgrid(np.linspace(x0, x1, 6), np.linspace(z0, z1, 4))
         g = np.stack([u, dek(u, t) + 0.0025, t], -1)
-        b.net("dekplaat_sleet", g, uv=g.reshape(-1, 3)[:, [0, 2]])
+        b.net("dekplaat_sleet", g, om=True, uv=g.reshape(-1, 3)[:, [0, 2]])
 
 
 def stevens(b):
@@ -189,15 +190,15 @@ def stevens(b):
 
 
 def onderwater(b):
-    """Loefbijter voor, scheg en hak met de schroefas achter: onder water is er geen scan, dit volgt het oude model. Niets steekt dieper dan de vlakke bodem (DIEP)."""
-    vin = Polygon([(10.35, -0.40), (9.95, -0.76), (9.72, -DIEP), (8.60, -DIEP), (8.55, -0.70)])
+    """Loefbijter voor, scheg en hak met de schroefas achter: onder water is er geen scan, dit volgt het oude model. Alleen de scheg steekt onder de vlakke bodem (DIEP) uit, tot HAK, en beschermt roer en schroef."""
+    vin = Polygon([(10.35, -0.46 * DIEP), (9.95, -0.87 * DIEP), (9.72, -DIEP), (8.60, -DIEP), (8.55, -0.8 * DIEP)])
     b.plaat("onderwater", vin, (0, 0, 0.025), (1, 0, 0), (0, 1, 0), dik=0.05)
-    scheg = Polygon([(-8.2, -0.70), (-8.4, -DIEP), (-11.78, -DIEP), (-11.78, -0.842), (-10.78, -0.842), (-10.64, -0.62), (-10.64, -0.28), (-10.80, -0.02), (-11.30, 0.06), (-11.66, 0.16), (-11.0, 0.16), (-9.4, -0.40)])
+    scheg = Polygon([(-6.6, -0.8 * DIEP), (-6.8, -DIEP - 0.02), (-8.6, -HAK), (-11.78, -HAK), (-11.78, -0.842), (-10.78, -0.842), (-10.64, -0.62), (-10.64, -0.28), (-10.80, -0.02), (-11.30, 0.06), (-11.66, 0.16), (-11.0, 0.16), (-9.4, -0.40)])
     b.plaat("onderwater", scheg.buffer(0), (0, 0, 0.045), (1, 0, 0), (0, 1, 0), dik=0.09)
     b.buis("onderwater", [(-10.1, AS_Y, 0), (-10.66, AS_Y, 0)], [0.05, 0.095], 14)
-    b.plaat("onderwater", Polygon([(-11.70, -DIEP), (-11.82, -DIEP), (-11.82, 0.2), (-11.70, 0.2)]), (0, 0, 0.03), (1, 0, 0), (0, 1, 0), dik=0.06)
+    b.plaat("onderwater", Polygon([(-11.70, -HAK), (-11.82, -HAK), (-11.82, 0.2), (-11.70, 0.2)]), (0, 0, 0.03), (1, 0, 0), (0, 1, 0), dik=0.06)
     for x in (-6.0, -2.0, 2.0, 6.0):      # offerblokken tegen het roesten
-        b.doos("staal", (x, -0.80, -1.42), (x + 0.32, -0.74, -1.30), m=draai((1, 0, 0), 0.6), om=(x, -0.77, -1.36))
+        b.doos("staal", (x, 0.04 - DIEP, -1.42), (x + 0.32, 0.10 - DIEP, -1.30), m=draai((1, 0, 0), 0.6), om=(x, 0.07 - DIEP, -1.36))
 
 
 def maak():
