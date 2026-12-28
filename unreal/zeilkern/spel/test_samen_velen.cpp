@@ -9,15 +9,6 @@
 using namespace velen;
 
 namespace {
-Proef w;
-const char* const NAMEN[] = {"Anna", "Bram", "Casper", "Daan", "Eva", "Finn", "Guus", "Hanna"};
-enum { ANNA, BRAM, CASPER, DAAN, EVA, FINN, GUUS, HANNA };
-constexpr int ALLEN = 8;
-constexpr int THOR = 2, AVONTUUR = 3;
-VletSpel& s(int i) { return *w.p[static_cast<size_t>(i)].s; }
-Invoer& in(int i) { return w.p[static_cast<size_t>(i)].in; }
-std::string getal(double g) { char b[32]; std::snprintf(b, sizeof(b), "%.2f", g); return b; }
-
 void meedoen(bool race) {
 	for (int i = 0; i < ALLEN; i++) w.doe_mee(w.p[static_cast<size_t>(i)], i == GUUS ? 48961 : 0);
 	w.kijk(w.tot(5.0, [] { for (int i = 0; i < ALLEN; i++) if (!s(i).samen()) return false; return true; }), "acht spelers doen tegelijk mee");

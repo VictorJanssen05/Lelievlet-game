@@ -157,7 +157,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
 | Eigen vlet en zeiler naar de anderen: wat er meegaat, klein ingepakt | `net/pas.h`, `net/pas.cpp` | `pak_pas`, `lees_pas` |
 | Server: eigen vletten doorgeven, bootnamen nakijken, melden en afkeuren | `net/server_pas.cpp` | `neem_pas`, `kijk_naam`, `meld_bootnaam`, `keur_bootnaam_af` |
-| Speler: verbinden, klok gelijk zetten, waar de anderen zijn | `net/klant.cpp` | `verder`, `klok`, `toen` |
+| Speler: verbinden, klok gelijk zetten, berichten verwerken | `net/klant.cpp` | `verder`, `klok`, `bericht` |
+| Speler: waar de anderen zijn, vloeiend in beeld, ook op slechte wifi | `net/klant_zicht.cpp` | `zien`, `toen`, `neem_stand`, `stel_zicht` |
 | Spellen vinden op de wifi of op internet | `net/zoeker.cpp`, de briefjes zelf `net/briefjes.cpp` | `ook`, `open_spel` |
 | Eigen spellen van spelers op een server, een spel op je eigen computer | `net/huis.cpp` | `maak_kamer`, `start` |
 | Losse server voor een computer die altijd aanstaat | `server/server_main.cpp`, bouwen met `server/server.sh`, instellingen `server/keuzes.cpp` | `main`, `laad`, `bewaar` |
