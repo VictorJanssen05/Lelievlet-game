@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "../wal/lijf.h"
+#include "reiker.h"
 
 namespace vletspel {
 
@@ -20,10 +21,10 @@ public:
 
 private:
 	double klaar = 0.0, nog = 0.0, was = -1.0;      // klaar 0..1: hoe ver zijn hand erheen is; nog: s dat hij hem nog vasthoudt
-	double buk = 0.0, dt_nu = 0.0;                  // rad voorover
+	double dt_nu = 0.0;
 	int met = 0;
 	std::array<double, 3> daar{};
-	std::vector<float> vuist;
+	Reiker reiker;
 };
 
 }  // namespace vletspel

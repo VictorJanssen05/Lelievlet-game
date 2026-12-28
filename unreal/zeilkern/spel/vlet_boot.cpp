@@ -5,7 +5,7 @@
 
 namespace vletspel {
 
-const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "stoot_buiten", "stoot_binnen", "mast", "stagen", "riem", "puts"};
+const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "mast", "stagen", "riem", "puts", "stootwil", "stootwil", "stootwil", "stootwil"};
 
 /// Leest vlet.json of schouw.json (gereedschap/export/vlet.gd).
 void Tuig::lees(const Variant& d) {
@@ -92,7 +92,7 @@ void VletSpel::zet_boot(int nr) {
 
 std::string VletSpel::model(Deel d) const {
 	if (!b->schouw || d == PUTS) return DEEL_NAAM[d];      // in allebei staat dezelfde puts
-	if (d == HENDEL || d == STAGEN || d == STOOT_BUITEN || d == STOOT_BINNEN) return "";
+	if (d == HENDEL || d == STAGEN || d >= STOOTWIL) return "";
 	return std::string("schouw_") + (d == ZWAARD_BB ? "zwaard_bb" : DEEL_NAAM[d]);
 }
 

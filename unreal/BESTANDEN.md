@@ -81,6 +81,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/wrikker.h`, `spel/wrikker.cpp`, `spel/wrik_beeld.cpp`: staand wrikken met de riem door het wrikgat; `test_wrikken.cpp` meet het na in de vlet en de schouw
 - `spel/hozer.h`, `spel/hozer.cpp`, `spel/hoos_beeld.cpp`: hozen met de puts; `test_hozen.cpp` meet het na in de vlet en de schouw, met drie en vier man
 - `spel/zwaardhand.h`, `spel/zwaardhand.cpp`, `spel/zwaard_beeld.cpp`: de hand aan de hendel van het zwaard; `test_zwaardhand.cpp` meet het na (draait mee met `hozen`)
+- `spel/stootwillen.h`, `spel/stootwillen.cpp`, `spel/stootwil_beeld.cpp`: stootwillen over het boord tillen; `spel/reiker.h`, `spel/reiker.cpp`: iemand die vanaf zijn bank ergens bij reikt; `test_stootwillen.cpp` meet het na (draait mee met `hozen`)
 - `spel/stuurhand.h`, `spel/stuurhand.cpp`: de hand van de stuurman blijft aan de helmstok
 - `spel/vuist.h`, `spel/vuist.cpp`: een hand om een touw of riem
 - `spel/duwers.cpp`: de handen van wie de kar duwt tegen de boot; `test_duwers.h` meet dat na in `test_loods.cpp`

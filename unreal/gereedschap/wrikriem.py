@@ -1,9 +1,9 @@
 """Haalt uit de romp van de vlet en de schouw wat los moet kunnen: de wrikriem (zeilkern/spel/wrikker.cpp), en bij de vlet de puts om mee te
-hozen (zeilkern/spel/hozer.cpp). Die worden een eigen model.
+hozen (zeilkern/spel/hozer.cpp). Die worden een eigen model, net als een losse stootwil (zeilkern/spel/stootwillen.cpp).
 
     python3 unreal/gereedschap/wrikriem.py
 Draai dit na gereedschap/export.gd en gereedschap/spullen.py. Nog een keer draaien kan geen kwaad. Het nulpunt van de riem is het handvat, en x
-wijst van het blad daarheen; dat van de puts is het midden van zijn bodem.
+wijst van het blad daarheen; dat van de puts is het midden van zijn bodem, en dat van de stootwil het eind van zijn touwtje.
 """
 import copy
 import os
@@ -16,6 +16,7 @@ from zeildoek import BRON
 
 HANDVAT = dict(vlet=(1.374, 0.414, 0.576), schouw=(1.25, 0.405, 0.55))      # waar hij ligt; dezelfde getallen staan in wrikker.cpp
 LANG = 3.1                          # m: alleen de riem zelf ligt hier en is zo lang
+STOOTWIL = (-1.0, 0.53, -0.878)      # het eind van zijn touwtje; ook in stootwillen.cpp
 PUTS = (0.23, -0.1163, -0.33)       # waar de puts staat (spullen.py); ook in hozer.cpp
 
 
@@ -88,10 +89,31 @@ def neem(boot, naam, plek, hoort, weg=()):
     schrijf(pad, j, d)
 
 
+def stootwil():
+    """Een van de vier stootwillen (export/stootwillen.gd) als eigen model, zodat iemand hem over het boord kan tillen."""
+    j, d = lees(os.path.join(BRON, "vlet_stoot_buiten.glb"))
+    los, ld = copy.deepcopy(j), bytearray()
+    los.update(accessors=[], bufferViews=[], nodes=[dict(children=[1], name="vlet_stootwil"), dict(mesh=0, name="vlet_stootwil2")])
+    stukken = []
+    for deel in (p for m in j["meshes"] for p in m["primitives"]):
+        punten, hoeken = rij(j, d, deel["attributes"]["POSITION"]), rij(j, d, deel["indices"]).reshape(-1, 3)
+        hier = (abs(punten[hoeken].mean(1) - STOOTWIL)[:, [0, 2]] < 0.2).all(1)
+        nodig, om = np.unique(hoeken[hier], return_inverse=True)
+        waar = {}
+        for wat, nr in deel["attributes"].items():
+            a = rij(j, d, nr)[nodig]
+            waar[wat] = erbij(los, ld, a - np.array(STOOTWIL) if wat == "POSITION" else a, "VEC2" if a.shape[1] == 2 else "VEC3", 34962)
+        stukken.append(dict(material=deel["material"], attributes=waar, indices=erbij(los, ld, om.reshape(-1, 1), "SCALAR", 34963)))
+        print("vlet_stootwil", int(hier.sum()), "driehoeken")
+    los["meshes"] = [dict(name="vlet_stootwil", primitives=stukken)]
+    schrijf(os.path.join(BRON, "vlet_stootwil.glb"), los, ld)
+
+
 def main():
     for boot, plek in HANDVAT.items():
         neem(boot, boot + "_riem", plek, is_riem)
     neem("vlet", "vlet_puts", PUTS, is_puts, ("touw_",))
+    stootwil()
 
 
 if __name__ == "__main__":
