@@ -54,6 +54,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Bemanning mensen;              // in je eigen boot
 	Wrikker wrikker;               // jij, met de zeilen neer (wrik_beeld.cpp)
 	void teken_wrikken(double dt);
+	Hozer hozer;                   // wie er hoost (hoos_beeld.cpp)
+	void teken_hozen(double dt);
 	void wrik_ander(AndereBoot& uit, double dt);
 	Overboord overboord;           // als je in- of uitstapt; bij welke motorboot, -1 je eigen boot (overboord_beeld.cpp)
 	int overboord_boot = -1;

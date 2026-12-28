@@ -54,6 +54,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	uit.aan_boord = bezig() ? 3 : scouts;
 
 	uit.deel[RIEM] = houding(Wrikker::rust(schouw));
+	uit.deel[PUTS] = puts_rust(schouw);
 	uit.deel[STOOT_BUITEN].zichtbaar = !schouw && stoot == 1;
 	uit.deel[STOOT_BINNEN].zichtbaar = !schouw && stoot == 2;
 
@@ -123,6 +124,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
 	teken_wrikken(dt);
+	teken_hozen(dt);
 	teken_sluislijnen(dt);
 	maak_schoten(dt);
 	maak_rif();

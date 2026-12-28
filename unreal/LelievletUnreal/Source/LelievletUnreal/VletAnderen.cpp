@@ -11,8 +11,8 @@
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Riem, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"), TEXT("riem") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Riem, Puts, Aantal };
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"), TEXT("riem"), TEXT("puts") };
 	constexpr double DOEK_VER = 12000.0;    // cm: verder weg zie je de zeilen niet meer elk beeld bewegen
 	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
@@ -51,8 +51,9 @@ void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 	{
 		const bool bGeen = Boot.schouw && I == Stagen;      // die zitten bij een schouw aan de mast vast
 		A.Delen[I]->EmptyOverrideMaterials();
-		A.Delen[I]->SetStaticMesh(bGeen ? nullptr : LaadModel(Boot.schouw ? FString(TEXT("schouw_")) + MODEL[I] : FString(MODEL[I])));
+		A.Delen[I]->SetStaticMesh(bGeen ? nullptr : LaadModel(Boot.schouw && I != Puts ? FString(TEXT("schouw_")) + MODEL[I] : FString(MODEL[I])));
 	}
+	A.Delen[Puts]->SetRelativeTransform(Omzetten(vletspel::puts_rust(Boot.schouw)));
 	ZetFok(A.Zeilen, Boot.schouw);
 	for (int32 I = 0; I < 4; I++) VulDoek(A.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, Boot.schouw, true);
 }

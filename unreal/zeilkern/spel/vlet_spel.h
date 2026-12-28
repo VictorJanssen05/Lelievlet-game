@@ -30,7 +30,7 @@ namespace boten { struct Vloot; }
 
 namespace vletspel {
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, RIEM, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, RIEM, PUTS, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Een schuif die de speler met de muis verzet (bedien_paneel.h): meteen op deze waarde.
@@ -150,8 +150,8 @@ public:
 	int boot_nr() const;
 	bool schouw() const;
 	std::string model(Deel d) const;            // naam van het model, leeg als deze boot dat deel niet heeft
-	/// Windkracht in Beaufort, 0 tot 8.
-	void zet_windkracht(double bft);
+	void zet_windkracht(double bft);            // Beaufort, 0 tot 8
+	void giet(double kg);                       // zoveel water in de boot, voor tests en foto's
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
 	void verder(double dt, const Invoer& in);
 

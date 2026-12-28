@@ -20,6 +20,7 @@ struct Houding {
 	Punt x{1.0, 0.0, 0.0}, y{0.0, 1.0, 0.0}, z{0.0, 0.0, 1.0}, plek;
 	bool zichtbaar = true;
 };
+Houding puts_rust(bool schouw);       // waar de puts staat als niemand hoost
 
 /// Een touw door deze punten, r m dik van het midden af. Er zijn er altijd evenveel.
 struct Touw {
