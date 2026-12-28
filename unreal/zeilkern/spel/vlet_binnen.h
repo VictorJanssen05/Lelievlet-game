@@ -172,6 +172,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void houd_lijnen(const std::vector<double>& boven);
 	double lijn_haal = 0.0;       // -1 doorhalen .. 1 vieren
 	bool hulp_lijnen = false;     // de bemanning houdt de lijnen bij
+	/// De handen van de fokkenmaat en de derde aan hun landvast: hoe ver ze hem vasthebben, hoeveel m/s er doorheen loopt, en hun slag.
+	struct SluisHand { double f = 0.0, was = 0.0, loopt = 0.0, slag = 0.0; Vector3 oog; } sluis_hand[2];
+	void teken_sluislijnen(double dt);
 	double tot_boot();
 	void zoek_buur(Gevoel& g, const Houding& boot) const;      // buurboot.cpp
 	bool uitstap(double& x, double& z) const;

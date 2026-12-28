@@ -50,6 +50,7 @@ struct Verzet {
 		double (*was)[3] = nullptr;                    // waar zijn elleboog het vorige beeld heen wees; daar draait hij rustig vandaan, een stuk mee per beeld
 		double mee = 1.0;
 		const std::vector<float>* zoals = nullptr;     // in welke houding deze hand dat vastheeft: zo staan zijn hand en vingers
+		bool vingers = false;                          // alleen zijn vingers zoals daar, zijn hand blijft zoals hij was
 	} hand[2];
 };
 
@@ -91,6 +92,8 @@ public:
 	void zit(const std::vector<float>& houding, const Leven& doet);
 	/// Meteen na zit: hij zwaait met zijn linker- of rechterhand (0, 1), t s nadat hij begon. sterk: 0..1, om er eerder mee op te houden. Geeft hoe lang het duurt (lijf_groet.cpp).
 	double groet(int kant, double t, uint32_t wie, double sterk = 1.0);
+	/// Meteen na zit: zijn handen gaan een stuk f (0..1) naar deze plekken en sluiten zich zoals in greep, links en rechts.
+	void houd(double f, const std::array<double, 3> (&handen)[2], const std::vector<float>* const (&greep)[2]);
 	/// Een houding tussen twee andere in (f van 0 tot 1), waarbij elk gewricht blijft kloppen: armen draaien, ze worden nooit korter.
 	std::vector<float> tussen(const std::vector<float>& a, const std::vector<float>& b, double f) const;
 	/// De houding met zijn heupen, voeten en handen ergens anders; alle gewrichten blijven kloppen.
