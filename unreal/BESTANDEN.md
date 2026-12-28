@@ -279,6 +279,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `groene_oever.py`: haalt de stenen kade uit `Bron/route_<n>.glb` waar gras of plantsoen ligt; na `gevels.py`, daarna `route_grond.py`, `route_rand.py`, `groen_buiten.py`, `groen_gemeten.py`, `waterkant.py`, `beschoeiing.py`, `waterkant_route.py` en `straat_route.py`
 - `hekken.py`: `Bron/route_hekken.glb` uit de gemeentekaart, met `ACHTERLAND_CACHE`; na `route_grond.py`
 - `parkeren.py`: `Bron/autos.json`, met `ACHTERLAND_CACHE`; na `route_grond.py`
+- `bloemen.py`: `Bron/groei_paars.glb`, `groei_wit.glb` en `groei_geel.glb`; opnieuw draaien na `export.gd`
 - `riet.py`: `Bron/groei_riet.glb`; opnieuw draaien na `export.gd`, die er een grovere pol neerzet
 - `luchtfoto.py`: haalt de luchtfoto langs de vaarroute op; `groen_gemeten.py`: struiken erbij in `struiken_route.json`, na `groen_buiten.py`; `waterkant_route.py`: hoge halmen in `waterkant.json`, na `waterkant.py`. Alle drie met `ACHTERLAND_CACHE`
 - `bruggen.py`: `Bron/route_bruggen.glb`, uit `data/route/route.json`
