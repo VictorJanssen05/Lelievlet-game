@@ -36,6 +36,7 @@ bool Zonder(const TCHAR* Onderdeel);
 void ZonderNu(const FString& Onderdelen);
 void ZetAlsTeZien(USceneComponent* Deel, const FTransform& Nu, const FVector& Oog);
 FString SchaduwLijst(const UWorld* Wereld);
+FString SchuifLijst(const UWorld* Wereld);
 
 // VletDoek.cpp
 void ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil = false, const TArray<FVector2D>& Uv = TArray<FVector2D>());
