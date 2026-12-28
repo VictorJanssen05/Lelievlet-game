@@ -12,8 +12,8 @@ using namespace zeil;
 using namespace wedstrijd;
 
 static constexpr double WIND = 10.5;      // m/s, windkracht 5: op elk parkoers dezelfde wind (NetWereld.RACE_WINDSTAND)
-static const struct { const char *bestand, *plaatje; } LIJST[] = {{"t1_01_eerste_rak.json", "route"}, {"t1_02_slalom.json", "zigzag"}, {"t1_03_opkruisen.json", "boei"}, {"t1_04_gijpen.json", "gijp"},
-		{"t2_01_hoger_wal.json", "steiger"}, {"t2_02_lager_wal.json", "steiger"}, {"t2_03_afvaren_lager_wal.json", "zeilboot"}, {"t2_04_man_over_boord.json", "bocht"}};
+static const struct { const char *bestand, *plaatje; } LIJST[] = {{"t1_01_eerste_rak.json", "route"}, {"t1_02_slalom.json", "bocht"}, {"t1_03_opkruisen.json", "zigzag"}, {"t1_04_gijpen.json", "gijp"},
+		{"t2_01_hoger_wal.json", "steiger"}, {"t2_02_lager_wal.json", "steiger"}, {"t2_03_afvaren_lager_wal.json", "zeilboot"}, {"t2_04_man_over_boord.json", "boei"}};
 
 std::string BaanSpel::laad(const std::function<std::string(const char*)>& lees) {
 	for (const auto& [bestand, plaatje] : LIJST) {
@@ -65,7 +65,7 @@ void BaanSpel::begin_baan(bool doe_voor) {
 	zet_wind(WIND);
 	maak_klaar(b.start);
 	if (b.groep != 3) return;
-	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas, mijn_boot);
+	race = std::make_unique<RaceSpel>(b, tegenstanders, phys, env, plas, mijn_boot, voorsprong * 60.0);
 	zin = "Blijf achter de startlijn tot de toeter.";
 }
 
@@ -267,6 +267,6 @@ double BaanSpel::klok() const {
 	return loop->stand == BaanLoop::WACHT ? 0.0 : loop->netto();
 }
 
-int BaanSpel::sterren() const { return !race ? loop->sterren() : loop->stand != BaanLoop::BINNEN ? 0 : std::max(1, 4 - race->plaats(*loop)); }
+int BaanSpel::sterren() const { return !race ? loop->sterren() : loop->stand != BaanLoop::BINNEN ? 0 : std::max(1, (race->race.voorsprong > 0.0 ? 3 : 4) - race->plaats(*loop)); }
 
 }  // namespace vletspel

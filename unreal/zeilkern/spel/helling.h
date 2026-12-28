@@ -1,6 +1,8 @@
 // De botenhelling en de botenloods in het spel: de kar, het touw, wie er helpt, en de deuren. De regels staan in helling/. Wat er met de boot gebeurt
 // staat in vlet_helling.cpp, wat de speler doet in helling_doen.cpp, wat je ziet in helling_beeld.cpp.
 #pragma once
+#include <map>
+
 #include "../helling/erf.h"
 #include "../helling/hulp.h"
 #include "helling_beeld.h"
@@ -71,6 +73,7 @@ struct VletSpel::Binnen::Helling {
 	void maak_beeld(double t_, double dt);
 	/// Wie van de scouts aan wal zijn eigen gang gaat (scouts_aan_wal.cpp); na maak_beeld.
 	void zet_thuis(double dt, std::vector<AndereLoper>& uit);
+	void kijk_rond(double dt);             // waar ze naar kunnen kijken, en of je aanlegt; voor maak_beeld
 	void kleed(Beeld& uit) const;          // verbergt wat eraf is
 
 private:
@@ -81,6 +84,11 @@ private:
 	int uit_loods = -1;                    // daar kwam de boot op de kar vandaan
 	int rib = -1;                          // deze motorboot ligt opzij, want hij lag op de helling
 	std::vector<std::unique_ptr<Lijf>> lijven;
+	struct Zag { Vector2 p; double v = 0.0; bool nu = false; };
+	std::map<int, Zag> zag;                // de boten en mensen die ze zien, voor hoe hard die gaan
+	double lijn_t = 0.0;                   // s tot we weer kijken of je aanlegt
+	bool lijn_mag = true;                  // pas weer als je een eind van de kant bent geweest
+	void vraag_lijn(double dt);
 	std::vector<Vector3> handen;           // waar het touw in dit beeld vastgehouden wordt
 
 	const helling::Boot& boot() const { return b.schouw ? helling::SCHOUW : helling::VLET; }

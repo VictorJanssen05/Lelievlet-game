@@ -30,7 +30,10 @@ Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics
 		doel = &plan.aanloop;
 	} else {
 		plan = Plan();
-		if (doel && doel->soort != Poort::BOEI) boeien = {doel->links, doel->rechts};
+		if (doel && doel->soort != Poort::BOEI && (boeien.empty() || boeien[0].distance_to(doel->links) > 0.1)) {
+			vorige.swap(boeien);
+			boeien = {doel->links, doel->rechts};
+		}
 	}
 	Poort uitvaart;
 	if (plan.er && plan.uit) {      // een punt, vanuit elke richting
@@ -39,8 +42,10 @@ Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics
 		uitvaart.richting = (plan.begin - plek).normalized();
 		doel = &uitvaart;
 	}
-	double wil = doel ? koers_naar(*doel, plek, koers, env.wind_from, dt) : koers;
-	if (plan.er) wil = langs_boeien(plek, wil);
+	const bool kruisen = doel && !plan.er && !zoals_godot && tegen_de_wind(*doel, env.wind_from);
+	double wil = kruisen ? door_poort(*doel, plek, koers, env.wind_from, dt) : doel ? koers_naar(*doel, plek, koers, env.wind_from, dt) : koers;
+	if (plan.er || (kruisen && !lijn.recht)) wil = langs_boeien(boeien, plek, wil);
+	if (kruisen) wil = langs_boeien(vorige, plek, wil);
 	const double rel = wrapf(koers - env.wind_from, -GD_PI, GD_PI), wil_rel = wrapf(wil - env.wind_from, -GD_PI, GD_PI);
 	if (!wendt && absf(rel) > 0.1 && signf(wil_rel) != signf(rel) && absf(rel) + absf(wil_rel) < GD_PI) {
 		if (vaart >= WEND_VAART * wind_ms) {
@@ -113,7 +118,7 @@ double Stuurautomaat::koers_naar(const Poort& p, const Vector2& plek, double koe
 }
 
 /// Terug langs het poortje waar je net doorheen ging: met ruimte om de boeien heen.
-double Stuurautomaat::langs_boeien(const Vector2& plek, double wil) const {
+double Stuurautomaat::langs_boeien(const std::vector<Vector2>& boeien, const Vector2& plek, double wil) {
 	static constexpr double RUIMTE = 5.0, KIJK = 22.0;      // m
 	for (const Vector2& b : boeien) {
 		const Vector2 naar = b - plek;

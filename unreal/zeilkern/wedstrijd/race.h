@@ -44,6 +44,7 @@ public:
 	std::vector<Vaartuig> vaartuigen() const;
 
 	const Baan baan;
+	double voorsprong = 0.0;                   // s: zoveel later dan de speler starten de computerboten
 	std::vector<Tegenstander> boten;
 
 private:

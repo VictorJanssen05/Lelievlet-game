@@ -59,27 +59,32 @@ def bedieningshuisje(k, l0=1.9, l1=5.9, hoog=2.45):
 
 
 def kas(k, l0=1.6, l1=6.4):
-    """Lage tuinkas met een rond dak op de smalle kade."""
+    """Tuinkas met een puntdak op de smalle kade, van oud golfplastic op een groen frame (dronefoto van Victor)."""
     s = k.s
-    m, w, y = -(s.half + 2.55), 0.72, s.kade
-    h = np.linspace(0, np.pi, 11)
-    boog = lambda l, extra=0.0: [(l, m + (w + extra) * np.cos(q), y + 0.35 + (0.95 + extra) * np.sin(q)) for q in h]
+    m, w, y = -(s.half + 2.55), 0.76, s.kade
+    goot, nok = 1.12, 1.66
+    vorm = lambda e=0.0: [(m - w - e, y + 0.36), (m - w - e, y + goot), (m, y + nok + e), (m + w + e, y + goot), (m + w + e, y + 0.36)]
     for kant in (-1, 1):
-        k.blok("groen", (l0, l1), (m + kant * (w - 0.03), m + kant * (w + 0.03)), (y, y + 0.36), af=0.008)
+        k.blok("groen", (l0, l1), (m + kant * (w - 0.03), m + kant * (w + 0.03)), (y, y + 0.38), af=0.008)
+    for l in (l0, l1):
+        k.blok("groen", (l - 0.03, l + 0.03), (m - w - 0.03, m + w + 0.03), (y, y + 0.38), af=0.008)
     k.blok("grond", (l0 + 0.03, l1 - 0.03), (m - w + 0.04, m + w - 0.04), (y, y + 0.18))
     n = 6
     for i in range(n + 1):
-        k.pijp("groen", boog(l0 + (l1 - l0) * i / n, 0.012), 0.018, 6)
-    for i in (2, 5, 8):
-        a, b = boog(l0, 0.012)[i], boog(l1, 0.012)[i]
-        k.pijp("groen", [a, b], 0.014, 6)
-    for a, b in zip(range(10), range(1, 11)):
-        p = [boog(l0)[a], boog(l0)[b], boog(l1)[b], boog(l1)[a]]
-        q = (h[a] + h[b]) / 2
-        n_ = k.e[2] * np.cos(q) + k.e[1] * np.sin(q)
-        k.vlak("kunststof", [s.plek(*v) for v in p], n_)
+        k.pijp("groen", [(l0 + (l1 - l0) * i / n, *q) for q in vorm(0.014)], 0.018, 6, strak=True)
+    for q in vorm(0.014)[1:4]:
+        k.pijp("groen", [(l0 - 0.04, *q), (l1 + 0.04, *q)], 0.02, 6)
+    p = vorm()
+    for (d0, h0), (d1, h1) in zip(p, p[1:]):
+        n_ = k.e[2] * (h0 - h1) + k.e[1] * (d1 - d0)
+        n_ = -n_ if (n_ @ k.e[2]) * ((d0 + d1) / 2 - m) < 0 else n_
+        k.vlak("kunststof", [s.plek(l0, d0, h0), s.plek(l1, d0, h0), s.plek(l1, d1, h1), s.plek(l0, d1, h1)], n_ / np.linalg.norm(n_))
     for l, op in ((l0, -1), (l1, 1)):
-        k.vlak("kunststof", [s.plek(*v) for v in boog(l)], k.e[0] * op)
+        k.vlak("kunststof", [s.plek(l, *v) for v in p], k.e[0] * op)
+    # de deur aan de kant van de Boezem
+    k.blok("zwart", (l0 - 0.015, l0 + 0.01), (m - 0.33, m + 0.33), (y + 0.40, y + 1.24))
+    for d in (m - 0.35, m + 0.35):
+        k.pijp("groen", [(l0 - 0.02, d, y + 0.36), (l0 - 0.02, d, y + 1.28)], 0.02, 6)
 
 
 def plantvak(k):

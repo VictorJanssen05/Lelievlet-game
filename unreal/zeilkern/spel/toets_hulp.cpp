@@ -23,9 +23,9 @@ std::string samen(std::initializer_list<Actie> acties, const char* ertussen = " 
 	return uit;
 }
 
-void overal(std::vector<Regel>& r) {
+void overal(std::vector<Regel>& r, bool wiel = true) {
 	r.push_back({toets_naam(CAMERA_TOETS), "Y", "camera"});
-	r.push_back({toets_naam(KAART_TOETS), "", "kaartje"});
+	r.push_back({toets_naam(KAART_TOETS), wiel ? "L3" : "", "kaartje"});
 	r.push_back({"Esc", "Menu", "menu"});
 	r.push_back({toets_naam(HULP_TOETS), "", "uitleg weg"});
 }
@@ -33,16 +33,16 @@ void overal(std::vector<Regel>& r) {
 std::vector<Regel> varen() {
 	std::vector<Regel> r = {{samen({ROER_BB, ROER_SB}), "stick", "sturen"}, {samen({GROOT_AAN, GROOT_VIER}), "RT  RB", "grootschoot strak, los"}, {samen({FOK_AAN, FOK_VIER}), "LT  LB", "fokkenschoot strak, los"},
 			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(IN_UIT), "X", "uitstappen als je vastligt"},
-			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "", "scouts aan boord"},
-			{toets_naam(UITLEG_PIJLEN), "", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
+			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "L3", "scouts aan boord"}, {toets_naam(NAAR_MOTORBOOT), "L3", "naar een RIB, en terug"},
+			{toets_naam(UITLEG_PIJLEN), "L3", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
 	overal(r);
 	return r;
 }
 
 std::vector<Regel> lopen() {
 	std::vector<Regel> r = {{samen({LOOP_VOOR, LOOP_LINKS, LOOP_ACHTER, LOOP_RECHTS}, ""), "stick", "lopen"}, {toets_naam(RENNEN), "B", "rennen"}, {toets_naam(SPRINGEN), "A", "springen"},
-			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(GEBRUIKEN), "RB", "deur, touw of kar"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {"Muis", "R stick", "rondkijken"}};
-	overal(r);
+			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(GEBRUIKEN), "RB", "deur, touw of kar"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {toets_naam(NAAR_MOTORBOOT), "", "naar een RIB, en terug"}, {"Muis", "R stick", "rondkijken"}};
+	overal(r, false);      // te voet is er geen wiel
 	return r;
 }
 
@@ -60,7 +60,7 @@ std::vector<Regel> motor(const Meters& m) {
 	if (avontuur || m.motor_soort == "thor") r.push_back({toets_naam(HOORN_TOETS), "A", "scheepshoorn"});
 	if (hendel) r.push_back({toets_naam(IN_UIT), "X", m.op_schip ? "stuurwiel loslaten" : "uitstappen bij de kant"});
 	r.push_back({toets_naam(OPNIEUW_TOETS), "L3", "terug naar zijn plek"});
-	r.push_back({toets_naam(NAAR_MOTORBOOT), "", "terug in de vlet"});
+	r.push_back({toets_naam(NAAR_MOTORBOOT), "L3", "terug in de vlet"});
 	overal(r);
 	return r;
 }

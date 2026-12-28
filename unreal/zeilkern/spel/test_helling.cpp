@@ -208,7 +208,7 @@ int test_helling(VletSpel& s, const std::string& map) {
 	meld(s.andere_lopers().empty(), "de helpers zijn naar huis");
 	// de scouts aan wal: wie zit, zit op de bank, wie loopt, blijft op de kade of de steiger, en ze staan nooit in een muur
 	std::vector<Punt> eerst;
-	int zit = 0, zwaait = 0, nat = 0, muur = 0;
+	int zit = 0, nat = 0, muur = 0;
 	double weg = 0.0;
 	for (int i = 0; i < 60 * 60; i++) {
 		s.verder(1.0 / 60.0, niets);
@@ -216,14 +216,13 @@ int test_helling(VletSpel& s, const std::string& map) {
 		for (const AndereLoper& l : s.klussers()) {
 			nu.push_back(l.plek);
 			zit += l.lijf->doet() == LijfStand::ZIT;
-			zwaait += l.lijf->doet() == LijfStand::ZWAAI;
-			nat += l.plek.y < 0.5 || l.plek.y > 1.0;
+			nat += l.plek.y < (l.lijf->doet() == LijfStand::ZIT ? 0.2 : 0.5) || l.plek.y > 1.0;
 			muur += l.lijf->doet() == LijfStand::GANG && t.geblokt(t.naar_terrein(l.plek.x, l.plek.z), 0.15) && !(t.naar_terrein(l.plek.x, l.plek.z).d < helling::LOODS_D1 && t.naar_terrein(l.plek.x, l.plek.z).a > helling::LOODS_A0 && t.naar_terrein(l.plek.x, l.plek.z).a < helling::LOODS_A1);
 		}
 		if (eerst.empty()) eerst = nu;
 		if (nu.size() == eerst.size()) for (size_t k = 0; k < nu.size(); k++) weg = std::fmax(weg, std::hypot(nu[k].x - eerst[k].x, nu[k].z - eerst[k].z));
 	}
-	meld(zit == 4 * 3600 && zwaait > 300 && zwaait < 1500, "vier scouts zitten, en een zwaait af en toe (keer 3600, beelden)", zit / 3600.0, zwaait);
+	meld(zit > 4.9 * 3600 && zit <= 5 * 3600, "vijf scouts zitten, wie net hielp gaat weer zitten (keer 3600)", zit / 3600.0);
 	meld(weg > 8.0 && nat == 0 && muur == 0, "drie lopen heen en weer, niet door het water of een muur (m, fout)", weg, nat + muur);
 	meld(!loop(9.6, -12.4, 4.0), "door de geparkeerde boot loop je niet heen (a, d)", ik().a, ik().d);
 	const bool naar_deur = loop(12.7, -12.0, 3.0) && loop(12.65, -14.5, 6.0) && loop(12.0, -15.7, 6.0) && loop(15.0, -15.7, 6.0);

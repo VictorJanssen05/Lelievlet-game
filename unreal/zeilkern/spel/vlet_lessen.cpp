@@ -1,5 +1,8 @@
 // VletSpel aan de zeillessen en de parkoersen: open water zoeken, wind terugzetten, scherm en voorwerpen doorgeven.
+#include <utility>
+
 #include "eigen.h"
+#include "oefenweg.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -27,6 +30,8 @@ void VletSpel::Binnen::koppel_les() {
 		for (const Vorm& v : vormen) if (wedstrijd::afstand_lijnstuk(p, v.a, v.b) < v.r + 8.0) return true;
 		return false;
 	};
+	baan_scherm.les_eerst = [this](const std::string& id, int groep) { return les_voor(id, groep, les.lijn); };
+	scherm.baan_hierna = [this](const std::string& id) { return baan_na(id, baan); };
 	les.verplaatst = baan.verplaatst = [this] { op_nieuwe_plek(); };
 	baan.losgelaten = [this] {
 		zet_wind();
@@ -83,7 +88,10 @@ bool VletSpel::begin_parkoers(const std::string& id, bool voordoen) {
 	return b->baan_scherm.begin(id, voordoen);
 }
 bool VletSpel::vrij_verder() const { return b->baan.vrij_verder && !b->bezig(); }
-void VletSpel::laat_voordoen() { b->baan.voordoen = true; }
+void VletSpel::laat_voordoen() {
+	if (b->les.bezig()) b->les.voordoen = b->les.telt_mee = true;
+	else b->baan.voordoen = true;
+}
 
 void VletSpel::pauzeer_les() {
 	if (scherm_open()) return;
@@ -99,8 +107,22 @@ const std::vector<MeterDing>& VletSpel::scherm(double breed, double dt, const Sc
 	if (b->samen->scherm.wat != SamenScherm::DICHT) return b->samen->scherm.beeld(breed, dt, in);
 	if (b->ponton_scherm.open || (oefent() && !b->bezig())) return b->ponton_scherm.beeld(breed, in, controller, kijk_x, kijk_z);
 	const bool parkoers = b->baan.bezig() || b->baan_scherm.wat != BaanScherm::VAART;
-	return parkoers ? b->baan_scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z) : b->scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z);
+	const std::vector<MeterDing>& uit = parkoers ? b->baan_scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z) : b->scherm.beeld(breed, dt, in, controller, kijk_x, kijk_z);
+	const std::string les = std::exchange(b->baan_scherm.naar_les, ""), baan = std::exchange(b->scherm.naar_baan, "");
+	if (!les.empty()) {      // van een parkoers naar de les die erbij hoort, of andersom; er kan er maar een tegelijk open zijn
+		b->baan.stop();
+		b->baan_scherm.wat = BaanScherm::VAART;
+		b->scherm.open(les);
+	} else if (!baan.empty()) {
+		if (b->les.bezig()) b->les.stop();
+		b->scherm.wat = LesScherm::VAART;
+		b->baan_scherm.open(baan);
+	} else {
+		return uit;
+	}
+	return scherm(breed, 0.0, {}, controller, kijk_x, kijk_z);
 }
+std::string VletSpel::menu_stand(bool parkoersen) const { return parkoersen ? banen_stand(b->baan) : lessen_stand(b->les.lijn); }
 const std::vector<Voorwerp>& VletSpel::voorwerpen(int& versie) const {
 	versie = b->les.spullen_versie + b->baan.spullen_versie + b->ponton.spullen_versie;      // elk van de drie gaat alleen omhoog
 	return b->baan.bezig() ? b->baan.spullen : oefent() ? b->ponton.spullen : b->les.spullen;

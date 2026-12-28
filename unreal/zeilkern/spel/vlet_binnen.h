@@ -1,5 +1,6 @@
 // Het binnenwerk van VletSpel, gedeeld door de vlet_*.cpp hiernaast. Unreal ziet dit bestand niet.
 #pragma once
+#include "motor_tips.h"
 #include "vlet_delen.h"
 
 namespace vletspel {
@@ -18,6 +19,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	SchootLoop schoot;
 	Meters meters;
 	ZeilTips tips;
+	MotorTips motor_tips;
 	RibGevoel rib_gevoel;
 	MiniKaart minikaart;
 	Golfplaatjes water;
@@ -46,7 +48,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void luister(const Punt& oor, int dag);
 	void luister_motoren(KlankStand& s);
 	void luister_hol(KlankStand& s);
-	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s);
+	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s); double draagt(const KlankStand& s, const Punt& van);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
@@ -172,7 +174,11 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void houd_lijnen(const std::vector<double>& boven);
 	double lijn_haal = 0.0;       // -1 doorhalen .. 1 vieren
 	bool hulp_lijnen = false;     // de bemanning houdt de lijnen bij
+	/// De handen van de fokkenmaat en de derde aan hun landvast: hoe ver ze hem vasthebben, hoeveel m/s er doorheen loopt, en hun slag.
+	struct SluisHand { double f = 0.0, was = 0.0, loopt = 0.0, slag = 0.0; Vector3 oog; } sluis_hand[2];
+	void teken_sluislijnen(double dt);
 	double tot_boot();
+	void zoek_buur(Gevoel& g, const Houding& boot) const;      // buurboot.cpp
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();
 	void in_uit(), laat_vlet_los();
@@ -199,12 +205,14 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_dek();
 	bool kant_naast(const Motorplek& m) const;
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
-	bool sluisbolders(const boten::Wachtschip& w, Vector3 rand[2], Vector3 bolder[2]) const;
+	bool sluisbolders(const Vector3& p, const Vector3& voor, Vector3 rand[2], Vector3 bolder[2]) const;
 	int bolder_bij();
 	void wissel_bolder();
 	void stel_hut(Motorplek& m, double hut) const;
 	void hut_waarden(const Motorplek& m, double hut, double* w) const;
-	static void maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit);
+	void maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
+	/// Van een andere boot: de lijnen van zijn ogen over de rand van de kade om de bolders; niets buiten een kolk.
+	void kolk_lijnen(std::vector<Houding>& uit, const Stand3& boot, const Tuig& t) const;
 	void meters_avontuur();
 	bool kan_haken();
 	void sleep_los();
@@ -219,6 +227,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
 	void kaart_verder(bool wissel);
+	Vector2 hier() const;
 	void maak_pijlen(const Stand3& mee);
 	void maak_punten(const Stand3& mee);
 	void maak_druk();
@@ -272,6 +281,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_anderen(double t, double dt);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();
+	void zoek_wegen(double kijk);           // aan wal (wegwijzer.cpp)
+	ZeilKoers zeil_koers();      // voor de tips bij vrij zeilen
 	void meng_beeld(double t, double dt);
 };
 

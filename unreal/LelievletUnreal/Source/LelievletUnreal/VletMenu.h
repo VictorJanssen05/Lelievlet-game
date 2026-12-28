@@ -30,6 +30,7 @@ private:
 	TSharedRef<SWidget> MaakPlaatje(const TCHAR* Naam, float Maat);
 	void Druk();                       // op de gekozen regel
 	void Kies(int32 Nr, int32 Stap);
+	FString Stand(int32 Nr) const;
 	void Verder(int32 Stap);
 	void Opzij(int32 Stap);
 

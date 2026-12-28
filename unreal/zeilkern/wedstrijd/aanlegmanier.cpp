@@ -33,4 +33,11 @@ Aanlegmanier Aanlegmanier::kies(double hoek, double wind) {
 	return m;      // en anders in de wind opdraaien met losse schoten
 }
 
+bool Drijfmanier::nodig(double wind) { return wind > HARD; }
+
+Drijfmanier Drijfmanier::kies(double hoek) {
+	const double f = clampf((hoek - 97.0) / 8.0, 0.0, 1.0);      // komt de wind meer van achteren, dan glijdt hij veel langer door
+	return {0.3 + (90.0 - hoek) * 0.017 - 0.4 * f, lerpf(2.0, 16.0, f), lerpf(8.0, 0.0, f), lerpf(0.7, 1.0, f)};
+}
+
 }  // namespace wedstrijd

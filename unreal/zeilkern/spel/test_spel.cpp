@@ -87,6 +87,7 @@ int test_motorvaart(VletSpel& s);
 int test_sleep(VletSpel& s);
 int test_dek(VletSpel& s);
 int test_helling(VletSpel& s, const std::string& map);
+int test_walscouts(VletSpel& s);
 int test_wachtschip(VletSpel& s);
 int test_uitleg(const std::string& spel);
 int test_instellen(VletSpel& s);
@@ -132,6 +133,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "dek") return test_dek(s);
 	if (argc > 3 && std::string(argv[3]) == "helling") return test_helling(s, argv[2]);
 	if (argc > 3 && std::string(argv[3]) == "avontuur") return test_wachtschip(s);
+	if (argc > 3 && std::string(argv[3]) == "walscouts") return test_walscouts(s);
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);
@@ -254,6 +256,7 @@ int main(int argc, char** argv) {
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);
 	mis += test_wedstrijd(s);
+	mis += test_walscouts(s);
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);
 	double west = 1e9, snelst = 0.0, hardst = 0.0;

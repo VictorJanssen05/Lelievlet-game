@@ -34,7 +34,7 @@ void VletSpel::Binnen::maak_schoten(double dt) {
 		touw.punten.clear();
 		touw.zichtbaar = i == 0 ? !lijnen.empty() && beeld.lijnen[0].zichtbaar : beeld.zeil[1].zichtbaar && vlet.jib_hoist > 0.5;      // de grootschoot ligt ook met gestreken zeil in de boot
 		const Overstap& gang = mensen.gang(i);
-		const bool vast_houden = touw.zichtbaar && i < nieuw.aan_boord && mensen.wie[i].zichtbaar && gang.houdt_schoot();
+		const bool vast_houden = touw.zichtbaar && i < nieuw.aan_boord && mensen.wie[i].zichtbaar && gang.houdt_schoot() && (i == 0 || sluis_hand[0].f <= 0.0);      // in de sluis heeft hij de landvast in zijn handen
 		const std::array<double, 3>& h = gang.schoot();
 		if (vast_houden) schoot_hand[i] = Vector3(h[0], h[1], h[2]);
 		schoot_vast[i] = dt > 0.0 ? move_toward(schoot_vast[i], vast_houden ? 1.0 : 0.0, dt / PAKT) : vast_houden ? 1.0 : 0.0;
