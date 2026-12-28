@@ -52,6 +52,7 @@ struct AndereBoot {
 	bool schouw = false, bemand = true;        // bemand: er zit iemand aan het roer; de rest van de bemanning blijft altijd aan boord
 	std::shared_ptr<Bemanning> mensen;         // wie erin zitten; leeg: niemand
 	double giek_lang = 0.0;                    // m, 0 als het grootzeil niet op is; daar bukken ze voor
+	double hijs[2] = {1.0, 1.0};               // hoe ver het grootzeil en de fok op zijn
 	bool stagen = true;                        // weg zolang de mast plat ligt
 	bool aan_stuurboord = false;               // daar zit de bemanning
 	int scouts = 3;                            // aan boord, met de stuurman erbij

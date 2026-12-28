@@ -195,6 +195,7 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 				z.greep[k] = &b.maat[0][k];
 			}
 			z.fok = i == 1;
+			if (schouw) z.achter_mast = 0.33;      // daar staat de mast in een bank
 			if (i == (schouw ? 2 : 1)) z.voorbij = schouw ? -0.68 : -0.23;      // achter de mast langs, ook met zijn hoofd
 			if (schouw && i == 2) z.dieper = 0.45;      // hij moet vlak achter de mast onder de giek door, waar die laag is
 			std::copy(BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1], BOORD[schouw ? 1 : 0][(i == 3 ? buur : i) - 1] + 3, z.boord);

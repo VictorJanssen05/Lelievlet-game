@@ -24,6 +24,13 @@ void Tuig::lees(const Variant& d) {
 	gaffel_hoek = d["gaffel_hoek"];
 	const auto stel = [](const std::string& s) { return s == "boom" ? 1 : s == "gaff" ? 2 : 0; };
 	for (const Variant& l : d["lijnen"]) lijnen.push_back({stel(l["fa"].tekst()), stel(l["fb"].tekst()), vec(l["a"]), vec(l["b"]), l["r"]});
+	// de piekval en de klauwval komen ieder aan een kant langs de mast naar beneden; daar trekt de fokkenmaat aan (overstap_hijs.cpp)
+	double zij = -Overstap::VAL;
+	for (size_t i = 0, n = lijnen.size(); i < n; i++) {
+		if (lijnen[i].van != 0 || lijnen[i].naar != 2) continue;
+		lijnen.push_back({0, 0, Vector3(giek.x - Overstap::VAL, lijnen[i].a.y, zij), Vector3(giek.x - Overstap::VAL, giek.y - 0.40, zij), lijnen[i].r});
+		zij = -zij;
+	}
 	for (int z = 0; z < 2; z++) {
 		const Variant& q = d[z == 0 ? "main" : "jib"];
 		for (const Variant& w : q["uv_front"]) vorm[z].uv_bb.push_back(static_cast<float>(getal(w)));

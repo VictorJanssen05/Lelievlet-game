@@ -212,7 +212,7 @@ double VletSpel::Binnen::Samen::tik(double achter) {
 	return STAP * (1.0 + clampf(fout * 2.0, -MEER, MEER));
 }
 
-void VletSpel::Binnen::Samen::na() {
+void VletSpel::Binnen::Samen::na(double dt) {
 	if (!melding.empty()) b.meters.bericht = melding;      // nu pas: het besturen maakt de regel elk beeld eerst leeg
 	melding.clear();
 	if (!aan()) return;
@@ -221,6 +221,7 @@ void VletSpel::Binnen::Samen::na() {
 	meld_kar();
 	klant.stuur(mijn(), nu());
 	maak_lopers();
+	teken_overstap(dt);
 	lopers.insert(lopers.end(), b.helling->helpers.begin(), b.helling->helpers.end());
 }
 

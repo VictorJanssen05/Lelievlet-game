@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -14,6 +15,7 @@ namespace
 {
 	constexpr double WENNEN = 12.0;          // s: zo lang duurt het ongeveer tot de lucht bij een nieuwe windkracht past
 	constexpr double VERZET = 25.0;          // m: pas dan de hele laag verzetten, want dat kost werk
+	constexpr float FIJN = 4.0f;             // km: vanaf zo ver door de laag het volle aantal monsters. Gewoon is dat 15, dan krijgt een wolk recht boven je er maar vier en is de rand korrelig
 	constexpr double RUIMTE = 60.0;          // m lucht onder en boven de wolken
 }
 
@@ -34,6 +36,7 @@ void AVletPawn::MaakWolken()
 		UE_LOG(LogVlet, Warning, TEXT("M_wolken ontbreekt, bouw het onderdeel licht; tot dan de gewone wolken"));
 		return;
 	}
+	if (IConsoleVariable* Ver = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricCloud.DistanceToSampleMaxCount"))) Ver->Set(FIJN);
 	Wolken.Stof = UMaterialInstanceDynamic::Create(Stof, this);
 	Wolken.Laag->SetMaterial(Wolken.Stof);
 	FParse::Value(FCommandLine::Get(), TEXT("-bedekking="), Wolken.Zelf);
