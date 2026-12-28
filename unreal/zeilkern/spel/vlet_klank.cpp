@@ -120,6 +120,8 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 	s.zwemt = te_voet && loper.zwemt;
 	s.loop = te_voet ? loper.vaart : 0.0;
 	luister_motoren(s);
+	luister_anderen(s, dt);
+	luister_wal(s);
 	luister_hol(s);
 	klanken.verder(s, [this](VogelPlek w, double x, double z) {
 		const double oever = plas.land_sdf(x, z);
@@ -149,6 +151,50 @@ void VletSpel::Binnen::luister_motoren(KlankStand& s) {
 		if (k == aan_stuur || toeren < 1.0 || (luidst.toeren > 1.0 && ver >= luidst.ver)) continue;
 		luidst = {toeren, std::fabs(m.boot->stand(1.0).w[boten::W_HENDEL]), ver, p};
 	}
+}
+
+/// De zeilboten van anderen: hoe hard ze varen, en of ze met klapperende zeilen in de wind liggen.
+void VletSpel::Binnen::luister_anderen(KlankStand& s, double dt) {
+	s.ander_vaart = s.ander_klapper = {};
+	ander_was.resize(anderen.size());
+	const auto hoor = [&s](KlankStand::Ander& wie, double hard, double dicht, const Punt& p) {
+		const double ver = std::hypot(p.x - s.oor.x, p.y - s.oor.y, p.z - s.oor.z), nu = hard * minf(1.0, 2.0 * afstand_deel(ver, dicht) - 0.06);
+		if (nu > wie.hard) wie = {nu, ver, p};
+	};
+	for (size_t k = 0; k < anderen.size(); k++) {
+		const AndereBoot& a = anderen[k];
+		const Punt& p = a.boot.plek;
+		AnderWas& was = ander_was[k];
+		const double vx = dt > 0.0 ? (p.x - was.plek.x) / dt : 0.0, vz = dt > 0.0 ? (p.z - was.plek.z) / dt : 0.0;
+		if (std::hypot(vx, vz) < 12.0) {      // anders is hij net verschenen of neergezet
+			was.vx += (vx - was.vx) * minf(1.0, 2.0 * dt);
+			was.vz += (vz - was.vz) * minf(1.0, 2.0 * dt);
+		}
+		was.plek = p;
+		if (!a.boot.zichtbaar || a.kaal || a.stil || a.motor >= 0) continue;
+		hoor(s.ander_vaart, smoothstep(0.6, 4.0, std::hypot(was.vx, was.vz)), 8.0, p);
+		if (a.giek_lang <= 0.0) continue;
+		const Vector2 w = env.wind_vec_at(p.x, p.z, beeld.tijd) * env.wind_speed, schijn(w.x - was.vx, w.y - was.vz);
+		const double hard = schijn.length(), boeg = std::hypot(a.boot.x.x, a.boot.x.z);
+		if (hard < 0.5 || boeg < 1e-3) continue;
+		const double in_wind = -(schijn.x * a.boot.x.x + schijn.y * a.boot.x.z) / (hard * boeg);      // cos van de hoek tussen boeg en wind
+		hoor(s.ander_klapper, smoothstep(std::cos(deg_to_rad(24.0)), std::cos(deg_to_rad(12.0)), in_wind) * smoothstep(1.0, 10.0, hard), 14.0, {p.x, p.y + 3.0, p.z});
+	}
+}
+
+/// Strandjes, speelplekken en de kinderboerderij van OpenStreetMap (tools/kaart/bron/osm_land.json.gz), op hun echte plek aan de Kralingse Plas.
+void VletSpel::Binnen::luister_wal(KlankStand& s) {
+	static constexpr double SPEELT[][2] = {{-235.0, -601.0}, {-495.0, -265.0}, {-583.0, -286.0}, {-630.0, -470.0}, {646.0, -479.0}, {-516.0, 555.0}, {-726.0, 582.0}};
+	static constexpr double DE_KRAAL[2] = {-630.0, -470.0};
+	s.kinderen = 0.0;
+	if (!s.stad || plas.op_route(s.oor.x)) return;
+	for (const auto& p : SPEELT) {
+		const double hard = 1.0 - smoothstep(30.0, 320.0, std::hypot(p[0] - s.oor.x, p[1] - s.oor.z));
+		if (hard <= s.kinderen) continue;
+		s.kinderen = hard;
+		s.kinderen_plek = {p[0], 1.5, p[1]};
+	}
+	s.dieren.push_back({BOERDERIJ, {DE_KRAAL[0], 1.0, DE_KRAAL[1]}, false});
 }
 
 /// Steen en beton om je heen: een brug boven je hoofd, of de muren van de kolk als het water laag staat.

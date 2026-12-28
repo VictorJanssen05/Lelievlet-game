@@ -76,6 +76,10 @@ Sinds 2026-12-27 voor de Unreal-versie, dezelfde bron en licentie, nagekeken op 
 | `start_schip_1` | [FORD LTL 9000_engine start and idle](https://freesound.org/people/YellowJacketStudios/sounds/435656/) | YellowJacketStudios |
 | `uit_schip_1` | [Diesel engine starting revving and stopping](https://freesound.org/people/chlund/sounds/500193/) | chlund |
 | `brug` | [Close-up Under a Highway Bridge, Cars Driving Above, Reverberant](https://freesound.org/people/flood-mix/sounds/413333/) | flood-mix |
+| `kinderen` | [Dutch playground nearby a school](https://freesound.org/people/hz37/sounds/792476/) | hz37 |
+| `geit_1`, `geit_2` | [Single Goat Bleating 2x](https://freesound.org/people/Kinoton/sounds/581240/) | Kinoton |
+| `schaap_1` | [Ewe Shetland Sheep Baa](https://freesound.org/people/satoristudios3/sounds/692900/) | satoristudios3 |
+| `haan_1` tot 3 | [rooster crows in the village](https://freesound.org/people/Garuda1982/sounds/627335/) | Garuda1982 |
 
 `stootwil` is een natte rubberen sandaal: een opname van stootwillen zelf was er niet. Vanaf `sluis_lek` is alles van 2026-12-28.
 

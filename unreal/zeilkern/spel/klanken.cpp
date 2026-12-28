@@ -6,7 +6,7 @@
 
 namespace vletspel {
 
-const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "brug",
+const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "brug", "kinderen", "vaart", "zeil_klapper",
 	"rib_laag", "rib_hoog", "diesel_klein", "diesel_groot_laag", "diesel_groot_hoog", "viertakt_laag", "viertakt_hoog"};
 const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}, {"stootwil", 4}, {"hoos", 2}, {"anker", 1}, {"sluis_klap", 1},
 	{"start_buitenboord", 1}, {"start_diesel", 1}, {"start_schip", 1}, {"uit_buitenboord", 1}, {"uit_diesel", 1}, {"uit_schip", 1}};
@@ -120,6 +120,16 @@ void Klanken::verder(const KlankStand& s, const Vogels::Waar& waar, double dt) {
 	lussen[L_BRUG].plek = s.brug_plek;
 	lussen[L_BRUG].kant = 0.7 * (1.0 - s.brug);
 	zet(L_BRUG, buiten * 0.5 * s.brug * (s.dag == 3 ? 0.5 : 1.0), 1.0, 1.5);
+	// wat er om je heen vaart en speelt
+	const auto daar = [&](Lus nr, double hard, const Punt& plek, double kant, double toon) {
+		if (hard > 0.0) lussen[nr].plek = plek;
+		lussen[nr].kant = kant;
+		zet(nr, buiten * hard, toon, 2.0);
+	};
+	const double buitenspelen = s.dag >= 2 ? 0.0 : s.dag == 1 ? 0.5 : 1.0;      // 's avonds zijn ze naar huis
+	daar(L_KINDEREN, 0.45 * buitenspelen * s.kinderen * (1.0 - 0.5 * ruist), s.kinderen_plek, 0.8, 1.0);
+	daar(L_ANDER_VAART, 0.7 * s.ander_vaart.hard, s.ander_vaart.plek, 1.0, 1.05);
+	daar(L_ANDER_KLAPPER, 0.8 * s.ander_klapper.hard, s.ander_klapper.plek, 1.0, 0.95);
 	hol += (s.hol - hol) * (eerste ? 1.0 : std::min(1.0, dt * 3.0));
 	binnen = s.binnen;
 	// boten van anderen, of je eigen motorboot terwijl jij op het dek loopt

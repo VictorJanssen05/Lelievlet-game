@@ -22,6 +22,9 @@ const std::vector<VogelSoort> VOGELS = {
 	{"tjiftjaf", 2, V_BOOM, {1.4, 0.8, 0.0, 0.0}, 2, 12.0, 130.0, 0.36, false},
 	{"halsbandparkiet", 3, V_BOOM, {0.8, 1.0, 0.2, 0.0}, 2, 20.0, 160.0, 0.42, true},
 	{"bosuil", 2, V_BOOM, {0.0, 0.0, 0.15, 0.6}, 2, 50.0, 200.0, 0.55, false},
+	{"geit", 2, V_WATER, {0.7, 0.4, 0.1, 0.0}, 2, 0.0, 260.0, 0.50, true, BOERDERIJ},      // kinderboerderij De Kraal
+	{"schaap", 1, V_WATER, {0.4, 0.3, 0.1, 0.0}, 2, 0.0, 260.0, 0.50, true, BOERDERIJ},
+	{"haan", 3, V_WATER, {0.35, 0.1, 0.0, 0.0}, 2, 0.0, 400.0, 0.62, true, BOERDERIJ},
 	{"kokmeeuw", 4, V_LUCHT, {1.2, 0.9, 0.2, 0.0}, 3, 25.0, 130.0, 0.50, false},
 	{"zilvermeeuw", 1, V_LUCHT, {0.35, 0.3, 0.05, 0.0}, 1, 40.0, 180.0, 0.60, false},
 	{"ganzen", 1, V_LUCHT, {0.10, 0.25, 0.20, 0.0}, 1, 60.0, 200.0, 0.70, false},

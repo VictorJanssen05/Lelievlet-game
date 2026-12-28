@@ -1,4 +1,5 @@
-// Klinkt elke motorboot naar zijn eigen motor: starten, stationair, gas geven, van een afstand en onder een brug? Hoort bij test_spel ... klank
+// Klinkt elke motorboot naar zijn eigen motor: starten, stationair, gas geven, van een afstand en onder een brug? En hoor je andere zeilboten
+// en het strand? Hoort bij test_spel ... klank
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -102,5 +103,48 @@ int test_motorklank(VletSpel& s, const std::string& spel) {
 	hoor(6.0, {}, &weg);
 	meld(galm > 0.8 && autos > 0.3, "onder de breedste brug galm en auto's", galm, autos);
 	meld(s.klanken(weg, 0).galm() < 0.01 && s.klanken(weg, 0).lus(L_BRUG).sterkte < 0.01, "op de plas niet", s.klanken(weg, 0).galm());
+	// het strand en de kinderboerderij: overdag bij de oever, niet midden op de plas en niet 's nachts
+	const Punt strand{-480.0, 2.0, -300.0};
+	const auto kinderen = [&](const Punt& oor, int dag) {
+		for (int i = 0; i < 600; i++) {
+			s.verder(1.0 / 60.0, {});
+			for (const EenKlank& e : s.klanken(oor, dag).los()) keer[e.naam]++;
+		}
+		return s.klanken(oor, dag).lus(L_KINDEREN).sterkte;
+	};
+	const double dichtbij = kinderen(strand, 0), nacht = kinderen(strand, 3), midden = kinderen({100.0, 2.0, 0.0}, 0);
+	meld(dichtbij > 0.2 && nacht < 0.02 && midden < 0.02, "kinderen op het strand, niet in de nacht of midden op de plas", dichtbij, nacht);
+	keer.clear();
+	for (int k = 0; k < 18; k++) kinderen({-600.0, 2.0, -430.0}, 0);
+	meld(keer["geit"] + keer["schaap"] + keer["haan"] >= 1, "de dieren van de kinderboerderij (keer in 3 minuten)", keer["geit"] + keer["schaap"], keer["haan"]);
+	// een andere zeilboot: ernaast hoor je zijn romp, en in de wind zijn zeilen
+	s.zet_windkracht(4.0);
+	s.laat_rondvaren(true);
+	double romp = 0.0, zeilen = 0.0, verweg = 0.0, varend = 0.0;
+	int vol = 0;      // zoveel beelden achter elkaar heeft geen van de boten de wind van voren
+	for (int i = 0; i < 60 * 900 && (i < 60 * 120 || zeilen < 0.05); i++) {
+		s.verder(1.0 / 60.0, {});
+		if (s.anderen().empty()) continue;
+		// ga bij de boot staan die het dichtst in de wind ligt
+		const double uit = s.meters().wind_uit * 3.14159265358979 / 180.0;
+		double best = -2.0;
+		Punt p;
+		for (const AndereBoot& a : s.anderen()) {
+			const double in_wind = a.boot.x.x * std::sin(uit) - a.boot.x.z * std::cos(uit);      // cos van de hoek tussen boeg en wind
+			if (in_wind > best) best = in_wind, p = a.boot.plek;
+		}
+		vol = best < 0.7 ? vol + 1 : 0;
+		const Klanken& na = s.klanken({p.x + 5.0, p.y + 1.5, p.z}, 0);
+		romp = std::fmax(romp, na.lus(L_ANDER_VAART).sterkte);
+		zeilen = std::fmax(zeilen, na.lus(L_ANDER_KLAPPER).sterkte);
+		if (vol > 600) varend = std::fmax(varend, na.lus(L_ANDER_KLAPPER).sterkte);
+	}
+	for (int i = 0; i < 300; i++) {
+		s.verder(1.0 / 60.0, {});
+		verweg = s.klanken({1100.0, 2.0, 1100.0}, 0).lus(L_ANDER_VAART).sterkte;
+	}
+	s.laat_rondvaren(false);
+	meld(romp > 0.1 && verweg < 0.01, "naast een andere zeilboot hoor je zijn romp, ver weg niet", romp, verweg);
+	meld(zeilen > 0.05 && varend < 0.01, "zijn zeilen klapperen als hij door de wind gaat, onder het varen niet", zeilen, varend);
 	return mis;
 }

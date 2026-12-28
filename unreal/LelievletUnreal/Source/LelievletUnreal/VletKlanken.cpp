@@ -34,6 +34,7 @@ void AVletPawn::MaakKlanken()
 	int32 Wil = 0;
 	const auto Laad = [&](const FString& Naam)
 	{
+		if (const TObjectPtr<USoundWave>* Al = Klanken.Opnames.Find(Naam)) return Al->Get();      // twee lussen met dezelfde opname
 		Wil++;
 		USoundWave* Opname = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Plas/geluid/%s.%s"), *Naam, *Naam));
 		if (Opname) Klanken.Opnames.Add(Naam, Opname);

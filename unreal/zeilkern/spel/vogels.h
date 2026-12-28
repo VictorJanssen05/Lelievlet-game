@@ -12,6 +12,7 @@ namespace vletspel {
 enum VogelPlek { V_RIET, V_BOOM, V_WATER, V_LUCHT };
 
 /// Een vogel die je kunt zien (zwanen.h): soort is WaterVogel. Alleen die roepen, van waar ze zijn.
+constexpr int BOERDERIJ = 100;      // geen WaterVogel, maar de dieren van de kinderboerderij aan de plas
 struct Dier { int soort; Punt plek; bool schrikt; };
 
 struct VogelSoort {

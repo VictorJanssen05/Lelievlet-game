@@ -111,3 +111,8 @@ roepen("uit_diesel",398416,[(10.6,12.3)],-16,"highpass=f=35",.3,uit=.3)
 roepen("start_schip",435656,[(1.6,6.2)],-14,"highpass=f=35",.05,uit=1.4)
 roepen("uit_schip",500193,[(15.2,17.3)],-16,"highpass=f=35,lowpass=f=3000",.3,uit=.4)
 lus("brug",413333,10,80,4,-26,"highpass=f=60")
+# --- het strand en de kinderboerderij aan de plas ---
+lus("kinderen",792476,64,136,4,-24,"highpass=f=200")
+roepen("geit",581240,[(.35,1.2),(2.05,3.0)],-15,"highpass=f=200",.05)
+roepen("schaap",692900,[(0,3.7)],-15,"highpass=f=150",.1,uit=.5)
+roepen("haan",627335,[(2.1,3.9),(32.0,33.9),(46.8,48.7)],-15,"highpass=f=300",.08)
