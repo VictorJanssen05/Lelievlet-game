@@ -19,6 +19,7 @@ void VletSpel::Binnen::Helling::begin(const Variant& g) {
 	}
 	t.kaart = &b.kaart;
 	b.kaart.anders = [this](double x, double z) { return t.muur(x, z); };
+	b.kaart.hoger = [this](double x, double z) { return t.hoger(x, z); };
 	b.vlet.water_override = [this](double x, double z) { return t.geul(x, z); };
 	werk_los();
 }

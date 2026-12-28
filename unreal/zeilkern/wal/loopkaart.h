@@ -28,6 +28,7 @@ public:
 	}
 	/// Wat er sinds het maken van de kaart verschoven is, zoals een deur: 1 een muur, 0 geen muur, -1 zoals op de kaart.
 	std::function<int(double, double)> anders;
+	std::function<double(double, double)> hoger;      // zoveel m ligt de vloer hier boven wat de kaart zegt, zoals in de botenloods
 	/// Hoogte van het land zoals je het ziet, zonder steigers.
 	double land(double x, double z) const;
 	/// Droog genoeg om vanuit de boot op te stappen.
