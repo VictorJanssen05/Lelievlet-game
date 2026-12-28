@@ -54,6 +54,38 @@ def _huid(t, stof, net, midden):
             t.vlak(stof, p, np.array([n[w] for w in k]), np.array([(w[0] * 0.3, w[1] * 0.12) for w in k]), tint=tint)
 
 
+def kajak(t, stof, plek, graden, lang, breed=0.66, hoog=0.27):
+    """Een zitopkajak van gegoten kunststof: spits aan beide kanten, met een kuip voor de zitter, twee goten voor de benen, een bak achterin en handvatten."""
+    d, a, y = plek
+    h = np.radians(graden)
+    glad = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    kuil = lambda x, van, tot, rand: glad((x - van) / rand) * glad((tot - x) / rand)
+    hier = lambda x, z, w: (d + x * np.cos(h) - z * np.sin(h), a + x * np.sin(h) + z * np.cos(h), y + w)
+    zet = lambda *p: t.s.plek(*hier(*p))
+    s = np.sin(np.linspace(-np.pi / 2, np.pi / 2, 35))      # dichter bij elkaar waar hij spits toeloopt
+    half = breed / 2 * np.maximum(1 - np.abs(s + 0.04 * (1 - s * s)) ** 2.3, 0.0) ** 0.8 + 0.012
+    half[[0, -1]] = 0.001      # daar komt hij dicht
+    boord = hoog * 0.80 + 0.11 * np.abs(s) ** 3
+    kiel = 0.20 * np.abs(s) ** 5
+    q = np.linspace(0, np.pi, 11)
+    onder = np.array([[zet(s[i] * lang / 2, np.cos(u) * half[i], boord[i] - (boord[i] - kiel[i]) * np.sin(u) ** 0.55) for u in q] for i in range(len(s))])
+    midden = onder.mean((0, 1))
+    _huid(t, stof, onder, midden)
+    v = np.linspace(-1, 1, 15)
+    dek = []
+    for i, x in enumerate(s):
+        bol = 0.045 * np.sqrt(np.maximum(1 - v * v, 0))
+        kuip = 0.15 * kuil(x, -0.30, 0.04, 0.10) * kuil(np.abs(v), -1.0, 0.80, 0.22)
+        been = 0.12 * kuil(x, 0.02, 0.62, 0.10) * kuil(np.abs(v), 0.12, 0.80, 0.20)
+        bak = 0.10 * kuil(x, -0.82, -0.40, 0.08) * kuil(np.abs(v), -1.0, 0.72, 0.22)
+        dek.append([zet(x * lang / 2, -w * half[i], boord[i] + b) for w, b in zip(v, bol - np.maximum.reduce([kuip, been, bak]))])
+    dek = np.array(dek)
+    _huid(t, stof, dek, midden - np.array([0, 3.0, 0]))      # de kuilen kijken ook omhoog
+    for kant in (-1, 1):
+        x = kant * lang / 2
+        t.pijp("band", [hier(x * f, 0, hoog * 0.80 + w) for f, w in ((0.90, 0.105), (0.92, 0.150), (0.985, 0.165), (1.0, 0.100))], 0.012, 6)
+
+
 def kajaks(t):
     """Twee stapels zitopkajaks tegen het hoofdgebouw, zoals op de luchtfoto: oranje, rood en geel."""
     kleur = ("oranje", "oranje", "rood", "geel", "oranje", "geel", "rood", "oranje")
@@ -66,7 +98,7 @@ def kajaks(t):
             for i in range(4 if laag < 2 else 3 - nr):
                 x = d - 1.02 + i * 0.68 + t.r.uniform(-0.04, 0.04) + (0.2 if laag == 2 else 0)
                 stof = kleur[(i * 3 + laag * 2 + nr) % len(kleur)]
-                romp(t, stof, (x, a + t.r.uniform(-0.1, 0.1), KADE + 0.20 + laag * 0.30), 90 + t.r.uniform(-2.5, 2.5), t.r.uniform(3.2, 3.7), 0.64, 0.24, 0.08, dek=stof, bol=0.05, ringen=13, hoeken=7)
+                kajak(t, stof, (x, a + t.r.uniform(-0.1, 0.1), KADE + 0.20 + laag * 0.30), 90 + t.r.uniform(-2.5, 2.5), t.r.uniform(3.2, 3.7))
 
 
 def wiel(t, d, a, graden, straal=0.27, dik=0.16):

@@ -11,7 +11,7 @@ namespace vletspel {
 /// Een vlag van dit beeld: een net van (NU + 1) x (NV + 1) punten op de kaart, rij voor rij van boven naar beneden, elke rij vanaf de stok.
 struct VlagBeeld {
 	static constexpr int NU = 24, NV = 10;
-	const char* soort = "";                  // materiaal M_vlag_<soort>: nederland, scouting, blauwwit
+	const char* soort = "";                  // materiaal M_vlag_<soort>: nederland, scouting
 	std::vector<Punt> punten, normalen;
 	bool zichtbaar = false;
 };

@@ -205,6 +205,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	if (b->aan_stuur >= 0) {
 		const Binnen::Motorplek& m = b->motorboten[b->aan_stuur];
 		b->motor_tips.stap(m.boot->gas(), m.boot->vaart(), m.boot->planeert(), !m.boot->vast && b->sleper < 0, m.sleutel == "avontuur", dt);
+		b->motor_tips.begin(m.boot->gas(), m.sleutel != "avontuur" || !m.boot->vast, dt);
 	} else b->motor_tips.stop();
 	b->vrij->vul(b->meters);
 	b->kaart_verder(in.kaart);

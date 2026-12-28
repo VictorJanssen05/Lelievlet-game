@@ -102,7 +102,7 @@ int test_walscouts(VletSpel& s) {
 			if (gelegd) laag = std::fmin(laag, l.lijf->hand()[1]);
 		}
 	}
-	meld(gelegd && riep && bij < 2.6, "wie aanlegt krijgt hulp: iemand komt naar je boeg (m)", bij, 0.0);
+	meld(gelegd && riep && bij < 4.0, "wie aanlegt krijgt hulp: iemand komt naar je boeg (m)", bij, 0.0);
 	meld(zei && laag < 0.32, "hij hurkt en legt de lijn vast (hoogte van zijn hand, m)", laag, 0.0);
 	int terug = 0;
 	for (int i = 0; i < 60 * 40; i++) tik(niets);

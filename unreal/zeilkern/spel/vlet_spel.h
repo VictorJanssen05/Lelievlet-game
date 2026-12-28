@@ -103,7 +103,7 @@ struct Meters {      // voor het scherm
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
-	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
+	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0; bool gas_hoe = false;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	RibLetOp rib_let_op = RibLetOp::NIETS;
 	double sprint_s = 0.0, sprint_beste = 0.0;      // van 0 naar 40 km per uur; beste is pas gevuld als je er bent
@@ -270,9 +270,9 @@ public:
 	const eigen::Profiel& profiel(int* versie = nullptr) const;
 	std::string profiel_tekst() const;          // om te bewaren
 	bool zet_profiel(const std::string& tekst); // nee: de tekst is beschadigd
+	bool kleed_nieuweling(int toeval);          // jouw zeiler, als je zelf nog niets koos
 	void open_mijn_vlet(bool erin = true);      // vlet_scherm.cpp; erin: ga meteen in die boot zitten, dan zie je hem
-	void open_zeiler();                         // zeiler_scherm.cpp
-	bool eigen_open() const;                    // een van die twee is open
+	void open_zeiler(); bool eigen_open() const;      // zeiler_scherm.cpp; een van die twee is open
 	bool in_eigen_vlet() const;
 	EigenBeeld eigen_beeld() const;             // naam, nummer en beslag zoals ze nu op je vlet horen, en waar de camera naar kijkt
 

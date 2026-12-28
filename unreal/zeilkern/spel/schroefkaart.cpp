@@ -50,7 +50,7 @@ bool Schroefwater::begin(double x, double z) {
 	ox = std::round((x - half) / TEXEL) * TEXEL;
 	oz = std::round((z - half) / TEXEL) * TEXEL;
 	driehoeken.clear();
-	for (int b = 0; b < BOTEN; b++) if (!rij[b].leeg) leg_lint(b);
+	for (int b = 0; b < BOTEN; b++) if (!rij[b].leeg) soorten[b] = rij[b].soort, leg_lint(b);
 	return true;
 }
 
@@ -125,7 +125,7 @@ void Schroefwater::vul(const Drie& d, int y0, int y1) {
 	const auto rand = [](const Hoek& p, const Hoek& q, double x, double y) { return (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x); };
 	const auto hoort = [](const Hoek& p, const Hoek& q) { return q.y < p.y || (q.y == p.y && q.x > p.x); };
 	const bool h0 = hoort(*b, *c), h1 = hoort(*c, *a), h2 = hoort(*a, *b);
-	const SchroefSoort& s = rij[d.boot].soort;
+	const SchroefSoort& s = soorten[d.boot];
 	const int x0 = std::max(0, static_cast<int>(std::floor(std::min({a->x, b->x, c->x}) - 0.5))), x1 = std::min(N - 1, static_cast<int>(std::ceil(std::max({a->x, b->x, c->x}))));
 	const int j0 = std::max(y0, static_cast<int>(std::floor(d.onder - 0.5))), j1 = std::min(y1 - 1, static_cast<int>(std::ceil(d.boven)));
 	const float schuif = static_cast<float>(d.boot) * 37.0f;
