@@ -75,7 +75,7 @@ void BaanScherm::race_tussen() {
 }
 
 void BaanScherm::race_uitleg(double x, double y) {
-	sterren_rij(doek, x + 14, y + 16, 12, 3);
+	sterren_rij(doek, x + 14, y + 16, 12, spel.voorsprong > 0 ? 2 : 3);
 	doek.tekst(x + 100, y, "als je eerste wordt", DIM, 26);
 	doek.tekst(x, y + 42, "Let op de voorrang: een fout kost 10 seconden.", DIM, 24);
 }

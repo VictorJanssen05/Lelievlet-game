@@ -79,7 +79,7 @@ void Race::stuur(Tegenstander& a) {
 	BaanLoop& l = *a.loop;
 	const Vector2 plek = s.boot.plek();
 	if (l.af()) return;
-	if (gestart()) {
+	if (klok >= AFTELLEN + voorsprong) {
 		l.volg(plek, Vector2(std::cos(s.boot.yaw()), -std::sin(s.boot.yaw())), tijd());
 		if (l.af()) {
 			a.tijd = l.stand == BaanLoop::BINNEN ? tijd() + l.straf : -1.0;
@@ -91,7 +91,7 @@ void Race::stuur(Tegenstander& a) {
 	if (a.poort < 0) {
 		const bool op = in_de_wind(eerste.richting);
 		const double nog = op ? plek.distance_to(s.punten[s.nu]) + a.achter / std::cos(AAN_DE_WIND) : (eerste.midden - plek).dot(eerste.richting);
-		if (tot_start() > 0.5 + nog / NAAR_LIJN) return;
+		if (tot_start() + voorsprong > 0.5 + nog / NAAR_LIJN) return;
 		if (op) {
 			a.poort = 0;
 			s.route(over_een_boeg(a, signf((s.punten[s.nu] - eerste.midden).dot(rechts_van(eerste.richting)))));
