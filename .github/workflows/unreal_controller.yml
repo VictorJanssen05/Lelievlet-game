@@ -1,0 +1,26 @@
+# Bouwt het uitlezen van PlayStation- en Switch-controllers met Visual Studio, en draait de test ervan. Unreal is hier niet voor nodig.
+name: Controllers uitlezen (Windows)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['unreal/gereedschap/pad_proef.cpp', 'unreal/zeilkern/spel/pad_*', 'unreal/zeilkern/spel/test_pad_ander.cpp', '.github/workflows/unreal_controller.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bouwen en testen
+        shell: cmd
+        working-directory: unreal/zeilkern/spel
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /I. /std:c++20 /O2 /EHsc /MT /W4 /WX /utf-8 /DUNICODE /D_UNICODE ..\..\gereedschap\pad_proef.cpp test_pad_ander.cpp pad_ander.cpp pad_lezer.cpp pad_namen.cpp user32.lib /Fe:pad_proef.exe || exit /b 1
+          pad_proef.exe test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pad_proef
+          path: unreal/zeilkern/spel/pad_proef.exe

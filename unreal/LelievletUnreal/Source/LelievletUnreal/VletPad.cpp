@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerInput.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputCoreTypes.h"
+#include "VletAnderPad.h"
 #include "VletHulp.h"
 
 namespace
@@ -83,6 +84,7 @@ void AVletPawn::LetOpController()
 {
 	const APlayerController* Speler = Cast<APlayerController>(GetController());
 	if (!Speler || bPadFoto) return;
+	if (vletpad::ValtWeg()) return PadValtWeg();
 	bool bKnop = false;
 	for (const FKey& K : PadToetsen()) bKnop = bKnop || Speler->WasInputKeyJustPressed(K);
 	for (const FKey& K : { EKeys::Gamepad_LeftX, EKeys::Gamepad_LeftY, EKeys::Gamepad_RightX, EKeys::Gamepad_RightY, EKeys::Gamepad_LeftTriggerAxis, EKeys::Gamepad_RightTriggerAxis }) bKnop = bKnop || FMath::Abs(Speler->GetInputAnalogKeyState(K)) > 0.3f;
@@ -94,7 +96,8 @@ void AVletPawn::LetOpController()
 	if (!bController)      // net opgepakt: heet de onderste knop A, kruisje of B?
 	{
 		const UInputDeviceSubsystem* Apparaten = UInputDeviceSubsystem::Get();
-		if (Apparaten) vletspel::zet_pad_soort(TCHAR_TO_UTF8(*Apparaten->GetMostRecentlyUsedHardwareDevice(Speler->GetPlatformUserId()).HardwareDeviceIdentifier.ToString()));
+		if (*vletpad::Naam()) vletspel::zet_pad_soort(vletpad::Naam());
+		else if (Apparaten) vletspel::zet_pad_soort(TCHAR_TO_UTF8(*Apparaten->GetMostRecentlyUsedHardwareDevice(Speler->GetPlatformUserId()).HardwareDeviceIdentifier.ToString()));
 	}
 	bController = true;
 }
@@ -107,7 +110,12 @@ void AVletPawn::BeginPad()
 /// Valt de controller uit terwijl je ermee vaart, dan gaat het spel op pauze.
 void AVletPawn::PadAanUit(EInputDeviceConnectionState Nu, FPlatformUserId, FInputDeviceId)
 {
-	if (Nu != EInputDeviceConnectionState::Disconnected || !bController || !bGeladen || bPadFoto) return;
+	if (Nu == EInputDeviceConnectionState::Disconnected) PadValtWeg();
+}
+
+void AVletPawn::PadValtWeg()
+{
+	if (!bController || !bGeladen || bPadFoto) return;
 	bController = false;
 	if (!bMenu && !LesSchermOpen()) DrukMenu();
 	BerichtTekst = TEXT("Controller losgekoppeld");

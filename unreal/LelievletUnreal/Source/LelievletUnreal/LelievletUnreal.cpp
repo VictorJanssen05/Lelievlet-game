@@ -6,14 +6,15 @@
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "Modules/ModuleManager.h"
+#include "VletAnderPad.h"
 #include "VletHulp.h"
 #include "../../../zeilkern/spel/gebied.h"
 
 /// Wie de vorige keer in Harderhaven stopte, begint daar ook weer: zonder dit laadt eerst de hele plas en daarna pas Harderhaven.
 class FLelievletModule : public FDefaultGameModuleImpl
 {
-	virtual void StartupModule() override { Wacht = FCoreDelegates::GetOnPostEngineInit().AddStatic(&FLelievletModule::KiesLevel); }
-	virtual void ShutdownModule() override { FCoreDelegates::GetOnPostEngineInit().Remove(Wacht); }
+	virtual void StartupModule() override { Wacht = FCoreDelegates::GetOnPostEngineInit().AddStatic(&FLelievletModule::KiesLevel); PadWacht = FCoreDelegates::GetOnPostEngineInit().AddStatic(&vletpad::Begin); }
+	virtual void ShutdownModule() override { FCoreDelegates::GetOnPostEngineInit().Remove(Wacht); FCoreDelegates::GetOnPostEngineInit().Remove(PadWacht); vletpad::Einde(); }
 
 	static void KiesLevel()
 	{
@@ -29,7 +30,7 @@ class FLelievletModule : public FDefaultGameModuleImpl
 		UGameMapsSettings::SetGameDefaultMap(Level);
 	}
 
-	FDelegateHandle Wacht;
+	FDelegateHandle Wacht, PadWacht;
 };
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FLelievletModule, LelievletUnreal, "LelievletUnreal");

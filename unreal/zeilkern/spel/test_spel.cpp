@@ -110,6 +110,7 @@ int test_uitwijken();
 int test_ribgevoel(VletSpel& s);
 int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
+int test_pad_ander();                // test_pad_ander.cpp
 int test_harderhaven(const std::string& spel);
 int test_klanken(const std::string& spel);
 int test_vlagen(VletSpel& s);             // test_vlagen.cpp
@@ -145,7 +146,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "drenkeling") return test_drenkeling(s);
 	if (argc > 3 && std::string(argv[3]) == "loefkant") return test_loefkant(s);
 	if (argc > 4 && std::string(argv[3]) == "voordoen") return test_voordoen(s, argv[4]);
-	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
+	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s) + test_pad_ander();
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);
 	if (argc > 3 && std::string(argv[3]) == "zwanen") return test_zwanen(spel);
@@ -252,7 +253,7 @@ int main(int argc, char** argv) {
 		std::printf("%s menu, windkracht %d: hoogstens %.1f knopen, %.0f kg water\n", vrij ? "[GOED]" : "[FOUT]", bft, hard, s.meters().water_kg);
 	}
 	s.zet_windkracht(4.0);
-	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_uitwijken() + test_vrij(s);      // harderhaven, klank, onderweg, walscouts en de sluizen draait test.sh ernaast
+	mis += test_aanleggen(s) + test_wal(s, spel) + test_groei(s, "") + test_motorvaart(s) + test_sleep(s) + test_dek(s) + test_helling(s, argv[2]) + test_wachtschip(s) + test_pad(s) + test_pad_ander() + test_uitleg(spel) + test_instellen(s) + test_bedienen(s) + test_tips(s) + test_ribgevoel(s) + test_minikaart(s) + test_uitwijken() + test_vrij(s);      // harderhaven, klank, onderweg, walscouts en de sluizen draait test.sh ernaast
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);

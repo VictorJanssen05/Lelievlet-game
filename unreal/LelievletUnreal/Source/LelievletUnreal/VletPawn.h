@@ -131,6 +131,7 @@ private:
 	void DrukMenu();
 	void BeginPad();
 	void PadAanUit(EInputDeviceConnectionState Nu, FPlatformUserId Speler, FInputDeviceId Apparaat);
+	void PadValtWeg();
 	vletspel::PadStand LeesPadStand() const;
 	void LeesPad(float DeltaSeconds, vletspel::Invoer& In);
 	void MaakPadBeeld(bool bVaart);

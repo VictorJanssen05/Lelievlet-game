@@ -12,6 +12,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Plaatjes in het actiewiel | `spel/wiel_iconen.cpp` | `wiel_icoon`, `heeft_icoon` |
 | Hoe het actiewiel en de knoppenkaart eruitzien | `spel/wiel_beeld.cpp` | `teken_wiel`, `teken_kaart` |
 | Namen van de knoppen op Xbox, PlayStation en Nintendo | `spel/pad_namen.cpp` | `zet_pad_soort`, `pad_naam`, `pad_tekst` |
+| PlayStation- en Switch-controllers, die Unreal zelf niet kent | `spel/pad_ander.cpp` (indeling van de berichten), `spel/pad_lezer.cpp` (Windows), `Source/VletAnderPad.cpp` (doorgeven aan Unreal) | `lees_pad_bericht`, `volg`, `zoek_pad`, `Beeld` |
 | Controller uitlezen, trillen, losgekoppeld, foto's (`-padfoto`) | `Source/VletPad.cpp` | `LeesPad`, `MaakPadBeeld`, `PadAanUit`, `PadFotos` |
 | Wind draaien, meer of minder wind | `spel/vlet_bestuur.cpp` | `kies_wind`, `gewone_wind` |
 | Wat een toets met de boot doet | `spel/vlet_bestuur.cpp` | `bestuur` |
