@@ -214,6 +214,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur: touwen en licht in de stuurhut tekenen, foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `TekenLamp`, `AvontuurFotos` |
 | Avontuur op zijn echte maat, en de stootblokken als losse delen | `gereedschap/avontuur_maat.py` | `krimp`, `blokken`, `getallen`, `beeld` |
 | Mast, want en kachelpijp van de Avontuur als losse delen, plat onder een lage brug | `gereedschap/avontuur_mast.py`, `zeilkern/spel/vlet_avontuur.cpp`, `zeilkern/spel/motorboot_beeld.cpp` | `MAST_OM`, `MAST_PLAT`, `B_MAST`, `B_WANT_WEG` |
+| Avontuur: het model naar de 3D-scan, alle losse delen en hun plek | `gereedschap/avontuur/maak_avontuur.py` | `delen`, `beeld`, `lijnen`, `vorm`, `hoogtes` |
+| Avontuur: romp, banden, reling, dek en onderwaterschip | `gereedschap/avontuur/romp.py` | `huid`, `banden`, `vloer`, `onderwater` |
+| Avontuur: roefen, luiken, ramen, letters; de stuurhut | `gereedschap/avontuur/opbouw.py`, `gereedschap/avontuur/stuurhut.py` | `lange_roef`, `roef_achter`, `wanden`, `zijden` |
+| Avontuur: ankerlier, boeien, touwen; mast, roer, plank, stootblokken | `gereedschap/avontuur/dekspullen.py`, `gereedschap/avontuur/losse_delen.py` | `ankerlier`, `boei`, `roer`, `mast`, `stootblok` |
+| Avontuur: kleuren, tranenplaat, zonnepanelen | `gereedschap/avontuur/stoffen.py` | `KLEUREN`, `tranenplaat`, `zonnepaneel` |
 | Avontuur: losse delen uit Godot halen | `gereedschap/export/avontuur.gd` | `leg`, `bolders` |
 | Rondlopen op een schip: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
 | Op een schip staan en lopen, voor elk dek gelijk | `wal/schipdek.cpp` | `vloer`, `loop`, `onthoud` |
