@@ -16,7 +16,7 @@ constexpr double STAP = 0.34;                         // s per stap
 constexpr double KAST = 0.17, KAST_HOOG = 0.34;       // m: zo ver naast het midden blijven zijn voeten, en zo hoog gaat zijn enkel eroverheen
 constexpr double HOOFD = 0.86;                        // m van zijn heup tot boven zijn kruin
 constexpr double ACHTERUIT = 0.16, ACHTEROVER = 0.40;      // m en rad; verder naar achteren kunnen zijn knieën niet over de rand van het dek
-constexpr double BUK = 1.42, BUK_ROER = 1.68;                          // rad, diep genoeg om onder de giek door te kunnen; achterin zit je hoger
+constexpr double BUK = 1.42, BUK_ROER = 1.74;                          // rad, diep genoeg om onder de giek door te kunnen; achterin zit je hoger
 double glad(double a, double b, double x) { return zeil::smoothstep(a, b, x); }
 double naar_toe(double x, double doel, double stuk) { return x + std::clamp(doel - x, -stuk, stuk); }
 }
