@@ -231,6 +231,23 @@ var wrik_kracht: float = 0.0        # N, stuwkracht van de wrikriem (0 als je ni
 var afduw_t: float = 0.0            # s, zo lang kun je na de laatste aanraking nog afduwen
 const AFDUW_N := 280.0
 const AFDUW_NA := 1.5
+# ---- Roeien: twee roeiers naast elkaar op de voorste doft, elk met een riem van 3,12 m (het model van de vlet) ----
+const ROEI_DOL := Vector2(-0.02, 0.87)      # m, de dollen: x, en z aan stuurboord
+const ROEI_BINNEN := 0.645                  # m van de dol tot het midden van zijn twee handen, plat gemeten: de riem ligt schuin
+const ROEI_BUITEN := 1.85                   # m van de dol tot het midden van het blad onder water
+const ROEI_BLAD := 0.105                    # m2, Cd x oppervlak: 0,70 m blad van gemiddeld 0,10 m breed in het water, Cd 1,5
+const ROEI_UITSLAG := 0.44                  # rad naar voren en naar achteren: 0,55 m aan het handvat
+const ROEI_N := 350.0                       # N die een roeier aan een stilstaand handvat trekt; hoe sneller het gaat, hoe minder
+const ROEI_VLUG := 3.0                      # m/s, zo snel kan hij het handvat zonder weerstand trekken
+const ROEI_TERUG := 1.15                    # s om het blad door de lucht terug te brengen
+const ROEI_STRIJK := 0.6                    # deel van de kracht dat overblijft als hij het handvat van zich af duwt
+const WRIKKER_WIND := 0.40                  # m2, zoveel meer wind vangt de stuurman als hij staat te wrikken
+var roei_kracht: float = 0.0        # N naar voren van de twee riemen samen
+var roei_x: float = 0.5             # waar het handvat is: 0 ver naar achteren in de boot (inpik), 1 bij zijn buik (uitpik)
+var roei_diep: bool = false         # de bladen zijn in het water
+var roei_draai: float = 0.0         # rad/s van de riemen om de dol
+var _roei_t: float = 0.0            # s dat het blad al door de lucht teruggaat
+var _roei_van: float = 0.5
 var _was_on_land: bool = false
 var flooded: bool = false
 var crew_side: float = 1.0
@@ -661,6 +678,11 @@ func _golfkracht(hs: float, tp: float, richting_lichaam: float, u_speed: float) 
 
 func reset_state(start_x: float, start_z: float, compass_heading: float) -> void:
 	pos = Vector3(start_x, 0.04, start_z)
+	roei_x = 0.5
+	roei_diep = false
+	roei_draai = 0.0
+	roei_kracht = 0.0
+	_roei_t = 0.0
 	yaw = PI * 0.5 - compass_heading
 	pitch = 0.0
 	phi = 0.0
@@ -1012,7 +1034,7 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 
 	# ---- 1. Dynamic 3D crew weight CG (2..4 scouts) + Gerstner 3D wave orbitals + 102-tri exact waterline hydrostatics ----
 	hydro.step_bilge(basis, dt)
-	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count, bool(input.get("wrikstand", false)))
+	hydro.update_crew_mass(_actual_crew_trim_x, _actual_crew_hike_z, auto_hike, phi, pitch, crew_count, bool(input.get("wrikstand", false)), bool(input.get("roeistand", false)))
 	mass = hydro.total_mass
 	x_cg_vs = hydro.cg_local.x + 2.85
 	var vel_w := get_world_velocity()
@@ -1194,7 +1216,8 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 	var w_cfg: Dictionary = cfg["weerstand"]
 	var cphi := cos(phi); var sphi := sin(phi)
 	var aw_hull: Vector3 = wind_at_local.call(Vector3(0.0, 0.5, 0.0))
-	var qah := 0.5 * RHO_A * float(w_cfg["windvang_cd"]) * float(w_cfg["windvang_romp_bemanning_m2"]) * aw_hull.length()
+	var vang := float(w_cfg["windvang_romp_bemanning_m2"]) + (WRIKKER_WIND if bool(input.get("wrikstand", false)) else 0.0)
+	var qah := 0.5 * RHO_A * float(w_cfg["windvang_cd"]) * vang * aw_hull.length()
 	var f_hull_wind := qah * aw_hull
 	var r_hull_wind := Vector3(0.0, 0.5, 0.0) - cg_l
 	var m_hull_wind := r_hull_wind.cross(f_hull_wind)
@@ -1757,7 +1780,11 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 	# vooruit: de boot stuurt achteruit zoals met het roer. Lig je ergens tegenaan, dan duwt de bemanning af op de
 	# steiger, de paal, de wal of de andere boot: twee man samen ~280 N, tot je er goed los van bent.
 	var wrik := clampf(float(input.get("wrik", 0.0)), -1.0, 1.0)
+	var roei := clampf(float(input.get("roei", 0.0)), -1.0, 1.0)
 	afduw_t = AFDUW_NA if in_contact or on_land or grond_romp > 0.0 else maxf(0.0, afduw_t - dt)
+	if roei < 0.0 and afduw_t > 0.0:      # wie roeit duwt met zijn riem af
+		wrik = roei
+		roei = 0.0
 	wrik_kracht = 0.0
 	if wrik != 0.0 and in_water > 0.0:
 		var t_wrik := (AFDUW_N if wrik < 0.0 and afduw_t > 0.0 else 110.0) * wrik * clampf(1.0 - signf(wrik) * u / 1.5, 0.0, 1.2)
@@ -1768,6 +1795,17 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 		fy_tot += f_lat_w
 		n_tot += wrik_x * f_lat_w
 		wrik_kracht = t_wrik
+	_roei_slag(roei if in_water > 0.0 else 0.0, dt)
+	if roei_diep:
+		var hoek := lerpf(-ROEI_UITSLAG, ROEI_UITSLAG, roei_x)
+		for kant: float in [-1.0, 1.0]:
+			var f_blad := _roei_blad(hoek, roei_draai, kant)
+			var f_voor := f_blad * cos(hoek)
+			var f_bak := -kant * f_blad * sin(hoek)
+			fx_tot += f_voor
+			fy_tot += f_bak
+			n_tot += (ROEI_DOL.x - ROEI_BUITEN * sin(hoek)) * f_bak + kant * (ROEI_DOL.y + ROEI_BUITEN * cos(hoek)) * f_voor
+			roei_kracht += f_voor
 	var i_roll := hydro.inertia_local.x
 	var i_yaw := hydro.inertia_local.y
 	var i_pitch := hydro.inertia_local.z
@@ -2075,3 +2113,54 @@ func _stap(input: Dictionary, env: EnvState, lake: LakeData, dt: float) -> Dicti
 		"speed": sqrt(u * u + v * v),
 		"vx": u,
 	}
+
+
+## Een riem (kant 1 stuurboord, -1 bakboord) die met draai rad/s om de dol gaat: de kracht van het water op het blad, haaks op de riem.
+## Het blad slipt door het water: die kracht gaat met het kwadraat van het verschil tussen hoe snel het blad gaat en hoe snel de boot
+## daar vaart. Vaart de boot harder, dan moet de roeier dus sneller trekken voor dezelfde kracht.
+func _roei_blad(hoek: float, draai: float, kant: float) -> float:
+	var bx := ROEI_DOL.x - ROEI_BUITEN * sin(hoek)
+	var bz := ROEI_DOL.y + ROEI_BUITEN * cos(hoek)
+	var slip := draai * ROEI_BUITEN - (u + r * kant * bz) * cos(hoek) + kant * sin(hoek) * (v + r * bx)
+	return 0.5 * RHO_W * ROEI_BLAD * slip * absf(slip)
+
+
+## Een stap van de roeislag: het blad gaat door het water van inpik naar uitpik (strijken: andersom) en door de lucht terug. Hoe snel de
+## haal gaat volgt uit de kracht van de roeiers tegen die van het water; dat evenwicht wordt gezocht door steeds te halveren.
+func _roei_slag(roei: float, dt: float) -> void:
+	roei_kracht = 0.0
+	roei_draai = 0.0
+	if roei == 0.0:      # rust: de bladen uit het water, de riemen dwars
+		roei_diep = false
+		_roei_t = 0.0
+		roei_x = move_toward(roei_x, 0.5, dt * 0.6)
+		return
+	var heen := signf(roei)
+	var eind := 1.0 if heen > 0.0 else 0.0
+	if not roei_diep:
+		if _roei_t <= 0.0:
+			_roei_van = roei_x
+		_roei_t += dt
+		roei_x = lerpf(_roei_van, 1.0 - eind, smoothstep(0.0, 1.0, _roei_t / ROEI_TERUG))
+		if _roei_t < ROEI_TERUG:
+			return
+		roei_diep = true
+		_roei_t = 0.0
+	var hoek := lerpf(-ROEI_UITSLAG, ROEI_UITSLAG, roei_x)
+	var deel := absf(roei_x - (1.0 - eind))      # zo ver is de haal
+	var kracht := ROEI_N * (0.35 + 0.65 * absf(roei)) * (1.0 if heen > 0.0 else ROEI_STRIJK) * clampf(minf(0.45 + 3.5 * deel, 0.45 + 3.5 * (1.0 - deel)), 0.0, 1.0)
+	var laag := 0.0
+	var hoog := ROEI_VLUG / ROEI_BINNEN
+	for i in range(14):
+		var om := 0.5 * (laag + hoog)
+		var water := heen * (_roei_blad(hoek, heen * om, -1.0) + _roei_blad(hoek, heen * om, 1.0)) * ROEI_BUITEN
+		var trek := 2.0 * kracht * (1.0 - om * ROEI_BINNEN / ROEI_VLUG) * ROEI_BINNEN
+		if water < trek:
+			laag = om
+		else:
+			hoog = om
+	roei_draai = heen * 0.5 * (laag + hoog)
+	roei_x = clampf(roei_x + roei_draai * dt / (2.0 * ROEI_UITSLAG), 0.0, 1.0)
+	if absf(roei_x - eind) < 0.001:      # uitpik
+		roei_diep = false
+		_roei_t = 0.0

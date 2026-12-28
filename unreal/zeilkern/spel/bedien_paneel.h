@@ -40,7 +40,7 @@ private:
 	std::vector<Schuif> schuiven;
 	std::vector<Knop> knoppen;
 	std::vector<Zet> zetten;
-	void leg();
+	void leg(int minst);      // minst: zoveel scouts zijn er zeker aan boord
 	double maat(bool links) const;
 	Muis naar(const Muis& m, bool links) const;      // de muis in de maten van zo'n blok
 };

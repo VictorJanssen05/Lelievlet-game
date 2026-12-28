@@ -77,6 +77,7 @@ bool LesSpel::stap(double dt, double klap) {
 	switch (loop->stap(phys, env, inp, dt)) {
 		case LesLoop::KLAAR:
 			roep("Goed zo!");
+			gelukt++;
 			coach.reset();
 			leg_spullen();
 			return true;
@@ -86,7 +87,8 @@ bool LesSpel::stap(double dt, double klap) {
 			return false;
 		case LesLoop::EINDE:
 			roep("Klaar!");
-			klaar_t = loop->opdracht().soort == "drenkeling" ? 13.0 : 1.6;      // dan zie je hem nog aan boord klimmen
+			gehaald++;
+			klaar_t = loop->opdracht().soort == "drenkeling" ? 13.0 : 2.8;      // dan zie je hem nog aan boord klimmen
 			leg_spullen();
 			return true;
 		default: return true;

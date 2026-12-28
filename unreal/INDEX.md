@@ -68,6 +68,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Handen aan helmstok en schoot tijdens het overstappen | `spel/overstap_handen.cpp` | `pak_stok`, `stuurhanden`, `fokhanden` |
 | Zeilen hijsen, strijken en reven: fokkenmaat bij de mast, hand over hand aan de val of aan de giek; de vallen langs de mast | `spel/overstap_hijs.cpp`, de lijnen in `spel/vlet_boot.cpp` | `kijk_zeil`, `ga_staan`, `trek_val`, `aan_giek`; test `spel/test_hijs.cpp`, `spel/test_reven.cpp` |
 | Wrikken in beeld: de riem door het wrikgat, de stuurman die staat; ook bij andere boten | `spel/wrikker.cpp`, wanneer in `spel/wrik_beeld.cpp`; de riem uit de romp: `gereedschap/wrikriem.py` (na export.gd) | `volg`, `sta`, `teken_wrikken`, `wrik_ander`; test `spel/test_wrikken.cpp` |
+| Roeien: twee man op de voorste doft, elk een riem; de krachten staan in `scripts/core/boat_physics.gd` (`ROEI_`) | `spel/roeier.cpp`, wanneer in `spel/roei_beeld.cpp`, de toetsen in `spel/vlet_roeien.cpp`; de dollen: `gereedschap/dol.py` | `Roeier::volg`, `teken_roeien`, `roei_ander`, `wissel_roeien`, `trek_riemen`; test `spel/test_roeien.cpp` |
 | Een vuist om een touw of riem | `spel/vuist.cpp` | `draai_vuist` |
 | Iemand die zit verplaatsen: heupen, voeten, handen, ellebogen | `wal/lijf_verzet.cpp`, rekenwerk in `wal/lijf_reken.h` | `verzet`, `werk_op`, `draai_mee`, `palm_in`, `Draai` |
 | Mensen lichter tekenen op afstand | `Python/plas/mensen.py` | `LICHTER`, `maak_lichter` |
@@ -210,12 +211,19 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen: aanhaken, losgooien, de lijn in beeld | `spel/vlet_sleep.cpp` | `wissel_sleep`, `trek_sleep`, `span_lijn` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
+| Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
+| Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
 | Avontuur: hoe hard een landvast trekt | `boten/trossen.cpp` | `kracht`, `zet` |
 | Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
 | Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |
 | Avontuur: touwen en licht in de stuurhut tekenen, foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `TekenLamp`, `AvontuurFotos` |
 | Avontuur op zijn echte maat, en de stootblokken als losse delen | `gereedschap/avontuur_maat.py` | `krimp`, `blokken`, `getallen`, `beeld` |
 | Mast, want en kachelpijp van de Avontuur als losse delen, plat onder een lage brug | `gereedschap/avontuur_mast.py`, `zeilkern/spel/vlet_avontuur.cpp`, `zeilkern/spel/motorboot_beeld.cpp` | `MAST_OM`, `MAST_PLAT`, `B_MAST`, `B_WANT_WEG` |
+| Avontuur: het model naar de 3D-scan, alle losse delen en hun plek | `gereedschap/avontuur/maak_avontuur.py` | `delen`, `beeld`, `lijnen`, `vorm`, `hoogtes` |
+| Avontuur: romp, banden, reling, dek en onderwaterschip | `gereedschap/avontuur/romp.py` | `huid`, `banden`, `vloer`, `onderwater` |
+| Avontuur: roefen, luiken, ramen, letters; de stuurhut | `gereedschap/avontuur/opbouw.py`, `gereedschap/avontuur/stuurhut.py` | `lange_roef`, `roef_achter`, `wanden`, `zijden` |
+| Avontuur: ankerlier, boeien, touwen; mast, roer, plank, stootblokken | `gereedschap/avontuur/dekspullen.py`, `gereedschap/avontuur/losse_delen.py` | `ankerlier`, `boei`, `roer`, `mast`, `stootblok` |
+| Avontuur: kleuren, tranenplaat, zonnepanelen | `gereedschap/avontuur/stoffen.py` | `KLEUREN`, `tranenplaat`, `zonnepaneel` |
 | Avontuur: losse delen uit Godot halen | `gereedschap/export/avontuur.gd` | `leg`, `bolders` |
 | Rondlopen op een schip: stuur loslaten, meebewegen | `spel/vlet_dek.cpp` | `laat_stuur_los`, `draag` |
 | Op een schip staan en lopen, voor elk dek gelijk | `wal/schipdek.cpp` | `vloer`, `loop`, `onthoud` |
@@ -232,6 +240,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| De bemanning juicht bij een finish of gehaalde les, en voelt een botsing | `spel/meeleven.cpp`, `wal/lijf_groet.cpp` | `Meeleven::stap`, `Lijf::juich`; test `spel/test_meeleven.cpp` |
 | Wie er overboord ligt: water trappelen, naar je kijken, zwaaien | `spel/drenkeling.cpp` | `Drenkeling::stap`; test `spel/test_drenkeling.cpp` |
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
