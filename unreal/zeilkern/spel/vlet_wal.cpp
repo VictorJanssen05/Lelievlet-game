@@ -83,9 +83,9 @@ void VletSpel::Binnen::in_uit() {
 
 /// Niemand aan boord van de vlet: roer los, schoten los.
 void VletSpel::Binnen::laat_vlet_los() {
-	for (const char* k : {"rudder", "player", "wrik", "crew_hike_z"}) invoer[k] = 0.0;
+	for (const char* k : {"rudder", "player", "wrik", "roei", "crew_hike_z"}) invoer[k] = 0.0;
 	invoer["sheet"] = invoer["jib_sheet"] = 1.0;
-	invoer["free_helm"] = invoer["wrikstand"] = false;
+	invoer["free_helm"] = invoer["wrikstand"] = invoer["roeistand"] = false;
 	vast_roer = NAN;
 }
 

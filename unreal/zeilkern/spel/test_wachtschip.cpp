@@ -2,7 +2,6 @@
 #include <cmath>
 #include <cstdio>
 
-#include "../wal/avontuurdek.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -27,9 +26,7 @@ int test_wachtschip(VletSpel& s) {
 		const double x = p.x - h.plek.x, z = p.z - h.plek.z;
 		return Punt{x * h.x.x + z * h.x.z, p.y - h.plek.y, x * h.z.x + z * h.z.z};
 	};
-	const auto loop = [&](double x, double z, double tijd) {      // langs en dwars in de maten van Godot
-		x *= Avontuurdek::MAAT_X;
-		z *= Avontuurdek::MAAT_Z;
+	const auto loop = [&](double x, double z, double tijd) {      // langs en dwars, m
 		for (int i = 0; i < static_cast<int>(tijd * 60.0); i++) {
 			const Punt l = lok();
 			if (std::hypot(x - l.x, z - l.z) < 0.12) return true;
@@ -57,11 +54,11 @@ int test_wachtschip(VletSpel& s) {
 	meld(s.aan_stuur() == NR && s.meters().motor_vast && touw > 100 && deel("plank").zichtbaar && deel("kussens").zichtbaar, "ligt vast met vier lijnen (stukjes touw, graden roer)", static_cast<double>(touw), s.meters().motor_roer);
 	tik(wissel);
 	meld(s.te_voet() && s.meters().op_dek && s.meters().in_kajuit && s.meters().bij_wiel, "stuur losgelaten: in de stuurhut (langs, hoogte)", lok().x, lok().y);
-	const bool uit = loop(-6.335, 0.7, 4.0) && loop(-6.335, 1.9, 5.0);
+	const bool uit = loop(-6.755, 0.7, 4.0) && loop(-6.755, 1.46, 5.0);
 	meld(uit && s.meters().op_dek && !s.meters().in_kajuit, "door de deur naar het gangboord (dwars, hoogte)", lok().z, lok().y);
-	meld(loop(-6.335, 3.7, 6.0) && !s.meters().op_dek && !s.meters().zwemt, "over de loopplank de steiger op (dwars, hoogte)", lok().z, s.loper().y);
-	meld(loop(-6.335, 1.9, 6.0) && s.meters().op_dek, "en weer aan boord (dwars, hoogte)", lok().z, lok().y);
-	loop(8.9, 1.9, 40.0);
+	meld(loop(-5.9, 1.46, 4.0) && loop(-5.9, 3.06, 6.0) && !s.meters().op_dek && !s.meters().zwemt, "over de loopplank de steiger op (dwars, hoogte)", lok().z, s.loper().y);
+	meld(loop(-5.9, 1.46, 6.0) && s.meters().op_dek, "en weer aan boord (dwars, hoogte)", lok().z, lok().y);
+	loop(9.2, 1.6, 40.0);
 	const std::string bolder = s.meters().bolder;
 	meld(bolder == "voorspring losgooien", ("bij de bolder voor: " + bolder).c_str(), lok().x, lok().z);
 	tik(vast);
@@ -70,8 +67,8 @@ int test_wachtschip(VletSpel& s) {
 	tik(niets, 600);
 	Punt p = schip().boot.plek;
 	meld(std::hypot(p.x - box.x, p.z - box.z) < 0.6 && s.meters().op_dek, "de andere drie houden hem op zijn plek (m)", std::hypot(p.x - box.x, p.z - box.z), 0.0);
-	loop(-6.335, 1.9, 40.0);
-	const bool binnen = loop(-6.335, 0.7, 5.0) && loop(-6.55, 0.0, 5.0);
+	loop(-6.755, 1.46, 40.0);
+	const bool binnen = loop(-6.755, 0.7, 5.0) && loop(-6.94, 0.0, 5.0);
 	meld(binnen && s.meters().bij_wiel && s.meters().kan_motorboot == "Avontuur", "terug bij het stuurwiel (langs, dwars)", lok().x, lok().z);
 	tik(wissel);
 	meld(s.aan_stuur() == NR && s.meters().landvasten.find("koplijn") == 0, ("aan het stuur, vast: " + s.meters().landvasten).c_str(), 0.0, 0.0);
@@ -94,7 +91,7 @@ int test_wachtschip(VletSpel& s) {
 	const double dak = deel("dak").plek.x;
 	tik(hut);
 	tik(niets, 60 * 9);
-	meld(s.meters().stuurhut_laag && dak - deel("dak").plek.x > 2.9 * Avontuurdek::MAAT_X && !deel("zijwand_bb").zichtbaar && !deel("bovendeur_sb_glas").zichtbaar && deel("deur_sb").zichtbaar, "stuurhut omlaag (m dat het dak schuift, hoogte)", dak - deel("dak").plek.x, deel("dak").plek.y);
+	meld(s.meters().stuurhut_laag && dak - deel("dak").plek.x > 2.7 && !deel("zijwand_bb").zichtbaar && !deel("bovendeur_sb_glas").zichtbaar && deel("deur_sb").zichtbaar, "stuurhut omlaag (m dat het dak schuift, hoogte)", dak - deel("dak").plek.x, deel("dak").plek.y);
 	tik(terug);
 	tik(niets, 30);
 	p = schip().boot.plek;
@@ -104,7 +101,7 @@ int test_wachtschip(VletSpel& s) {
 		s.leg_motorboot(static_cast<int>(NR), -4306.0 + 0.862 * m, 112.0 - 0.507 * m, 239.5);
 		tik(niets, 5);
 	};
-	const auto top = [&] { const Houding& h = deel("mast"); return h.plek.y + h.y.y * 5.5; };
+	const auto top = [&] { const Houding& h = deel("mast"); return h.plek.y - h.x.y * 0.59 + h.y.y * 5.64; };      // hij helt zelf al 6 graden naar achteren
 	tik(hut);      // weer omhoog
 	tik(niets, 60 * 9);
 	bij_brug(75.0);

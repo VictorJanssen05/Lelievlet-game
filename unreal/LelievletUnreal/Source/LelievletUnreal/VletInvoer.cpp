@@ -45,6 +45,8 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 	In.stormfok = Drukt(STORMFOK_OM);
 	In.stootwillen = Drukt(STOOTWILLEN);
 	In.hozen = Drukt(HOZEN);
+	In.wrikken = Drukt(WRIKKEN_OM);
+	In.roeien = Drukt(ROEIEN_OM);
 	In.vanzelf_uitzitten = Drukt(UITZIT_AUTO);
 	In.vastmaken = Drukt(VASTMAKEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);

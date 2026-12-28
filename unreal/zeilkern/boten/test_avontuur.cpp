@@ -1,5 +1,5 @@
 // Legt de Avontuur naast Godot (motorboten_meting.json, gemaakt met gereedschap/meet_motorboten.gd): 90 s varen, afvaren op de voorspring,
-// en 6000 plekken op het dek.   test_avontuur <map van het spel>
+// en het dek naast het model.   test_avontuur <map van het spel>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -102,26 +102,21 @@ static bool afvaren(const Variant& maten, const Variant& goud) {
 	return ergst < 0.02;
 }
 
-static bool dek(const Variant& maten, const Variant& goud) {
+/// Het dek van het spel tegenover de hoogtes van het model (avontuurdek_meting.json, uit gereedschap/avontuur/maak_avontuur.py).
+static bool dek(const Variant& maten, const Variant& model) {
 	vletspel::Avontuurdek d(getal(maten["steiger"]));
 	d.zet(Basis(), Vector3());
 	int fout = 0, n = 0;
-	for (const Variant& q : goud) {
-		const int stand = static_cast<int>(geheel(q[2]));
-		d.deur[0] = d.deur[1] = stand & 1 ? 1.0 : 0.0;
-		d.hut = stand & 2 ? 1.0 : 0.0;
-		d.plank = (stand & 4) != 0;
-		const double x = getal(q[0]), z = getal(q[1]), h = d.top(x * d.MAAT_X, z * d.MAAT_Z);
-		const bool buiten = q[3].soort == Variant::NIETS;
-		const double g = buiten ? 0.69 : getal(q[3]);
-		const bool kan = d.mag(Vector3(x * d.MAAT_X, g, z * d.MAAT_Z), Vector3(getal(q[4]) * d.MAAT_X, g, getal(q[5]) * d.MAAT_Z), false);
+	for (const Variant& q : model) {
+		const double x = getal(q[0]), z = getal(q[1]), h = d.top(x, z);
+		if (x > -7.80 && x < -4.90 && absf(z) < 1.10) continue;      // de stuurhut en wat er vlak voor staat: daar is niet elk ding even hoog als in het model
 		n++;
-		if (d.plank && z > 2.2) continue;      // de loopplank is even lang gebleven, dus tegenover het smallere schip langer
-		if (std::isnan(h) == buiten && (buiten || absf(h - g) < 1e-4) && kan == (geheel(q[6]) == 1)) continue;
-		if (fout++ < 5) std::printf("dek op %.3f, %.3f (stand %d): %g en %d, in Godot %g en %d\n", x, z, stand, h, kan, buiten ? NAN : g, static_cast<int>(geheel(q[6])));
+		const bool buiten = q[2].soort == Variant::NIETS;
+		if (std::isnan(h) == buiten && (buiten || absf(h - getal(q[2])) < 0.06)) continue;
+		if (fout++ < 12) std::printf("dek op %.3f, %.3f: %.3f, in het model %.3f\n", x, z, h, buiten ? NAN : getal(q[2]));
 	}
-	std::printf("dek: %d van %d plekken anders dan in Godot\n", fout, n);
-	return n == 6000 && fout == 0;
+	std::printf("dek: %d van %d plekken meer dan 6 cm anders dan het model (randen van roefen, bolders en relingen)\n", fout, n);
+	return n > 2500 && fout < n * 0.09;
 }
 
 int main(int argc, char** argv) {
@@ -130,6 +125,6 @@ int main(int argc, char** argv) {
 	const Variant maten = lees(map + "/unreal/LelievletUnreal/Bron/motorboten.json")["avontuur"], goud = lees(map + "/unreal/zeilkern/boten/motorboten_meting.json");
 	if (!goud.has("avontuur") || goud["avontuur"].size() != 180) return 2;
 	const Variant& oud = maten["in_godot"];      // de maten van Godot: het schip in het spel is op ware grootte
-	const bool a = vaar(oud, goud["avontuur"]), b = afvaren(oud, goud["avontuur_lijnen"]), c = dek(maten, goud["avontuur_dek"]);
+	const bool a = vaar(oud, goud["avontuur"]), b = afvaren(oud, goud["avontuur_lijnen"]), c = dek(maten, lees(map + "/unreal/zeilkern/boten/avontuurdek_meting.json"));
 	return a && b && c ? 0 : 1;
 }

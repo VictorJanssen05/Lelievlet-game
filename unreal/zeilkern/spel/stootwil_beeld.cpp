@@ -10,7 +10,7 @@ void VletSpel::Binnen::teken_stootwillen(double dt) {
 		if (wie < 0) return k;
 		const Overstap& gang = mensen.gang(wie);
 		const bool lijn = wie < 3 && sluis_hand[wie - 1].f > 0.0;
-		k.mag = !lijn && !gang.onderweg() && gang.bij_mast() <= 0.0 && gang.duikt() < 0.1 && gang.hangt() < 0.3 && !(hozer.bezig() && hozer.wie == wie) && !(zwaardhand.bezig() && zwaardhand.wie == wie);
+		k.mag = !lijn && !roeier.bezig() && !gang.onderweg() && gang.bij_mast() <= 0.0 && gang.duikt() < 0.1 && gang.hangt() < 0.3 && !(hozer.bezig() && hozer.wie == wie) && !(zwaardhand.bezig() && zwaardhand.wie == wie);
 		return k;
 	};
 	const bool iemand = !film && !schouw && stoot != 0 && aan_stuur < 0 && aantal > 1 && !helling->droog();

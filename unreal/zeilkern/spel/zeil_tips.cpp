@@ -76,7 +76,7 @@ std::string zeiltip_tekst(const Meters& m, const MeterVraag& v) {
 		case ZeilTip::SPIEGEL_DIEP: return doe("De achterkant ligt te diep. Bemanning naar voren", BEM_VOOR, "");
 		case ZeilTip::DRIJFT_AF: return m.zwaard < 0.5 ? doe("Je drijft opzij weg. Zwaard omlaag", ZWAARD_OP_NEER, "B") : "Te weinig vaart: je drijft opzij weg";
 		case ZeilTip::KLEM: 
-			if (m.wrikt) return "Je ligt klem. Houd " + (v.controller ? pad_tekst("LT") : toets_naam(GROOT_VIER)) + " vast om af te duwen";
+			if (m.wrikt || m.roeit) return "Je ligt klem. Houd " + (v.controller ? pad_tekst("LT") : toets_naam(GROOT_VIER)) + " vast om af te duwen";
 			return "Je ligt klem. Strijk de zeilen om af te duwen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast en kies Wrikken" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK));
 		case ZeilTip::IN_WIND_LINKS:
 		case ZeilTip::IN_WIND_RECHTS: {      // met de fok bak draait de boeg het snelst weg

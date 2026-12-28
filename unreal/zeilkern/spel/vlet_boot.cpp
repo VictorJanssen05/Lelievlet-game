@@ -5,7 +5,7 @@
 
 namespace vletspel {
 
-const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "mast", "stagen", "riem", "puts", "stootwil", "stootwil", "stootwil", "stootwil"};
+const char* const DEEL_NAAM[DELEN] = {"romp", "giek", "gaffel", "rijglijn", "roer", "zwaard", "loper", "hendel", "vaan", "mast", "stagen", "riem", "puts", "stootwil", "stootwil", "stootwil", "stootwil", "riem", "riem", "dol", "dol"};
 
 /// Leest vlet.json of schouw.json (gereedschap/export/vlet.gd).
 void Tuig::lees(const Variant& d) {
@@ -46,6 +46,7 @@ bool VletSpel::Binnen::neem_tuig(int nr) {
 	static_cast<Tuig&>(*this) = tuigen[schouw ? 1 : 0];
 	vlet.load_config(maten);
 	vlet.init_geometry(model);
+	scouts = std::max(scouts, minst());
 	vlet.crew_count = scouts;
 	return true;
 }

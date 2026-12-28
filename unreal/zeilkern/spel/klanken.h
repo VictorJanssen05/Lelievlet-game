@@ -60,7 +60,8 @@ struct KlankStand {
 	bool zwemt = false;
 	double loop = 0.0;                     // m/s te voet of zwemmend
 	bool stootwillen = false, hoost = false;         // buitenboord; er wordt gehoosd
-	double hijst = 0.0, wrikt = 0.0;       // zo snel gaat er een zeil of het zwaard op of neer (deel per s); hoe hard je wrikt 0..1
+	double hijst = 0.0, wrikt = 0.0, roeit = 0.0;      // roeit: hoe hard de bladen nu door het water gaan, 0..1
+	// hijst: zo snel gaat er een zeil of het zwaard op of neer (deel per s); hoe hard je wrikt 0..1
 	double klap = 0.0;                     // m/s van een botsing in dit beeld
 	SluisKlank sluis;
 	std::vector<Dier> dieren;              // de vogels die er echt zwemmen (zwanen.h)
