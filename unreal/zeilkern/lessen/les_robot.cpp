@@ -4,7 +4,7 @@
 namespace lessen {
 
 static constexpr double KRUIS = 54.0;      // graden van de wind bij opkruisen
-static constexpr double AANLEG_DOOR = 66.0;      // graden van de wind waar de steiger ligt als hij overstag gaat
+static constexpr double AANLEG_DOOR = 63.0;      // graden van de wind waar de steiger ligt als hij overstag gaat
 static constexpr double WENDT = 0.95;      // m/s die je minstens nodig hebt voor een overstag
 
 double LesRobot::stuur(Variant& inp, int nr, const LesOpdracht& o, const LesStand& s, const BoatPhysics& phys, double dt) {
