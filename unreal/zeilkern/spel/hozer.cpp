@@ -11,7 +11,7 @@ namespace vletspel {
 
 namespace {
 struct Boot { Vector3 rust; double heup_x; };      // waar de puts staat (gereedschap/wrikriem.py), en waar zijn heupen zijn als hij schept: net voor zijn bank
-const Boot BOOT[2] = {{{0.23, -0.1163, -0.33}, -0.25}, {{0.23, -0.218, -0.33}, -0.17}};
+const Boot BOOT[2] = {{{0.23, -0.1163, -0.33}, -0.25}, {{0.50, -0.215, -0.12}, -0.17}};
 constexpr double PERIODE = 2.6;                      // s per schep
 constexpr double DUUR = 1.5, PAKT = 0.6;             // s van zitten tot scheppen, en welk deel daarvan hij naar de puts reikt
 constexpr double HART = 0.12, RAND = 0.165, STRAAL = 0.135;      // m boven de bodem: het midden van de puts en waar zijn handen zijn; en hoe ver die uit het midden zijn

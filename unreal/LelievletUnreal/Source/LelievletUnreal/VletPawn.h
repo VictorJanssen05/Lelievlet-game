@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "PixelFormat.h"
 #include "VletBouw.h"
 #include "VletDelen.h"
 #include "VletEigen.h"
@@ -76,7 +77,7 @@ private:
 	UStaticMesh* LaadModel(const FString& Naam);
 	UStaticMeshComponent* MaakModel(const TCHAR* Naam, bool bSchaduw = true);
 	void TekenLijnen(TArray<TObjectPtr<UStaticMeshComponent>>& Stukken, const std::vector<vletspel::Houding>& Touw, USceneComponent* Aan);
-	UTexture2D* MaakPlaatje(int32 Breedte, int32 Hoogte);
+	UTexture2D* MaakPlaatje(int32 Breedte, int32 Hoogte, EPixelFormat Soort = PF_A32B32G32R32F);
 	static void VulPlaatje(UTexture2D* Plaatje, const std::vector<float>& Getallen);
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
 	void MaakZeilen();
@@ -277,7 +278,6 @@ private:
 	bool bLessen = false, bLesMuis = false;      // het vorige beeld: in de lessen
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
-
 	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
 	vletspel::PadStand PadNep;         // wat hij dan indrukt
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken

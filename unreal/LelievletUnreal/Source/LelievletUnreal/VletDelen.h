@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Math/Float16Color.h"
 #include "Tasks/Task.h"
 #include <memory>
 #include "VletEigen.h"
@@ -132,6 +133,8 @@ struct FVletEffecten
 	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
 	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
+	using FHekVel = TSharedPtr<TArray<FFloat16Color>, ESPMode::ThreadSafe>;
+	FHekVel HekVellen[3], HekVel;              // het plaatje zelf: steeds een vel dat de tekendraad niet meer leest; HekVel is het vel van nu
 };
 
 /// Een model met een skelet, van iedereen in het spel of van een zwaan, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.

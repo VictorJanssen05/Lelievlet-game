@@ -2,6 +2,7 @@
 #include "VletPawn.h"
 
 #include "Async/ParallelFor.h"
+#include <atomic>
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -11,9 +12,9 @@
 #include "TextureResource.h"
 #include "VletHulp.h"
 
-UTexture2D* AVletPawn::MaakPlaatje(int32 Breedte, int32 Hoogte)
+UTexture2D* AVletPawn::MaakPlaatje(int32 Breedte, int32 Hoogte, EPixelFormat Soort)
 {
-	UTexture2D* Plaatje = UTexture2D::CreateTransient(Breedte, Hoogte, PF_A32B32G32R32F);
+	UTexture2D* Plaatje = UTexture2D::CreateTransient(Breedte, Hoogte, Soort);
 	Plaatje->SRGB = false;
 	Plaatje->Filter = TF_Nearest;
 	Plaatje->AddressX = TA_Clamp;
@@ -46,7 +47,7 @@ void AVletPawn::MaakWater()
 	WaterMateriaal = Water->CreateDynamicMaterialInstance(0);
 	GolfPlaatje = MaakPlaatje(vletspel::Golfplaatjes::GOLF_B, vletspel::Golfplaatjes::GOLF_H);
 	TabelPlaatje = MaakPlaatje(vletspel::Golfplaatjes::TAB_B, vletspel::Golfplaatjes::TAB_H);
-	HekPlaatje = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N);
+	HekPlaatje = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N, PF_FloatRGBA);
 	Effecten.Rompen = MaakPlaatje(vletspel::Rompen::MAX, vletspel::Rompen::RIJEN);
 	VeldPlaatje = MaakPlaatje(vletspel::Golfplaatjes::VELD, vletspel::Golfplaatjes::VELD);
 	if (WaterMateriaal)
@@ -88,22 +89,43 @@ void AVletPawn::LegOever()
 	WaterMateriaal->SetVectorParameterValue(TEXT("OeverMaat"), FLinearColor(1.0 / (O.breed * O.cel), 1.0 / (O.hoog * O.cel), 0.0f, 0.0f));
 }
 
-/// De golf achter de boot kost veel rekenwerk: dat gebeurt op de achtergrond, en komt een of twee beelden later op het water.
+/// De golf achter de boot kost veel rekenwerk: dat gebeurt op de achtergrond, en komt een of twee beelden later op het water. Niet op alle kernen
+/// tegelijk: dan moeten het spel en het tekenen erop wachten. Het plaatje gaat in halve precisie (op een tiende millimeter na gelijk) en zonder kopie
+/// naar de tekendraad.
 void AVletPawn::TekenHekgolf(FVletEffecten& E)
 {
 	if (E.HekBezig && E.HekWerk.IsCompleted())
 	{
-		E.HekBezig->klaar();
-		VulPlaatje(HekPlaatje, E.HekBezig->veld());
+		constexpr int32 N = vletspel::Hekgolf::N;
+		FUpdateTextureRegion2D* Vak = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
+		HekPlaatje->UpdateTextureRegions(0, 1, Vak, N * sizeof(FFloat16Color), sizeof(FFloat16Color), reinterpret_cast<uint8*>(E.HekVel->GetData()),
+			[Vel = E.HekVel](uint8*, const FUpdateTextureRegion2D* Vakken) { delete Vakken; });
+		E.HekVel.Reset();
 		E.HekPlek = FVector2D(E.HekBezig->hoek_x(), E.HekBezig->hoek_z());
 		E.HekBezig = nullptr;
 	}
 	vletspel::Hekgolf& Hek = Spel->hekgolf();      // elk beeld, zodat hij de boot blijft volgen
 	if (E.HekBezig || Zonder(TEXT("hekgolf")) || !Hek.begin()) return;
 	E.HekBezig = &Hek;
-	E.HekWerk = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&Hek]()
+	int32 Vrij = 0;      // zijn alle drie nog in gebruik, dan komt er voor de eerste een nieuw vel; het oude ruimt de tekendraad op
+	while (Vrij < 2 && E.HekVellen[Vrij] && !E.HekVellen[Vrij].IsUnique()) Vrij++;
+	if (!E.HekVellen[Vrij] || !E.HekVellen[Vrij].IsUnique())
 	{
-		ParallelFor(vletspel::Hekgolf::BLOKKEN, [&Hek](int32 Nr) { Hek.blok(Nr); }, EParallelForFlags::BackgroundPriority);
+		E.HekVellen[Vrij] = MakeShared<TArray<FFloat16Color>, ESPMode::ThreadSafe>();
+		E.HekVellen[Vrij]->SetNumUninitialized(vletspel::Hekgolf::N * vletspel::Hekgolf::N);
+	}
+	E.HekVel = E.HekVellen[Vrij];
+	E.HekWerk = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&Hek, Vel = E.HekVel]()
+	{
+		std::atomic<int32> Volgende{ 0 };
+		const int32 Kernen = FMath::Clamp(FPlatformMisc::NumberOfCores() / 2 - 1, 1, 4);
+		ParallelFor(Kernen, [&](int32)
+		{
+			for (int32 Nr = Volgende++; Nr < vletspel::Hekgolf::BLOKKEN; Nr = Volgende++) Hek.blok(Nr);
+		}, EParallelForFlags::BackgroundPriority | EParallelForFlags::Unbalanced);
+		Hek.klaar();
+		const float* Van = Hek.veld().data();
+		for (FFloat16Color& P : *Vel) { P = FFloat16Color(FLinearColor(Van[0], Van[1], Van[2], Van[3])); Van += 4; }
 	}, UE::Tasks::ETaskPriority::BackgroundHigh);
 }
 

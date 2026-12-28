@@ -81,6 +81,7 @@ int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
 int test_baanscherm(VletSpel& s);     // test_baanscherm.cpp
 int test_bouwen(VletSpel& s);         // test_bouwen.cpp
 int test_wedstrijd(VletSpel& s);      // test_wedstrijd.cpp
+int test_wijzer();                    // test_wijzer.cpp
 int test_wal(VletSpel& s, const std::string& spel);      // wal/test_wal.cpp
 int test_groei(const VletSpel& s, const std::string& plaat);      // wal/test_groei.cpp
 int test_motorvaart(VletSpel& s);
@@ -108,6 +109,7 @@ int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_harderhaven(const std::string& spel);
 int test_klanken(const std::string& spel);
+int test_vlagen(VletSpel& s);             // test_vlagen.cpp
 int test_hemel();
 int test_onderweg(const std::string& spel);
 int test_sluis(const std::string& spel);
@@ -155,7 +157,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "groei") return test_groei(s, std::string(argv[2]) + "/groei.ppm");
 	if (argc > 3 && std::string(argv[3]) == "hemel") return test_hemel();
 	if (argc > 3 && std::string(argv[3]) == "wal") return test_wal(s, spel);
-	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_bouwen(s) + test_wedstrijd(s);      // alleen de schermen
+	if (argc > 3) return test_lesscherm(s) + test_baanscherm(s) + test_bouwen(s) + test_wedstrijd(s) + test_wijzer();      // alleen de schermen
 	const zeil::Variant goud = zeil::Variant::lees_json(lees(std::string(argv[2]) + "/spel_godot.json"));
 	int mis = 0;
 	{
@@ -166,22 +168,7 @@ int main(int argc, char** argv) {
 	mis += test_doek(spel) + test_schoot(spel);
 	mis += test_vlaggen(spel, "") + test_zwanen(spel) + test_hemel();
 	vaar_uit(s);
-	// de vlagen op het water: verschil tussen ruw en rustig te zien, en wat ze per beeld kosten
-	{
-		const auto toen = std::chrono::steady_clock::now();
-		const int was = s.golven(0.0, 0.0).versie;
-		for (int i = 0; i < 160; i++) s.golven(0.0, 0.0);
-		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - toen).count() / 161.0;
-		const Golfplaatjes& w = s.golven(0.0, 0.0);
-		double laag = 9.0, hoog = 0.0;
-		for (size_t i = 2; i < w.veld.size(); i += 4) {
-			laag = std::fmin(laag, w.veld[i]);
-			hoog = std::fmax(hoog, w.veld[i]);
-		}
-		const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 10;
-		if (!ok) mis++;
-		std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms);
-	}
+	mis += test_vlagen(s);
 	mis += toets_rijder(spel + "/unreal/LelievletUnreal/Bron");
 	mis += toets_bemanning(lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.json"), lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.json"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.json"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.bin"));
 	// de golf achter de boot: zelfde bocht als in meetspel.gd, en het net moet gelijk zijn aan losse punten
@@ -262,7 +249,7 @@ int main(int argc, char** argv) {
 	mis += test_lesscherm(s);
 	mis += test_baanscherm(s);
 	mis += test_bouwen(s);
-	mis += test_wedstrijd(s);
+	mis += test_wedstrijd(s) + test_wijzer();
 	mis += test_walscouts(s);
 	// tegen de steiger van Maasgroep 18 varen: hij ligt stil met de boeg ertegen (daarna schuift hij erlangs)
 	s.zet_start(-515.0, -62.0, 270.0);

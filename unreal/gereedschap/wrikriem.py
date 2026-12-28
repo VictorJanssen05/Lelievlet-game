@@ -1,4 +1,4 @@
-"""Haalt uit de romp van de vlet en de schouw wat los moet kunnen: de wrikriem (zeilkern/spel/wrikker.cpp), en bij de vlet de puts om mee te
+"""Haalt uit de romp van de vlet en de schouw wat los moet kunnen: de wrikriem (zeilkern/spel/wrikker.cpp), en de puts om mee te
 hozen (zeilkern/spel/hozer.cpp). Die worden een eigen model, net als een losse stootwil (zeilkern/spel/stootwillen.cpp).
 
     python3 unreal/gereedschap/wrikriem.py
@@ -17,7 +17,7 @@ from zeildoek import BRON
 HANDVAT = dict(vlet=(1.374, 0.414, 0.576), schouw=(1.25, 0.405, 0.55))      # waar hij ligt; dezelfde getallen staan in wrikker.cpp
 LANG = 3.1                          # m: alleen de riem zelf ligt hier en is zo lang
 STOOTWIL = (-1.0, 0.53, -0.878)      # het eind van zijn touwtje; ook in stootwillen.cpp
-PUTS = (0.23, -0.1163, -0.33)       # waar de puts staat (spullen.py); ook in hozer.cpp
+PUTS = dict(vlet=(0.23, -0.1163, -0.33), schouw=(-0.60, -0.2150, -0.42))      # waar spullen.py hem neerzet; waar hij in het spel staat, staat in hozer.cpp
 
 
 def is_riem(p, plek):
@@ -112,7 +112,8 @@ def stootwil():
 def main():
     for boot, plek in HANDVAT.items():
         neem(boot, boot + "_riem", plek, is_riem)
-    neem("vlet", "vlet_puts", PUTS, is_puts, ("touw_",))
+    for boot, plek in PUTS.items():      # in allebei is het dezelfde puts
+        neem(boot, "vlet_puts", plek, is_puts, ("touw_",))
     stootwil()
 
 

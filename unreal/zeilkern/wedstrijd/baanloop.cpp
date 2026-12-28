@@ -54,7 +54,7 @@ void BaanLoop::volg(const Vector2& plek, const Vector2& boeg, double t) {
 	double deel = 0.0;
 	if (stand == WACHT) {
 		const int k = kruist(baan.poorten[0], van, plek, deel);
-		if (k > 0) {
+		if (k == 1) {
 			stand = BEZIG;
 			begin_t = lerpf(van_t, t, deel);
 			volgende = 1;
@@ -81,7 +81,10 @@ void BaanLoop::volg(const Vector2& plek, const Vector2& boeg, double t) {
 		rond(p, plek);
 	} else {
 		const int goed = kruist(p, van, plek, deel);
-		if (goed > 0) {
+		if (goed == ERNAAST) {
+			if (!gemist) meld("let_op", "Net ernaast! Vaar terug en ga tussen de boeien door.");
+			gemist = true;
+		} else if (goed > 0) {
 			gehaald(lerpf(van_t, t, deel));
 		} else if (goed < 0 && !gezegd) {
 			gezegd = true;
@@ -95,7 +98,7 @@ int BaanLoop::kruist(const Poort& p, const Vector2& a, const Vector2& b, double&
 	if (!((s0 < 0.0 && s1 >= 0.0) || (s0 > 0.0 && s1 <= 0.0))) return 0;
 	deel = s0 / (s0 - s1);
 	const Vector2 x = a + (b - a) * deel;
-	if (absf((x - p.midden).dot(rechts_van(p.richting))) > p.breed * 0.5) return 0;
+	if (absf((x - p.midden).dot(rechts_van(p.richting))) > p.breed * 0.5) return s0 < 0.0 && absf((x - p.midden).dot(rechts_van(p.richting))) < p.breed * 0.5 + 25.0 ? ERNAAST : 0;
 	return s0 < 0.0 ? 1 : -1;
 }
 
@@ -148,7 +151,7 @@ void BaanLoop::klap(double hard, const std::string& waartegen, const Vector2& pu
 void BaanLoop::gehaald(double t) {
 	const Poort& p = baan.poorten[volgende];
 	tussentijden.push_back(t - begin_t);
-	gezegd = in_ring = false;
+	gezegd = gemist = in_ring = false;
 	volgende++;
 	if (volgende >= baan.poorten.size()) {
 		stand = BINNEN;
