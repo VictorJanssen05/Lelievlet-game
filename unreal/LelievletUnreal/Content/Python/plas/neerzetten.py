@@ -90,16 +90,26 @@ def _soorten(rijen, groepnaam, s, assen):
         probeer("boom " + soort, _boom, soort, lijst, s, assen, groepnaam)
 
 
+def _blad(soort, s):
+    return doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), s["bladtint"][soort], (0.92, 1.14, 0.50), 0.6, True, 3.0)      # tegen de zon in licht het blad geelgroen op
+
+
+def blad(s, assen):
+    """Alleen het materiaal van het blad: de bomen die er al staan, gebruiken het meteen."""
+    for soort in s["boomsoorten"]:
+        probeer("blad " + soort, _blad, soort, s)
+
+
 def _boom_model(soort, s):
     naam = "boom_" + soort
     if naam in KLAAR:      # staat ook al in het vorige level
         return KLAAR[naam]
     m = mesh_eens(naam)
-    blad = doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), s["bladtint"][soort], (0.92, 1.14, 0.50), 0.6, True, 3.0)      # tegen de zon in licht het blad geelgroen op
+    stof = _blad(soort, s)
     namen = slots(m)
     for i, n in enumerate(namen):
         if "blad" in n.lower() or (i == 1 and len(namen) == 2):
-            m.set_material(i, blad)
+            m.set_material(i, stof)
     probeer("nanite " + soort, nanite, m, True, True)
     eal.save_loaded_asset(m)
     return m
@@ -157,6 +167,7 @@ WOLKEN = {"view_sample_count_scale": 0.6, "shadow_view_sample_count_scale": 0.5,
 
 
 def licht(s, assen):
+    from .wolken import SCHADUW, wolken      # hier, want wolken.py gebruikt zelf iets uit dit bestand
     z = assen.richting([-q for q in s["zon"]])
     zon = zet(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(z), "Zon")
     c = zon.get_component_by_class(unreal.DirectionalLightComponent)
@@ -164,10 +175,15 @@ def licht(s, assen):
     c.set_editor_property("intensity", 9.0)
     c.set_editor_property("atmosphere_sun_light", True)
     c.set_editor_property("light_source_angle", 0.6)
+    for k, deel in SCHADUW.items():
+        probeer("schaduw van de wolken " + k, c.set_editor_property, k, deel)
     zet(unreal.SkyAtmosphere, naam="Lucht")
     w = zet(unreal.VolumetricCloud, naam="Wolken").get_component_by_class(unreal.VolumetricCloudComponent)
     for k, deel in WOLKEN.items():
         probeer("wolken " + k, w.set_editor_property, k, deel)
+    stof = probeer("wolkenmateriaal", wolken, assen)
+    if stof:
+        w.set_material(stof)
     h = zet(unreal.SkyLight, unreal.Vector(0, 0, 2000), naam="Hemellicht").get_component_by_class(unreal.SkyLightComponent)
     h.set_mobility(unreal.ComponentMobility.MOVABLE)
     h.set_editor_property("real_time_capture", True)
