@@ -253,7 +253,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);
 	const bool in_wind = m.zeiltip == ZeilTip::IN_WIND_LINKS || m.zeiltip == ZeilTip::IN_WIND_RECHTS;      // die staat er ook in een parkoers
 	if (const std::string t = (v.les && !in_wind) || m.vol ? "" : zeiltip_tekst(m, v); !t.empty()) let_op(t, m.zeiltip == ZeilTip::HELLING ? ROOD : GEEL);
-	if (m.fok_bak && !in_wind) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
+	if (m.fok_bak && !in_wind) let_op(std::string("De fok staat aan de verkeerde kant. Fok over: ") + toets(v, FOK_OVER, "A"), GEEL);
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
 	else if (m.vast != 0) let_op(m.vast == 3 ? (v.controller ? "Je ligt voor anker. Ophalen: houd " + pad_naam(PAD_L3) + " vast" : "Je ligt voor anker. Ophalen: druk op " + toets_naam(VASTMAKEN)) : m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);

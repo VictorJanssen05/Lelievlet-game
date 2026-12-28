@@ -130,6 +130,19 @@ double Stuurautomaat::langs_boeien(const std::vector<Vector2>& boeien, const Vec
 	return wil;
 }
 
+Vector2 Stuurautomaat::wijs(const Poort& p, const Vector2& plek) {
+	if (p.soort == Poort::BOEI) return Stuurautomaat::mik(p, plek);
+	if (!p.is_lijn()) return (p.midden - plek).normalized();
+	const Vector2 opzij = rechts_van(p.richting);
+	const double langs = (plek - p.midden).dot(p.richting), naast = (plek - p.midden).dot(opzij), half = p.breed * 0.5;
+	if (langs < 0.0) {      // recht ervoor erdoorheen; van opzij eerst naar een plek ervoor
+		const double verder = absf(naast) < half ? 6.0 : -minf(6.0, -langs * 0.35);
+		return (p.midden + opzij * clampf(naast, -half * 0.5, half * 0.5) + p.richting * verder - plek).normalized();
+	}
+	// er al voorbij, maar er niet doorheen: om de dichtste boei terug
+	return (p.midden + opzij * signf(naast) * maxf(absf(naast), half + 8.0) - p.richting * 8.0 - plek).normalized();
+}
+
 /// Recht door een poortje; op een afstandje om een boei heen.
 Vector2 Stuurautomaat::mik(const Poort& p, const Vector2& plek) {
 	if (p.soort == Poort::BOEI) {

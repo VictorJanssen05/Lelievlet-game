@@ -30,15 +30,16 @@ public:
 	std::map<size_t, AanlegKeuring> keuringen;
 
 private:
+	static constexpr int ERNAAST = 2;
 	struct Boei { Vector2 p; bool telt; };
 	Melding meld;
 	std::vector<Boei> boeien;
 	Vector2 vorige;
 	double vorige_t = 0.0, nu = 0.0, gedraaid = 0.0, vorige_hoek = 0.0;
-	bool begonnen = false, in_ring = false, gezegd = false;
+	bool begonnen = false, in_ring = false, gezegd = false, gemist = false;
 
 	void boei_erbij(const Vector2& p);
-	int kruist(const Poort& p, const Vector2& a, const Vector2& b, double& deel) const;      // 1 goed, -1 verkeerd om, 0 niet
+	int kruist(const Poort& p, const Vector2& a, const Vector2& b, double& deel) const;      // 1 goed, -1 verkeerd om, ERNAAST er vlak langs, 0 niet
 	void rond(const Poort& p, const Vector2& plek);
 	void raak(const Vector2& plek, const Vector2& boeg);
 	void gehaald(double t);
