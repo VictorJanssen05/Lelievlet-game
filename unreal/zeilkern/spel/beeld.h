@@ -106,7 +106,8 @@ struct SluisKant {
 	int sluis = 0;
 	Punt scharnier[2], lamp[2];
 	double draai[2] = {};
-	bool groen = false;
+	bool groen = false;          // je mag varen; anders brandt rood
+	bool klaar = false;          // rood en groen samen: de deuren gaan open, maak je klaar
 	double schuif = 0.0;         // hoe ver de schuiven in deze deuren open staan, 0..1
 	double verval = 0.0;         // m dat het water aan de ene kant van de deuren hoger staat
 	double water = 0.0;          // m boven de plas: het lage water, daar spuit een lek in

@@ -66,6 +66,7 @@ void bij_sluis(Doek& d, const Meters& m, const MeterVraag& v) {
 	if (!v.bericht.empty()) lijst.push_back({v.bericht, WIT});
 	lijst.push_back({m.sluis_knop ? m.sluis + houd(SLUIS_TOETS) : m.sluis, BLAUW});
 	if (!m.sleper.empty()) lijst.push_back({"Je hangt aan de " + m.sleper + ". Los" + houd(VASTMAKEN), GROEN});
+	else if (!m.lijnen.empty()) lijst.push_back({m.lijnen + (m.lijn_toets == 0 ? "" : std::string(": houd ") + (m.lijn_toets > 0 ? toets(v, GROOT_VIER, "RB") : toets(v, GROOT_AAN, "RT")) + " vast"), m.lijn_toets == 0 ? GROEN : GEEL});
 	else if (m.vast != 0) lijst.push_back({"Je ligt vast. Los" + houd(VASTMAKEN), GROEN});
 	else if (m.kan_vast != 0) lijst.push_back({std::string("Vastmaken: druk op ") + toets(v, VASTMAKEN, "X"), BLAUW});
 	else if (!m.brug.empty()) lijst.push_back({m.brug, GEEL});

@@ -158,6 +158,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int kan_vast();
 	void wissel_vast();
 	void trek_lijnen();
+	void houd_lijnen(const std::vector<double>& boven);
+	double lijn_haal = 0.0;       // -1 doorhalen .. 1 vieren
+	bool hulp_lijnen = false;     // de bemanning houdt de lijnen bij
 	double tot_boot();
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();

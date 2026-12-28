@@ -42,6 +42,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" onderweg
 "$map/test_spel" "$spel" "$map" avontuursluis
 "$map/test_spel" "$spel" "$map" sluisgast
+"$map/test_spel" "$spel" "$map" sluislijnen
 "$map/test_route" "$spel"
 [ ! -f "$map/namen_godot.txt" ] || "$map/test_namen" "$spel" "$map"
 { "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }; "$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }; for m in vrij race ponton; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done; "$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }; "$map/test_samen_loods" "$spel" > "$map/samen_loods.txt" || { grep FOUT "$map/samen_loods.txt"; exit 1; }; for m in vrij race; do "$map/test_samen_velen" "$spel" $m > "$map/velen_$m.txt" || { grep FOUT "$map/velen_$m.txt"; exit 1; }; done; sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"; }
