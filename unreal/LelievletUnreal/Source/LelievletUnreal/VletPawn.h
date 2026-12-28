@@ -277,7 +277,6 @@ private:
 	bool bLessen = false, bLesMuis = false;      // het vorige beeld: in de lessen
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
-
 	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
 	vletspel::PadStand PadNep;         // wat hij dan indrukt
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken

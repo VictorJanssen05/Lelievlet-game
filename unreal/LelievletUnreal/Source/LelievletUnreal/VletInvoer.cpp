@@ -13,6 +13,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	LeesPaneel();
 	In.roep_motorboot = Drukt(NAAR_MOTORBOOT);
 	In.kaart = Drukt(KAART_TOETS);
+	In.roepen = Drukt(ROEPEN);
 	In.sluis = Spel->meters().sluis_knop && Drukt(SLUIS_TOETS);
 	bHoorn = false;
 	if (Spel->aan_stuur() >= 0) LeesMotorboot(In);
