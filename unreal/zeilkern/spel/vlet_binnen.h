@@ -186,6 +186,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void loop(double dt, const Invoer& in);
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
+	void leg_neer(Motorplek& m, double x, double z, double koers) { m.boot->leg(x, z, koers, plas.peil(x, z, env.sim_time)); }
 	struct Zog { Vector3 was; double vaart = 0.0; bool er = false; } zog[Schroefwater::ZEILERS];
 	void volg_schroef(int nr, double dt);
 	void volg_kielzog(int nr, const Houding& boot, double half_lang, double half_breed, double dt);

@@ -83,5 +83,15 @@ int test_onderweg(const std::string& spel) {
 	meld(plat > 0.95, "de mast ligt plat onder de brug", plat, 0.99);
 	draai(5.0, niets);
 	meld(s.deel(MAST).y.y > 0.99 && s.deel(STAGEN).zichtbaar, "erna staat de mast weer", s.deel(MAST).y.y, 1.0);
+	// roep hier de RIB: hij ligt op het hoge water van de Boezem, en blijft daar ook als je weer uitstapt
+	Invoer roep;
+	roep.roep_motorboot = true;
+	s.verder(1.0 / 60.0, roep);
+	double hoogst = -9.0, laagst = 9.0;
+	for (int i = 0; i < 60 * 6; i++) {
+		s.verder(1.0 / 60.0, niets);
+		hoogst = std::fmax(hoogst, s.vaartuig().plek.y), laagst = std::fmin(laagst, s.vaartuig().plek.y);
+	}
+	meld(s.aan_stuur() >= 0 && laagst > 1.2 && hoogst < 1.7, "de RIB komt achter de sluis op het water liggen (m)", laagst, hoogst);
 	return mis;
 }

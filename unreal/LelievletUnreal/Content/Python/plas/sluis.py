@@ -27,6 +27,7 @@ STOFFEN = {
     "sluis_steigerhout": ("steigerhout", 0.85, (0.95, 0.93, 0.90), 1.0, 0.45, 0.0),
     "sluis_gevel": ("pleister", 2.0, (0.60, 0.62, 0.66), 1.0, 0.0, 0.0),
     "sluis_dakpannen": ("dakpannen", 1.5, (1.0, 1.0, 1.0), 1.0, 0.0, 0.0),
+    "sluis_dakpannen_oud": ("dakpannen", 1.5, (0.38, 0.54, 0.68), 0.85, 0.0, 0.8),      # het huisje bij de Bergsluis: bruinrood en vuil (luchtfoto)
 }
 WEG = ("stoep", "asfalt", "fietspad")
 # Peil = (kolk, buiten voor de eerste deur, buiten voorbij de tweede deur, tot hier is de muur van de kolk nat), in m boven de plas

@@ -46,7 +46,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
-| Zwanen, eenden, ganzen en reigers: waar ze zijn, uitwijken, eten, poetsen, rusten | `spel/zwanen.cpp`, `spel/zwaan_houding.cpp`, `spel/vlet_zwanen.cpp` | `zet_zwanen`, `plek_vrij`, `kies`, `botten` |
+| Zwanen, eenden, ganzen en reigers: waar ze zijn, uitwijken, eten, poetsen, rusten | `spel/zwanen.cpp`, `spel/zwaan_plek.cpp`, `spel/zwaan_houding.cpp`, `spel/vlet_zwanen.cpp` | `zet_zwanen`, `plek_vrij`, `langs_vaarweg`, `kies`, `botten` |
 | Hoeveel vogels per soort, hoe hard, hoe dicht bij elkaar, houdingen | `spel/vogel_soorten.cpp` | `van` |
 | Zwanen en andere vogels tekenen, en foto's ervan (`-zwaanfoto`) | `Source/VletZwanen.cpp`, `Python/plas/zwanen.py` | `Volg`, `ZwaanFotos`, `ZwaanCamera`, `zwanen`, `vogel` |
 | Model van de zwaan: maat, botten, hals | `gereedschap/zwaan/maak_zwaan.py`, `gereedschap/zwaan/kijk_zwaan.py` | `buis`, `BUIS_DIK` |
