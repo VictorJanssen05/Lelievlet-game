@@ -45,9 +45,11 @@ private:
 	Vector3 rand_hand[2];                  // in de boot: waar hij zich vasthoudt
 	double t = 0.0, duur = 0.0, deel_zit = 0.0;
 	double draai_om = 0.0, zit_was = 0.0, wal_was = 0.0;      // rad naar links: waar hij heen kijkt als hij oversteekt, zit en staat
+	double om_zit = 0.0, om_wal = 0.0;                        // zoveel draait hij daarvoor vanaf zijn zitplek en vanaf de wal
 	Voetplek begin_voet[2];
 	std::vector<Stap> stappen;
 	Stand houding_was;             // van het vorige beeld, zonder plek en kant
+	double hand_over = 0.0;        // m die een hand nog moet; pas als dat bijna niets is, is hij klaar
 	Vector3 nul_was;               // de boot dobbert, de wal niet
 	void plan(const Lijf& lijf, const Stand& z, const Stand& w, const Stand3& boot, const Bootrand& rand);
 	Vector3 op_kaart(const Voetplek& v, const Stand3& boot) const { return v.boot ? boot * v.p : v.p; }

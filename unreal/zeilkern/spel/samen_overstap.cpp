@@ -25,7 +25,8 @@ void VletSpel::Binnen::Samen::teken_overstap(double dt) {
 		if (a.over.bezig() && (a.over.gaat_uit() != loopt || a.toen.droog)) a.over.stop();
 		Lijf* const zit = u.mensen && !u.mensen->wie.empty() ? u.mensen->wie[0].lijf.get() : nullptr;
 		if (a.over.bezig()) b.stap_over(a.over, dt, a.over_boot, u.boot, u.schouw, loopt ? nullptr : zit, a.zat, *a.lijf, a.wal);
-		if (!loopt && zit && u.bemand) a.zat = zit->stand_nu();
+		if (!loopt && motor < 0 && zit && u.bemand) a.zat = zit->stand_nu();
+		if (!loopt && motor >= 0 && b.motor_beeld[static_cast<size_t>(motor)].mensen) a.zat = b.motor_beeld[static_cast<size_t>(motor)].mensen->wie[0].lijf->stand_nu();
 		if (!loopt) a.motor_was = motor;
 		a.liep = loopt;
 		a.gezien = true;
