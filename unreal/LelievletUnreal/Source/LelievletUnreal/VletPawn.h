@@ -153,7 +153,7 @@ private:
 	bool FilmCamera();
 	void BootFotos(float DeltaSeconds); void SchaduwProef(double Tijd, double Toen); double ZonKant(double Graden) const;
 	bool VlagCamera(); bool ZwaanCamera(); void ZwaanFotos(float DeltaSeconds);
-	void RouteFotos(float DeltaSeconds); void FpsProef(float DeltaSeconds); void FpsWeg(const FString& Wat, bool bWeg);
+	void RouteFotos(float DeltaSeconds); void AvontuurSluisFotos(float DeltaSeconds); void FpsProef(float DeltaSeconds); void FpsWeg(const FString& Wat, bool bWeg);
 	void Teken(); void TekenZeil(int32 Nr, bool bEersteKeer); void TekenWater(); void TekenHekgolf(FVletEffecten& E);
 	void MaakEffecten(); void TekenEffecten(); void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);

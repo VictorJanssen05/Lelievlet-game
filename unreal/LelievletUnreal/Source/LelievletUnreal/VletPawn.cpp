@@ -63,7 +63,7 @@ void AVletPawn::BeginPlay()
 	bAvontuurFoto = FParse::Param(FCommandLine::Get(), TEXT("avontuurfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));
 	bUitlegFoto = FParse::Param(FCommandLine::Get(), TEXT("uitlegfoto"));
-	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto"));
+	bRouteFoto = FParse::Param(FCommandLine::Get(), TEXT("routefoto")) || FParse::Param(FCommandLine::Get(), TEXT("avontuursluisfoto"));
 	bPontonFoto = FParse::Param(FCommandLine::Get(), TEXT("pontonfoto"));
 	bEffectFoto = FParse::Param(FCommandLine::Get(), TEXT("effectfoto"));
 	bBootFoto = FParse::Param(FCommandLine::Get(), TEXT("bootfoto"));
