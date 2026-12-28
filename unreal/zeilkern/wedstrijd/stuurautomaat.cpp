@@ -31,6 +31,13 @@ Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics
 		plan = Plan();
 		if (doel && doel->soort != Poort::BOEI) boeien = {doel->links, doel->rechts};
 	}
+	Poort uitvaart;
+	if (plan.er && plan.uit) {      // een punt, vanuit elke richting
+		uitvaart = plan.aanloop;
+		uitvaart.midden = plan.begin;
+		uitvaart.richting = (plan.begin - plek).normalized();
+		doel = &uitvaart;
+	}
 	double wil = doel ? koers_naar(*doel, plek, koers, env.wind_from, dt) : koers;
 	if (plan.er) wil = langs_boeien(plek, wil);
 	const double rel = wrapf(koers - env.wind_from, -GD_PI, GD_PI), wil_rel = wrapf(wil - env.wind_from, -GD_PI, GD_PI);

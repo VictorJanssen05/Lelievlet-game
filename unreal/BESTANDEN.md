@@ -122,6 +122,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `ontwerp.h`, `ontwerp.cpp`: een parkoers dat de speler zelf maakt, in hetzelfde formaat als `data/courses/*.json`
 - `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat; `spel/test.sh` legt de tijden naast Godot
 - `voorrang.h`, `voorrang.cpp`, `uitwijken.h`, `uitwijken.cpp` (proef: `spel/test_uitwijken.cpp`), `race_baan.h`, `race_baan.cpp`, `race.h`, `race.cpp`, `race_route.cpp`: wedstrijden
+- `test_aanleg.cpp`: laat de computer aanleggen bij een zelf neergezette steiger, uit acht richtingen
 - `test_race.cpp`: laat computerboten een wedstrijd uitvaren
 
 ## Vaarroute naar de Coolhaven: `zeilkern/route/`

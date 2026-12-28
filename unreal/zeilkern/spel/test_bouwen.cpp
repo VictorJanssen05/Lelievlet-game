@@ -261,7 +261,7 @@ int test_bouwen(VletSpel& s) {
 	klik("Uitproberen");
 	s.laat_voordoen();
 	vaar(300);
-	kijk(staat_er("3 van 3"), "de computer doet het voor en pikt de drenkeling op");      // aanleggen lukt hem hier nog niet altijd
+	kijk(staat_er("3 van 3"), "de computer doet het voor en pikt de drenkeling op");      // hoe vaak het aanleggen lukt, staat in wedstrijd/test_aanleg.cpp
 	s.pauzeer_les();
 	klik("Verder maken");
 	klik("Terug");

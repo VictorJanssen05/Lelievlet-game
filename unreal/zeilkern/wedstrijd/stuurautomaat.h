@@ -23,6 +23,9 @@ private:
 		double rest = 0.0, ruim = 0.0;      // m/s die er bij het doel nog in mag zitten, en m speling voor het opdraaien
 		double koers = 0.0, kant = 1.0, max_hoek = 0.0, beste = 1e9;
 		Poort aanloop;
+		bool uit = false;                   // steiger: eerst ruim uitvaren naar het begin van de aanloop
+		Vector2 begin;
+		double aanloop_hoek = 0.0;          // rad van de wind
 	};
 	struct Eind {
 		double koers, groot, fok;
@@ -40,6 +43,8 @@ private:
 	// stuurautomaat_aanleg.cpp
 	void maak_plan(const Poort& p, const Vector2& plek, double wind);
 	void nog_eens(const Poort& p, const Vector2& plek, double wind);      // mislukt: een drenkeling eerst weer een eind uitvaren
+	double remming(double wind) const;
+	bool vaar_uit(const Poort& p, const Vector2& plek, double wind);      // ja als hij nog naar het begin van de aanloop moet
 	bool aanleg(const Poort& p, const Vector2& plek, double wind, double dt, Eind& uit);
 	Variant naar_steiger(const Eind& e, double koers, BoatPhysics& phys, double dt);
 };
