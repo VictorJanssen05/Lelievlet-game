@@ -22,7 +22,7 @@ struct VletSpel::Binnen::SluisGast {
 	void punten(std::vector<Vector2>& uit) const;
 
 private:
-	enum Doet { WACHT, ERIN, LIGT, ERUIT };
+	enum Doet { WACHT, ERIN, LIGT, ERUIT, TERUG };           // TERUG: achteruit weer naar buiten, want jij ligt voor hem in de kolk
 	Binnen& b;
 	Doet doet = WACHT;
 	int nr = 0, van = 0;                                    // welke sluis, en aan welke kant (deur 0 of 1) hij begon
@@ -32,7 +32,7 @@ private:
 	std::vector<Vector2> pad;
 	BootStand vorig, nu;
 	std::shared_ptr<Uiterlijk> spullen;                     // zijn stootwillen: buitenboord tot hij weer een eind van de sluis af is
-	double vaart = 0.0, wacht_t = 0.0;
+	double vaart = 0.0, wacht_t = 0.0, klem_t = 0.0;        // klem_t: s stil tussen de deuren
 	Vector2 laatst = Vector2(1e9, 1e9);
 
 	const route::Sluis& sluis() const { return b.plas.route->sluizen.lijst[static_cast<size_t>(nr)]; }
@@ -44,6 +44,7 @@ private:
 	void erbij(int sluis_nr, int kant);
 	void vaar_uit();
 	void volg_pad();
+	void ga_terug();
 };
 
 }  // namespace vletspel

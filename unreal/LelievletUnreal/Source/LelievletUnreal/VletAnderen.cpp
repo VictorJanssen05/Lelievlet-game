@@ -25,6 +25,7 @@ void AVletPawn::MaakAnder(FAndereVlet& Nieuw, const vletspel::AndereBoot& Boot)
 	Nieuw.Wortel->SetupAttachment(Wortel);
 	Nieuw.Wortel->SetUsingAbsoluteLocation(true);
 	Nieuw.Wortel->SetUsingAbsoluteRotation(true);
+	Nieuw.Wortel->SetUsingAbsoluteScale(true);      // pas met alle drie slaat Unreal deze boot over als de eigen boot schuift
 	Nieuw.Wortel->RegisterComponent();
 	for (const TCHAR* Naam : MODEL)
 	{

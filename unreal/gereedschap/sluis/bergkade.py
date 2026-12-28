@@ -9,7 +9,7 @@ from bouw import Bouw
 from kolk import DEK, MUUR
 from huis import raam
 
-TEGEL, STEEN, PAN = "sluis_tegel", "sluis_baksteen", "sluis_dakpannen"
+TEGEL, STEEN, PAN = "sluis_tegel", "sluis_baksteen", "sluis_dakpannen_oud"
 KOP = 7.6                     # m van het midden van de kolk tot de rand van de brede stukken bij de deuren
 # langs en dwars (m); sluismasten() in zeilkern/spel/vlet_sluis.cpp heeft dezelfde plekken
 MASTEN = ((4.5, -4.6), (84.0, -4.6), (15.5, 5.55), (78.5, 5.55))
@@ -103,7 +103,7 @@ def huisje(k):
         k.vlak(PAN, h, n, [(dl, -lang), (dl, 0), (dh, 0), (dh, -lang)])
     for i in range(round((HD1 - d0 + 0.35) / 0.4)):
         d = d0 - 0.35 + i * 0.4
-        k.pijp("terracotta", [(midden, d, s.kade + NOK + 0.09), (midden, d + 0.41, s.kade + NOK + 0.09)], (0.10, 0.09), 10)
+        k.pijp("nok", [(midden, d, s.kade + NOK + 0.09), (midden, d + 0.41, s.kade + NOK + 0.09)], (0.10, 0.09), 10)
     raam(k, 0, d0, -1, l0 + 0.5, l1 - 0.5, s.kade + 0.95, s.kade + 2.0, 3)      # uitzicht op de kolk, en naar allebei de deuren
     for l, op in ((l0, -1), (l1, 1)):
         raam(k, 1, l, op, d0 + 0.3, d0 + 1.5, s.kade + 0.95, s.kade + 2.0, 2)
@@ -114,18 +114,23 @@ def huisje(k):
 
 
 def afdak(k, l0=47.45, l1=49.2, d0=5.7, d1=10.1):
-    """Het blauwe afdak naast het huisje: golfplaat op een licht frame, aflopend van het huisje af."""
+    """Het afdak naast het huisje: verweerde blauwe golfplaat op een licht frame, aflopend van het huisje af. Aan de kant van de kolk ligt het frame bloot (luchtfoto)."""
     s = k.s
     y0, y1 = s.kade + 2.25, s.kade + 2.05
     for l, y in ((l0 + 0.05, y0), (l1 - 0.05, y1)):
         for d in (d0 + 0.1, (d0 + d1) / 2, d1 - 0.1):
             k.pijp("zink", [(l, d, s.kade - 0.45), (l, d, y)], 0.03, 9)
         k.pijp("zink", [(l, d0, y), (l, d1, y)], 0.025, 9)
-    n = 24
-    for i in range(n):
-        d = d0 + (d1 - d0) * (i + 0.5) / n
-        k.balk("blauw", s.plek((l0 + l1) / 2, d, (y0 + y1) / 2 + 0.045 + 0.012 * (i % 2)),
-               [k.e[0] * (l1 - l0) / 2 + k.e[1] * (y1 - y0) / 2, k.e[1] * 0.006, k.e[2] * (d1 - d0) / n / 2])
+    for d in (d0, (d0 + d1) / 2, d1):
+        k.pijp("zink", [(l0 + 0.05, d, y0), (l1 - 0.05, d, y1)], 0.02, 8)
+    p0, golf = d0 + 1.2, 0.092
+    n = round((d1 + 0.06 - p0) / golf) * 6      # zes stukjes per golf
+    rand = [(p0 + golf * i / 6, 0.05 + 0.018 * np.sin(np.pi * i / 3)) for i in range(n + 1)]
+    af = k.e[0] * (l1 - l0 + 0.16) / 2 + k.e[1] * (y1 - y0) / 2
+    for (da, ya), (db, yb) in zip(rand, rand[1:]):
+        schuin = k.e[2] * (db - da) + k.e[1] * (yb - ya)
+        op = np.cross(schuin, k.e[0])
+        k.balk("golfplaat", s.plek((l0 + l1) / 2, (da + db) / 2, (y0 + y1 + ya + yb) / 2), [af, op / np.linalg.norm(op) * 0.003, schuin / 2])
 
 
 def band(k, hoog, van, tot):

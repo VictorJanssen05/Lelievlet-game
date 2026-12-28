@@ -20,6 +20,7 @@ static constexpr double DEUR = 6.5, DIEP = 30.0;                  // m van de de
 static constexpr double WRIK = 3.4, WRIK_ROER = 0.55;             // rad/s, en hoe ver het roer uitslaat
 static constexpr double KLAAR = 30.0;                              // m voorbij de deuren: dan haalt hij zijn stootwillen binnen
 static constexpr double BRUG = 28.0;                               // m tot een lage brug: dan gaat de mast plat
+static constexpr double GEDULD = 5.0, IN_DEUR = 6.4, ACHTERUIT = 0.55;      // s stil tussen de deuren, m van zijn midden tot voorbij de deuren, m/s
 static constexpr double RUST = 3.0;                               // s nadat de deuren open zijn
 
 /// Wachtplaats en vaarlijn aan een kant van een sluis, in m langs en dwars van de sluis (deur a is 0).
@@ -179,6 +180,21 @@ void VletSpel::Binnen::SluisGast::volg_pad() {
 	nu.plek = nu.plek + boeg() * (vaart * STAP);
 }
 
+/// Achteruit langs dezelfde lijn terug naar de wachtplaats: tussen de deuren kan de sluis niet dicht.
+void VletSpel::Binnen::SluisGast::ga_terug() {
+	const Vector2 d = nu.plek - pad[deel - 1];
+	const double rest = d.length(), mis = rest > 0.3 ? wrapf(std::atan2(-getal(d.y), getal(d.x)) - nu.yaw, -GD_PI, GD_PI) : 0.0;
+	nu.yaw += clampf(mis * 1.5, -DRAAI, DRAAI) * minf(1.0, vaart / 0.35) * STAP;
+	double doel = ACHTERUIT * clampf(1.2 - absf(mis), 0.3, 1.0);
+	if (deel == 1) doel = minf(doel, std::sqrt(2.0 * TREK * maxf(rest - 0.05, 0.0)));
+	if (!vrij_voor(nu.plek - boeg() * HALF_LANG, boeg() * -1.0, STOP)) doel = 0.0;
+	vaart = move_toward(vaart, doel, (doel < vaart ? REM : TREK) * STAP);
+	nu.plek = nu.plek - boeg() * (vaart * STAP);
+	if (rest > (deel == 1 ? 0.12 : 0.4)) return;
+	if (deel > 1) deel--;
+	else doet = WACHT;
+}
+
 void VletSpel::Binnen::SluisGast::stap() {
 	if (!er()) return;
 	vorig = nu;
@@ -198,6 +214,9 @@ void VletSpel::Binnen::SluisGast::stap() {
 	const double tot = ((kant == 0 ? sluis().a : sluis().b) - nu.plek).dot(sluis().r) * (van == 0 ? 1.0 : -1.0);
 	if ((doet == ERIN || doet == ERUIT) && tot > DEUR - 0.8 && tot < DEUR + 1.2 && !open(kant)) vaart = move_toward(vaart, 0.0, 2.0 * REM * STAP);
 	else if (doet == ERIN || doet == ERUIT) volg_pad();
+	else if (doet == TERUG) ga_terug();
+	klem_t = doet == ERIN && vaart < 0.05 && absf(tot) < IN_DEUR ? klem_t + STAP : 0.0;
+	if (klem_t > GEDULD) doet = TERUG, deel = maxi(deel, 1);
 	if (doet == ERIN && deel >= pad.size()) doet = LIGT;
 	if (doet == ERUIT && tot < -KLAAR) spullen->stoot = 2;
 	if (doet == WACHT || doet == LIGT) vaart = 0.0;

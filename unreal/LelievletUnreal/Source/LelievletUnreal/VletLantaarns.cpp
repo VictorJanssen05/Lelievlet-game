@@ -70,6 +70,7 @@ void AVletPawn::KiesLantaarns()
 			Lamp->SetupAttachment(Wortel);
 			Lamp->SetUsingAbsoluteLocation(true);
 			Lamp->SetUsingAbsoluteRotation(true);
+			Lamp->SetUsingAbsoluteScale(true);      // zie MaakAnder
 			Lamp->SetIntensityUnits(ELightUnits::Candelas);
 			Lamp->SetAttenuationRadius(BEREIK);
 			Lamp->SetInnerConeAngle(35.0f);

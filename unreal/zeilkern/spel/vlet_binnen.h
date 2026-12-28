@@ -21,13 +21,12 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	ZeilTips tips;
 	MotorTips motor_tips;
 	RibGevoel rib_gevoel;
-	MiniKaart minikaart;
+	MiniKaart minikaart; RouteKaart routekaart;
 	Golfplaatjes water;
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
 	Schroefwater schroef;
-	Spetters spetters; Deining deining; Vlaggen vlaggen; Zwanen zwanen;
-	Rompen rompen;
+	Spetters spetters; Deining deining; Vlaggen vlaggen; Zwanen zwanen; Rompen rompen;
 	struct Schip { std::string soort; Houding boot; };
 	std::vector<Schip> schepen;    // die altijd in de haven liggen
 	std::vector<Houding> liggers;
@@ -110,7 +109,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool thuis(double ruim) const;
 	};
 	/// Wat er in de stuurhut van de Avontuur beweegt, na de waarden van boten::Waarde.
-	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, BEELDWAARDEN };
+	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, B_MAST, B_WANT_WEG, BEELDWAARDEN };
 	boten::Insteek insteek;
 	std::vector<Motorplek> motorboten;
 	std::vector<MotorBeeld> motor_beeld;
@@ -193,6 +192,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void loop(double dt, const Invoer& in);
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
+	void leg_neer(Motorplek& m, double x, double z, double koers) { m.boot->leg(x, z, koers, plas.peil(x, z, env.sim_time)); }
 	struct Zog { Vector3 was; double vaart = 0.0; bool er = false; } zog[Schroefwater::ZEILERS];
 	void volg_schroef(int nr, double dt);
 	void volg_kielzog(int nr, const Houding& boot, double half_lang, double half_breed, double dt);
@@ -235,7 +235,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
 	void kaart_verder(bool wissel);
-	Vector2 hier() const;
+	Vector2 hier() const; bool voorbij_kaart() const;
 	void maak_pijlen(const Stand3& mee);
 	void maak_punten(const Stand3& mee);
 	void maak_druk();
@@ -258,7 +258,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool erdoor = false;           // je bent geschut en de sluis weer uit
 	} schutting;
 	bool brug_door = false;           // de mast lag al plat voor deze brug: dan ben je erdoor
-	void volg_sluis(int nr, const Vector2& ik);
+	struct Tocht { enum { ELDERS, BEGONNEN, GEWEEST } coolhaven = ELDERS; Vector2 was; } tocht; void volg_tocht(const Vector2& ik); void volg_sluis(int nr, const Vector2& ik);      // BEGONNEN: je begon er, dus geen aankomst
 	void zeg_sluis(int nr, const Vector2& ik);
 	void hoor_sluis(int nr, const Vector2& ik);
 	void leg_planken(const Vector2& ik);
