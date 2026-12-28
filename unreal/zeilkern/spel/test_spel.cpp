@@ -12,7 +12,7 @@
 #include "lees_los.h"
 #include "test_bemanning.h"
 #include "test_rijder.h"
-#include "vlet_spel.h"
+#include "vlet_binnen.h"
 
 using namespace vletspel;
 
@@ -171,9 +171,16 @@ int main(int argc, char** argv) {
 			laag = std::fmin(laag, w.veld[i]);
 			hoog = std::fmax(hoog, w.veld[i]);
 		}
-		const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 10;
+		EnvState env;
+		float rij_[128];
+		double erg = 0.0;
+		for (int j = 0; j < 128; j++) {
+			vlagenrij(env, -1190.625, 18.75, -1190.625 + j * 18.75, 700.0 * j, 128, rij_);
+			for (int i = 0; i < 128; i++) erg = std::fmax(erg, std::fabs(rij_[i] - env.gust_raw(-1190.625 + i * 18.75, -1190.625 + j * 18.75, 700.0 * j)));
+		}
+		const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 10 && erg < 1e-6;
 		if (!ok) mis++;
-		std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms);
+		std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld, verschil met de vlaag op de boot %.0e\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms, erg);
 	}
 	mis += toets_rijder(spel + "/unreal/LelievletUnreal/Bron");
 	mis += toets_bemanning(lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.json"), lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.json"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.json"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.bin"));

@@ -84,10 +84,12 @@ namespace
 			S.Teken += B.RenderThreadTimeSeconds;
 			S.Rhi += B.RHIThreadTimeSeconds;
 			S.Kaart += B.GPUTimeSeconds;
-			S.RemSpel += B.bGameThreadBound;
-			S.RemTeken += B.bRenderThreadBound;
-			S.RemRhi += B.bRHIThreadBound;
-			S.RemKaart += B.bGPUBound;
+			// de langste bepaalt het tempo; de vlaggen van Unreal zelf (bGameThreadBound en verder) gaan alleen aan bij een doel dat niet gehaald is
+			const double Langst = FMath::Max(FMath::Max(B.GameThreadTimeSeconds, B.RenderThreadTimeSeconds), FMath::Max(B.RHIThreadTimeSeconds, B.GPUTimeSeconds));
+			S.RemSpel += B.GameThreadTimeSeconds == Langst;
+			S.RemTeken += B.RenderThreadTimeSeconds == Langst;
+			S.RemRhi += B.RHIThreadTimeSeconds == Langst;
+			S.RemKaart += B.GPUTimeSeconds == Langst;
 			S.Alle.Add(B.TrueDeltaSeconds);
 			S.Beelden++;
 		}
