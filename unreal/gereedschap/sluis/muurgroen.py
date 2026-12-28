@@ -10,7 +10,7 @@ import os
 import numpy as np
 
 from kolk import vrij
-from maat import BRON, DEKSTEEN, sluizen
+from maat import BRON, DEKSTEEN, KAS, sluizen
 
 LAAG = 0.2        # m van voeg tot voeg op de foto van de muur (sluismuur); er ligt er een op hoogte 0
 SOORTEN = (("wijfjesvaren", 0.5, (0.13, 0.26), (0.75, 1.0)), ("kropaar", 0.5, (0.12, 0.24), (0.9, 1.3)))      # soort, hoe vaak, hoogte (m), breedte keer de hoogte
@@ -57,6 +57,21 @@ def planten(s, r):
     return uit
 
 
+def op_de_kade(s, r):
+    """Kleine pollen gras in de naad tussen de dekstenen en de tegels, en aan de achterkant van de kade, waar niemand loopt."""
+    uit = []
+    a = s.assen()
+    for kant in (-1, 1):
+        for d, om, hoog in ((s.half + KAS + 0.27, 3.2, (0.03, 0.08)), (s.half + s.breed[int(kant > 0)] - 0.03, 1.1, (0.05, 0.16))):
+            l = -s.voor + r.exponential(om)
+            while l < s.lang + s.voorbij:
+                h, om_as = r.uniform(*hoog), r.uniform(0, 2 * np.pi)
+                zij = a[0] * np.cos(om_as) + a[2] * np.sin(om_as)
+                uit.append([round(float(q), 3) for q in (*s.plek(l, kant * d, s.kade), *a[1], *zij, h * r.uniform(0.9, 1.4), h)])
+                l += r.exponential(om) + 0.15
+    return uit
+
+
 def main():
     r = np.random.default_rng(52)
     alles = {q[0]: [] for q in SOORTEN}
@@ -64,6 +79,7 @@ def main():
         for soort, rijen in planten(s, r).items():
             alles[soort] += rijen
             print("sluis %d: %d %s" % (s.nr, len(rijen), soort))
+        alles["kropaar"] += op_de_kade(s, r)
     with open(os.path.join(BRON, "sluisgroen.json"), "w", encoding="utf-8") as f:
         json.dump(alles, f, separators=(",", ":"))
 

@@ -20,7 +20,7 @@ from .waterkant import vast_materiaal
 STOFFEN = {
     "sluis_muur": ("sluismuur", 2.0, (0.95, 0.93, 0.90), 1.0, 0.0, 1.0),
     "sluis_deksteen": ("beton", 1.7, (1.15, 1.12, 1.05), 0.7, 0.25, 0.6),
-    "sluis_tegel": ("stoep", 1.8, (0.92, 0.88, 0.80), 1.0, 0.0, 0.0),
+    "sluis_tegel": ("stoep", 1.8, (0.92, 0.88, 0.80), 1.0, 0.0, 0.7),
     "sluis_baksteen": ("sluissteen", 2.0, (0.80, 0.78, 0.76), 1.0, 0.0, 0.8),
     "sluis_deurhout": ("steigerhout", 0.85, (0.40, 0.34, 0.28), 1.0, 0.45, 1.0),
     "sluis_paalhout": ("steigerhout", 0.85, (0.52, 0.47, 0.41), 1.0, 0.45, 1.0),
@@ -33,25 +33,27 @@ WEG = ("stoep", "asfalt", "fietspad")
 PEIL = {"route_kade_1": (1.35, 1.35, 1.95, 1.35), "sluis_kolk_1": (1.35, 1.35, 1.95, 1.35)}
 GEWOON = (0.0, 1.35, 0.0, 0.0)
 LIJN = (RUIS + "float w = E.y < 0.5 ? Peil.x : E.y < 1.5 ? Peil.y : Peil.z;\n"
-        "float2 q = float2(%(langs)s, P.y);\n"
+        "bool boven = %(boven)s;\n"
+        "float2 q = boven ? P.xz : float2(%(langs)s, P.y);\n"
         "float rand = s.n(q * float2(1.3, 0.8)) * 0.6 + s.n(q * float2(9.0, 3.0)) * 0.3 + s.n(q * 31.0) * 0.1;\n"
         "float natlijn = E.y < 0.5 ? max(Peil.x, Peil.w) : w;\n"
         "float nat = smoothstep(natlijn + 0.16, natlijn + 0.02, P.y + 0.10 * rand);\n")
 # waar je bent langs de muur, welke kant hij ook op staat; een deur draait, dus daar op het blad zelf, anders schuiven de vlekken mee
-LANGS = "N.x * N.z > 0.0 ? P.x - P.z : P.x + P.z"
+VAST = {"langs": "N.x * N.z > 0.0 ? P.x - P.z : P.x + P.z", "boven": "abs(N.y) > 0.7"}      # boven: je kijkt erop, daar druipt niets
+DRAAIT = {"langs": "N.x", "boven": "false"}
 KLEUR = (LIJN + "float3 k = lerp((float3)0.23, K, %(vlak).2f) * float3(%(r).3f, %(g).3f, %(b).3f);\n"
          "k *= lerp(1.0 - %(eigen).2f, 1.0 + %(eigen).2f, E.x) * lerp(0.82, 1.12, s.n(q * 0.45));\n"
          # vuile strepen die van de rand omlaag lopen, en mos in de donkere voegen
          "float drup = s.n(float2(q.x * 7.0, q.y * 0.35)) * 0.7 + s.n(float2(q.x * 23.0, q.y * 0.9)) * 0.3;\n"
          "float a = %(alg).2f;\n"
-         "k *= 1.0 - 0.40 * a * smoothstep(0.50, 0.78, drup);\n"
+         "k *= boven ? lerp(1.0 - 0.30 * a, 1.0, smoothstep(0.25, 0.60, s.n(q * 1.1) * 0.6 + s.n(q * 5.0) * 0.4)) : 1.0 - 0.40 * a * smoothstep(0.50, 0.78, drup);\n"
          # de hoogste stand waar het water ooit komt: daaronder hangt een groene baard van algen, naar onderen donkerder, en erboven zit een bleke kalkrand
          "float hoog = E.y < 0.5 ? max(Peil.y, Peil.z) : w;\n"
          "float diep = hoog - P.y + 0.24 * (drup - 0.5) + 0.12 * (rand - 0.5);\n"
          "float alg = a * smoothstep(-0.05, 0.05, diep);\n"
          "float kalk = a * smoothstep(-0.02, -0.12, diep) * smoothstep(-0.38, -0.14, diep) * rand;\n"
          "k = lerp(k, k * 1.35 + 0.02, 0.6 * kalk);\n"
-         "float mos = a * (1.0 - alg) * smoothstep(0.17, 0.07, dot(K, float3(0.3, 0.6, 0.1))) * smoothstep(0.40, 0.62, s.n(q * 1.3));\n"
+         "float mos = a * (1.0 - alg) * smoothstep(boven ? 0.23 : 0.17, 0.07, dot(K, float3(0.3, 0.6, 0.1))) * smoothstep(0.40, 0.62, s.n(q * 1.3));\n"
          "k = lerp(k, float3(0.050, 0.068, 0.014) * lerp(0.6, 1.4, s.n(q * 40.0)), 0.85 * mos);\n"
          "float draad = lerp(0.55, 1.45, s.n(float2(q.x * 42.0, q.y * 2.4)));\n"
          "float vlek = smoothstep(0.30, 0.70, s.n(q * float2(3.1, 2.2)) * 0.6 + s.n(q * 13.0) * 0.4);\n"      # hier en daar is de steen kaler
@@ -88,7 +90,7 @@ def groen(assen):
 
 
 def _invoer(m, model, assen):
-    """Waar je bent, hoe ver langs de muur, uv 1 en de waterstanden: de vaste invoer van KLEUR, RUW en AANSLAG. En de code voor het langs de muur zijn."""
+    """Waar je bent, hoe ver langs de muur, uv 1 en de waterstanden: de vaste invoer van KLEUR, RUW en AANSLAG. En de code voor waar dat is."""
     p = plek(m, assen)
     draait = model.startswith(("sluis_deur_", "sluis_schuif_"))
     if draait:
@@ -98,7 +100,7 @@ def _invoer(m, model, assen):
         n = _normaal(m, assen)
     stuk = knoop(m, unreal.MaterialExpressionTextureCoordinate, -1800, 500, coordinate_index=1)
     peil = knoop(m, unreal.MaterialExpressionVectorParameter, -900, 900, parameter_name="Peil", default_value=unreal.LinearColor(*PEIL.get(model, GEWOON)))
-    return [("P", p, ""), ("N", n, ""), ("E", stuk, ""), ("Peil", peil, "RGBA")], "N.x" if draait else LANGS
+    return [("P", p, ""), ("N", n, ""), ("E", stuk, ""), ("Peil", peil, "RGBA")], DRAAIT if draait else VAST
 
 
 def stof(naam, model, assen):
@@ -108,10 +110,10 @@ def stof(naam, model, assen):
     uv = hlsl(m, "return U / %s;" % ("float2(0.9, 1.8)" if naam == "sluis_tegel" else "%.3f" % maat), [("U", uv0, "")], F2, 200)
     k, n, r = (monster(m, foto(bron, q), uv, q, 200 + 200 * i) for i, q in enumerate(("kleur", "normaal", "ruw")))
     vaste, langs = _invoer(m, model, assen)
-    code = KLEUR % dict(vlak=contrast, r=tint[0], g=tint[1], b=tint[2], eigen=eigen, alg=alg, langs=langs)
+    code = KLEUR % dict(vlak=contrast, r=tint[0], g=tint[1], b=tint[2], eigen=eigen, alg=alg, **langs)
     vast(hlsl(m, code, [("K", k, "RGB")] + vaste, F3, 0), "", MP.MP_BASE_COLOR)
     vast(n, "RGB", MP.MP_NORMAL)
-    vast(hlsl(m, RUW % dict(langs=langs), [("R", r, "G")] + vaste, F1, 800), "", MP.MP_ROUGHNESS)
+    vast(hlsl(m, RUW % langs, [("R", r, "G")] + vaste, F1, 800), "", MP.MP_ROUGHNESS)
     vast(r, "R", MP.MP_AMBIENT_OCCLUSION)
     return bewaar(m)
 
@@ -121,7 +123,7 @@ def aanslag(naam, model, assen):
     (r, g, b), metaal, ruw = VERF[naam]
     m = nieuw("M_sluisverf_%s_%s" % (naam, model))
     vaste, langs = _invoer(m, model, assen)
-    code = AANSLAG % dict(langs=langs)
+    code = AANSLAG % langs
     groen = "float3(0.030, 0.034, 0.013) * lerp(0.5, 1.4, s.n(q * 17.0))"
     vast(hlsl(m, code + "return lerp(float3(%.3f, %.3f, %.3f), %s, 0.85 * vuil) * lerp(1.0, 0.6, nat);" % (r, g, b, groen), vaste, F3, 0), "", MP.MP_BASE_COLOR)
     vast(hlsl(m, code + "return lerp(%.2f, 0.0, vuil);" % metaal, vaste, F1, 400), "", MP.MP_METALLIC)
