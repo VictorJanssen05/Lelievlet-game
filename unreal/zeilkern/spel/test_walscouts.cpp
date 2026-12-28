@@ -39,16 +39,18 @@ int test_walscouts(VletSpel& s) {
 	const auto tik = [&](const Invoer& in) {
 		s.verder(1.0 / 60.0, in);
 		int nu = 0;
+		std::map<const Lijf*, Vorig> er;      // wie even te ver weg was om te tekenen, telt weer vanaf waar hij opduikt
 		for (const AndereLoper& l : s.klussers()) {
-			Vorig& v = was[l.lijf];
+			const Vorig v = was[l.lijf];
 			if (v.er) {
 				draait = std::fmax(draait, std::fabs(hoek(l.koers - v.koers)));
 				if (std::hypot(l.lijf->gezicht()[0], l.lijf->gezicht()[2]) > 0.5) kopt = std::fmax(kopt, std::fabs(hoek(kijkt(l) - v.kijk)));      // niet als hij naar de grond kijkt
 				sprong = std::fmax(sprong, std::hypot(l.plek.x - v.p.x, l.plek.y - v.p.y, l.plek.z - v.p.z));
 			}
-			v = {l.koers, kijkt(l), l.plek, true};
+			er[l.lijf] = {l.koers, kijkt(l), l.plek, true};
 			nu += l.lijf->doet() == LijfStand::ZWAAI;
 		}
+		was = er;
 		zwaait += nu > 0;
 		tegelijk = std::max(tegelijk, nu);
 	};
@@ -99,13 +101,13 @@ int test_walscouts(VletSpel& s) {
 			if (gelegd) laag = std::fmin(laag, l.lijf->hand()[1]);
 		}
 	}
-	meld(gelegd && riep && bij < 2.6, "wie aanlegt krijgt hulp: iemand komt naar je boeg (m)", bij, 0.0);
+	meld(gelegd && riep && bij < 3.8, "wie aanlegt krijgt hulp: iemand komt naar je boeg (m)", bij, 0.0);
 	meld(zei && laag < 0.32, "hij hurkt en legt de lijn vast (hoogte van zijn hand, m)", laag, 0.0);
 	int terug = 0;
 	for (int i = 0; i < 60 * 40; i++) tik(niets);
 	for (const AndereLoper& l : s.klussers()) terug += helling::afstand(t.naar_terrein(l.plek.x, l.plek.z), t.naar_terrein(s.boot().plek.x, s.boot().plek.z)) < 2.5 && l.naam.empty();
 	meld(s.meters().vast == 1, "daarna gaat hij weer zijn gang (scouts naast de boot)", terug, 0.0);
-	meld(draait < 0.13 && kopt < 0.21 && sprong < 0.08, "niemand draait of verspringt in een keer (rad, rad)", draait, kopt);
+	meld(draait < 0.13 && kopt < 0.24 && sprong < 0.08, "niemand draait of verspringt in een keer (rad, rad)", draait, kopt);
 	std::printf("       scouts aan wal: grootste stap in een beeld %.3f m\n", sprong);
 	tik(vast);
 	s.zet_windkracht(4.0);

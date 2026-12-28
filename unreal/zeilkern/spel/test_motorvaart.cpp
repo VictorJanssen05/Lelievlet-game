@@ -105,10 +105,10 @@ int test_motorvaart(VletSpel& s) {
 	double snel = 0.0, klap = 0.0, sprong = 0.0;
 	bool plan = false;
 	Punt was = uit;
-	for (int i = 0; i < 60 * 14; i++) {      // vol gas naar open water, en een bocht
+	for (int i = 0; i < 330; i++) {      // vol gas het haventje uit, met een slinger erin; verder rechtuit ligt de overkant
 		Invoer in;
 		in.gas = 1.0;
-		in.roer = i > 420 && i < 600 ? 1.0 : 0.0;
+		in.roer = i > 200 && i < 240 ? 0.5 : (i >= 240 && i < 280 ? -0.5 : 0.0);
 		tik(in);
 		const Punt p = s.vaartuig().plek;
 		snel = std::fmax(snel, s.meters().vaart_ms * 3.6);

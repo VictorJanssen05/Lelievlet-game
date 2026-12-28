@@ -145,7 +145,7 @@ int test_doek(const std::string& spel) {
 				hoog = std::fmax(hoog, std::fabs(static_cast<double>(p.y - s.zeil(z).punten[0].y)));
 			}
 		}
-		kijk(opzij < 0.12, "gestreken zeilen liggen opgedoekt midden in de boot, verste punt opzij in m", opzij);
+		kijk(opzij > 0.2 && opzij < 0.6, "gestreken zeilen liggen opgedoekt net naast het midden, zodat wie wrikt vrij staat, verste punt opzij in m", opzij);
 		kijk(hoog < 0.30, "en er steekt niets meer omhoog, in m", hoog);
 	}
 	double hoek[2] = {};
