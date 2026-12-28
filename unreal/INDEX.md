@@ -132,7 +132,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wanneer een opdracht klaar is en hoeveel punten | `lessen/les_opdracht.cpp` | per soort: `vaar`, `aanleg`, ... |
 | Verloop van een les, opnieuw beginnen, uitslag | `lessen/les_loop.cpp` | `stap`, `opnieuw` |
 | Hoe de computer meehelpt in een les | `lessen/zeil_hulp.cpp` | `na`, `wend`, `kom_los` |
-| Wat de instructeur zegt | `lessen/les_coach.cpp` | `kies`, `bij` |
+| Wat de instructeur zegt | `lessen/les_coach.cpp` | `kies`, `bij`; test `lessen/test_beginner.cpp` |
 | Waardoor iets misging | `lessen/les_oorzaak.cpp`, tekst in `data/leerlijn/oorzaken.json` | `zoek` |
 | Robot die een les voordoet | `lessen/les_robot.cpp`, `lessen/les_robot_aanleg.cpp` | `stuur` |
 | Schermen van de lessen: wat elke knop doet | `spel/les_scherm.cpp` | `doe`, `open_lijst`, `toon_uitslag` |
