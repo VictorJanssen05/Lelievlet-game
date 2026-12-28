@@ -17,6 +17,8 @@ private:
 	std::string zin, kandidaat;
 	double t = 0.0, k_t = 0.0;
 	bool draait = false;      // bezig met de overstag
+	double door = 0.0, door_t = 0.0;      // hij moet overstag: teken van de koers ervoor, en s sinds dat gezegd is
+	double gijp_kant = 0.0;      // teken van de koers voor de gijp
 	std::string kies(const LesOpdracht& o, const LesStand& s, const ZeilHulp& h, double af, int niveau);
 	std::string bij(const LesOpdracht& o, const LesStand& s, const ZeilHulp& h, double af, int niveau);
 };

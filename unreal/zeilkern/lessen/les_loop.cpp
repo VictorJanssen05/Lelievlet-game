@@ -204,9 +204,12 @@ bool LesLoop::gemist(const LesOpdracht& o, double dt) {
 /// strakke schoot staat de giek bijna in het midden, dus telt of de schoot kort daarvoor binnen was.
 void LesLoop::gijpen(double dt, Gebeurtenissen& uit) {
 	strak = stand.schoot <= KLAP ? 0.0 : strak + dt;
-	if (absf(stand.giek) < 4.0 || stand.groot_op < 0.5 || stand.t < 2.0) return;
+	if (stand.groot_op < 0.5 || stand.t < 2.0) return;
+	// met de schoot helemaal binnen blijft de giek in het midden: dan telt aan welke kant de wind nu duidelijk staat
+	const bool midden = absf(stand.giek) < 4.0;
+	if (midden && (stand.schoot > 0.15 || stand.hoek < 95.0 || stand.hoek > 165.0)) return;
 	const double was = giek;
-	giek = signf(stand.giek);
+	giek = signf(midden ? stand.rel : stand.giek);
 	if (was == 0.0 || was == giek || stand.hoek < 95.0) return;
 	uit.push_back({strak > 4.0 ? "klapgijp" : "gijp"});
 }
