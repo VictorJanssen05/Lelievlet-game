@@ -229,6 +229,12 @@ int main(int argc, char** argv) {
 		}
 		ok = ok && samen < 1e-4 && erbij > 0.01;
 		std::printf("       met een boot ernaast: zijn golf %.3f m, verschil met de som %.1e m\n", erbij, samen);
+		// naast de lange Avontuur begint de V bij de boeg: 6 m opzij van zijn voorste helft is het water nog vlak
+		const zeil::Variant& av = kop["boten"]["avontuur"];
+		ok = hek.lees(lees(spel + "/data/kielzog.bin"), static_cast<int>(g(kop["nx"])), static_cast<int>(g(kop["ny"])), g(kop["x0"]), g(kop["dx"]), g(kop["stap"]), static_cast<int>(g(av["laag"])), static_cast<int>(g(av["lagen"])), g(av["v0"])) && ok;
+		hek.vergeet();
+		hek.volg(0.0, 0.0, 2.8, 0.0, t);
+		for (int k = 0; k < 40; k++) ok = ok && std::fabs(hek.hoogte(2.0 + 0.25 * k, 6.0)) < 0.02;
 		ok = ok && erg < 5e-4 && net < 1e-4 && hoog > 0.01;
 		if (!ok) mis++;
 		std::printf("%s hekgolf: hoogste %.3f m, verschil met Godot %.1e m, net %.1e m, heel net %.1f ms op een kern\n", ok ? "[GOED]" : "[FOUT]", hoog, erg, net, ms);
