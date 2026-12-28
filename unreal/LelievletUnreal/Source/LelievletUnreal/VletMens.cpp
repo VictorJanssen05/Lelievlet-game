@@ -77,6 +77,7 @@ UMeshComponent* AVletPawn::MaakMens(USceneComponent* Boot)
 	M->SetupAttachment(Boot ? Boot : Wortel.Get());
 	M->SetUsingAbsoluteLocation(!Boot);
 	M->SetUsingAbsoluteRotation(!Boot);
+	M->SetUsingAbsoluteScale(!Boot);      // zie MaakAnder
 	if (UPoseableMeshComponent* Pop = Cast<UPoseableMeshComponent>(M))
 	{
 		Pop->SetSkinnedAssetAndUpdate(Mens.Model);

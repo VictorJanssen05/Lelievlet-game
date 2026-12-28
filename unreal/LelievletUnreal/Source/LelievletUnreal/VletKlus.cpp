@@ -41,6 +41,7 @@ UStaticMeshComponent* AVletPawn::MaakLos(const TCHAR* Naam, bool bSchaduw)
 	Deel->SetupAttachment(Wortel);
 	Deel->SetUsingAbsoluteLocation(true);
 	Deel->SetUsingAbsoluteRotation(true);
+	Deel->SetUsingAbsoluteScale(true);      // zie MaakAnder
 	Deel->RegisterComponent();
 	return Deel;
 }
@@ -85,6 +86,7 @@ void AVletPawn::MaakKlus()
 	Klus.Stof = MaakVel(Wortel, false);
 	Klus.Stof->SetUsingAbsoluteLocation(true);
 	Klus.Stof->SetUsingAbsoluteRotation(true);
+	Klus.Stof->SetUsingAbsoluteScale(true);
 	Klus.Stof->SetWorldTransform(FTransform::Identity);
 
 	Klus.Lamp = NewObject<UPointLightComponent>(this);      // de werklamp boven de bank

@@ -18,6 +18,7 @@ void AVletPawn::MaakMotorboten()
 		Boot.Wortel->SetupAttachment(Wortel);
 		Boot.Wortel->SetUsingAbsoluteLocation(true);
 		Boot.Wortel->SetUsingAbsoluteRotation(true);
+		Boot.Wortel->SetUsingAbsoluteScale(true);      // zie MaakAnder
 		Boot.Wortel->RegisterComponent();
 		for (const vletspel::MotorBeeld::Deel& D : M.delen)
 		{
