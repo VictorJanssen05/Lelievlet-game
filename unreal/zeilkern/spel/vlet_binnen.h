@@ -294,7 +294,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meng_beeld(double t, double dt);
 };
 
-/// Een rij van n punten van EnvState::gust_raw, maar een stuk sneller; test_spel.cpp legt ze naast elkaar.
+/// Een rij van n punten van EnvState::gust_raw, maar een stuk sneller; test_vlagen.cpp legt ze naast elkaar.
 void vlagenrij(EnvState& env, double x0, double stap, double z, double t, int n, float* uit);
 
 }  // namespace vletspel
