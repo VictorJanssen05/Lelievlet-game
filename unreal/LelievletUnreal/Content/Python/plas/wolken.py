@@ -22,15 +22,18 @@ float2 uv = floor(p.xz) + f.xz + z * float2(37.0, 17.0) + 0.5; float2 g = K.Samp
 float h = (P.y + dot(P.xz, P.xz) / 12720000.0 - Laag.x) / Laag.y;
 if (h <= 0.0 || h >= 1.0) return 0.0;
 float3 q = float3(P.x - Drijf.x, P.y, P.z - Drijf.y);
-float2 krul = float2(s.n(Korrel, KorrelSampler, q / 610.0), s.n(Korrel, KorrelSampler, q / 610.0 + 31.7)) - 0.5;
 float veel = Laag.z + (Kaart.SampleLevel(KaartSampler, q.xz / 41000.0, 0).g - 0.5) * 0.5 * min(Laag.z, 1.0 - Laag.z);
+if (Kaart.SampleLevel(KaartSampler, q.xz / 14000.0, 0).r + 0.30 < 1.0 - veel) return 0.0;      // ver van elke wolk: de rest kost alleen maar tijd
+float2 krul = float2(s.n(Korrel, KorrelSampler, q / 610.0), s.n(Korrel, KorrelSampler, q / 610.0 + 31.7)) - 0.5;
 float v = (Kaart.SampleLevel(KaartSampler, (q.xz + krul * 300.0) / 14000.0, 0).r - 1.0 + veel) / (0.22 + 0.50 * veel);
 if (v <= 0.0) return 0.0;
 float rand = h < 0.10 ? (1.0 - h * 10.0) * 0.12 : pow((h - 0.10) / 0.90, 1.5);      // onderaan vlak, naar boven steeds smaller
+float ruw = lerp(0.35, 0.95, saturate(h * 2.5)), kern = min(v, 1.0) - rand + 0.30 * ruw;
+if (kern <= 0.0) return 0.0;      // zelfs zonder ruis is hier niets
 float3 r = q + float3(0.0, -Drijf.z, 0.0);
 float ruis = s.n(Korrel, KorrelSampler, r / 230.0) * 0.48 + s.n(Korrel, KorrelSampler, r / 97.0) * 0.33 + s.n(Korrel, KorrelSampler, r / 47.0) * 0.19;
 // een brede, zachte rand: tussen twee monsters van de grafische kaart zit 100 tot 250 m, van een scherpe rand blijft korrel over
-float vol = saturate((min(v, 1.0) - rand - (ruis - 0.30) * lerp(0.35, 0.95, saturate(h * 2.5))) / 0.50);
+float vol = saturate((kern - ruis * ruw) / 0.50);
 return vol * vol * (3.0 - 2.0 * vol) * Laag.w;"""
 
 

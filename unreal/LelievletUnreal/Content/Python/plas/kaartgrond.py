@@ -57,7 +57,9 @@ def kaartgrond(assen):
     code = RUIS + WEEG + (
         "float3 t = pow(max(T, 0.05) * 2.0, 1.6);\n"      # de tint komt van een foto, de sommen hier zijn met echt licht
         "float vlek = lerp(0.84, 1.14, s.n(p * 0.45) * 0.5 + s.n(p * 0.11) * 0.5);\n"
-        "float3 k = (Ask * w.x + Klk * w.y + Stk * w.z + Sck * w.w) * vlek;\n"
+        "float vuil = smoothstep(0.42, 0.72, s.n(p * 0.17) * 0.55 + s.n(p * 1.3) * 0.30 + s.n(p * 6.1) * 0.15);\n"      # op een erf van schelpen of zand: vegen aarde en natte plekken
+        "float3 sc = lerp(Sck * 0.92, Bok * 1.15, vuil * 0.6);\n"
+        "float3 k = (Ask * w.x + Klk * w.y + Stk * w.z + sc * w.w) * vlek;\n"
         "k = lerp(k, Bok * lerp(0.8, 1.2, s.n(p * 0.6)), b);\n"
         "k = lerp(k, Grk * lerp(0.78, 1.16, s.n(p * 0.23) * 0.6 + s.n(p * 0.05) * 0.4), g);\n"
         "return k * t;")

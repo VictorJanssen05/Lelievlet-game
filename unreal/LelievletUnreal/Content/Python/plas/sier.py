@@ -9,6 +9,7 @@ from .basis import BRON, MP, eal, zeg
 from .inlezen import mesh_eens, nanite, slots
 from .materialen import bewaar, getal, kleur, knoop, nieuw_materiaal, vast
 from .neerzetten import groep
+from .ruit import ruit
 
 BALK_VER = 65000      # cm, verder weg zie je een goot niet meer
 VERF = {}             # materialen die al gemaakt zijn
@@ -31,9 +32,9 @@ def _bestand(pad, waar, assen):
         per.setdefault(int(r[6]), []).append(r)
     for model, lijst in sorted(per.items()):
         plekken = [unreal.Transform(assen.punt(r[0:3]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-math.degrees(r[3])), unreal.Vector(r[4], 1.0, r[5])) for r in lijst]
-        _zet("Ramen %s%d" % (waar, model), _model("sier_%d" % model), plekken, [r[7] for r in lijst])
+        _zet("Ramen %s%d" % (waar, model), _model("sier_%d" % model, assen), plekken, [r[7] for r in lijst])
     if balken:
-        _zet("Ramen %sgoten" % waar if waar else "Goten en lijsten", _model("sier_balk"), [_balk(b, assen) for b in balken], [b[8] for b in balken], BALK_VER)
+        _zet("Ramen %sgoten" % waar if waar else "Goten en lijsten", _model("sier_balk", assen), [_balk(b, assen) for b in balken], [b[8] for b in balken], BALK_VER)
     zeg("%s%d ramen en %d balken" % (waar, len(ramen), len(balken)))
 
 
@@ -66,29 +67,33 @@ def _zet(naam, m, plekken, kleuren, ver=0):
             c.set_custom_data_value(i, j, w, i == len(kleuren) - 1 and j == 2)
 
 
-def _model(naam):
+def _model(naam, assen):
     m = mesh_eens(naam)
     deur = naam.startswith("sier_3")      # het kozijn van een deur is altijd wit, de deur zelf heeft de kleur
     for i, slot in enumerate(slots(m)):
         soort = slot.split("_")[1]
-        m.set_material(i, _verf({"lijst": "wit" if deur else "verf", "paneel": "verf"}.get(soort, soort)))
+        m.set_material(i, _verf({"lijst": "wit" if deur else "verf", "paneel": "verf"}.get(soort, soort), assen))
     nanite(m)
     eal.save_loaded_asset(m)
     return m
 
 
-def _verf(soort):
+def _verf(soort, assen):
     if soort in VERF:
         return VERF[soort]
     m = nieuw_materiaal("M_sier_" + soort)
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("used_with_instanced_static_meshes", True)
+    if soort == "glas":
+        ruit(m, assen)
+        VERF[soort] = bewaar(m)
+        return VERF[soort]
     if soort == "verf":
         k = knoop(m, unreal.MaterialExpressionPerInstanceCustomData3Vector, -300, 0, data_index=0, const_default_value=unreal.LinearColor(0.6, 0.6, 0.55, 1.0))
     else:
-        k = kleur(m, *{"wit": (0.62, 0.61, 0.56), "dorpel": (0.36, 0.35, 0.32), "glas": (0.045, 0.05, 0.055)}[soort])
+        k = kleur(m, *{"wit": (0.62, 0.61, 0.56), "dorpel": (0.36, 0.35, 0.32)}[soort])
     vast(k, "", MP.MP_BASE_COLOR)
-    vast(getal(m, {"glas": 0.06, "dorpel": 0.85}.get(soort, 0.45), 300), "", MP.MP_ROUGHNESS)
-    vast(getal(m, 0.8 if soort == "glas" else 0.4, 400), "", MP.MP_SPECULAR)
+    vast(getal(m, {"dorpel": 0.85}.get(soort, 0.45), 300), "", MP.MP_ROUGHNESS)
+    vast(getal(m, 0.4, 400), "", MP.MP_SPECULAR)
     VERF[soort] = bewaar(m)
     return VERF[soort]

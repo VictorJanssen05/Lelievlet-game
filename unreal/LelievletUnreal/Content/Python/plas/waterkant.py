@@ -21,7 +21,7 @@ def vast_materiaal(soort, gebied="", bij="waterkant", kaart=1.0):
     m = unreal.AssetToolsHelpers.get_asset_tools().create_asset(naam, MAP + "/materialen", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(m, unreal.load_asset(MAP + "/materialen/M_groei_" + soort))
     mel.set_material_instance_scalar_parameter_value(m, "Ver", 100000.0)
-    if soort in ("weide", "gras"):
+    if soort in ("weide", "kort", "gras"):
         mel.set_material_instance_scalar_parameter_value(m, "Kaart", 2.0 if gebied else kaart)
         if gebied:
             mel.set_material_instance_texture_parameter_value(m, "Tint", eal.load_asset(MAP + "/plaatjes/%s_tint" % gebied))
