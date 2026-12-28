@@ -21,6 +21,7 @@ void SamenScherm::teken() {
 		case LIJST: teken_lijst(); break;
 		case NIEUW: teken_nieuw(); break;
 		case WACHTEN: teken_wachten(); break;
+		case STOPPEN: teken_stoppen(); break;
 		case MISLUKT: teken_mislukt(); break;
 		case MEEDOEN: teken_spel(); break;
 		case NAMEN: teken_namen(); break;
@@ -48,7 +49,7 @@ void SamenScherm::teken_lijst() {
 		doek.plaatje(X + 16, y + 18, 56, g.race ? "beker" : "zeilboot");
 		doek.tekst(X + 90, y + 12, g.naam, WIT, 28);
 		const bool oud = g.spelversie != net::SPELVERSIE;
-		const std::string waar_ = g.gebied > 0 ? "Harderhaven" : g.race ? "Wedstrijd" : "Kralingse Plas";
+		const std::string waar_ = g.gebied > 0 ? "Harderhaven" : g.race ? g.bezig ? "Wedstrijd is bezig" : "Wedstrijd" : "Kralingse Plas";
 		doek.tekst(X + 90, y + 51, oud ? "Andere versie" : waar_ + ", " + kracht(g.wind.bft), oud ? GEEL : DIM, 22);
 		doek.tekst(X + B - 18, y + 30, g.vol() ? "vol" : std::to_string(g.spelers) + " van " + std::to_string(g.hooguit), g.vol() ? GEEL : WIT, 26, 1);
 		y += 102.0;

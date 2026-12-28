@@ -20,6 +20,7 @@ void Zoeker::stop() {
 	gevonden.clear();
 	vragen.clear();
 	openen = {};
+	ander_t = -1e9;
 }
 
 void Zoeker::ook(const std::string& adres, const std::string& bijnaam) {
@@ -57,7 +58,13 @@ void Zoeker::verder(double nu) {
 			openen.stand = openen.poort > 0 ? GELUKT : MIS;
 			continue;
 		}
-		if (!lees_antwoord(p.tekst, welke, huis, mag, spellen)) continue;
+		if (!lees_antwoord(p.tekst, welke, huis, mag, spellen)) {
+			if (const int v = briefje_versie(p.tekst); v > 0 && v != VERSIE) {
+				ander = v;
+				ander_t = nu;
+			}
+			continue;
+		}
 		const auto vraag = std::find_if(vragen.begin(), vragen.end(), [&](const Vraag& v) { return v.nr == welke; });
 		if (vraag == vragen.end()) continue;
 		for (Gevonden& g : spellen) g.ip = p.ip;

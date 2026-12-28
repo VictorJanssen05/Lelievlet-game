@@ -13,6 +13,8 @@
 
 using namespace vletspel;
 
+int test_motorklank(VletSpel& s, const std::string& spel);
+
 namespace {
 
 struct Oren {
@@ -240,19 +242,19 @@ int test_klanken(const std::string& spel) {
 	rib.seconden(20.0, gas);
 	rib.toon("RIB");
 	meld(rib.hoogst[L_BUITENBOORD] == 0.0 && rib.hoogst[L_VAART] > 0.3, "in de RIB ruist het water en telt je eigen motor niet dubbel", rib.hoogst[L_BUITENBOORD], rib.hoogst[L_VAART]);
-	mis += test_aan_boord(s, spel);
-	// laat je het stuur van de Avontuur los, dan loopt de motor door en hoor je hem vanaf het dek
+	mis += test_aan_boord(s, spel) + test_motorklank(s, spel);
+	// laat je het stuur van de Avontuur los, dan slaat de motor af en hoor je dat vanaf het dek
 	int schip = -1;
 	for (size_t i = 0; i < s.motorboten().size(); i++) if (s.motorboten()[i].sleutel == "avontuur") schip = static_cast<int>(i);
 	s.neem_motorboot(schip);
-	for (int i = 0; i < 300; i++) s.verder(1.0 / 60.0, {});
+	Oren(s).seconden(5.0);
 	Invoer eruit;
 	eruit.in_uit = true;
 	s.verder(1.0 / 60.0, eruit);
 	Oren dek(s);
 	dek.seconden(10.0);
 	dek.toon("op het dek van de Avontuur");
-	meld(s.te_voet() && dek.hoogst[L_SCHIP] > 0.1, "op het dek hoor je de motor van je eigen schip", dek.hoogst[L_SCHIP]);
+	meld(s.te_voet() && dek.keer["uit_schip"] == 1 && dek.gem(L_SCHIP) < 0.05, "op het dek hoor je de motor van je eigen schip afslaan", dek.keer["uit_schip"], dek.gem(L_SCHIP));
 	meld(heel && rib.goed && dek.goed, "alle sterktes, tonen en plekken kloppen");
 	meld(ms < 0.1, "ms per beeld, gemiddeld en ergst", ms, ergst);
 	return mis > 0;

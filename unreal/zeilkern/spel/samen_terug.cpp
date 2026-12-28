@@ -11,7 +11,7 @@ constexpr double BLIJF = 60.0, ELKE = 2.0;   // s: zo lang proberen we het, en z
 }
 
 /// Niet bij een wedstrijd: daar kun je niet halverwege weer in.
-bool VletSpel::Binnen::Samen::viel_weg() const { return stand == AAN && !race() && klant.stilte(beeld_nu) > STILTE; }
+bool VletSpel::Binnen::Samen::viel_weg() const { return stand == AAN && !race() && !klant.geweigerd && klant.stilte(beeld_nu) > STILTE; }
 
 void VletSpel::Binnen::Samen::begin_terug() {
 	stand = TERUG;
