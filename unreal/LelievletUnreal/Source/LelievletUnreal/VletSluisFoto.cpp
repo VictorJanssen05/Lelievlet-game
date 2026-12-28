@@ -1,11 +1,15 @@
 // -routefoto: foto's langs de vaarroute, en van het schutten in allebei de sluizen.
 #include "VletPawn.h"
 
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "VletHulp.h"
 
 /// -routefoto: legt de vlet op een paar plekken langs de vaarroute en maakt daar foto's. Elke plek duurt 8 s, dan zijn de plaatjes scherp geladen.
 void AVletPawn::RouteFotos(float DeltaSeconds)
 {
+	static const bool bAvontuur = FParse::Param(FCommandLine::Get(), TEXT("avontuursluisfoto"));
+	if (bAvontuur) return AvontuurSluisFotos(DeltaSeconds);
 	struct FPunt { double X, Z, Koers, Graden, Hoogte, Afstand; const TCHAR* Naam; };      // graden: van welke kant de camera kijkt, 180 is van achteren
 	static const FPunt Punten[] = {
 		{ -791.0, 143.8, 294.0, 180.0, 0.30, 14.0, TEXT("route_1_voor_de_sluis") }, { -828.0, 127.3, 294.0, 150.0, 0.55, 14.0, TEXT("route_2_in_de_kolk") },

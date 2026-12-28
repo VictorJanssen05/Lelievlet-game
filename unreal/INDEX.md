@@ -256,6 +256,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vaarroute: golven en vlagen rond de boot | `spel/vlet_water.cpp` | `leg_veld`, `vul_veld` |
 | Sluisdeuren, schuiven, lampen en natte kolkmuren tekenen | `Source/VletSluis.cpp` | `MaakSluis`, `TekenSluis`, `NatteStof` |
 | Foto's van de vaarroute en van het schutten (-routefoto) | `Source/VletSluisFoto.cpp` | `RouteFotos` |
+| Foto's van de Avontuur door het Kralingseverlaat (-avontuursluisfoto) | `Source/VletSluisSchip.cpp` | `AvontuurSluisFotos` |
+| De schipper die de Avontuur door de sluis vaart, voor foto's en tests | `spel/sluisschipper.cpp` | `SluisSchipper`, `stap`, `vaar` |
 | Lichtmasten bij de sluizen laten branden | `Source/VletSluisLicht.cpp` | `TekenSluisLicht` |
 | Geluid van de sluis: stromend water, deuren | `spel/vlet_sluis.cpp`, `spel/klanken.cpp`, `Source/VletKlanken.cpp` | `hoor_sluis`, `aan_boord` |
 | Sluis: echte maten van de kolken, en waar je tegenaan vaart | `gereedschap/sluis/maat.py`, `gereedschap/sluis/opmaat.py` | `HALF`, `LANG`, `STEIGER`, `maten`, `botsen` |
