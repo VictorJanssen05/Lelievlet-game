@@ -158,7 +158,7 @@ private:
 	void MaakEffecten(); void TekenEffecten(); void TekenSchroef(double X, double Z);
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
-	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel(); void MaakWolken(); void TekenWolken(float DeltaSeconds);
+	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel(); void MaakWolken(); void TekenWolken(float DeltaSeconds); void MaakPlantenwind(); void TekenPlantenwind(float DeltaSeconds);
 	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds); void MaakKlanken(); void SpeelKlanken(float DeltaSeconds);      // VletKlanken.cpp
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);

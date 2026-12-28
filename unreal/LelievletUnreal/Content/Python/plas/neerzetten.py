@@ -90,16 +90,26 @@ def _soorten(rijen, groepnaam, s, assen):
         probeer("boom " + soort, _boom, soort, lijst, s, assen, groepnaam)
 
 
+def _blad(soort, s):
+    return doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), s["bladtint"][soort], (0.92, 1.14, 0.50), 0.6, True, 3.0)      # tegen de zon in licht het blad geelgroen op
+
+
+def blad(s, assen):
+    """Alleen het materiaal van het blad: de bomen die er al staan, gebruiken het meteen."""
+    for soort in s["boomsoorten"]:
+        probeer("blad " + soort, _blad, soort, s)
+
+
 def _boom_model(soort, s):
     naam = "boom_" + soort
     if naam in KLAAR:      # staat ook al in het vorige level
         return KLAAR[naam]
     m = mesh_eens(naam)
-    blad = doorschijnend("M_Blad_" + soort, plaatje("blad_" + soort), s["bladtint"][soort], (0.92, 1.14, 0.50), 0.6, True, 3.0)      # tegen de zon in licht het blad geelgroen op
+    stof = _blad(soort, s)
     namen = slots(m)
     for i, n in enumerate(namen):
         if "blad" in n.lower() or (i == 1 and len(namen) == 2):
-            m.set_material(i, blad)
+            m.set_material(i, stof)
     probeer("nanite " + soort, nanite, m, True, True)
     eal.save_loaded_asset(m)
     return m

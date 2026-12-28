@@ -214,6 +214,8 @@ struct FVletWolken
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Stof;           // leeg: de gewone wolken van Unreal
 	vletspel::Wolkendek Dek;                                         // zoals het er nu uitziet
 	vletspel::Punt Drijf;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Planten; // alles met blad, om te laten waaien
+	vletspel::Plantenwind Wind;
 	double Onder = 0.0, Dik = 0.0;                                   // m, zoals de laag nu staat
 	double Zelf = -1.0;                                              // -bedekking= op de opdrachtregel
 	bool bVast = false, bKlaar = false;                              // bVast: -belichting= gaat voor; bKlaar: past al een keer bij het weer

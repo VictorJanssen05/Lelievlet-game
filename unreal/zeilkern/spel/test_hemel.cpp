@@ -25,5 +25,11 @@ int test_hemel() {
 	Punt w;
 	drijf(w, 270.0, 8.0, 60.0);      // westenwind
 	kijk(w.x > 600.0 && std::fabs(w.z) < 0.5 * w.x && w.y > 0.0, "met westenwind drijven de wolken naar het oosten");
+	Plantenwind zacht, hard;
+	for (int i = 0; i < 600; i++) {
+		waai(zacht, 225.0, 2.0, 2.4, 1.0 / 30.0);
+		waai(hard, 225.0, 6.0, 12.3, 1.0 / 30.0);
+	}
+	kijk(zacht.x > 0.7 && zacht.z < -0.7 && zacht.sterk < 0.5 && hard.sterk > 1.5 && hard.weg > zacht.weg, "bij zuidwest buigt het gras naar het noordoosten, en bij harde wind verder");
 	return mis;
 }
