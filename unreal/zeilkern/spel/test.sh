@@ -51,6 +51,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" sluislijnen
 "$map/test_spel" "$spel" "$map" overboord
 "$map/test_spel" "$spel" "$map" wrikken
+"$map/test_spel" "$spel" "$map" roeien
 "$map/test_spel" "$spel" "$map" hozen
 "$map/test_route" "$spel"
 [ ! -f "$map/namen_godot.txt" ] || "$map/test_namen" "$spel" "$map"

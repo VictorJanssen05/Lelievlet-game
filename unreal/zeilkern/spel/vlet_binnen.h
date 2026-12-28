@@ -49,9 +49,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
-	Wrikker wrikker;               // jij, met de zeilen neer (wrik_beeld.cpp)
+	Wrikker wrikker; Roeier roeier; bool roei_wrik = false, blad_was = false;      // jij, met de zeilen neer (wrik_beeld.cpp), en de twee roeiers (roei_beeld.cpp); roei_wrik: jij wrikt mee
 	Hozer hozer; Zwaardhand zwaardhand; Stootwillen stootwillen;      // wie er hoost, het zwaard bedient, en de stootwillen ophangt (hoos_beeld.cpp, zwaard_beeld.cpp, stootwil_beeld.cpp)
-	void teken_wrikken(double dt); void teken_hozen(double dt); void teken_zwaardhand(double dt); void teken_stootwillen(double dt); int middelste() const; void wrik_ander(AndereBoot& uit, double dt);
+	void teken_wrikken(double dt); void teken_roeien(double dt); void roei_ander(AndereBoot& uit, double dt); void teken_hozen(double dt); void teken_zwaardhand(double dt); void teken_stootwillen(double dt); int middelste() const; void wrik_ander(AndereBoot& uit, double dt);
 	Overboord overboord;           // als je in- of uitstapt; bij welke motorboot, -1 je eigen boot (overboord_beeld.cpp)
 	int overboord_boot = -1;
 	void begin_overboord(bool uit, int motor);
@@ -247,7 +247,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	/// Wat de speler met het roer wil, -1..1.
 	double helmstok(const Invoer& in);
 	void bestuur(double dt, const Invoer& in);
-	void wissel_wrikken();
+	void wissel_wrikken(); void wissel_roeien(); bool strijk_en_los(); void trek_riemen(double kracht, bool gestreken); int minst() const { return schouw ? 2 : 3; }      // minst: zoveel zijn er zeker aan boord
 	void kies_wind(const Invoer& in);
 	void gewone_wind();
 	Vector2 mijn_plek() const;

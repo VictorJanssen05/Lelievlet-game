@@ -69,7 +69,7 @@ BedienPaneel::Muis BedienPaneel::naar(const Muis& m, bool links) const {
 	return u;
 }
 
-void BedienPaneel::leg() {
+void BedienPaneel::leg(int minst) {
 	schuiven.clear();
 	knoppen.clear();
 	const double mx = breed - 176.0;      // het midden van de windroos
@@ -80,7 +80,7 @@ void BedienPaneel::leg() {
 	double y = LY + 14.0;
 	for (const int wat : TRIMMEN) {
 		const bool heen = wat == Zet::PLAATS || wat == Zet::UITZITTEN, scouts = wat == Zet::SCOUTS;
-		schuiven.push_back({wat, LX + 22.0, y + 38.0, LB - 44.0, false, scouts ? 2.0 : heen ? -1.0 : 0.0, scouts ? 4.0 : 1.0, true});
+		schuiven.push_back({wat, LX + 22.0, y + 38.0, LB - 44.0, false, scouts ? 1.0 * minst : heen ? -1.0 : 0.0, scouts ? 4.0 : 1.0, true});
 		y += RIJ;
 	}
 	y += 14.0;
@@ -102,7 +102,7 @@ void BedienPaneel::werk(double b, bool tonen, const Muis& muis, const Meters& m)
 		op_knop = false;
 	}
 	if (!open) return;
-	leg();
+	leg(m.scouts_min);
 	if (muis.klik) {
 		vast = -1;
 		op_knop = false;

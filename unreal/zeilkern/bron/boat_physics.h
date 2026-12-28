@@ -232,11 +232,11 @@ public:
 	static constexpr double AFDUW_NA = 1.5;
 	// ---- Roeien: twee roeiers naast elkaar op de voorste doft, elk met een riem van 3,12 m (het model van de vlet) ----
 	static const Vector2 ROEI_DOL;  // m, de dollen: x, en z aan stuurboord
-	static constexpr double ROEI_BINNEN = 0.73;  // m van de dol tot het midden van zijn twee handen
-	static constexpr double ROEI_BUITEN = 1.90;  // m van de dol tot het midden van het blad onder water
+	static constexpr double ROEI_BINNEN = 0.645;  // m van de dol tot het midden van zijn twee handen, plat gemeten: de riem ligt schuin
+	static constexpr double ROEI_BUITEN = 1.85;  // m van de dol tot het midden van het blad onder water
 	static constexpr double ROEI_BLAD = 0.105;  // m2, Cd x oppervlak: 0,70 m blad van gemiddeld 0,10 m breed in het water, Cd 1,5
-	static constexpr double ROEI_UITSLAG = 0.50;  // rad naar voren en naar achteren: 0,70 m aan het handvat
-	static constexpr double ROEI_N = 290.0;  // N die een roeier aan een stilstaand handvat trekt; hoe sneller het gaat, hoe minder
+	static constexpr double ROEI_UITSLAG = 0.44;  // rad naar voren en naar achteren: 0,55 m aan het handvat
+	static constexpr double ROEI_N = 350.0;  // N die een roeier aan een stilstaand handvat trekt; hoe sneller het gaat, hoe minder
 	static constexpr double ROEI_VLUG = 3.0;  // m/s, zo snel kan hij het handvat zonder weerstand trekken
 	static constexpr double ROEI_TERUG = 1.15;  // s om het blad door de lucht terug te brengen
 	static constexpr double ROEI_STRIJK = 0.6;  // deel van de kracht dat overblijft als hij het handvat van zich af duwt

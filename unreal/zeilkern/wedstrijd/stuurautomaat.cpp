@@ -90,7 +90,7 @@ Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics
 	if (kant != 0.0) vorige_kant = kant;
 	const double s = schoot(rad_to_deg(absf(rel)));
 	return Variant::boek({{"rudder", phys.pilot_helm(roer)}, {"sheet", hangt ? 1.0 : s}, {"jib_sheet", s}, {"jib_mode", fok}, {"board", 1.0}, {"piekeval", 0.55}, {"outhaul", 0.5}, {"jib_lead", 0.45},
-			{"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", 2}, {"auto_hike", true}, {"bailing", false}});
+			{"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", zoals_godot ? 2 : 3}, {"auto_hike", true}, {"bailing", false}});
 }
 
 double Stuurautomaat::koers_naar(const Poort& p, const Vector2& plek, double koers, double wind, double dt) {

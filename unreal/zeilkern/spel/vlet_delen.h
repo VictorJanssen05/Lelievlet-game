@@ -31,6 +31,7 @@
 #include "tuig.h"
 #include "vlet_spel.h"
 #include "hozer.h"
+#include "roeier.h"
 #include "wrikker.h"
 #include "stootwillen.h"
 #include "zwaardhand.h"

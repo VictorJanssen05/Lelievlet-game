@@ -175,7 +175,7 @@ public:
 	// Update dynamic 3D crew positions (2..4 scouts), sloshed bilge water CG + analytical Free-Surface Correction
 	// (Rawson & Tupper: FSC = I_fs / V), exact total Center of Gravity (cg_local), and Inertia tensor!
 	// staand: de stuurman wrikt, staand op het achterdek (zwaartepunt van een staande scout ~0,8 m boven zijn voeten)
-	// roeien: de tweede en de derde zitten naast elkaar op de voorste doft, ieder aan zijn kant
+	// roeien: de tweede en de derde zitten naast elkaar op de voorste doft, ieder aan zijn kant; de vierde achterin aan bakboord
 	static const Vector3 ROEIER_POS;  // zwaartepunt van wie op de doft zit, aan stuurboord
 	static const Vector3 WRIKKER_POS;  // stuurboord, achter het wrikgat
 	void update_crew_mass(double crew_trim_x, double crew_hike_z, bool auto_hike, double phi_rad, double pitch_rad = 0.0, int64_t p_crew_count = 2, bool staand = false, bool roeien = false);

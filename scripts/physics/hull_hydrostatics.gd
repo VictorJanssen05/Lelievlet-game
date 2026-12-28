@@ -543,8 +543,8 @@ func step_bilge(basis_w: Basis, dt: float) -> void:
 ## Update dynamic 3D crew positions (2..4 scouts), sloshed bilge water CG + analytical Free-Surface Correction
 ## (Rawson & Tupper: FSC = I_fs / V), exact total Center of Gravity (cg_local), and Inertia tensor!
 ## staand: de stuurman wrikt, staand op het achterdek (zwaartepunt van een staande scout ~0,8 m boven zijn voeten)
-## roeien: de tweede en de derde zitten naast elkaar op de voorste doft, ieder aan zijn kant
-const ROEIER_POS := Vector3(0.40, 0.62, 0.42)            # zwaartepunt van wie op de doft zit, aan stuurboord
+## roeien: de tweede en de derde zitten naast elkaar op de voorste doft, ieder aan zijn kant; de vierde achterin aan bakboord
+const ROEIER_POS := Vector3(0.40, 0.62, 0.36)            # zwaartepunt van wie op de doft zit, aan stuurboord
 const WRIKKER_POS := Vector3(-1.62, 0.473 + 0.80, 0.34)   # stuurboord, achter het wrikgat
 
 
@@ -580,7 +580,9 @@ func update_crew_mass(crew_trim_x: float, crew_hike_z: float, auto_hike: bool, p
 		if staand and crew_positions.is_empty():
 			p_crew = wrikker_pos
 		if roeien and (crew_positions.size() == 1 or crew_positions.size() == 2):
-			p_crew = Vector3(ROEIER_POS.x, ROEIER_POS.y, -ROEIER_POS.z if crew_positions.size() == 1 else ROEIER_POS.z)
+			p_crew = Vector3(ROEIER_POS.x, ROEIER_POS.y, ROEIER_POS.z if crew_positions.size() == 1 else -ROEIER_POS.z)
+		elif roeien and crew_positions.size() == 3:
+			p_crew = Vector3(-1.45, cy, -0.42)
 		crew_positions.append(p_crew)
 		m_sum += kg_b
 		mr_sum += p_crew * kg_b

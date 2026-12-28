@@ -72,8 +72,8 @@ std::vector<KaartRegel> kaart_regels(const Meters& m, std::string& titel) {
 		return r;
 	}
 	titel = "Zeilen met de controller";
-	return {{n(PAD_STICK_L), "sturen"}, kijk, {n(PAD_RT), "grootschoot aantrekken (zeilen neer: vooruit wrikken)"}, {n(PAD_RB), "grootschoot vieren"},
-			{n(PAD_LT), "fokkenschoot aantrekken (zeilen neer: achteruit wrikken)"}, {n(PAD_LB), "fokkenschoot vieren"}, {n(PAD_A), "fok over"}, {n(PAD_B), "zwaard op of neer"},
+	return {{n(PAD_STICK_L), "sturen"}, kijk, {n(PAD_RT), "grootschoot aantrekken (zeilen neer: vooruit wrikken of roeien)"}, {n(PAD_RB), "grootschoot vieren"},
+			{n(PAD_LT), "fokkenschoot aantrekken (zeilen neer: achteruit)"}, {n(PAD_LB), "fokkenschoot vieren"}, {n(PAD_A), "fok over"}, {n(PAD_B), "zwaard op of neer"},
 			{n(PAD_X), m.in_les ? "opnieuw proberen" : "vastmaken aan de kant, en dan uitstappen"}, camera, {n(PAD_PIJLTJES), "uitzitten, bemanning naar voren of achteren"},
 			{n(PAD_L3), "vasthouden = wiel, tik = vanzelf uitzitten"}, zoom, menu};
 }

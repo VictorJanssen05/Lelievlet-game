@@ -68,6 +68,7 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	uit.stagen = z.plat <= 0.0;
 	uit.plat = z.plat;
 	uit.riem = houding(Wrikker::rust(&t == &tuigen[1]));
+	for (int k = 0; k < 2; k++) uit.roeiriem[k] = houding(Roeier::rust(k));
 	uit.zeil[0].gereefd = z.rif > 0.001 ? z.rif / g._heel_zeil().y : 0.0;
 	uit.schouw = &t == &tuigen[1];
 	if (z.rif > 0.001 && !uit.rol) uit.rol = std::make_shared<RifRol>();
@@ -126,6 +127,7 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 	m.wie[0].zichtbaar = uit.bemand;
 	if (uit.uiterlijk) m.kleed(uit.uiterlijk->zeiler);
 	wrik_ander(uit, dt);
+	roei_ander(uit, dt);
 }
 
 void VletSpel::Binnen::maak_anderen(double t, double dt) {

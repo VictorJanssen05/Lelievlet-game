@@ -5,7 +5,7 @@ namespace zeil {
 
 const Variant BoatPhysics::ROER_MASSA = Variant::lijst({Variant::lijst({8.9, Vector3(-2.633, -0.085, 0.0), 0.00113, 0.72}), Variant::lijst({6.0, Vector3(-2.604, 0.304, 0.0), 0.00077, 0.0}), Variant::lijst({1.3, Vector3(-2.783, 0.741, 0.0), 0.00016, 0.0}), Variant::lijst({0.6, Vector3(-2.493, 0.807, 0.0), 0.00115, 0.0})});
 
-const Vector2 BoatPhysics::ROEI_DOL = Vector2(-0.12, 0.87);
+const Vector2 BoatPhysics::ROEI_DOL = Vector2(-0.02, 0.87);
 
 // Neemt de instellingen van data/vlet_physics.json over (Variant::lees_json).
 void BoatPhysics::load_config(Variant instellingen) {

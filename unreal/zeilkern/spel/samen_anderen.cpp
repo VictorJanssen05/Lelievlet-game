@@ -63,9 +63,12 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
 		const double hoger = a.toen.droog ? 0.0 : b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, b.env.sim_time - klant.achter(a.id));
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[u.vloot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
-		// of hij wrikt staat niet in zijn bericht: zijn zeilen zijn neer, hij is los en hij gaat vooruit of achteruit
+		// hoe hard hij wrikt of roeit staat niet in zijn bericht, wel dat hij het doet: vooruit of achteruit zie je aan zijn vaart
 		const double vooruit = q.vx * std::cos(q.yaw) - q.vz * std::sin(q.yaw);
-		u.wrikt = maxf(a.hijs[0], a.hijs[1]) < 0.05 && !q.vast && a.toen.sleper < 0 && a.toen.motor < 0 && !a.toen.te_voet && !a.toen.droog;
+		const bool riemen = maxf(a.hijs[0], a.hijs[1]) < 0.05 && !q.vast && a.toen.sleper < 0 && a.toen.motor < 0 && !a.toen.te_voet && !a.toen.droog;
+		u.wrikt = riemen && q.wrikt;
+		u.roeit = riemen && q.roeit && !u.schouw;
+		if (u.roeit) u.aan_stuurboord = true;
 		u.wrik = absf(vooruit) > VAART_WRIK ? signf(vooruit) * 0.7 : 0.0;
 		b.stuur_ander(u, q.roer, dt);
 		maak_sleeplijn(u, a, b.tuigen[u.schouw ? 1 : 0]);

@@ -30,7 +30,7 @@ namespace boten { struct Vloot; }
 
 namespace vletspel {
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MAST, STAGEN, RIEM, PUTS, STOOTWIL, DELEN = STOOTWIL + 4, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MAST, STAGEN, RIEM, PUTS, STOOTWIL, ROEI_BB = STOOTWIL + 4, ROEI_SB, DOL_BB, DOL_SB, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Een schuif die de speler met de muis verzet (bedien_paneel.h): meteen op deze waarde.
@@ -50,7 +50,7 @@ struct Invoer {
 	double fok_trigger = 0.0;
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
-	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, stootwillen = false, wrikken = false, rif = false, stormfok = false, hozen = false;
+	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, stootwillen = false, wrikken = false, roeien = false, rif = false, stormfok = false, hozen = false;
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
@@ -69,7 +69,7 @@ struct Invoer {
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
 	bool oefenen = false;        // bij een ponton een oefening kiezen (vlet_ponton.cpp)
 	bool kaart = false;          // het kaartje groot, uit of weer klein
-	bool scouts = false;         // een scout erbij aan boord, na vier weer twee
+	bool scouts = false;         // een scout erbij aan boord, na vier weer drie, in de schouw twee
 	bool sluis = false, roepen = false; int roep = 0;      // de knop van de sluis (vlet_route.cpp); samen zeilen: blader door de zinnen, of roep er meteen een, vanaf 1 (roepen.h)
 	std::vector<Zet> zet;        // met de muis verzet; het roer blijft daar staan tot je weer zelf stuurt
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
@@ -95,7 +95,7 @@ struct Meters {      // voor het scherm
 	double roer = 0.0;           // -1 bakboord .. 1 stuurboord
 	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
-	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, in_les = false;      // wrikt: allebei de zeilen neer; in_les: ook in een parkoers of wedstrijd
+	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, roeit = false, in_les = false;      // wrikt: de stuurman staat aan de wrikriem; in_les: ook in een parkoers of wedstrijd
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, stootwillen = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker; kan_vast: wat hier zou kunnen
 	double stap = 0.0;           // zo hard klinkt de voetstap van dit beeld, 0 = geen
@@ -125,7 +125,7 @@ struct Meters {      // voor het scherm
 	bool sluis_knop = false; int wil_tip = 0;     // je kunt hier nu op de knop drukken; stootwillen: 1 hang ze buiten, -1 haal ze binnen
 	double sluis_water = 0.0, sluis_deur = 0.0;      // hoe hard je het water door de schuiven en de draaiende deuren hoort, 0..1
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
-	int scouts = 3; bool samen = false; int roept = -1;      // aan boord, met de stuurman erbij; je vaart met anderen; de zin die je nu kiest (roepen.h)
+	int scouts = 3, scouts_min = 3; bool samen = false; int roept = -1;      // aan boord, met de stuurman erbij; je vaart met anderen; de zin die je nu kiest (roepen.h)
 	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 	std::string tip;             // wat er hier te doen is, leeg = niets

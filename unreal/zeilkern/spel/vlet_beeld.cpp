@@ -50,6 +50,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const double sterk = std::sqrt(wind.x * wind.x + wind.z * wind.z), giek_nu = g.boom_angle * zwaai;
 	if (sterk > 0.5 && absf(wind.z) / sterk > 0.2) loef = -signf(wind.z);
 	else if (absf(giek_nu) > 0.15) loef = -signf(giek_nu);
+	if (ja(invoer["roeistand"]) || roeier.bezig()) loef = 1.0;      // de stuurman aan stuurboord, daar zit het wrikgat; de vierde aan bakboord
 	const int kant = uit.kant = loef < 0.0 ? 0 : 1;
 	uit.aan_boord = bezig() ? 3 : scouts;
 
@@ -123,6 +124,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
 	teken_wrikken(dt);
+	teken_roeien(dt);
 	teken_stootwillen(dt);
 	teken_hozen(dt);
 	teken_zwaardhand(dt);
