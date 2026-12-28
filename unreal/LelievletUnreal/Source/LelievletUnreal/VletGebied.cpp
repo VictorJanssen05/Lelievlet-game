@@ -127,6 +127,8 @@ void AVletPawn::EndPlay(const EEndPlayReason::Type Reden)
 	if (Effecten.Groei) Effecten.Groei->Klaar();      // rekent misschien nog met de kaart van dit spel
 	if (Effecten.HekBezig) Effecten.HekWerk.Wait();
 	Effecten.HekBezig = nullptr;
+	if (Effecten.bSchroefBezig) Effecten.SchroefWerk.Wait();
+	Effecten.bSchroefBezig = false;
 	Spel.Reset();
 	Super::EndPlay(Reden);
 }

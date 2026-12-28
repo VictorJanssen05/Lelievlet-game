@@ -96,26 +96,14 @@ void AVletPawn::TekenHekgolf(FVletEffecten& E)
 {
 	if (E.HekBezig && E.HekWerk.IsCompleted())
 	{
-		constexpr int32 N = vletspel::Hekgolf::N;
-		FUpdateTextureRegion2D* Vak = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
-		HekPlaatje->UpdateTextureRegions(0, 1, Vak, N * sizeof(FFloat16Color), sizeof(FFloat16Color), reinterpret_cast<uint8*>(E.HekVel->GetData()),
-			[Vel = E.HekVel](uint8*, const FUpdateTextureRegion2D* Vakken) { delete Vakken; });
-		E.HekVel.Reset();
+		E.HekVellen.Stuur(HekPlaatje, vletspel::Hekgolf::N);
 		E.HekPlek = FVector2D(E.HekBezig->hoek_x(), E.HekBezig->hoek_z());
 		E.HekBezig = nullptr;
 	}
 	vletspel::Hekgolf& Hek = Spel->hekgolf();      // elk beeld, zodat hij de boot blijft volgen
 	if (E.HekBezig || Zonder(TEXT("hekgolf")) || !Hek.begin()) return;
 	E.HekBezig = &Hek;
-	int32 Vrij = 0;      // zijn alle drie nog in gebruik, dan komt er voor de eerste een nieuw vel; het oude ruimt de tekendraad op
-	while (Vrij < 2 && E.HekVellen[Vrij] && !E.HekVellen[Vrij].IsUnique()) Vrij++;
-	if (!E.HekVellen[Vrij] || !E.HekVellen[Vrij].IsUnique())
-	{
-		E.HekVellen[Vrij] = MakeShared<TArray<FFloat16Color>, ESPMode::ThreadSafe>();
-		E.HekVellen[Vrij]->SetNumUninitialized(vletspel::Hekgolf::N * vletspel::Hekgolf::N);
-	}
-	E.HekVel = E.HekVellen[Vrij];
-	E.HekWerk = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&Hek, Vel = E.HekVel]()
+	E.HekWerk = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&Hek, Vel = E.HekVellen.Neem(vletspel::Hekgolf::N * vletspel::Hekgolf::N)]()
 	{
 		std::atomic<int32> Volgende{ 0 };
 		const int32 Kernen = FMath::Clamp(FPlatformMisc::NumberOfCores() / 2 - 1, 1, 4);
