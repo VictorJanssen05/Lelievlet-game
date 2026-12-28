@@ -21,6 +21,7 @@ double Stuurautomaat::schoot(double h) {
 Variant Stuurautomaat::stuur(const Poort* doel, const Vector2& plek, BoatPhysics& phys, const EnvState& env, double dt) {
 	const double koers = phys.get_compass_heading();
 	vaart = phys.u;
+	verlijert = absf(phys.v);
 	koers_nu = koers;
 	wind_ms = maxf(2.0, env.wind_speed);
 	if (doel && (doel->soort == Poort::AANLEG || doel->soort == Poort::DRENKELING)) {

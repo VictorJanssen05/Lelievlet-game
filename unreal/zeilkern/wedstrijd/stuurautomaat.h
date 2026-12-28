@@ -1,6 +1,7 @@
 // Vaart zelf een parkoers: naar het volgende punt sturen, kruisen, boeien ronden en aanleggen (scripts/ai/course_autopilot.gd).
 // Voor de tests, en om een parkoers voor te doen.
 #pragma once
+#include "aanlegmanier.h"
 #include "../bron/boat_physics.h"
 #include "baan.h"
 
@@ -25,14 +26,15 @@ private:
 		Poort aanloop;
 		bool uit = false;                   // steiger: eerst ruim uitvaren naar het begin van de aanloop
 		Vector2 begin;
+		Aanlegmanier manier;                // alleen bij hoger wal
 		double aanloop_hoek = 0.0;          // rad van de wind
 	};
 	struct Eind {
 		double koers, groot, fok;
 		const char* fok_stand;
-		double zwaard = 1.0, groot_op = 1.0;
+		double zwaard = 1.0, groot_op = 1.0, fok_op = 1.0;
 	};
-	double boeg_kant = 0.0, slag_t = 0.0, wend_t = 0.0, fout_som = 0.0, vorige_kant = 0.0, vaart = 0.0, stil_t = 0.0, wind_ms = 5.0, koers_nu = 0.0;
+	double boeg_kant = 0.0, slag_t = 0.0, wend_t = 0.0, fout_som = 0.0, vorige_kant = 0.0, vaart = 0.0, verlijert = 0.0, stil_t = 0.0, wind_ms = 5.0, koers_nu = 0.0;
 	bool wendt = false, laatste = false;
 	Plan plan;
 	std::vector<Vector2> boeien;      // van het laatste poortje

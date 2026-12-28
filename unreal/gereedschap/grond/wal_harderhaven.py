@@ -8,14 +8,18 @@ soortkaart.py maakt er met voor_de_wal() en ondiep() weer water van.
 import json, os, sys
 HIER = os.path.dirname(os.path.abspath(__file__))
 import numpy as np
+from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 PAD = os.path.join(HIER, '..', '..', 'LelievletUnreal', 'Bron', 'harderhaven', 'wal.json')
+GROEN = os.path.join(os.path.dirname(PAD), 'groenhoogte.png')      # groen_harderhaven.py
 SOORTEN = ('damwand', 'walbescherming', 'kademuur')
 BREED = 4.0          # m: zo breed is de strook hooguit
 OEVER, DIEP = 6.0, -0.12      # m van het vaarwater, en hoe diep de grond er minstens onder water ligt
 WIJK, TUIN_VER = (-480.0, 120.0, 740.0, 1190.0), 25.0      # x van, x tot, z van, z tot van de woonwijk aan het water; en m van het water
+GLOOIING = 18.0       # m van het water: tot hier noemt de kaart de oever soms "plein", ook waar hij begroeid is
+DUIN = (-520.0, -290.0, 170.0, 420.0)      # x van, x tot, z van, z tot: op de kaart zand, op de luchtfoto droog gras en struiken
 STAP = 0.25          # m tussen de punten op een lijn
 
 
@@ -75,6 +79,24 @@ def tuinen(g, nr):
     gras = np.median(g.kleur[(g.soort[::2, ::2] == nr['gras']) & ~dun & (g.water > 0) & (g.water < 60)], 0)
     g.kleur = g.kleur.copy()
     g.kleur[dun] = (0.3 * g.kleur[dun] + 0.7 * gras).astype(np.uint8)
+
+
+def begroeid(g, nr):
+    """De glooiing van dijken en eilanden heet op de kaart "plein" en was een kale steenvlakte. Waar iets groeit wordt het planten, en op de dijken gras; vlak aan het
+    water blijft de rand van stortsteen liggen waar niets groeit."""
+    if not os.path.exists(GROEN):
+        return
+    hoog = nd.maximum_filter(np.asarray(Image.open(GROEN)), 5).repeat(2, 0).repeat(2, 1)
+    water = g.water.repeat(2, 0).repeat(2, 1)
+    glooiing = (g.soort == nr['plein']) & (water > 0) & (water < GLOOIING)
+    x, z = (np.arange(g.soort.shape[1]) / 2 + g.x0)[None, :], (np.arange(g.soort.shape[0]) / 2 + g.z0)[:, None]
+    duin = (g.soort == nr['zand']) & (x > DUIN[0]) & (x < DUIN[1]) & (z > DUIN[2]) & (z < DUIN[3])
+    anders = (glooiing & ((hoog > 7) | (water > 2.5))) | duin
+    g.soort = np.where(anders, np.where(hoog > 7, nr['planten'], nr['gras']), g.soort).astype(np.uint8)
+    dun = anders[::2, ::2]
+    gras = np.median(g.kleur[(g.soort[::2, ::2] == nr['gras']) & ~dun & (g.water > 0) & (g.water < 60)], 0)
+    g.kleur = g.kleur.copy()
+    g.kleur[dun] = (0.4 * g.kleur[dun] + 0.6 * gras).astype(np.uint8)
 
 
 def main():

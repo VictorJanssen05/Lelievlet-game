@@ -32,7 +32,7 @@ for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4
 grep -h FAIL "$map"/baan_t*.txt "$map"/spelbaan_t*.txt && exit 1
 echo "De computer haalt elk parkoers."
 # aanleggen bij een steiger die een speler zelf neerzet; het laatste getal is hoe vaak het van de acht keer moet lukken
-printf '%s\n' "3 30 hoger 8" "3 -30 hoger 8" "3 75 hoger 7" "2 30 hoger 6" "4 30 hoger 7" "3 -90 lager 7" "3 75 lager 7" "4 90 lager 7" | xargs -P 4 -L 1 sh -c '"$1/test_aanleg" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
+printf '%s\n' "3 30 hoger 8" "3 -30 hoger 8" "3 75 hoger 7" "2 30 hoger 6" "4 30 hoger 7" "4 50 hoger 6" "4 -75 hoger 6" "2 75 hoger 5" "5 30 hoger 6" "5 50 hoger 5" "3 -90 lager 7" "3 75 lager 7" "4 90 lager 7" | xargs -P 4 -L 1 sh -c '"$1/test_aanleg" "$2" "$3" "$4" "$5" "$6"' sh "$map" "$spel" || exit 1
 # de losse tests naast elkaar, alles met netwerkpoorten achter elkaar; de uitvoer komt per test bij elkaar, en bij een fout stopt alles
 cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map"
