@@ -54,6 +54,21 @@ void VletSpel::Binnen::maak_druk() {
 	}
 }
 
+/// Houdt een punt van een wolletje aan zijn kant van het doek dat je ziet: de panelen van de berekening liggen er soms een paar centimeter naast. vast: hier zit hij aan het zeil.
+static Vector3 naast_doek(const Zeil& doek, const Vector3& p, int kant, bool vast) {
+	constexpr double VRIJ = 0.012;      // m
+	size_t dichtst = 0;
+	double ver = 1e9;
+	for (size_t i = 0; i < doek.punten.size(); i++) {
+		const double d = (vec(doek.punten[i]) - p).length_squared();
+		if (d < ver) ver = d, dichtst = i;
+	}
+	if (doek.punten.empty()) return p;
+	const Vector3 uit = vec(doek.normalen[dichtst]) * (kant == 1 ? -1.0 : 1.0);
+	const double af = (p - vec(doek.punten[dichtst])).dot(uit);
+	return vast || af < VRIJ ? p + uit * (VRIJ - af) : p;
+}
+
 /// Twee wolletjes per gehesen zeil, een laag en een hoog, aan elke kant. Ze hangen rustig als de lucht langs het zeil stroomt en dansen als dat niet zo is.
 void VletSpel::Binnen::maak_wol() {
 	const SailVLM& lucht = vlet.vlm;
@@ -68,11 +83,12 @@ void VletSpel::Binnen::maak_wol() {
 				const Vector3 uit = kant == 1 ? sb : sb * -1.0;
 				const double onrust = (kant == 1) == lij_sb ? lucht.panel_tt_leeward[k] : lucht.panel_tt_windward[k];
 				const double fase = beeld.tijd * (z == 0 ? 18.0 : 19.5) + static_cast<double>(k) * (z == 0 ? 1.9 : 2.3) + (kant == 0 ? 1.1 : 0.0);
-				Vector3 p = lucht.panel_center[k] + uit * 0.03;
+				Vector3 p = naast_doek(beeld.zeil[z], lucht.panel_center[k], kant, true);
 				std::vector<Punt> draad{punt(p)};
 				for (int s = 1; s <= 4; s++) {
 					const double deel = s / 4.0, op = onrust * (0.55 + 0.45 * std::sin(fase + deel * 5.0)), zwiep = (0.04 + 0.55 * onrust) * std::sin(fase * 1.35 + deel * 6.5);
 					p += (lucht.panel_chord_dir[k] * (1.0 - 0.55 * onrust) + Vector3(0.0, op, 0.0) + uit * zwiep).normalized() * 0.06;
+					p = naast_doek(beeld.zeil[z], p, kant, false);
 					draad.push_back(punt(p));
 				}
 				uitleg.wol[kant].push_back(std::move(draad));
