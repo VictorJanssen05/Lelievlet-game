@@ -8,7 +8,7 @@
 
 namespace net {
 
-constexpr int VERSIE = 8;
+constexpr int VERSIE = 9;
 constexpr const char* SPELVERSIE = "2";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
@@ -18,13 +18,14 @@ constexpr double STAND_ELKE = 0.05;                      // s, zo vaak gaan de s
 constexpr size_t NAAM_MAX = 14, SPELNAAM_MAX = 30;       // letters
 constexpr size_t MAX_BERICHT = 4096;                     // bytes
 constexpr int OEFENPONTONS = 3, OEFENINGEN = 32;          // hooguit; welke er zijn weet het spel (lessen/pontons.h)
+constexpr int ROEPEN_MEEST = 32;                         // hooguit zoveel zinnen om te roepen (spel/roepen.h)
 constexpr int MOTORBOTEN = 8;                            // hooguit zoveel motorboten in een gebied, met de extra RIB's
 
 enum Bericht : uint8_t {
 	// speler naar server
 	HALLO = 1, STAAT, WENS, PAS,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN,
 	// heen en terug
 	PEIL = 40,
 };
@@ -130,9 +131,9 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
-	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat
+	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h)
 	int ronde = 0;               // bij VOORTGANG
 };
 
@@ -179,6 +180,9 @@ Bytes pak_sluizen(const std::vector<Sluisstand>& v);
 bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& v);
 Bytes pak_kar(const Kar& k);
 bool lees_kar(const Bytes& b, Kar& k);
+/// Speler id roept zin nr.
+Bytes pak_roep(int id, int nr);
+bool lees_roep(const Bytes& b, int& id, int& nr);
 Bytes pak_wens(const Wens& w);
 bool lees_wens(const Bytes& b, Wens& w);
 /// Een los zinnetje: MELDING of WEIGER.

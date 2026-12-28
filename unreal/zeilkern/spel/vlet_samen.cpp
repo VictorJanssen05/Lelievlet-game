@@ -215,6 +215,8 @@ double VletSpel::Binnen::Samen::tik(double achter) {
 void VletSpel::Binnen::Samen::na(double dt) {
 	if (!melding.empty()) b.meters.bericht = melding;      // nu pas: het besturen maakt de regel elk beeld eerst leeg
 	melding.clear();
+	b.meters.samen = aan();
+	b.meters.roept = roep_keus.nu();
 	if (!aan()) return;
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();

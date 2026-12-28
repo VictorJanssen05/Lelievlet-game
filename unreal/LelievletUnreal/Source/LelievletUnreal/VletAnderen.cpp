@@ -7,6 +7,7 @@
 #include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
 #include "meterbeeld.h"
+#include "roepen.h"
 #include "../../../zeilkern/boten/vloot.h"
 
 namespace
@@ -125,8 +126,8 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Kleur, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog, bHeel ? Breed * 1080.0 / Hoog : 0.0);
 		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
 	};
-	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(B.naam, Vloot()[B.vloot].scherm, Spel->naam_plek(B), 0.0);
+	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(vletspel::bordnaam(B.naam, B.roept), Vloot()[B.vloot].scherm, Spel->naam_plek(B), 0.0);
 	for (const auto* Lopers : { &Spel->andere_lopers(), &Spel->klussers() })
-		for (const vletspel::AndereLoper& L : *Lopers) Bord(L.naam, L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG, L.zegt);
+		for (const vletspel::AndereLoper& L : *Lopers) Bord(vletspel::bordnaam(L.naam, L.roept), L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG, L.zegt);
 	return Lijst;
 }
