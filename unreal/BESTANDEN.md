@@ -6,7 +6,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 
 - `VletPawn.h`, `VletPawn.cpp`: opstarten, en elk beeld invoer, rekenen, tekenen, camera; `VletDelen.h`: kleine bundels die daarbij horen
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
-- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletDoek.cpp`, `VletSchoot.cpp`, `VletRif.cpp`, `VletBemanning.cpp`, `VletLoper.cpp`, `VletLopers.cpp`, `VletMens.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletSluisFoto.cpp`, `VletSluisLicht.cpp`, `VletSluisRamen.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletWolken.cpp`, `VletWaaien.cpp`, `VletLantaarns.cpp`, `VletGeluid.cpp`, `VletKlanken.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletDoek.cpp`, `VletSchoot.cpp`, `VletRif.cpp`, `VletBemanning.cpp`, `VletLoper.cpp`, `VletLopers.cpp`, `VletMens.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletSluisFoto.cpp`, `VletSluisLicht.cpp`, `VletSluisRamen.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletWolken.cpp`, `VletWaaien.cpp`, `VletLantaarns.cpp`, `VletGeluid.cpp`, `VletKlanken.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`, `VletFpsProef.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
 - `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
@@ -77,8 +77,10 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_klus.cpp`, met de speler in `spel/test_klusser.h`: knapt een plek, een deuk, het vuil en de giek op, van spullen pakken tot bewaren
 - `spel/test_bemanning.cpp`, `spel/test_bemanning.h`: handen blijven vast, niemand schokt, iedereen kijkt rond
 - `spel/test_overstap.cpp`: vier mensen gaan overstag in de vlet en de schouw; niemand schokt, raakt de giek of de mast, of laat de helmstok te lang los
+- `spel/test_hijs.cpp`: de fokkenmaat hijst en strijkt in de vlet en de schouw; hij staat op de vloer, houdt de val vast en gaat weer zitten
 - `spel/duwers.cpp`: de handen van wie de kar duwt tegen de boot; `test_duwers.h` meet dat na in `test_loods.cpp`
 - `spel/klusser_hand.cpp`: het gereedschap van wie er klust, op de romp of het hout
+- `spel/overboord.h`, `spel/overboord.cpp`, `spel/overboord_beeld.cpp`, `spel/samen_overstap.cpp`: in en uit een open boot stappen, voet voor voet; `test_overboord.cpp` meet het na bij elke boot
 - `spel/test_rijder.cpp`, `spel/test_rijder.h`: een proefvaart aan het stuur van elke motorboot; zijn handen blijven eraan en niets schokt
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, hun gereedschap raakt wat ze schuren of verven, en een oude schram op de reservevlet schuren
 - `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
@@ -99,7 +101,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
 - `zwanen.h`, `zwanen.cpp`, `zwaan_houding.cpp`, `vlet_zwanen.cpp`, `vogel_soorten.cpp`, `zwaan_botten.h` (gemaakt met `gereedschap/zwaan/maak_zwaan.py`), `vogel_botten.h` (gemaakt met `gereedschap/vogels/maak_vogels.py`): de vogels op het water; `test_zwanen.cpp` kijkt of ze rustig bewegen, van de kant blijven en opzij gaan
 - `klanken.h`, `klanken.cpp`, `vogels.h`, `vogels.cpp`, `vlet_klank.cpp`, `masten.h`: wat je om je heen hoort; `test_klanken.cpp` luistert op de plas, in het riet, in de haven en 's nachts, `test_motorklank.cpp` naar elke motor en onder een brug
-- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `rijder.h`, `rijder.cpp`, `schipper_beeld.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `windroos.cpp`
+- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `overstap_hijs.cpp`, `rijder.h`, `rijder.cpp`, `schipper_beeld.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `windroos.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
 - `wegwijzer.h`, `wegwijzer.cpp`: pijltjes voor wie aan wal loopt; `wal/test_wal.cpp` loopt er een achterna
@@ -268,6 +270,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`
 - `gevelkleur.py`: gebouwen langs de vaarroute die op de luchtfoto een andere kleur hebben; na `gevels.py`, voor `route_ramen.py`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevelkleur.py`, voor `achterland.py`
+- `ruiten.py`: zet op de ruiten van `Bron/sier_*.glb` waar je bent en hoe groot de ruit is; na `export.gd`
 - `boomstammen.py`: `Bron/boomstammen.json` en obstakels in `scene.json`; na `struiken.py`, `bos.py` en `waterkant.py`, daarna `beschoeiing.py`, `strand.py` en `masker.py`
 - `zwemlijn.py`: `Bron/zwemlijn.json`, `straat_zwembal.glb` en `straat_ankerbal.glb`; hangt nergens van af
 - `strand.py`: laat in `Bron/ondergrond.glb` het strand en de eilanden het water in lopen; na `maak_ondergrond.py`, `haven_nat.py` en een nieuwe loopkaart
@@ -279,7 +282,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet
 - `soortkaart.py`: wat er op de grond ligt langs de vaarroute en in Harderhaven (`Gebied`), voor de drie hieronder; na `export.gd` opnieuw draaien
 - `kaartgrond.py`: `Bron/kaartgrond/`, de kaarten voor het materiaal; `groen_buiten.py`: gras en struiken daar; `route_rand.py`: `Bron/route_rand.glb`, het land tot aan de beschoeiing
-- `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb`, het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
+- `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb` en `groei_kort*.glb` (gemaaid, drie soorten) en `groei_gazon.glb` (vlak om je heen; na `export.gd` opnieuw draaien), het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
 - `achterland_ophalen.py`: haalt hoogtes (AHN) en huizen (BGT) tot 1 km van de vaarroute op; `achterland.py`: `Bron/bos_route.json` en `route_ver.glb` (na `export.gd` opnieuw draaien), met `achterhuizen.py` ook `Bron/route_huizen_*.glb`; na `gevels.py` draaien
 - `../meubels/boomstam.py`: `Bron/boomstam_<nr>.glb`, een ingescande stam van Poly Haven (CC0)
 - `../meubels/polyhaven.py`: `Bron/straat_bank.glb` en `straat_picknick.glb` van Poly Haven (CC0)
@@ -320,6 +323,7 @@ Alles van de twee sluizen, naar foto's van Victor. Draai `maak_sluis.py` en daar
 - `muurgroen.py`: varens en gras in de voegen van de kolkmuren, in `Bron/sluisgroen.json`; draaien na `maak_sluis.py`
 - `tuin.py`: terras, vlonder, schuur en oprit van het sluishuis, en het prieel naast de Langepadbrug; `kade.py` en `brug.py` gebruiken dit
 - `grondkaart.py`: gras tot onder de kade van de Bergsluis in `Bron/kaartgrond/`; draai dit na `grond/kaartgrond.py`
+- `treurwilg.mjs`, `treurwilg.py`: de twee grote wilgen naast het Kralingseverlaat (model uit TreeGen Studio, MIT), in `Bron/scene.json`; draaien na elke nieuwe `scene.json`
 - `heesters.py`: struiken naast de sluizen, in `Bron/struiken_route.json`; draaien na `groen_buiten.py` en `groen_gemeten.py`
 - `maat.py`: alle maten van de sluizen; `opmaat.py`: zet de sluizen in `route.json` en `scene.json` op hun echte maat, met de wachtsteiger tegen de oever; `vaargeul.py`: maakt de vaarlijn door het Kralingseverlaat diep genoeg. Alle drie draaien mee in `maak_sluis.py`
 - `voorhaven.py`: het water voor en achter de Bergsluis, in `Bron/route_kade_1.glb`; zet ook de wachtplaatsen en de geleiding in `obstakels` van `Bron/scene.json`, dus na een nieuwe export van de haven `maak_sluis.py` draaien

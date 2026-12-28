@@ -49,6 +49,8 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	const double heel = g.boom_len - g.luff_off;
 	g.rif_m = z.rif;
 	const auto& hijs = z.hijs;
+	uit.hijs[0] = hijs[0];
+	uit.hijs[1] = hijs[1];
 	const Tuig::Doekmaat::Fok& f = t.maat.fok[z.stormfok ? 1 : 0];
 	const int nu = t.nu, nv = t.nv;
 	const Basis stand = draai_y(s.yaw) * draai_z(s.duik) * Basis(Vector3(1.0, 0.0, 0.0), s.helling);
@@ -115,7 +117,7 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 	Gevoel g = m.voel(dt, h.x.x, h.x.y, h.x.z, h.z.y);
 	const Tuig& t = tuigen[uit.schouw ? 1 : 0];
 	const double giek = std::atan2(-uit.giek.x.z, uit.giek.x.x);
-	g.om = {0.0, {uit.giek.plek.x, uit.giek.plek.y, giek, uit.giek_lang}, {absf(giek) / boten::GIEK_MAX, absf(giek) / boten::GIEK_MAX}, {t.roer.x, t.roer.y, t.roer.z}, {t.roer_as.x, t.roer_as.y, t.roer_as.z}, roer * t.maat.roer_max, true};      // hoe hun schoten staan zie je alleen aan de giek
+	g.om = {0.0, {uit.giek.plek.x, uit.giek.plek.y, giek, uit.giek_lang}, {absf(giek) / boten::GIEK_MAX, absf(giek) / boten::GIEK_MAX}, {t.roer.x, t.roer.y, t.roer.z}, {t.roer_as.x, t.roer_as.y, t.roer_as.z}, roer * t.maat.roer_max, {uit.hijs[0], uit.hijs[1]}, true};      // hoe hun schoten staan zie je alleen aan de giek
 	zoek_buur(g, h);
 	m.volg(dt, houdingen, lijf, uit.schouw, roer, uit.aan_stuurboord ? 1 : 0, uit.scouts, g, uit.vloot);
 	m.wie[0].zichtbaar = uit.bemand;
@@ -124,6 +126,7 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 
 void VletSpel::Binnen::maak_anderen(double t, double dt) {
 	if (samen->aan()) return samen->maak_boten(anderen, dt);
+	for (AndereBoot& a : anderen) a.uiterlijk.reset();
 	if (film) {
 		anderen.resize(film->zeilers.size());
 		for (size_t i = 0; i < anderen.size(); i++) {

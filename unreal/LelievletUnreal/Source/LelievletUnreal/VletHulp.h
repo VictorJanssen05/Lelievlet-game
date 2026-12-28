@@ -31,6 +31,7 @@ inline FTransform Omzetten(const vletspel::Houding& H)
 
 // VletMeten.cpp
 bool Zonder(const TCHAR* Onderdeel);
+void ZonderNu(const FString& Onderdelen);
 void ZetAlsTeZien(USceneComponent* Deel, const FTransform& Nu, const FVector& Oog);
 FString SchaduwLijst(const UWorld* Wereld);
 

@@ -20,17 +20,29 @@ double VletSpel::Binnen::tot_boot() {
 	return std::hypot(rx - fx * t, rz - fz * t);
 }
 
-/// De dichtstbijzijnde droge plek naast de boot.
+/// De droge plek naast de boot die het dichtst bij je zitplaats is.
 bool VletSpel::Binnen::uitstap(double& x, double& z) const {
 	if (std::hypot(vlet.u, vlet.v) > UIT_V) return false;
+	const Vector2 ik = mijn_zitplek();
+	const Vector3 f = stand(beeld.boot).basis * Vector3(half_lang - half_breed, 0.0, 0.0);
+	const Vector2 m(vlet.pos.x, vlet.pos.z), as(f.x, f.z);
+	double beste = 1e9;
+	bool naast = false;
 	for (const double r : {1.6, 2.4, 3.2}) {
 		for (int a = 0; a < 24; a++) {
-			x = vlet.pos.x + std::cos(a * GD_TAU / 24.0) * r;
-			z = vlet.pos.z + std::sin(a * GD_TAU / 24.0) * r;
-			if (kaart.droog(x, z)) return true;
+			const Vector2 d(std::cos(a * GD_TAU / 24.0) * r, std::sin(a * GD_TAU / 24.0) * r), p = m + d;
+			if (!kaart.droog(p.x, p.y)) continue;
+			const bool vrij = d.distance_to(as * clampf(d.dot(as) / as.dot(as), -1.0, 1.0)) > half_breed + 0.2;      // niet op de boot zelf
+			const double ver = p.distance_to(ik);
+			if (naast ? !vrij || ver >= beste : !vrij && ver >= beste) continue;
+			naast = vrij;
+			beste = ver;
+			x = p.x;
+			z = p.y;
 		}
+		if (naast) return true;
 	}
-	return false;
+	return beste < 1e9;
 }
 
 bool VletSpel::Binnen::kan_in() {
@@ -53,6 +65,7 @@ void VletSpel::Binnen::in_uit() {
 			return;
 		}
 		te_voet = false;
+		begin_overboord(false, -1);
 		invoer["sheet"] = 0.55;
 		invoer["jib_sheet"] = 0.5;
 		meters.bericht = vast != 0 ? "Aan boord. Gooi eerst los" : "Aan boord";
@@ -63,6 +76,7 @@ void VletSpel::Binnen::in_uit() {
 		te_voet = true;
 		loper.zet(kaart, x, z, std::atan2(x - vlet.pos.x, -(z - vlet.pos.z)), 0.0);
 		lijf.volg(0.0, loper.stand());
+		begin_overboord(true, -1);
 		meters.bericht = vast != 0 ? "Je staat aan wal" : "Je boot ligt nog los!";
 	} else meters.bericht = std::hypot(vlet.u, vlet.v) > UIT_V ? "Eerst stilliggen" : "Hier kun je niet uitstappen";
 }
@@ -94,7 +108,8 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	}
 	const auto water = [&](double x, double z) { return plas.water_y(env, x, z, env.sim_time); };
 	Motorplek* const m = schip();
-	loper.stap(minf(dt, 0.05), in.lopen, kaart, water, rompen, m ? m->dek.get() : nullptr);
+	const LoopInvoer stil{0.0, 0.0, in.lopen.kijk};      // eerst helemaal van boord
+	loper.stap(minf(dt, 0.05), overboord.bezig() && overboord.gaat_uit() ? stil : in.lopen, kaart, water, rompen, m ? m->dek.get() : nullptr);
 	if (m) m->dek->onthoud(loper.x, loper.y, loper.z, loper.zwemt);
 	lijf.volg(dt, loper.stand());
 	const bool sluis = plas.op_route(loper.x);

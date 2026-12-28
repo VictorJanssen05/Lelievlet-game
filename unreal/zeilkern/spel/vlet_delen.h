@@ -20,6 +20,7 @@
 #include "klem.h"
 #include "les_scherm.h"
 #include "minikaart.h"
+#include "overboord.h"
 #include "plas.h"
 #include "rib_gevoel.h"
 #include "ponton_scherm.h"

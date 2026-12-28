@@ -94,6 +94,8 @@ public:
 	double groet(int kant, double t, uint32_t wie, double sterk = 1.0);
 	/// Meteen na zit: zijn handen gaan een stuk f (0..1) naar deze plekken en sluiten zich zoals in greep, links en rechts.
 	void houd(double f, const std::array<double, 3> (&handen)[2], const std::vector<float>* const (&greep)[2]);
+	/// Meteen na volg of zit: voor dit beeld deze houding, die iemand anders uitrekende.
+	void zet(const std::vector<float>& houding) { onthoud(); nu = houding; oud = true; }
 	/// Een houding tussen twee andere in (f van 0 tot 1), waarbij elk gewricht blijft kloppen: armen draaien, ze worden nooit korter.
 	std::vector<float> tussen(const std::vector<float>& a, const std::vector<float>& b, double f) const;
 	/// De houding met zijn heupen, voeten en handen ergens anders; alle gewrichten blijven kloppen.
@@ -109,6 +111,8 @@ public:
 	std::array<double, 3> gezicht() const;
 	/// Het midden van zijn hand in rust: 0 links, 1 rechts.
 	const std::array<double, 3>& handpalm(int kant) const { return arm[kant].palm; }
+	/// Zijn polsgewricht in rust.
+	const std::array<double, 3>& pols(int kant) const { return arm[kant].pols; }
 	/// Het bot van zijn hand; de vier van zijn vingers komen erachter.
 	int handbot(int kant) const { return arm[kant].hand; }
 	/// Wat hij doet: LijfStand::Soort, of 10 als hij crawlt.

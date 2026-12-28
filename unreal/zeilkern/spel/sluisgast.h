@@ -3,6 +3,7 @@
 // Hij is er alleen bij vrij zeilen met de instelling "Andere boten" aan, net als de boten in vrij.h.
 #pragma once
 #include "race_spel.h"
+#include "uiterlijk.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -30,6 +31,7 @@ private:
 	size_t deel = 1;                                        // naar welk punt van pad hij vaart; pad[0] is waar hij vertrok
 	std::vector<Vector2> pad;
 	BootStand vorig, nu;
+	std::shared_ptr<Uiterlijk> spullen;                     // zijn stootwillen: buitenboord tot hij weer een eind van de sluis af is
 	double vaart = 0.0, wacht_t = 0.0;
 	Vector2 laatst = Vector2(1e9, 1e9);
 

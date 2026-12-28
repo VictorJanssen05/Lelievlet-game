@@ -99,7 +99,7 @@ void AVletPawn::LeesKeuzes()
 	Lees(WIND, BeginWind);
 	Lees(TIJD, DagKeuze);
 	Lees(BEELD, BeeldNr);
-	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto && !bRouteFoto && Gebied == 0 && PlekNr != 2)) PlekNr = 1;
+	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bFpsProef && !bMotorFoto && !bRouteFoto && Gebied == 0 && PlekNr != 2)) PlekNr = 1;
 	bHaven = PlekNr == 1;
 	// -kwaliteit=laag, midden of hoog
 	if (FParse::Value(FCommandLine::Get(), TEXT("-kwaliteit="), Kwaliteit))

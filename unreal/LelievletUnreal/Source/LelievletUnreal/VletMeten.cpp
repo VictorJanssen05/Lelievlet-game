@@ -9,6 +9,18 @@
 #include "Misc/Parse.h"
 #include "VletHulp.h"
 
+namespace
+{
+	TArray<FString> NuUit;      // van ZonderNu
+}
+
+/// Tijdens het spel onderdelen uitzetten, met komma's ertussen; leeg zet ze weer aan (VletFpsProef.cpp).
+void vletunreal::ZonderNu(const FString& Onderdelen)
+{
+	NuUit.Reset();
+	Onderdelen.ParseIntoArray(NuUit, TEXT(","));
+}
+
 /// Bijvoorbeeld -zonder=spetters,schroef. Mogelijk: spetters, strepen, schroef, hekgolf, rompen, boten (het deinen van wat afgemeerd ligt), vlaggen, zwanen, groei en mensen (hun houding) en skelet (de mensen op de oude manier).
 bool vletunreal::Zonder(const TCHAR* Onderdeel)
 {
@@ -20,7 +32,7 @@ bool vletunreal::Zonder(const TCHAR* Onderdeel)
 		Alles.ParseIntoArray(Lijst, TEXT(","));
 		return Lijst;
 	}();
-	return Uit.Contains(Onderdeel);
+	return Uit.Contains(Onderdeel) || NuUit.Contains(Onderdeel);
 }
 
 /// Verschuift alleen als je het op deze afstand kunt zien, ongeveer een derde beeldpunt. Elke verschuiving laat Unreal de schaduw opnieuw tekenen.

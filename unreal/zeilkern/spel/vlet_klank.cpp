@@ -35,7 +35,7 @@ void VletSpel::Binnen::tel_bomen(const Variant& scene) {
 	bomen.clear();
 	for (const char* lijst : {"bomen", "route_bomen"}) {
 		if (!scene.has(lijst)) continue;
-		for (const Variant& v : scene[lijst]) bomen[boomvak(getal(v[1]), getal(v[3]))] += getal(v[0]) > 5.5 ? 0.3f : 1.0f;      // na de wilg (5) komen hazelaar en vlier
+		for (const Variant& v : scene[lijst]) bomen[boomvak(getal(v[1]), getal(v[3]))] += getal(v[0]) > 5.5 && getal(v[0]) < 7.5 ? 0.3f : 1.0f;      // na de wilg (5) komen hazelaar en vlier, en dan de treurwilg
 	}
 }
 
