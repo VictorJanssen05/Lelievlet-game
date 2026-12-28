@@ -60,6 +60,11 @@ KLEUR = (LIJN + "float3 k = lerp((float3)0.23, K, %(vlak).2f) * float3(%(r).3f, 
          "float3 slijm = lerp(float3(0.026, 0.032, 0.010), float3(0.009, 0.010, 0.006), smoothstep(0.0, 0.6, diep + 0.35 * (s.n(q * 2.3) - 0.5))) * draad * lerp(0.35, 1.25, vlek);\n"
          "k = lerp(k, k * lerp(float3(0.42, 0.42, 0.28), float3(0.20, 0.22, 0.13), vlek) + slijm, 0.95 * alg);\n"
          "return k * lerp(1.0, 0.42, nat);")
+# Kades en terras: geen twee tegels zijn even licht (dronefoto van Victor). U = plek op de foto; daarop liggen 6 rijen van 3 tegels, om en om een halve verschoven.
+TEGELS = ("float rij = floor(U.y * 6.0);\n"
+          "float2 nr = float2(floor(U.x * 3.0 + 0.5 * (1.0 - abs(fmod(rij, 2.0)))), rij);\n"
+          "float2 lot = frac(sin(float2(dot(nr, float2(12.99, 78.23)), dot(nr, float2(39.35, 11.14)))) * 4375.85);\n"
+          "K *= lerp(0.72, 1.16, lot.x) * lerp(float3(0.95, 0.99, 1.06), float3(1.05, 1.0, 0.93), lot.y);\n")
 RUW = LIJN + "return lerp(clamp(R * 0.9 + 0.12, 0.45, 1.0), 0.16 + 0.12 * rand, nat);"
 
 
@@ -111,7 +116,8 @@ def stof(naam, model, assen):
     k, n, r = (monster(m, foto(bron, q), uv, q, 200 + 200 * i) for i, q in enumerate(("kleur", "normaal", "ruw")))
     vaste, langs = _invoer(m, model, assen)
     code = KLEUR % dict(vlak=contrast, r=tint[0], g=tint[1], b=tint[2], eigen=eigen, alg=alg, **langs)
-    vast(hlsl(m, code, [("K", k, "RGB")] + vaste, F3, 0), "", MP.MP_BASE_COLOR)
+    tegel = naam == "sluis_tegel"
+    vast(hlsl(m, (TEGELS if tegel else "") + code, [("K", k, "RGB")] + ([("U", uv, "")] if tegel else []) + vaste, F3, 0), "", MP.MP_BASE_COLOR)
     vast(n, "RGB", MP.MP_NORMAL)
     vast(hlsl(m, RUW % langs, [("R", r, "G")] + vaste, F1, 800), "", MP.MP_ROUGHNESS)
     vast(r, "R", MP.MP_AMBIENT_OCCLUSION)
