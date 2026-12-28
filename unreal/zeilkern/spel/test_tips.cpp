@@ -81,6 +81,16 @@ int test_tips(VletSpel& s) {
 	koers_proef("schoot te los", ZeilTip::TE_LOS, 0.6, {true, -60.0, 0.9});
 	koers_proef("schoot te strak", ZeilTip::TE_STRAK, 0.6, {true, 150.0, 0.1});
 
+	// zonder zeilen staat er hoe je verder komt, met een zeil erop niet
+	Meters neer;
+	neer.zwaard = 1.0;
+	neer.grootzeil_op = neer.fok_op = false;
+	MeterVraag toets, pad;
+	pad.controller = true;
+	const std::string met_toets = zeilstand_tekst(neer, toets), met_pad = zeilstand_tekst(neer, pad);
+	neer.fok_op = true;
+	meld(met_toets == "Zeilen neer. Hijsen: 7 en 8. Wrikken: W" && met_pad.find("RT") != std::string::npos && zeilstand_tekst(neer, toets) == "Grootzeil neer", "zeilen neer: hoe je ze hijst", met_toets.size(), met_pad.size());
+
 	// en in het spel zelf: wie doet wat de tip zegt, komt weg
 	for (const double bft : {3.0, 5.0}) {
 		for (const double naast : {-12.0, 12.0}) {
