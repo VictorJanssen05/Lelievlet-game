@@ -105,6 +105,11 @@ std::vector<float> Lijf::verzet(const std::vector<float>& houding, const Verzet&
 		for (int q = nr; q < botten; q++) if (nr != 17 || q <= 18) d.zet(bot(q));
 	}
 
+	if (v.kop != 0.0) for (const int nr : {17, 18}) {
+		const Draai d(omhoog, v.kop * 0.5, punt(bot(OUDER[nr]), scharnier[static_cast<size_t>(nr)]));
+		for (int q = nr; q <= 18; q++) d.zet(bot(q));
+	}
+
 	for (int kant = 0; kant < 2; kant++) {
 		const int b = kant == 0 ? 1 : 4;
 		const P3 knie = in_assen(bot(0), {kant == 0 ? 0.12 : -0.12, 0.6, 1.0});

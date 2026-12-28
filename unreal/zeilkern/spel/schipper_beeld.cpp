@@ -44,6 +44,7 @@ void VletSpel::Binnen::zet_schipper(MotorBeeld& uit, int nr, double dt, const st
 		w.hendel = true;
 		w.hendel_vast = q->vast;
 		w.opzij = q->opzij;
+		w.draai = q->draai;
 		w.knop = van_man * (delen[static_cast<size_t>(k)] * q->knop);
 	}
 	w.gas = waarden[boten::W_HENDEL];
