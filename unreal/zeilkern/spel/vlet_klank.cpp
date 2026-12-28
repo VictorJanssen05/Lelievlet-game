@@ -92,7 +92,7 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 	s.wind = env.wind_speed * clampf(env.gust_raw(oor.x, oor.z, beeld.tijd), 0.3, 1.8) * env.wind_vec_at(oor.x, oor.z, beeld.tijd).length();
 	s.op = dt > 0.0 ? clampf((ik.plek.y - s.boot.y) / dt, -5.0, 5.0) : s.op;
 	s.boot = ik.plek;
-	s.zeilt = aan_stuur < 0 && !te_voet;
+	s.zeilt = aan_stuur < 0 && !te_voet && !ja(invoer["wrikstand"]);
 	s.droog = aan_stuur < 0 && helling->droog();
 	s.vaart = aan_stuur >= 0 ? motorboten[aan_stuur].boot->vaart() : std::hypot(vlet.u, vlet.v);
 	s.schijn = meters.schijn_ms;
@@ -104,7 +104,16 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 	}
 	s.giek = meters.giek;
 	s.schoot = getal(invoer["sheet"]) + getal(invoer["jib_sheet"]);
-	s.vast = aan_stuur >= 0 ? motorboten[aan_stuur].boot->vast : vast == 1;
+	s.vast = aan_stuur >= 0 ? static_cast<int>(motorboten[aan_stuur].boot->vast) : vast;
+	const double staat = vlet.main_hoist + vlet.jib_hoist + vlet.board;      // wat er te hijsen of te vieren is
+	s.hijst = aan_stuur < 0 && dt > 0.0 ? minf(std::fabs(staat - klank_hijs) / dt, 2.0) : 0.0;
+	klank_hijs = staat;
+	s.wrikt = aan_stuur < 0 && !te_voet && ja(invoer["wrikstand"]) ? std::fabs(getal(invoer["wrik"])) : 0.0;
+	s.hoost = aan_stuur < 0 && meters.hoost;
+	s.stootwillen = aan_stuur < 0 && meters.stootwillen;
+	s.klap = meters.klap_ms;
+	s.dieren.clear();
+	for (const Zwaan& z : zwanen.lijst()) s.dieren.push_back({z.soort, {z.plek.x, 0.5, z.plek.y}, z.schrik > 0.0});
 	s.vol = vlet.flooded;
 	s.vliegt = aan_stuur >= 0 ? motorboten[aan_stuur].boot->vliegt_s() : 0.0;
 	s.zwemt = te_voet && loper.zwemt;

@@ -34,6 +34,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	meters.brug.clear();
 	meters.sluis_knop = false;
 	meters.sluis_water = meters.sluis_deur = 0.0;
+	klankstand.sluis.water = klankstand.sluis.deur = klankstand.sluis.lek = 0.0;
 	bool dicht = false;
 	if (plas.op_route(vlet.pos.x)) {
 		double ver = 0.0;

@@ -6,8 +6,8 @@
 
 namespace vletspel {
 
-const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "rib_laag", "diesel_klein", "diesel_groot_laag"};
-const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}};
+const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "rib_laag", "diesel_klein", "diesel_groot_laag"};
+const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}, {"stootwil", 4}, {"hoos", 2}, {"anker", 1}, {"sluis_klap", 1}};
 
 namespace {
 double glad_deel(double van, double tot, double x) {
@@ -23,7 +23,7 @@ constexpr double BOOT_OOR = 10.0;                         // m: zo ver van de bo
 }  // namespace
 
 KlankGroep lus_groep(int lus) {
-	return lus >= L_BUITENBOORD ? K_MOTOR : lus == L_SCHOOT || lus == L_ZWEM ? K_EFFECT : K_NATUUR;
+	return lus >= L_BUITENBOORD ? K_MOTOR : lus == L_SCHOOT || lus == L_ZWEM || lus == L_HIJS || lus == L_WRIK || lus == L_SLUIS_DEUR ? K_EFFECT : K_NATUUR;
 }
 
 double Klanken::r() {
@@ -92,6 +92,22 @@ void Klanken::verder(const KlankStand& s, const Vogels::Waar& waar, double dt) {
 	schoot_was = s.schoot;
 	zet(L_SCHOOT, s.zeilt ? bij_boot * 0.35 * glad_deel(0.08, 0.5, schoot_snel) : 0.0, 1.0, 10.0);
 	zet(L_ZWEM, s.zwemt ? 0.5 * glad_deel(0.1, 1.0, s.loop) + 0.08 : 0.0, 1.0, 3.0);
+	// een zeil of het zwaard gaat op of neer; wrikken
+	for (const Lus nr : {L_HIJS, L_WRIK}) {
+		lussen[nr].plek = s.boot;
+		lussen[nr].kant = lussen[L_SCHOOT].kant;
+	}
+	zet(L_HIJS, eerste ? 0.0 : bij_boot * 0.5 * glad_deel(0.02, 0.25, s.hijst), 1.0, 8.0);
+	zet(L_WRIK, nat * 0.8 * glad_deel(0.05, 0.6, s.wrikt), 0.95 + 0.1 * s.wrikt, 2.5);
+	// de sluis; het water klinkt lager als het minder hard stroomt
+	const auto deuren = [&](Lus nr, double hard, const Punt& plek, double toon, double per_s) {
+		if (hard > 0.0) lussen[nr].plek = plek;
+		lussen[nr].kant = std::clamp((meter(s.oor, lussen[nr].plek) - 3.0) / 10.0, 0.0, 0.8);
+		zet(nr, buiten * hard, toon, per_s);
+	};
+	deuren(L_SLUIS_WATER, s.sluis.water, s.sluis.water_plek, 0.9 + 0.15 * s.sluis.water, 3.0);
+	deuren(L_SLUIS_DEUR, s.sluis.deur, s.sluis.deur_plek, 1.0, 2.0);
+	deuren(L_SLUIS_LEK, 0.35 * s.sluis.lek, s.sluis.lek_plek, 1.0, 1.5);
 	// boten van anderen, of je eigen motorboot terwijl jij op het dek loopt
 	for (int k = 0; k < 3; k++) {
 		const KlankStand::Motor& m = s.motor[k];
@@ -100,11 +116,40 @@ void Klanken::verder(const KlankStand& s, const Vogels::Waar& waar, double dt) {
 		l.kant = m.ver > 3.0 ? 1.0 : 0.0;      // half om half zou twee keer dezelfde motor zijn
 		zet(static_cast<Lus>(L_BUITENBOORD + k), m.toeren > 1.0 ? (k == 2 ? 0.55 : 0.45) * std::min(1.0, 2.0 * afstand_deel(m.ver, k == 2 ? 25.0 : 15.0) - 0.08) : 0.0, m.toeren > 1.0 ? std::clamp(std::pow(m.toeren / TOEREN[k], 0.7), 0.5, 2.0) : l.toon, 4.0);
 	}
+	aan_boord(s, dt);
 	eenmalig(s, dt);
 	std::vector<VogelRoep> roepen;
-	vogels.verder(s.oor, s.dag, s.stad, s.wind, waar, dt, roepen);
+	vogels.verder(s.oor, s.dag, s.stad, s.wind, waar, s.dieren, dt, roepen);
 	for (const VogelRoep& v2 : roepen) eens.push_back({v2.soort->naam, v2.nr, K_NATUUR, std::min(v2.sterkte * buiten, 1.0), v2.toon, v2.plek});
 	eerste = false;
+}
+
+/// Vastmaken en losgooien, het anker, stootwillen, hozen en de sluisdeur die dichtslaat.
+void Klanken::aan_boord(const KlankStand& s, double dt) {
+	const double bij_boot = 2.0 * afstand_deel(meter(s.oor, s.boot), BOOT_OOR);
+	rust_wil = std::max(0.0, rust_wil - dt);
+	if (!eerste && !s.droog) {
+		if (s.vast != was_vast) {
+			if (s.vast == 3) {
+				roep("plons", 3, K_EFFECT, 0.4 * bij_boot, s.boot);
+				roep("anker", 1, K_EFFECT, 0.5 * bij_boot, s.boot);
+			} else roep("touw", 3, K_EFFECT, 0.35 * bij_boot, s.boot);
+		}
+		// rubber tegen de kant: bij een klap, en zolang de boot vastligt op elke deining
+		const double wrijft = s.klap > 0.05 ? 0.25 + 0.5 * glad_deel(0.1, 1.0, s.klap) : s.vast == 1 ? 0.10 + 0.25 * glad_deel(0.02, 0.15, s.golf) + 0.15 * glad_deel(4.0, 12.0, s.wind) : 0.0;
+		if (s.stootwillen && wrijft > 0.0 && rust_wil <= 0.0) {
+			roep("stootwil", 4, K_EFFECT, wrijft * bij_boot, s.boot);
+			rust_wil = s.vast == 1 ? 2.5 + 6.0 * r() : 0.8;
+		}
+	}
+	hoos = s.hoost && !s.droog ? hoos - dt : 0.6;
+	if (hoos <= 0.0) {      // scheppen en over het boord gooien
+		roep("hoos", 2, K_EFFECT, 0.6 * bij_boot, s.boot);
+		hoos = 2.4 + 0.6 * r();
+	}
+	if (!eerste && s.sluis.deur <= 0.0 && deur > 0.05) roep("sluis_klap", 1, K_EFFECT, deur, lussen[L_SLUIS_DEUR].plek);
+	deur = s.sluis.deur <= 0.0 ? 0.0 : std::max(s.sluis.deur, deur);      // hij draait steeds stiller uit, de klap niet
+	was_vast = s.vast;
 }
 
 /// Plons, golfklap, gijp en krakende landvasten.
@@ -140,7 +185,7 @@ void Klanken::eenmalig(const KlankStand& s, double dt) {
 			} else giek_top *= std::exp(-dt * 1.5);
 		} else giek_top = 0.0;
 	}
-	if (s.vast && !s.droog) {      // de landvasten rekken op de golven
+	if (s.vast > 0 && !s.droog) {      // de landvasten rekken op de golven
 		const double trekt = 0.3 * glad_deel(0.0, 0.15, s.golf) + 0.7 * glad_deel(3.0, 12.0, s.wind);
 		kraak -= dt * (0.3 + trekt);
 		if (kraak <= 0.0) {
