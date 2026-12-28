@@ -113,3 +113,21 @@ def plank(steiger):
     for q in np.arange(0.12, lang, 0.22):
         b.doos("eik", a + (-0.26, 0.0, q - 0.015), a + (0.26, 0.016, q + 0.015), 0.003, m=m, om=a)
     return b
+
+
+def wiel():
+    """Stuurwiel met acht spaken, op de maten van het vorige model. De kleuren wijzen in motorverf.py het hout en het messing aan."""
+    b = Bak()
+    q = np.arange(64) / 64 * 2 * np.pi
+    rond = np.stack([0 * q, np.cos(q), np.sin(q)], 1)
+    b.buis("wielhout", rond * 0.36, 0.022, 14, dicht=True)
+    for kant in (-1, 1):
+        b.buis("wielmessing", rond * 0.335 + (0.006 * kant, 0, 0), 0.0075, 8, dicht=True)
+    b.draaivorm("wielhout", [(-0.065, 0.0), (-0.065, 0.054), (-0.057, 0.062), (0.092, 0.062), (0.10, 0.054), (0.10, 0.0)], (0, 0, 0), (1, 0, 0), 28)
+    b.draaivorm("wielmessing", [(-0.075, 0.0), (-0.075, 0.036), (-0.070, 0.042), (-0.062, 0.042)], (0, 0, 0), (1, 0, 0), 24)
+    b.draaivorm("wielas", [(0.10, 0.04), (0.18, 0.04), (0.18, 0.0)], (0, 0, 0), (1, 0, 0), 18)
+    for a in np.arange(8) * np.pi / 4:
+        as_ = (0, np.cos(a), np.sin(a))
+        b.draaivorm("wielhout", [(0.05, 0.019), (0.12, 0.019), (0.15, 0.023), (0.19, 0.017), (0.23, 0.021), (0.27, 0.016), (0.345, 0.018)], (0, 0, 0), as_, 14)
+        b.draaivorm("wielhout", [(0.375, 0.016), (0.385, 0.019), (0.40, 0.0165), (0.425, 0.0205), (0.455, 0.0225), (0.48, 0.0205), (0.497, 0.016), (0.506, 0.009), (0.51, 0.0)], (0, 0, 0), as_, 14)
+    return b
