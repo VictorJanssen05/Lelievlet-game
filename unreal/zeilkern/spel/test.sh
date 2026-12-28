@@ -24,7 +24,7 @@ wait
 printf '%s\n' voortgang 1 2 3 4 | xargs -P 4 -I{} sh -c '"$1/test_lessen" "$2" {} > "$1/lessen_{}.txt" || { grep FAIL "$1/lessen_{}.txt"; exit 1; }' sh "$map" "$spel"
 echo "Alle lessen en examens zijn te halen."
 # WSA 1 en 2 als een kind dat alleen doet wat de instructeur zegt
-printf '%s\n' 1 2 | xargs -P 2 -I{} sh -c '"$1/test_beginner" "$2" {} > "$1/beginner_{}.txt" || { cat "$1/beginner_{}.txt"; exit 1; }' sh "$map" "$spel"
+printf '%s\n' 1 2 3 | xargs -P 3 -I{} sh -c '"$1/test_beginner" "$2" {} > "$1/beginner_{}.txt" || { cat "$1/beginner_{}.txt"; exit 1; }' sh "$map" "$spel"
 echo "Wie doet wat de instructeur zegt, haalt de lessen van WSA 1 en 2."
 # de parkoersen met de golven van de Godot-test: de tijden moeten op de tiende seconde gelijk zijn
 for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4 -I{} sh -c '"$1/test_parkoers" "$2" {} godot > "$1/baan_{}.txt" || true' sh "$map" "$spel"

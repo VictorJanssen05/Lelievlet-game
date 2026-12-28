@@ -123,7 +123,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `les_stand.h`, `les_stand.cpp` (plek en stand van de boot ten opzichte van de wind), `leerlijn.h`, `leerlijn.cpp`, `les_opdracht.h`, `les_opdracht.cpp`, `les_loop.h`, `les_loop.cpp`, `zeil_hulp.h`, `zeil_hulp.cpp`, `les_coach.h`, `les_coach.cpp`, `les_oorzaak.h`, `les_oorzaak.cpp`, `les_robot.h`, `les_robot.cpp`, `les_robot_aanleg.cpp`, `pontons.h`, `pontons.cpp`
 - `test_lessen.cpp`: vaart elke les en elk examen; draait mee in `spel/test.sh`
-- `test_beginner.cpp`: vaart WSA 1 en 2 als een kind dat alleen doet wat de instructeur zegt; draait mee in `spel/test.sh`
+- `test_beginner.cpp`: vaart WSA 1, 2 en 3 als een kind dat alleen doet wat de instructeur zegt; draait mee in `spel/test.sh`
 
 ## Parkoersen en wedstrijden: `zeilkern/wedstrijd/`
 
