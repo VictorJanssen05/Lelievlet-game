@@ -93,7 +93,9 @@ std::string zeiltip_tekst(const Meters& m, const MeterVraag& v) {
 	return "";
 }
 
-std::string zeilstand_tekst(const Meters& m) {
+std::string zeilstand_tekst(const Meters& m, const MeterVraag& v) {
+	if (!m.grootzeil_op && !m.fok_op && m.vast == 0)      // zonder zeilen drijf je maar wat, dus staat erbij hoe je verder komt
+		return "Zeilen neer. Hijsen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK)) + ". Wrikken: " + (v.controller ? pad_tekst("RT") : toets_naam(GROOT_AAN));
 	std::string uit;
 	const auto erbij = [&](bool is_zo, const std::string& wat) {
 		if (is_zo) uit += (uit.empty() ? "" : ", ") + wat;

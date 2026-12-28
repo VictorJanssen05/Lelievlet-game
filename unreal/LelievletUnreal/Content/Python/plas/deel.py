@@ -40,7 +40,7 @@ ANDERS = {
          "|vlet_bindsel", "|beschoeiing", "|ondergrond", "|straat", "|stad_nw", "|stad_zw_0"),
     54: ("|stad_nw", "|stad_zw_0", "|stad_zo", "|route_13", "|route_huizen_2", "|route_huizen_3", "|route_huizen_4", "|route_huizen_5",
          "harderhaven|harderhaven/stad_n?", "harderhaven|harderhaven/stad_z?",
-         "|eigen", "|schouw_romp", "|schouw_mast", "|vlet_stagen", "|haven_vlet_blauw", "harderhaven|haven_vlet_blauw", "harderhaven|bomen", "|bomen", "|struiken_route", "|bos_route", "|licht", "harderhaven|licht", "|plant_riet", "|plant_kort", "|plant_kort_b", "|plant_kort_c", "|plant_gazon", "|terreingras", "|sier", "harderhaven|sier", "|kaartgrond", "harderhaven|harderhaven/grond", "|route_kade_0", "|route_kade_1", "|route_sluis", "|water",
+         "|eigen", "|schouw_romp", "|schouw_mast", "|vlet_stagen", "|haven_vlet_blauw", "harderhaven|haven_vlet_blauw", "harderhaven|bomen", "|bomen", "|struiken_route", "|bos_route", "|licht", "harderhaven|licht", "|plant_riet", "|plant_kort", "|plant_kort_b", "|plant_kort_c", "|plant_gazon", "|terreingras", "|sier", "|haventerrein", "harderhaven|sier", "|kaartgrond", "harderhaven|harderhaven/grond", "|route_kade_0", "|route_kade_1", "|route_sluis", "|water",
          "|avontuur_*"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is

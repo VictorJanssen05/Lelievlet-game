@@ -244,7 +244,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		schoot(d, "Groot", m.grootschoot, m.grootzeil_op, mx - 286.0, onder, GROEN);
 		schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 	}
-	if (const std::string stand = zeilstand_tekst(m); !stand.empty()) d.pil(std::fmin(mx, v.breed - 28.0 - tekst_breed(stand, 22.0) * 0.5 - 18.0), 904.0 - 254.0, stand, WIT, 22);
+	if (const std::string stand = zeilstand_tekst(m, v); !stand.empty()) d.pil(std::fmin(mx, v.breed - 28.0 - tekst_breed(stand, 22.0) * 0.5 - 18.0), 904.0 - 254.0, stand, WIT, 22);
 	hud_groot(d.uit, van, RECHTSONDER, v.breed);
 	van = d.uit.size();
 
