@@ -2,7 +2,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/Texture2D.h"
 #include "Math/Float16Color.h"
+#include "RHITypes.h"
 #include "Tasks/Task.h"
 #include <memory>
 #include "VletEigen.h"
@@ -35,7 +37,35 @@ class UReverbEffect;
 class USoundWave;
 class UStaticMesh;
 class UStaticMeshComponent;
-class UTexture2D;
+
+/// Een plaatje dat een werker vult en de tekendraad daarna leest: drie vellen om de beurt, dan hoeft er geen kopie van gemaakt te worden.
+template <typename T>
+struct TVletVellen
+{
+	using FVel = TSharedPtr<TArray<T>, ESPMode::ThreadSafe>;
+	FVel Vellen[3], Nu;      // Nu: het vel waar de werker aan bezig is
+	FVel Neem(int32 Aantal)
+	{
+		Nu.Reset();
+		int32 Vrij = 0;      // zijn ze alle drie nog in gebruik, dan komt er voor het laatste een nieuw vel; het oude ruimt de tekendraad op
+		while (Vrij < 2 && Vellen[Vrij] && !Vellen[Vrij].IsUnique()) Vrij++;
+		if (!Vellen[Vrij] || !Vellen[Vrij].IsUnique())
+		{
+			Vellen[Vrij] = MakeShared<TArray<T>, ESPMode::ThreadSafe>();
+			Vellen[Vrij]->SetNumUninitialized(Aantal);
+		}
+		Nu = Vellen[Vrij];
+		return Nu;
+	}
+	/// Stuurt het vel van nu naar de videokaart: N bij N punten. Het blijft bestaan tot de tekendraad het gelezen heeft.
+	void Stuur(UTexture2D* Plaatje, int32 N)
+	{
+		FUpdateTextureRegion2D* Vak = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
+		const uint32 PerPunt = Nu->Num() * sizeof(T) / (N * N);
+		Plaatje->UpdateTextureRegions(0, 1, Vak, N * PerPunt, PerPunt, reinterpret_cast<uint8*>(Nu->GetData()), [Vel = Nu](uint8*, const FUpdateTextureRegion2D* Vakken) { delete Vakken; });
+		Nu.Reset();
+	}
+};
 
 /// Een regel in het startmenu.
 struct FVletKeuze
@@ -133,8 +163,12 @@ struct FVletEffecten
 	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
 	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
-	using FHekVel = TSharedPtr<TArray<FFloat16Color>, ESPMode::ThreadSafe>;
-	FHekVel HekVellen[3], HekVel;              // het plaatje zelf: steeds een vel dat de tekendraad niet meer leest; HekVel is het vel van nu
+	TVletVellen<FFloat16Color> HekVellen;
+	UE::Tasks::FTask SchroefWerk;              // tekent de kaart met schroefwater (VletEffect.cpp)
+	bool bSchroefBezig = false;
+	FVector2D SchroefPlek = FVector2D::ZeroVector, SchroefStraks = FVector2D::ZeroVector;      // waar de kaart ligt en waar de volgende komt, m
+	bool bSchroefAan = false;
+	TVletVellen<uint8> SchroefVellen;
 };
 
 /// Een model met een skelet, van iedereen in het spel of van een zwaan, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.

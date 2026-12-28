@@ -1,7 +1,6 @@
 // Schroefwater, spetters, windstrepen en de afgemeerde vletten: tekenen wat zeilkern/spel/vlet_effect.cpp uitrekent. En -effectfoto.
 #include "VletPawn.h"
 
-#include "Async/ParallelFor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
@@ -17,6 +16,9 @@
 namespace
 {
 	constexpr int32 STREPEN = 200, DRUPPELS = 1540;
+	// druppels in drie maten: elk beeld gaat een heel net naar de videokaart, en meestal zijn het er maar een paar
+	constexpr int32 MATEN[] = { 60, 350, DRUPPELS, STREPEN };
+	constexpr int32 STREEPNET = 3;
 }
 
 void AVletPawn::MaakEffecten()
@@ -41,9 +43,9 @@ void AVletPawn::MaakEffecten()
 	Spat->SetUsingAbsoluteScale(true);
 	Spat->RegisterComponent();
 	UMaterialInterface* Stof = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Plas/materialen/M_spetters.M_spetters"));
-	for (int32 Deel = 0; Deel < 2; Deel++)      // de druppels, en de strepen in de wind
+	for (int32 Deel = 0; Deel <= STREEPNET; Deel++)      // de druppels, en de strepen in de wind
 	{
-		const int32 VLAKJES = Deel == 0 ? DRUPPELS : STREPEN;
+		const int32 VLAKJES = MATEN[Deel];
 		TArray<FVector> Punten, Normalen;
 		TArray<FVector2D> Uv;
 		TArray<FColor> Kleuren;
@@ -54,7 +56,7 @@ void AVletPawn::MaakEffecten()
 		for (int32 I = 0; I < VLAKJES; I++)
 		{
 			// de strepen zijn over hun hele lengte even dicht: alleen dwars vervagen ze
-			if (Deel == 0) Uv.Append({ FVector2D(0.0, 0.0), FVector2D(1.0, 0.0), FVector2D(1.0, 1.0), FVector2D(0.0, 1.0) });
+			if (Deel < STREEPNET) Uv.Append({ FVector2D(0.0, 0.0), FVector2D(1.0, 0.0), FVector2D(1.0, 1.0), FVector2D(0.0, 1.0) });
 			else Uv.Append({ FVector2D(0.5, 0.0), FVector2D(0.5, 0.0), FVector2D(0.5, 1.0), FVector2D(0.5, 1.0) });
 			const int32 B = I * 4;
 			Driehoeken.Append({ B, B + 1, B + 2, B, B + 2, B + 3 });
@@ -106,14 +108,18 @@ void AVletPawn::TekenEffecten()
 void AVletPawn::TekenSpatten(const FVector& Oog)
 {
 	const vletspel::EffectBeeld& E = Spel->effect();
-	const int32 Aantal[2] = { Zonder(TEXT("spetters")) ? 0 : FMath::Min(static_cast<int32>(E.spatten.size()), DRUPPELS), Zonder(TEXT("strepen")) ? 0 : FMath::Min(static_cast<int32>(E.strepen.size()), STREPEN) };
+	const int32 Er[2] = { Zonder(TEXT("spetters")) ? 0 : FMath::Min(static_cast<int32>(E.spatten.size()), DRUPPELS), Zonder(TEXT("strepen")) ? 0 : FMath::Min(static_cast<int32>(E.strepen.size()), STREPEN) };
 	const FVector Rechts = Camera->GetRightVector(), Op = Camera->GetUpVector();
 	const FLinearColor Lucht(1.0f, 0.88f, 0.72f, static_cast<float>(E.streep_dekking));
-	for (int32 Deel = 0; Deel < 2; Deel++)
+	int32 Aantal[STREEPNET + 1] = { 0, 0, 0, Er[1] };
+	int32 Maat = 0;
+	while (Er[0] > MATEN[Maat]) Maat++;
+	Aantal[Maat] = Er[0];
+	for (int32 Deel = 0; Deel <= STREEPNET; Deel++)
 	{
 		if (Effecten.Spat->IsMeshSectionVisible(Deel) != (Aantal[Deel] > 0)) Effecten.Spat->SetMeshSectionVisible(Deel, Aantal[Deel] > 0);
 		if (Aantal[Deel] == 0) continue;
-		const int32 Hoeken = (Deel == 0 ? DRUPPELS : STREPEN) * 4;
+		const int32 Hoeken = MATEN[Deel] * 4;
 		TArray<FVector> Punten;
 		TArray<FColor> Kleuren;
 		Punten.Init(Oog, Hoeken);      // wat er niet is, ligt als een punt bij de camera
@@ -129,7 +135,7 @@ void AVletPawn::TekenSpatten(const FVector& Oog)
 		};
 		for (int32 I = 0; I < Aantal[Deel]; I++)
 		{
-			if (Deel == 0)
+			if (Deel < STREEPNET)
 			{
 				const vletspel::Spat& S = E.spatten[I];
 				const FVector P = Plek(S.plek), X = Rechts * S.maat * 50.0, Y = Op * S.maat * 50.0;
@@ -146,24 +152,34 @@ void AVletPawn::TekenSpatten(const FVector& Oog)
 	}
 }
 
-/// De kaart met schroefwater voor M_Water. X, Z: waar het net van het water ligt, m.
+/// De kaart met schroefwater voor M_Water. X, Z: waar het net van het water ligt, m. Hij wordt op de achtergrond getekend en komt een of twee
+/// beelden later op het water; dat zie je niet, want hij ligt stil in de wereld.
 void AVletPawn::TekenSchroef(double X, double Z)
 {
 	using vletspel::Schroefwater;
 	Schroefwater& S = Spel->schroefwater();
+	FVletEffecten& E = Effecten;
+	if (E.bSchroefBezig && E.SchroefWerk.IsCompleted())
+	{
+		E.bSchroefBezig = false;
+		E.SchroefVellen.Stuur(E.Schroef, Schroefwater::N);
+		E.SchroefPlek = E.SchroefStraks;
+		E.bSchroefAan = S.aan();
+	}
 	// achter de camera ziet niemand hem: leg de kaart naar voren
 	const FVector Kijk = Camera->GetForwardVector();
 	const double Ver = Schroefwater::N * Schroefwater::TEXEL * 0.33;
-	if (S.begin(X + Kijk.X * Ver, Z + Kijk.Y * Ver))
+	if (!E.bSchroefBezig && S.begin(X + Kijk.X * Ver, Z + Kijk.Y * Ver))
 	{
-		ParallelFor(Schroefwater::BANEN, [&S](int32 Nr) { S.baan(Nr); });
-		constexpr int32 N = Schroefwater::N;
-		uint8* Kopie = static_cast<uint8*>(FMemory::Malloc(S.kaart().size()));      // de tekendraad leest dit later en ruimt het op
-		FMemory::Memcpy(Kopie, S.kaart().data(), S.kaart().size());
-		FUpdateTextureRegion2D* Vak = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
-		Effecten.Schroef->UpdateTextureRegions(0, 1, Vak, N * 4, 4, Kopie, [](uint8* Data, const FUpdateTextureRegion2D* Vakken) { FMemory::Free(Data); delete Vakken; });
+		E.bSchroefBezig = true;
+		E.SchroefStraks = FVector2D(S.hoek_x(), S.hoek_z());
+		E.SchroefWerk = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&S, Vel = E.SchroefVellen.Neem(Schroefwater::N * Schroefwater::N * 4)]()
+		{
+			for (int32 Nr = 0; Nr < Schroefwater::BANEN; Nr++) S.baan(Nr);
+			FMemory::Memcpy(Vel->GetData(), S.kaart().data(), S.kaart().size());
+		}, UE::Tasks::ETaskPriority::BackgroundHigh);
 	}
-	WaterMateriaal->SetVectorParameterValue(TEXT("SchroefMaat"), FLinearColor(S.hoek_x() - X, S.hoek_z() - Z, static_cast<float>(Schroefwater::N * Schroefwater::TEXEL), S.aan() ? 1.0f : 0.0f));
+	WaterMateriaal->SetVectorParameterValue(TEXT("SchroefMaat"), FLinearColor(E.SchroefPlek.X - X, E.SchroefPlek.Y - Z, static_cast<float>(Schroefwater::N * Schroefwater::TEXEL), E.bSchroefAan ? 1.0f : 0.0f));
 }
 
 /// -effectfoto: stootwillen, spetters bij harde wind, het schroefwater van de RIB en de Thor, en de boten in de haven.
