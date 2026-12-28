@@ -8,6 +8,7 @@ namespace {
 constexpr double WAL_Y = 0.26;                           // m boven het dek van de steiger ligt de lijn om de bolder
 constexpr double BOORD_R = 0.107, WAL_R = 0.137, TOUW = 0.016;      // m, straal van een slag om de bolder aan boord en op de steiger, en van het touw
 constexpr double KOPLIJN = 11.4, SCHUIN = 3.0;           // m van het midden tot waar de koplijn over de boeg gaat, en zoveel wijst hij in een sluis naar achteren
+constexpr double LIGT_STIL = 0.15;                       // m/s: vaart een ander niet harder, dan ligt hij in de sluis aan zijn lijnen
 constexpr int STUKJES = 12, SLAG = 9;                    // stukjes per lijn, en per slag om een bolder
 constexpr double BLOK_VER = 75.0, BLOK_BIJ = 55.0;      // m van de sluis: de bemanning haalt de stootblokken op, want ze passen niet mee de kolk in
 double zacht(double a, double b, double x) { return smoothstep(a, b, x); }
@@ -40,8 +41,7 @@ bool VletSpel::Binnen::kant_naast(const Motorplek& m) const {
 
 /// Ligt hij in een kolk: een bolder voor de koplijn en een voor het achterlandvast, en waar die lijnen over de rand van de kade gaan.
 /// De koplijn wijst wat naar achteren en het achterlandvast naar voren, zo kan hij geen van beide kanten op.
-bool VletSpel::Binnen::sluisbolders(const boten::Wachtschip& w, Vector3 rand[2], Vector3 bolder[2]) const {
-	const Vector3 p = w.plek(), voor = w.houding().kolom(0);
+bool VletSpel::Binnen::sluisbolders(const Vector3& p, const Vector3& voor, Vector3 rand[2], Vector3 bolder[2]) const {
 	const int nr = plas.op_route(p.x) ? plas.route->sluizen.kolk(Vector2(p.x, p.z)) : -1;
 	if (nr < 0) return false;
 	const route::Sluis& s = plas.route->sluizen.lijst[static_cast<size_t>(nr)];
@@ -58,7 +58,7 @@ bool VletSpel::Binnen::sluisbolders(const boten::Wachtschip& w, Vector3 rand[2],
 /// Aan het stuurwiel van de Avontuur.
 void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) {
 	Vector3 rand[2], bolder[2];
-	if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && sluisbolders(w, rand, bolder)) meters.bericht = w.vast_in_sluis(rand, bolder);
+	if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && sluisbolders(w.plek(), w.houding().kolom(0), rand, bolder)) meters.bericht = w.vast_in_sluis(rand, bolder);
 	else if (in.vastmaken) meters.bericht = w.wissel_alles(kant_naast(motorboten[aan_stuur]));
 	if (in.landvast > 0) meters.bericht = w.wissel_lijn(in.landvast - 1);
 	if (in.stuurhut) meters.bericht = w.wissel_hut();
@@ -112,7 +112,7 @@ void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) co
 }
 
 /// Strak een rechte lijn, slap met een doorhang; aan allebei de einden een slag om de bolder. Alles in de assen van het schip.
-void VletSpel::Binnen::maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) {
+void VletSpel::Binnen::maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const {
 	uit.clear();
 	const boten::Wachtschip* w = m.wacht();
 	const bool volgt = !m.boot->wachtschip();      // van een ander weten we alleen of hij op zijn plek vastligt
@@ -123,8 +123,16 @@ void VletSpel::Binnen::maak_trossen(const Motorplek& m, const Stand3& st, std::v
 			maak_lijn(uit, p + Vector3(std::cos(a) * r, 0.0, std::sin(a) * r), p + Vector3(std::cos(b) * r, 0.0, std::sin(b) * r), TOUW);
 		}
 	};
-	for (const boten::Trossen::Lijn& l : w->trossen.lijnen) {
-		if (volgt ? !(m.boot->vast && m.thuis(0.5)) : !l.vast) continue;
+	Vector3 rand[2], bolder[2];      // ligt een ander ermee stil in een kolk, dan liggen de koplijn en het achterlandvast om de bolders
+	const bool kolk = volgt && !m.thuis(0.5) && m.boot->vaart() < LIGT_STIL && sluisbolders(st.plek, st.basis.kolom(0), rand, bolder);
+	for (size_t i = 0; i < w->trossen.lijnen.size(); i++) {
+		boten::Trossen::Lijn l = w->trossen.lijnen[i];
+		if (kolk && (i == 0 || i == 3)) {
+			l.wal = rand[i / 3];
+			l.om = bolder[i / 3];
+			l.in_sluis = true;
+			l.lengte = l.spanning = 0.0;
+		} else if (volgt ? !(m.boot->vast && m.thuis(0.5)) : !l.vast) continue;
 		const Vector3 q = terug * (l.wal + Vector3(0.0, l.in_sluis ? 0.0 : WAL_Y, 0.0) - st.plek);
 		const double binnen = l.bolder.distance_to(l.uit), buiten = l.uit.distance_to(q), slap = maxf(l.lengte - binnen - buiten, 0.0);
 		const double hang = l.spanning < 1.0 ? clampf(std::sqrt(slap * buiten) * 0.6, 0.02, 1.6) : 0.02;

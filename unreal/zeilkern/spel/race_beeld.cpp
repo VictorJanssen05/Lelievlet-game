@@ -4,6 +4,7 @@
 #include "scherm_delen.h"
 #include "voorkeuren.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace vletspel {
@@ -16,11 +17,13 @@ static constexpr double START_S = 1.5;      // zo lang blijft "Start!" staan
 
 static std::string plaats_tekst(int n) { return std::to_string(n) + "e"; }
 
-/// De naam van een computerboot of een andere speler op het scherm, midden boven (x, y).
-std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y) {
+/// De naam van een computerboot of een andere speler op het scherm, midden boven (x, y). Met breed (het scherm) schuift hij aan de rand naar binnen, zodat je alles kunt lezen.
+std::vector<MeterDing> naambordje(const std::string& naam, uint32_t kleur, double x, double y, double breed) {
 	Doek d;
+	const double maat = 1.0 + 0.1 * wil(TEKST_MAAT), half = (tekst_breed(naam, 30.0) * 0.5 + 30.0) * maat + 12.0;
+	if (x > 0.0 && x < breed && breed > half * 2.0) x = std::clamp(x, half, breed - half);
 	d.pil(x, y - 52.0, naam, kleur, 30);
-	schaal_dingen(d.uit, 0, x, y, 1.0 + 0.1 * wil(TEKST_MAAT));
+	schaal_dingen(d.uit, 0, x, y, maat);
 	return d.uit;
 }
 

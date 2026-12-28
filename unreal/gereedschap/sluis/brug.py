@@ -11,6 +11,7 @@ from shapely.geometry import Point, Polygon
 from kade import BAKSTEEN, PAAL
 from kolk import DEK, Kolk
 from maat import BOEZEM, BRON, GODOT_LANG, KAS, TOT
+from tuin import bij_de_brug
 
 ONDER, BOVEN = 2.5, 2.95      # m; vaarroute.gd (LANGEPADBRUG) en route.json (bruggen)
 BREED = 9.6                   # m aan elke kant van het midden van de kolk
@@ -136,4 +137,5 @@ def route_sluis(s):
     brug(k)
     oever(k)
     drijflijnen(k)
+    bij_de_brug(k)
     k.bewaar("route_sluis")

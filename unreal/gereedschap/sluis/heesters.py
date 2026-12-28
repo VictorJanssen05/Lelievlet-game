@@ -11,7 +11,12 @@ import numpy as np
 
 from huisjes import PLANTVAK
 from maat import BRON, sluizen
+from tuin import grond
 
+HAAG = 7.5        # m opzij van het Kralingseverlaat
+# struiken in de tuin van het sluishuis: langs en dwars in de assen van tuin.py, en hoe hoog (m)
+TUIN = ((-1.6, 13.4, 1.9), (-3.0, 15.4, 2.2), (0.0, 16.4, 1.7), (-2.0, 9.2, 1.6), (-3.6, 8.3, 1.4), (0.8, 8.5, 1.5), (2.6, 8.6, 1.3), (4.6, 8.7, 1.2),
+        (5.8, 19.2, 1.8), (7.4, 19.0, 2.0), (8.9, 19.2, 1.7), (-4.4, 12.9, 1.5), (-3.8, 17.4, 2.0), (15.0, 18.0, 2.1), (17.0, 16.6, 1.9), (19.4, 15.6, 1.6))
 GAZON = 15.5      # m opzij van de Bergsluis
 MODEL = {6: (4.2, 0.55), 7: (5.1, 0.45)}      # soort: hoogte van het model (m), en hoe vaak
 
@@ -24,7 +29,7 @@ def main():
     rand = kralingen.half + kralingen.breed[0]
     p = np.array([(q[1], q[3]) for q in rijen])
     weg = np.zeros(len(p), bool)
-    for s, d0, d1 in ((berg, -GAZON, GAZON), (kralingen, -rand, 0.0)):
+    for s, d0, d1 in ((berg, -GAZON, GAZON), (kralingen, -rand, 0.0), (kralingen, HAAG - 0.7, HAAG + 0.7), (kralingen, HAAG, 20.0)):
         langs, dwars = (p - s.a) @ s.r, (p - s.a) @ s.q
         weg |= (langs > -s.voor) & (langs < s.lang + s.voorbij) & (dwars > d0) & (dwars < d1)
     r = np.random.default_rng(24)
@@ -36,6 +41,17 @@ def main():
         x, y, z = kralingen.plek(l, -(rand - 0.95 + r.uniform(-0.2, 0.2)), kralingen.kade - 0.05)
         nieuw.append([soort] + [round(float(q), 2) for q in (x, y, z, f, f * r.uniform(1.0, 1.25), r.uniform(0, 360))])
         l += r.uniform(1.1, 1.9)
+    # de haag naast de oprit van het sluishuis: dicht op elkaar en even hoog
+    for l in np.arange(23.0, 29.2, 0.6):
+        f = r.uniform(1.6, 1.75) / MODEL[6][0]
+        x, y, z = kralingen.plek(l, HAAG + r.uniform(-0.05, 0.05), kralingen.kade - 0.1)
+        nieuw.append([6] + [round(float(q), 2) for q in (x, y, z, f, f * 0.95, r.uniform(0, 360))])
+    huis = kralingen.godot()
+    for l, d, hoog in TUIN:
+        soort = 7 if r.random() < 0.6 else 6
+        f = hoog / MODEL[soort][0]
+        x, y, z = huis.plek(l, d, float(grond(huis, (l, l + 0.01), (d, d + 0.01))[2][0, 0]) - 0.05)
+        nieuw.append([soort] + [round(float(q), 2) for q in (x, y, z, f, f * r.uniform(1.0, 1.25), r.uniform(0, 360))])
     with open(pad, "w", encoding="utf-8") as f:
         json.dump([q for q, w in zip(rijen, weg) if not w] + nieuw, f, separators=(",", ":"))
     print("struiken bij de sluizen: %d weg, %d erbij" % (weg.sum(), len(nieuw)))
