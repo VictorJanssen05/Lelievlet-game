@@ -7,7 +7,6 @@
 namespace net {
 
 namespace {
-
 constexpr double VER = 20000.0;      // m: verder weg is er geen kaart
 constexpr double RIF_MEEST = 2.54;    // m doek om de giek
 constexpr double ERF = 80.0;          // m: verder van de helling komt de botenkar niet

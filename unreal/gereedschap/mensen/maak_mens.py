@@ -121,7 +121,37 @@ def onder_shirt(huid, kleren):
     zelf = np.zeros((len(huid.p), BOTTEN))
     np.add.at(zelf, (np.arange(len(zelf))[:, None], huid.bot), huid.gewicht / huid.gewicht.sum(1, keepdims=True))
     huid.bot, huid.gewicht = vier(zelf * (1.0 - mee) + per_bot(huid.p, kleding) * mee)
-    huid.p = huid.p - richting[bij] * diep[:, None]
+    huid.p = huid.p - zonder_vouw(huid, richting[bij] * diep[:, None])
+
+
+def zonder_vouw(huid, duw):
+    """Waar buurpunten verschillend verschuiven klapt een driehoek om, en dan zie je daar een zwart streepje. Die punten schuiven evenveel als hun buren."""
+    _, een = np.unique(np.round(huid.p, 5), axis=0, return_inverse=True)
+    hoek = een.ravel()[huid.hoek]
+    aantal = np.zeros(hoek.max() + 1)
+    np.add.at(aantal, hoek, 1.0)
+    vlak = lambda p: np.cross(p[huid.hoek[:, 1]] - p[huid.hoek[:, 0]], p[huid.hoek[:, 2]] - p[huid.hoek[:, 0]])
+    was = vlak(huid.p)
+    for _ in range(40):
+        om = np.einsum("nc,nc->n", vlak(huid.p - duw), was) < 0.2 * np.einsum("nc,nc->n", was, was)
+        if not om.any():
+            break
+        som = np.zeros((len(aantal), 3))
+        np.add.at(som, hoek, duw[huid.hoek].mean(1)[:, None])
+        raak = np.isin(een.ravel(), hoek[om])
+        duw = np.where(raak[:, None], (som / aantal[:, None])[een.ravel()], duw)
+    return duw
+
+
+def dicht_naad(p, n, uv, hoek):
+    """Achter op Joe's hoofd zit een strook van 8 mm waarin het hele plaatje van zijn gezicht zijwaarts was samengeperst: een donkere streep in de nek.
+    Die driehoeken lopen nu over de rand van het plaatje door, dat zich daar herhaalt."""
+    breed = np.ptp(uv[hoek][:, :, 0], axis=1) > 0.5
+    links = breed[:, None] & (uv[hoek][:, :, 0] % 1.0 < 0.5)
+    oud, nieuw = np.unique(hoek[links], return_inverse=True)
+    hoek = hoek.copy()
+    hoek[links] = len(p) + nieuw.ravel()
+    return np.vstack([p, p[oud]]), np.vstack([n, n[oud]]), np.vstack([uv, uv[oud] + np.array([1.0, 0.0], uv.dtype)]), hoek
 
 
 def bouw(origineel):
@@ -129,6 +159,8 @@ def bouw(origineel):
     for naam, licht in zip(MATERIAAL, joe()):
         p, n, uv, hoek = origineel.deel(naam)
         assert cKDTree(p).query(licht.p)[0].max() < ERNAAST, naam + " staat ergens anders dan in Godot"
+        if len(delen) == GEZICHT:
+            p, n, uv, hoek = dicht_naad(p, n, uv, hoek)
         delen.append(Deel(p, n, uv, hoek, *vier(per_bot(p, licht))))
     onder_shirt(delen[GEZICHT], [delen[SHIRT], delen[SHIRT_RAND]])
     return delen

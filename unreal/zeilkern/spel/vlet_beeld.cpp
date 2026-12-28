@@ -25,7 +25,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const SailCloth& g = vlet.main_cloth;
 	const double zwaai = clampf(vlet.main_hoist, 0.0, 1.0);      // gestreken ligt de giek midscheeps
 	const Stand3 romp;
-	const Stand3 st_giek{draai_y(g.boom_angle * zwaai - wrikker.giek_opzij()), giek};
+	const Stand3 st_giek{draai_y(g.boom_angle * zwaai - roeier.giek_opzij(wrikker.giek_opzij())), giek};
 	const double klauw = gaffel_y - g.rif_m;
 	const Vector3 klauw_plek(0.0, lerpf(0.12, klauw, vlet.main_hoist), 0.0);
 	const double elev = lerpf(0.04, gaffel_hoek + lerpf(-0.18, 0.14, vlet.piekeval), vlet.main_hoist);
@@ -37,7 +37,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	uit.deel[ROMP] = houding(romp);
 	uit.deel[GIEK] = houding(st_giek);
 	uit.deel[GAFFEL] = houding(st_gaffel);
-	uit.deel[RIJGLIJN] = doekrand::rijglijn(schouw, giek, (g.boom_angle + g.gaff_twist_rad * 0.5) * zwaai - wrikker.giek_opzij(), maxf(0.03, klauw_plek.y / klauw));      // gereefd: zie vlet_rif.cpp
+	uit.deel[RIJGLIJN] = doekrand::rijglijn(schouw, giek, (g.boom_angle + g.gaff_twist_rad * 0.5) * zwaai - roeier.giek_opzij(wrikker.giek_opzij()), maxf(0.03, klauw_plek.y / klauw));      // gereefd: zie vlet_rif.cpp
 	if (zoals_godot) uit.deel[RIJGLIJN] = houding(st_giek * Stand3{Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, maxf(0.03, klauw_plek.y / klauw), 0.0), Vector3(0.0, 0.0, 1.0)), Vector3()});
 	uit.deel[ROER] = houding({Basis(roer_as, vlet.rudder * vlet.rudder_max_angle_rad), roer});
 

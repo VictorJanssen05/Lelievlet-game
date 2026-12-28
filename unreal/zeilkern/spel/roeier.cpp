@@ -21,6 +21,7 @@ constexpr double VOET_X = -0.18, VOET_Y = -0.015, VOET_Z = 0.10;      // m: zijn
 // s: wanneer de roeiers aan stuurboord en bakboord naar hun plek gaan, hun riem pakken en hem uitleggen
 constexpr double GA[2][2] = {{1.6, 3.8}, {0.0, 2.0}}, PAKT[2] = {3.4, 4.0}, LEGT[2] = {3.7, 5.5};
 constexpr double DUUR = LEGT[1];
+constexpr double GIEK = 0.105;      // rad
 constexpr double RUST_SCHUIN = 0.22;
 constexpr double ACHTERIN[3] = {-1.38, 0.42, -0.42};      // m: de heupen van de vierde
 
@@ -32,6 +33,8 @@ Vector3 spiegel(const Vector3& p, int k) { return Vector3(p.x, p.y, p.z * zij(k)
 
 Stand3 Roeier::rust(int k) { return {Basis(), spiegel(RUST, k)}; }
 bool Roeier::klaar() const { return t >= DUUR; }
+
+double Roeier::giek_opzij(double wrikker) const { return lerpf(wrikker, GIEK, smoothstep(0.0, 1.0, t)); }
 
 void Roeier::slag_van(double tijd, double heen, Slag& uit) {
 	constexpr double HAAL = 0.75, TERUG = 1.15;      // s, zoals het bij een gewone vaart uit boat_physics komt

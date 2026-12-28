@@ -5,7 +5,7 @@ hadden geen stag, want, vallen of schoot: die krijgen wat bij de vlet in vlet_st
 en de riemen, de puts en de landvast uit de kuip.
 
     python3 unreal/gereedschap/vallen.py
-Draai dit na gereedschap/export.gd en gereedschap/stella_maris.py en gereedschap/spullen.py, en voor gereedschap/doekrand.py. Nog een keer draaien kan geen kwaad. Meters, in de assen van de boot.
+Draai dit na gereedschap/export.gd en gereedschap/stella_maris.py en gereedschap/spullen.py, en voor gereedschap/wrikriem.py (die haalt een riem en de puts uit de romp) en gereedschap/doekrand.py. Nog een keer draaien kan geen kwaad. Meters, in de assen van de boot.
 """
 import os
 

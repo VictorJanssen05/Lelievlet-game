@@ -27,6 +27,8 @@ public:
 	const Stand3& riem(int k) const { return riemen[k]; }
 	const Stand3& dol(int k) const { return dollen[k]; }
 	static Stand3 rust(int k);
+	/// Hoe ver de gestreken giek naar bakboord ligt (rad): vrij van de hoofden van de roeiers en van de hand aan de helmstok. wrikker: hoe ver hij opzij gaat voor wie staat te wrikken.
+	double giek_opzij(double wrikker) const;
 	/// Het midden van het natte blad.
 	Vector3 blad(int k) const;
 	/// De roeier aan kant k, vanaf hoe hij anders zou zitten. zit: hoe iemand op die doft zit; dicht: houdingen waarin zijn linker- en zijn rechterhand een vuist maken.

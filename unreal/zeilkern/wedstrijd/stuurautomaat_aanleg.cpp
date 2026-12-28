@@ -190,7 +190,7 @@ Variant Stuurautomaat::naar_steiger(const Eind& e, double koers, BoatPhysics& ph
 	const double fout = wrapf(e.koers - koers, -GD_PI, GD_PI), k = phys.u >= 0.0 ? 1.0 : -1.0;
 	fout_som = clampf(fout_som + fout * dt, -0.5, 0.5);
 	return Variant::boek({{"rudder", phys.pilot_helm((fout * 2.2 + fout_som * 0.8) * k + phys.r * 1.4)}, {"sheet", e.groot}, {"jib_sheet", e.fok}, {"jib_mode", e.fok_stand}, {"board", e.zwaard},
-			{"piekeval", 0.55}, {"outhaul", 0.5}, {"jib_lead", 0.45}, {"main_hoist", e.groot_op}, {"jib_hoist", e.fok_op}, {"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", zoals_godot ? 2 : 3},
+			{"piekeval", 0.55}, {"outhaul", 0.5}, {"jib_lead", 0.45}, {"main_hoist", e.groot_op}, {"jib_hoist", e.fok_op}, {"crew_trim_x", 0.0}, {"crew_hike_z", 0.0}, {"crew_count", 2},
 			{"auto_hike", true}, {"bailing", false}});
 }
 

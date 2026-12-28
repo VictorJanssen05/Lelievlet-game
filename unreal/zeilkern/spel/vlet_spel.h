@@ -270,9 +270,9 @@ public:
 	const eigen::Profiel& profiel(int* versie = nullptr) const;
 	std::string profiel_tekst() const;          // om te bewaren
 	bool zet_profiel(const std::string& tekst); // nee: de tekst is beschadigd
+	bool kleed_nieuweling(int toeval);          // jouw zeiler, als je zelf nog niets koos
 	void open_mijn_vlet(bool erin = true);      // vlet_scherm.cpp; erin: ga meteen in die boot zitten, dan zie je hem
-	void open_zeiler();                         // zeiler_scherm.cpp
-	bool eigen_open() const;                    // een van die twee is open
+	void open_zeiler(); bool eigen_open() const;      // zeiler_scherm.cpp; een van die twee is open
 	bool in_eigen_vlet() const;
 	EigenBeeld eigen_beeld() const;             // naam, nummer en beslag zoals ze nu op je vlet horen, en waar de camera naar kijkt
 

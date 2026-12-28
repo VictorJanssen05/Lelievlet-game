@@ -7,6 +7,7 @@ namespace helling {
 
 namespace {
 constexpr double A0 = -34.0, A1 = 44.0, D0 = -52.0;       // rand van het terrein
+constexpr double DREMPEL = 0.30;                          // m voor de deur
 constexpr double LIJF = 0.28;                             // m om iemand heen, zoals in de loopkaart
 constexpr double PI = 3.14159265358979323846;
 const Lijn DEUR = {LOODS_A1, DEUR_D0, LOODS_A1, DEUR_D1, 0.1};
@@ -57,6 +58,11 @@ bool Terrein::vloer(const Plek& p) const {
 bool Terrein::geul(double x, double z) const {
 	const Plek p = naar_terrein(x, z);
 	return p.a > GEUL_A0 && p.a < GEUL_A1 && p.d > GEUL_D0 && p.d < 4.0;
+}
+
+double Terrein::hoogte(const Plek& p) const {
+	const double buiten = std::max({LOODS_A0 - p.a, p.a - LOODS_A1, LOODS_D0 - p.d, p.d - LOODS_D1, 0.0});      // over de drempel is een stapje, geen sprong
+	return KADE + LOODS_VLOER * std::max(0.0, 1.0 - buiten / DREMPEL);
 }
 
 int Terrein::muur(double x, double z) const {

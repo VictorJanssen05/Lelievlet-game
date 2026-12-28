@@ -80,6 +80,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_hijs.cpp`: de fokkenmaat hijst en strijkt in de vlet en de schouw; hij staat op de vloer, houdt de val vast en gaat weer zitten
 - `spel/test_reven.cpp`: de fokkenmaat rolt het zeil om de giek en eraf; zijn hand gaat met het doek mee, en daarna zit hij weer
 - `spel/wrikker.h`, `spel/wrikker.cpp`, `spel/wrik_beeld.cpp`: staand wrikken met de riem door het wrikgat; `test_wrikken.cpp` meet het na in de vlet en de schouw
+- `spel/roeier.h`, `spel/roeier.cpp`, `spel/roei_beeld.cpp`, `spel/vlet_roeien.cpp`: twee man roeien op de voorste doft, de stuurman stuurt of wrikt mee; `test_roeien.cpp` meet het na met drie en vier man
 - `spel/hozer.h`, `spel/hozer.cpp`, `spel/hoos_beeld.cpp`: hozen met de puts; `test_hozen.cpp` meet het na in de vlet en de schouw, met drie en vier man
 - `spel/zwaardhand.h`, `spel/zwaardhand.cpp`, `spel/zwaard_beeld.cpp`: de hand aan de hendel van het zwaard; `test_zwaardhand.cpp` meet het na (draait mee met `hozen`)
 - `spel/stootwillen.h`, `spel/stootwillen.cpp`, `spel/stootwil_beeld.cpp`: stootwillen over het boord tillen; `spel/reiker.h`, `spel/reiker.cpp`: iemand die vanaf zijn bank ergens bij reikt; `test_stootwillen.cpp` meet het na (draait mee met `hozen`)
@@ -244,6 +245,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `schoot.py`: haalt de vaste bochten touw uit de romp van de vlet; ook na een export draaien
 - `spullen.py`: legt een landvast en een puts in de kuip van de vlet en de schouw, en de tweede riem in de schouw; na `schoot.py` draaien
 - `vallen.py`: belegt de vallen op de kikkers aan de mast van de vlet en de schouw, en geeft de afgemeerde vletten hun stagen, vallen, schoot, riemen, puts en landvast; na `spullen.py` draaien
+- `dol.py`: maakt de losse dol van de vlet (`vlet_dol.glb`), die alleen in het boord staat als er geroeid wordt
 - `bindsels.py`: de lijn door de ogen van het grootzeil, om mast en giek
 - `doekrand.py`: het model van een fokkenleuver, en de marllijn strak om de gaffel; daarna draaien
 - `bootfoto.py`: foto's van hout en weefsel voor de boten naar `Bron/boot/`, van polyhaven.com (CC0)

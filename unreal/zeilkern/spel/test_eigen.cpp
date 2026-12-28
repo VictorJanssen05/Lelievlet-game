@@ -164,6 +164,16 @@ void zeiler(VletSpel& s) {
 	s.sluit_scherm();
 }
 
+void nieuweling(VletSpel& s) {
+	const eigen::Zeiler zelf = s.profiel().zeiler;
+	kijk(zelf.gekozen && !s.kleed_nieuweling(5) && s.profiel().zeiler == zelf, "wat je zelf koos blijft zo");
+	VletSpel ander, derde;
+	kijk(ander.kleed_nieuweling(1) && derde.kleed_nieuweling(2) && ander.profiel().zeiler != derde.profiel().zeiler, "twee nieuwe spelers zien er verschillend uit");
+	const eigen::Zeiler z = ander.profiel().zeiler;
+	VletSpel later;
+	kijk(later.zet_profiel(ander.profiel_tekst()) && !later.kleed_nieuweling(7) && later.profiel().zeiler == z, "en de volgende keer nog net zo");
+}
+
 void bewaren(VletSpel& s) {
 	const std::string t = s.profiel_tekst();
 	VletSpel ander;
@@ -243,6 +253,7 @@ int main(int argc, char** argv) {
 	if (!weg.empty()) return 1;
 	vlet(s);
 	zeiler(s);
+	nieuweling(s);
 	bewaren(s);
 	naast_godot(spel, map);
 	std::printf(mis ? "FOUT: %d dingen bij Mijn Vlet kloppen niet\n" : "Mijn Vlet en Jouw zeiler kloppen.\n", mis);
