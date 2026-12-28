@@ -197,6 +197,10 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	if (rib) b->rib_gevoel.stap(*rib, b->motorboten[b->aan_stuur].boot->gas(), dt);
 	else b->rib_gevoel.stop();
 	b->rib_gevoel.vul(b->meters);
+	if (b->aan_stuur >= 0) {
+		const Binnen::Motorplek& m = b->motorboten[b->aan_stuur];
+		b->motor_tips.stap(m.boot->gas(), m.boot->vaart(), m.boot->planeert(), !m.boot->vast && b->sleper < 0, m.sleutel == "avontuur", dt);
+	} else b->motor_tips.stop();
 	b->vrij->vul(b->meters);
 	b->kaart_verder(in.kaart);
 	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt, !b->bezig(), b->zeil_koers());
@@ -206,6 +210,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->eigen->verder(dt);
 	b->klus->verder(dt);
 	b->loods->verder(dt);
+	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
 	samen.na();
 }

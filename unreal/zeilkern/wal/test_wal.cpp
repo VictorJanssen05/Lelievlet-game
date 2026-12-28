@@ -129,6 +129,23 @@ int test_wal(VletSpel& s, const std::string& spel) {
 	}
 	meld(std::fabs(laag) < 0.03 && hoog > 1.6 && hoog < 1.85, "staan: laagste en hoogste punt van zijn lijf", laag, hoog);
 
+	// de wegwijzer: draai je tot een pijl recht vooruit wijst, dan sta je met je gezicht naar die plek
+	const auto weg = [&](const char* naam) {
+		for (const Wegwijs& w : s.meters().wegen) if (w.naam == naam) return w;
+		return Wegwijs{"", -1.0, 9.0};
+	};
+	Invoer kijk;
+	kijk.lopen.kijk = 1.0;
+	tik(kijk);
+	const Wegwijs eerst = weg("Botenloods");
+	kijk.lopen.kijk -= eerst.hoek;
+	tik(kijk);
+	const double recht = weg("Botenloods").hoek;
+	kijk.lopen.vooruit = 1.0;
+	for (int i = 0; i < 60; i++) tik(kijk);
+	meld(eerst.ver > 6.0 && std::fabs(recht) < 0.01 && weg("Botenloods").ver < eerst.ver - 0.4 && weg("Thor").ver > 0.0 && weg("Je boot").ver < 0.0, "de wegwijzer naar de loods (m eerst, m na een tel lopen)", eerst.ver, weg("Botenloods").ver);
+	loop_naar(op.x, op.z, 5.0, false);
+
 	// springen vanaf de steiger het water in, terugzwemmen, en weer op de steiger
 	double top = 0.0;
 	Invoer spring;

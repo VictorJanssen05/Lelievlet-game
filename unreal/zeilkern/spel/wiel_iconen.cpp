@@ -184,6 +184,12 @@ const std::map<std::string, Teken> ICONEN = {
 	{"wind_minder", [](const Stift& s) { s.wind(); s.lijn({{0.15, 0.55}, {0.85, 0.55}}, ROOD, 0.2); }},
 	{"wind_draai", [](const Stift& s) { s.wind(); s.boog({0.45, 0.5}, 0.36, -PI * 0.4, PI * 1.1, GEEL); s.punt({0.56, 0.16}, {-1.0, -0.25}, GEEL, 0.26); }},
 	{"opnieuw", [](const Stift& s) { s.boog({0.0, 0.0}, 0.68, -PI * 0.35, PI * 1.25, W, 0.17); s.punt({0.36, -0.6}, {-1.0, -0.45}, GEEL, 0.36); }},
+	{"vlet", [](const Stift& s) { s.vlak(ROMP, 0.8, {0.0, 0.25}); s.vlak(GROOT, 0.7, {0.0, -0.25}); s.vlak(FOK, 0.7, {0.0, -0.25}); }},
+	{"kaartje", [](const Stift& s) {      // een kaart met een stip waar je bent
+		s.vlak({{-0.85, -0.65}, {-0.3, -0.8}, {-0.3, 0.65}, {-0.85, 0.8}});
+		s.vlak({{-0.25, -0.8}, {0.25, -0.65}, {0.25, 0.8}, {-0.25, 0.65}});
+		s.vlak({{0.3, -0.65}, {0.85, -0.8}, {0.85, 0.65}, {0.3, 0.8}});
+		s.stip({0.3, -0.05}, 0.24, GEEL); }},
 	{"rib", [](const Stift& s) { s.rubberboot(); }},
 	{"rib_weg", [](const Stift& s) { s.rubberboot(); s.kruis(); }},
 	{"trim_in", [](const Stift& s) { s.motorstaart(-0.3); }},

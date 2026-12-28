@@ -1,5 +1,6 @@
 // Het binnenwerk van VletSpel, gedeeld door de vlet_*.cpp hiernaast. Unreal ziet dit bestand niet.
 #pragma once
+#include "motor_tips.h"
 #include "vlet_delen.h"
 
 namespace vletspel {
@@ -18,6 +19,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	SchootLoop schoot;
 	Meters meters;
 	ZeilTips tips;
+	MotorTips motor_tips;
 	RibGevoel rib_gevoel;
 	MiniKaart minikaart;
 	Golfplaatjes water;
@@ -274,6 +276,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_anderen(double t, double dt);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();
+	void zoek_wegen(double kijk);           // aan wal (wegwijzer.cpp)
 	ZeilKoers zeil_koers();      // voor de tips bij vrij zeilen
 	void meng_beeld(double t, double dt);
 };
