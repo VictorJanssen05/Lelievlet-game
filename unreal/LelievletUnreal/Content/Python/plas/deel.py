@@ -43,6 +43,7 @@ ANDERS = {
          "|eigen", "|vlet_romp", "|vlet_riem", "|schouw_riem", "|vlet_puts", "|vlet_stootwil", "|schouw_romp", "|schouw_mast", "|vlet_stagen", "|haven_vlet_blauw", "harderhaven|haven_vlet_blauw", "harderhaven|bomen", "|bomen", "|struiken_route", "|bos_route", "|licht", "harderhaven|licht", "|plant_riet", "|plant_kort", "|plant_kort_b", "|plant_kort_c", "|plant_gazon", "|terreingras", "|sier", "|haventerrein", "harderhaven|sier", "|kaartgrond", "harderhaven|harderhaven/grond", "|route_kade_0", "|route_sluis", "|water",
          "|route_kade_1", "|avontuur_*", "|vlet_dol"),
     55: ("|avontuur_roer", "|avontuur_romp"),
+    56: ("|avontuur_romp", "|vlet_riem", "|schouw_riem", "|vlet_stootwil"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"sluisgroen": ("Sluisgroen ",), "bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ", "Auto "), "wieken": ("Wieken ",), "waterkant": ("Waterkant ",), "beschoeiing": ("Beschoeiing ",), "harderhaven/waterkant": ("Oever ",), "harderhaven/beschoeiing": ("Beschoeiing ",), "terreingras": ("Terreingras",), "haventerrein": ("haventerrein", "Haventerrein "), "harderhaven/zeilschool": ("harderhaven/zeilschool", "Zeilschool "),

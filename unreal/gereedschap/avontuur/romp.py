@@ -165,11 +165,11 @@ def vloer(b):
     x = np.unique(np.r_[np.linspace(_rand[:, 0].min() + 0.03, -10.0, 14), np.linspace(-10.0, 9.6, 50), np.linspace(9.6, _rand[:, 0].max() - 0.03, 16)])
     w = np.maximum(breed(x) - 0.03, 0.0)
     g = np.array([np.stack([x, dek(x, w * t), w * t], 1) for t in np.linspace(-1, 1, 15)])
-    b.net("dekplaat", g, om=False, uv=g.reshape(-1, 3)[:, [0, 2]])
+    b.net("dekplaat", g, om=True, uv=g.reshape(-1, 3)[:, [0, 2]])
     for x0, x1, z0, z1 in ((8.85, 10.1, 0.95, 1.42), (8.75, 10.15, -1.50, -0.95), (7.7, 7.95, -1.25, -1.05)):      # hier is de verf eraf gelopen
         u, t = np.meshgrid(np.linspace(x0, x1, 6), np.linspace(z0, z1, 4))
         g = np.stack([u, dek(u, t) + 0.0025, t], -1)
-        b.net("dekplaat_sleet", g, uv=g.reshape(-1, 3)[:, [0, 2]])
+        b.net("dekplaat_sleet", g, om=True, uv=g.reshape(-1, 3)[:, [0, 2]])
 
 
 def stevens(b):
