@@ -268,7 +268,7 @@ void VletSpel::samen_verder(const std::string& doel) {
 	d.sleutel = doel.substr(k + 1);
 	d.gebied = b->samen->gebied;
 	b->samen->verbind(d);
-	b->samen->scherm.wacht();
+	b->samen->scherm.wacht(d);
 }
 
 }  // namespace vletspel

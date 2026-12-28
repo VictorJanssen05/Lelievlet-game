@@ -179,6 +179,7 @@ void VletSpel::Binnen::woel_sluis(const Vector3& oog, bool spat, double dt) {
 			q.vz = weg.y * snel;
 			q.wit = q.glad = std::sqrt(hard);
 			schroef.volg(EERSTE + k, SCHUIFSTRAAL, q, dt);
+			if (spat && hard > 0.0 && Vector2(oog.x, oog.z).distance_to(p) < ZIE_LEK) spetters.borrel(k, Vector3(p.x, 0.0, p.y), weg, std::sqrt(hard), water, dt);
 		}
 		if (!spat) continue;
 		for (int kant = 0; kant < 2; kant++) {

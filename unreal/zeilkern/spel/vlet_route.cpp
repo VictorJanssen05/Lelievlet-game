@@ -105,12 +105,15 @@ void VletSpel::Binnen::zeg_sluis(int nr, const Vector2& ik) {
 	const double wacht = s.bezig(nr, env.sim_time);
 	const bool in_kolk = g >= KOLK, mijn_vlet = aan_stuur < 0 && !te_voet;
 	std::string& zeg = meters.sluis;
-	const bool los = in_kolk && mijn_vlet && vast == 0;
+	const boten::Wachtschip* schip_nu = aan_stuur >= 0 ? motorboten[aan_stuur].boot->wachtschip() : nullptr;      // de Avontuur gaat net als je vlet om de bolders
+	const bool ligt_vast = schip_nu ? schip_nu->vast || schip_nu->trossen.aantal_vast() > 0 : vast != 0;
+	const bool los = in_kolk && (mijn_vlet || schip_nu) && !ligt_vast;
+	if (schip_nu) meters.kan_vast = los ? 1 : 0;
 	if (wacht <= 0.0) {
 		meters.sluis_knop = true;
 		if (in_kolk) {
 			if (naar != schutting.van) {
-				zeg = te_voet ? "De deuren zijn open" : vast != 0 ? "Groen licht. Maak los en vaar eruit" : "Groen licht. Vaar eruit";
+				zeg = te_voet ? "De deuren zijn open" : ligt_vast ? "Groen licht. Maak los en vaar eruit" : "Groen licht. Vaar eruit";
 				meters.sluis_knop = te_voet;
 			} else zeg = los ? "Maak je boot eerst vast. Dan de sluis laten werken" : "Laat de sluis werken";
 		}

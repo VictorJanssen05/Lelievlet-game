@@ -9,6 +9,7 @@ namespace
 {
 	constexpr int32 NU = vletspel::VlagBeeld::NU, NV = vletspel::VlagBeeld::NV;
 	constexpr double VER = 90000.0;      // cm: verder weg is een vlag kleiner dan een paar beeldpunten en mag hij stilhangen
+	constexpr double SCHADUW = 6000.0;   // cm
 
 	void Vul(const vletspel::VlagBeeld& Vlag, const FVector& Begin, TArray<FVector>& Punten, TArray<FVector>& Normalen, TArray<FProcMeshTangent>& Draden)
 	{
@@ -82,7 +83,9 @@ void AVletVlaggen::Volg(const std::vector<vletspel::VlagBeeld>& Vlaggen, const F
 			continue;
 		}
 		const FVector Begin = Plek(Vlag.punten[0]);      // de punten staan ten opzichte van de stok: ver van het midden van de kaart blijft het dan precies
-		const bool bVer = FVector::Dist(Oog, Begin) > VER;
+		const double Afstand = FVector::Dist(Oog, Begin);
+		const bool bVer = Afstand > VER;
+		SchaduwDichtbij(Doeken[Nr], Afstand, SCHADUW);
 		if (bVer && !DoekBeweegt(Doeken[Nr])) continue;
 		TArray<FVector> Punten, Normalen;
 		TArray<FProcMeshTangent> Draden;

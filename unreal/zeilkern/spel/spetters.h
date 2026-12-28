@@ -17,7 +17,7 @@ struct Druppel {
 
 class Spetters {
 public:
-	static constexpr int BOEG = 160, ROMP = 900, LEK = 240, STREPEN = 200;
+	static constexpr int BOEG = 160, ROMP = 900, LEK = 480, STREPEN = 200;
 	using Water = std::function<double(double, double)>;      // hoogte van het water, m
 
 	Spetters();
@@ -27,6 +27,8 @@ public:
 	void romp(const zeil::RibPhysics& b, const zeil::EnvState& env, const Water& water, double dt);
 	/// Een lek in een sluisdeur. nr: welk lek; plek: de naad bij het lage water; weg: die kant spuit het op; val: m verschil; per_s: druppels.
 	void lek(int nr, const zeil::Vector3& plek, const zeil::Vector2& weg, double val, double per_s, const Water& water, double dt);
+	/// Water dat achter een schuif opborrelt. plek: de schuif, op het water; weg: die kant stroomt het op; hard: 0..1.
+	void borrel(int nr, const zeil::Vector3& plek, const zeil::Vector2& weg, double hard, const Water& water, double dt);
 	/// Alle druppels en strepen verder. wind: m/s; oog: de camera.
 	void verder(const zeil::Vector2& wind, const zeil::Vector3& oog, const Water& water, double dt);
 
@@ -38,7 +40,7 @@ private:
 	std::vector<Druppel> lijst;
 	std::vector<Streep> streep;
 	int boeg_nr = 0, romp_nr = 0, lek_nr = 0;
-	double vorig_op = 0.0, rest = 0.0, lek_rest[3] = {};
+	double vorig_op = 0.0, rest = 0.0, lek_rest[3] = {}, borrel_rest[2] = {};
 	uint32_t zaad = 5;
 	double los(double van, double tot);
 };

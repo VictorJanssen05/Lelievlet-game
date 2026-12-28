@@ -87,6 +87,24 @@ void Spetters::lek(int nr, const Vector3& plek, const Vector2& weg, double val, 
 	}
 }
 
+/// De straal zit onder water en komt een paar meter verder boven. Kort bij de schuif springt het water het hoogst op.
+void Spetters::borrel(int nr, const Vector3& plek, const Vector2& weg, double hard, const Water& water, double dt) {
+	double& r = borrel_rest[nr];
+	r += 130.0 * hard * hard * dt;
+	for (; r >= 1.0; r -= 1.0) {
+		Druppel& d = lijst[static_cast<size_t>(BOEG + ROMP + lek_nr)];
+		lek_nr = (lek_nr + 1) % LEK;
+		const double ver = 0.2 + 3.2 * los(0.0, 1.0) * los(0.0, 1.0), opzij = los(-0.5, 0.5) * (1.0 + 0.25 * ver), op = hard * (1.0 - 0.18 * ver);
+		const double x = plek.x + weg.x * ver - weg.y * opzij, z = plek.z + weg.y * ver + weg.x * opzij;
+		d.plek = Vector3(x, water(x, z) + 0.02, z);
+		d.snel = Vector3(weg.x * los(0.2, 1.0) - weg.y * los(-0.4, 0.4), op * los(0.7, 2.3), weg.y * los(0.2, 1.0) + weg.x * los(-0.4, 0.4));
+		d.oud = 0.0;
+		d.duur = los(0.3, 0.6);
+		d.maat = los(0.02, 0.055);
+		d.wind = false;
+	}
+}
+
 void Spetters::verder(const Vector2& wind, const Vector3& oog, const Water& water, double dt) {
 	for (Druppel& d : lijst) {
 		if (d.oud >= 1.0) continue;

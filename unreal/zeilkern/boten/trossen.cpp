@@ -7,6 +7,7 @@ static constexpr double K = 6.0e4, C = 3.0e4;      // N/m en Ns/m: een nylon lan
 static constexpr double T_MAX = 9.0e4;             // N, daarboven slipt hij over de bolder
 static constexpr double REIK = 14.0;               // m, verder weg kun je een lijn niet meer vastmaken
 static constexpr double INHAAL = 0.25;             // m/s
+static constexpr double SLUIS_SLAP = 0.05;         // m: zo strak houdt de bemanning hem in een sluis
 
 Basis Trossen::stand(double yaw, double pitch, double roll) {
 	return Basis(Vector3(0.0, 1.0, 0.0), yaw) * Basis(Vector3(0.0, 0.0, 1.0), pitch) * Basis(Vector3(1.0, 0.0, 0.0), -roll);
@@ -30,6 +31,7 @@ void Trossen::lees(const Variant& v, const Vector3& plek, double yaw) {
 		const Vector3 w = punt(q["wal"]);
 		l.wal = b * Vector3(w.x, 0.0, w.z) + plek;
 		l.wal.y = w.y;
+		l.thuis_wal = l.wal;
 		l.lengte = l.thuis = tot(l, b, plek) + 0.03;
 		lijnen.push_back(l);
 	}
@@ -43,6 +45,7 @@ int Trossen::aantal_vast() const {
 
 void Trossen::zet_alle(bool aan) {
 	for (Lijn& l : lijnen) {
+		terug(l);
 		l.vast = aan;
 		l.spanning = 0.0;
 		l.lengte = l.thuis;
@@ -57,9 +60,24 @@ bool Trossen::zet(int i, bool aan, const WachtschipPhysics& s) {
 		if (ver >= REIK || s.speed >= 0.6) return false;
 		l.lengte = maxf(ver, l.thuis);
 	}
+	else terug(l);
 	l.vast = aan;
 	l.spanning = 0.0;
 	return true;
+}
+
+void Trossen::terug(Lijn& l) {
+	l.wal = l.thuis_wal;
+	l.in_sluis = false;
+}
+
+void Trossen::om_bolder(int i, const Vector3& rand, const Vector3& bolder, const WachtschipPhysics& s) {
+	Lijn& l = lijnen[static_cast<size_t>(i)];
+	l.wal = rand;
+	l.om = bolder;
+	l.in_sluis = l.vast = true;
+	l.spanning = 0.0;
+	l.lengte = tot(l, stand(s.yaw, s.pitch, s.roll), s.pos + Vector3(0.0, s.heave, 0.0)) + SLUIS_SLAP;
 }
 
 Vector3 Trossen::kracht(WachtschipPhysics& s, bool inhalen, double dt) {

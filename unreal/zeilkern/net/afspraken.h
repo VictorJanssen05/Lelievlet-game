@@ -163,6 +163,8 @@ void lees(Lezer& l, MotorStaat& v);
 
 Bytes pak_hallo(const Hallo& h);
 bool lees_hallo(const Bytes& b, Hallo& h);
+/// Wie het spel moet bijwerken, gezegd tegen wie versie "jij" heeft.
+std::string versie_zin(const std::string& jij, const std::string& ander);
 Bytes pak_welkom(const Welkom& w);
 bool lees_welkom(const Bytes& b, Welkom& w);
 Bytes pak_spelers(const std::vector<Speler>& s);

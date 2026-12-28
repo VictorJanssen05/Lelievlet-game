@@ -13,7 +13,7 @@ from .materialen import bewaar, hlsl, vast
 from .neerzetten import _soorten, groep, schaduw_vast, zet_model
 from .ondergrond import F1, F2, F3, RUIS, foto, monster, nieuw, plek
 from .sluis import bekleed
-from .waterkant import _vast_materiaal
+from .waterkant import vast_materiaal
 
 # d = haaks op de kade, a = langs de kade, in m (gereedschap/haventerrein/terreinplek.py)
 NAAR = "float2 w = P.xz - float2(-566.59985, -68.39957);\nfloat2 q = float2(dot(w, float2(0.91063378, 0.41321437)), dot(w, float2(-0.41321437, 0.91063378)));\n"
@@ -102,7 +102,7 @@ def sprieten(assen):
     with open(os.path.join(BRON, "haventerrein.json"), encoding="utf-8") as f:
         rijen = json.load(f)["gras"]
     model = bewaar_als(eal.load_asset(MAP + "/vlet/groei_weide"), "haventerrein_gras")
-    model.set_material(0, _vast_materiaal("weide", bij="haventerrein", kaart=0.0))
+    model.set_material(0, vast_materiaal("weide", bij="haventerrein", kaart=0.0))
     nanite(model, True, True)
     comp = groep("Terreingras", model, unreal.HierarchicalInstancedStaticMeshComponent)
     comp.set_editor_property("world_position_offset_disable_distance", 2500)
