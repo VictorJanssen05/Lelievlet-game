@@ -7,6 +7,8 @@
 % Laag voor laag een vaart (elke laag 10 % sneller). Per laag het halve golfpatroon (het is links en rechts gelijk):
 % x van -50 tot +14 m (vooruit), y van 0 tot 20 m, elke 0,125 m. De getallen zijn hoogtes in m, in 16 bits (half float).
 %
+% Het patroon is dat van matlab/eigengolf.m, zonder de tweede V naast de romp: zie golf_vanaf_romp.m.
+%
 % De hoogte is niet gekozen. De golven nemen per meter vaart precies de energie mee die de boot in de natuurkunde van
 % het spel aan golfweerstand kwijt is (tools/kielzog/reken_weerstand.gd). Energie gaat met het kwadraat van de hoogte. Meer dan
 % Michell (golfweerstand.m) kan een romp niet in golven kwijt: bij lage vaart is de rest wervels achter de spiegel.
@@ -62,7 +64,7 @@ for b = 1:rows(boten)
     for n = 1:numel(v)
         Rm = golfweerstand(v(n), romp) * 1000 / 1025;       % zoet water
         R = min(interp1(tab(1,:), tab(2,:), min(max(v(n), tab(1,1)), tab(1,end))), Rm);
-        Z = eigengolf(x, y, v(n), romp, diepte) * v(n)^2 / g;
+        Z = golf_vanaf_romp(x, y, v(n), romp, diepte) * v(n)^2 / g;
         Z(~isfinite(Z)) = 0;
         Z = Z * sqrt(R / getekend(v(n), romp, diepte));
         heel = [Z(end:-1:2, :); Z];                         % beide kanten, dan alleen de helft bewaren
@@ -83,6 +85,9 @@ for b = 1:rows(boten)
         diepst = -kuil * tanh(-Z / kuil);
         dal = Z < 0;
         Z = Z + dal .* naast .* (diepst - Z);
+        % Een top naast de romp wordt niet hoger dan de hoogste golf die de boot achterlaat: anders komt het water door de vloer.
+        top = max(achter(:));
+        Z = Z + ~dal .* naast .* (top * tanh(Z / top) - Z);
         fwrite(f, half(Z.'), 'uint16');
     end
     fclose(f);

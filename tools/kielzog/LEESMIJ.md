@@ -22,3 +22,7 @@ Doe dit als de weerstand van een boot verandert:
 ## Fout in `eigengolf.m`
 
 In de amplitude staat een factor g/V² te veel, ook in `golfsimulatie.html`. `controle_eigengolf.m` rekent dat na tegen `golfweerstand.m`. In `maak_kielzog.m` is het verbeterd, de bestanden in `matlab/` zijn zoals Victor ze gaf.
+
+## Tweede V naast de romp
+
+`eigengolf.m` telt ook golven mee van romp die nog moet komen. Achter het hek klopt dat, maar naast de romp stond er dan een tweede V die naar voren wees. Bij de lange Avontuur zag je hem goed (Victor, 28 december 2026). `golf_vanaf_romp.m` laat de boeggolf bij de boeg beginnen en de hekgolf bij het hek; achter het hek is het patroon gelijk gebleven.
