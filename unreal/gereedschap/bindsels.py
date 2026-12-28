@@ -6,9 +6,11 @@ zeildoek.py, elke OGEN m een. De lijn om de mast staat om het hart van de mast, 
 zeilkern/spel/doekrand.h zet hem neer. Het bindsel langs de gaffel doet doekrand.py. Nog een keer draaien kan geen kwaad.
 """
 import os
+import shutil
 
 import numpy as np
 
+from doekrand import op_de_lijst
 from vlaggen import erbij, lees, rij, schrijf
 from zeildoek import BRON, OGEN, TAPE
 
@@ -86,6 +88,13 @@ def om_de_mast(boot):
     return np.array(pad + [[-d[-1], y[-1], BREED]])
 
 
+def een_bindsel():
+    """Een los stuk van de lijn om de mast van de vlet, van een oog tot in het volgende. Gereefd zet het spel alleen de stukken neer die boven de rol zitten (vlet_rif.cpp)."""
+    stuk = om_de_mast("vlet")[2 * 17:3 * 17 + 1].copy()      # 17 punten per oog; vanaf het derde oog
+    stuk[:, 1] -= stuk[0, 1]
+    return stuk
+
+
 def om_de_giek():
     """Om de giek, door het oog, en langs de zijkant naar het volgende oog. In de assen van de giek."""
     g, pad = GIEK, []
@@ -120,3 +129,7 @@ if __name__ == "__main__":
     zet("vlet_rijglijn", "lijn_16", om_de_mast("vlet"))
     zet("schouw_rijglijn", "lijn_11", om_de_mast("schouw"))
     zet("vlet_giek", "lijn_16", om_de_giek())
+    if not os.path.exists(os.path.join(BRON, "vlet_bindsel.glb")):
+        shutil.copy(os.path.join(BRON, "vlet_rijglijn.glb"), os.path.join(BRON, "vlet_bindsel.glb"))
+    zet("vlet_bindsel", "lijn_16", een_bindsel())
+    op_de_lijst("vlet_bindsel")

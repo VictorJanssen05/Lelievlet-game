@@ -1,7 +1,7 @@
 """Maakt Bron/beschoeiing.json en Bron/beschoeiing_<nr>.glb: een echte houten beschoeiing van losse planken, met ronde palen ervoor en een dekplank erop.
 
     OMGEVING_CACHE=<map> python3 unreal/gereedschap/grond/beschoeiing.py      (opnieuw na een export van stad_*.glb; de effen balk daaruit blijft erachter zitten)
-Plas: de lijnen "walbescherming" en "damwand" van de gemeentekaart. Vaarroute: de houten stukken uit oeverlijn.py. Niet bij de haven van Maasgroep 18 en de sluizen.
+Plas: de lijnen "walbescherming" en "damwand" van de gemeentekaart. Vaarroute: de houten stukken uit oeverlijn.py. Niet bij de haven van Maasgroep 18, de sluizen en de vier eilanden met boomstammen (boomstammen.py).
 Harderhaven: dezelfde lijnen uit wal_harderhaven.py, in Bron/harderhaven/beschoeiing.json. Niet bij de zeilschool.
 Rij: [model, x, y, z, draai, lengte]; y is het verschil met de rand van de plas (0,30 m), lengte rekt het model een beetje. Python/plas/beschoeiing.py zet ze neer.
 """
@@ -12,6 +12,7 @@ import numpy as np
 import shapely
 from scipy.spatial import cKDTree
 
+import boomstammen
 import glb
 import soortkaart as K
 from hoogte import Hoogte
@@ -95,7 +96,7 @@ def lijnen_plas():
         if q.length < 0.4:
             continue
         v = shapely.get_coordinates(shapely.line_interpolate_point(q, np.append(np.arange(0, q.length, 0.1), q.length)))[:, :2]
-        yield from met_kant(v, (np.abs(v).max(1) < 1195) & (np.abs(H.sdf(v)) < 2.2) & ~in_vak(v, HAVEN) & ~bij_sluis(v), H.sdf)
+        yield from met_kant(v, (np.abs(v).max(1) < 1195) & (np.abs(H.sdf(v)) < 2.2) & ~in_vak(v, HAVEN) & ~bij_sluis(v) & ~boomstammen.erbij(v), H.sdf)
 
 
 def lijnen_harderhaven():

@@ -200,9 +200,11 @@ void stoppen() {
 	teken("stoppen");
 	klik(a, "Blijven varen");
 	kijk(a.samen() && !a.scherm_open(), "ze kan blijven varen");
-	a.open_samen();
-	klik(a, "Uit dit spel");
+	a.open_lessen();
+	kijk(a.samen() && staat("ook voor Bram"), "ook als ze de lessen kiest komt eerst die vraag");
 	klik(a, "Stoppen voor iedereen");
+	kijk(a.scherm_open() && !staat("Zelf een spel openen"), "daarna gaan de lessen open");
+	a.sluit_scherm();
 	kijk(!a.samen() && echt(3.0, [&] { return bram.stand == net::Klant::UIT; }) && bram.waarom.rfind("Anna is gestopt met dit spel", 0) == 0, "Bram ziet: " + bram.waarom);
 	a.samen_klok([] { return nu; });
 

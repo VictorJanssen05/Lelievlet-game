@@ -11,6 +11,16 @@ constexpr double X = 36.0, B = 542.0;
 
 bool SamenScherm::stopt_voor_iedereen() const { return spel.hier_open() && spel.klant.spelers.size() > 1; }
 
+void SamenScherm::weg_en_dan(std::function<void()> verder) {
+	if (stopt_voor_iedereen()) {
+		naar(STOPPEN, VERDER);
+		daarna = std::move(verder);
+		return;
+	}
+	spel.weg("");
+	verder();
+}
+
 void SamenScherm::teken_stoppen() {
 	const net::Klant& k = spel.klant;
 	std::vector<std::string> anderen;

@@ -42,6 +42,7 @@ struct Helper {
 	// waar hij op let (thuis.cpp)
 	int let_op = 0;                                       // 0 niets, 1 en hoger: scout nr + 1, lager: Ziet -id - 1
 	double let_t = 0.0, kop_v = 0.0, op_v = 0.0, rust = 0.0;
+	double om_t = 0.0;                                    // s tot hij weer een andere weg mag zoeken
 	double groet_over = -1.0, groet_t = 0.0, groet_rust = 0.0;      // s tot hij zwaait, dat hij nog zwaait, en tot hij weer iemand groet
 };
 
@@ -55,9 +56,10 @@ public:
 	int roep(const Plek& van, const Plaatsen& plaats, int hooguit = 99);
 	int bezig() const { return tel(Helper::BEZIG); }
 	int onderweg() const { return tel(Helper::HEEN); }
-	void naar_huis(bool juich);
-	/// Een beeld verder. (kijk_a, kijk_d): waar ze heen kijken als ze helpen; v: hoe snel de kar gaat.
-	void verder(double dt, const Plaatsen& plaats, double v, double kijk_a, double kijk_d);
+	/// Wie helpt houdt op, of alleen wie op een plaats staat waar wie ja op zegt.
+	void naar_huis(bool juich, const std::function<bool(int)>& wie_dan = nullptr);
+	/// Een beeld verder. kijk: welke richting elke plaats op kijkt als hij helpt; v: hoe snel de kar gaat.
+	void verder(double dt, const Plaatsen& plaats, double v, const Plaatsen& kijk);
 
 	// lijn_aan.cpp
 	/// Een boot komt hier langs de kant: wie dichtbij is, loopt erheen om de lijn aan te pakken. rand: waar de lijn vastkomt; hij: waar hij gaat staan. Nee: niemand kan er komen.
@@ -69,6 +71,7 @@ public:
 	const Plek& lijn_plek() const { return lijn_rand; }
 
 private:
+	const Terrein& terrein;
 	Weg weg;
 	zeil::RandomNumberGenerator toeval, gril;             // gril: voor wat ze uit zichzelf doen
 	struct Gesprek { int spreekt = -1; double over = 0.0; } gesprek[3];
@@ -81,6 +84,10 @@ private:
 	void leef(size_t nr, double dt);                      // wat hij doet als niemand roept
 	void let_op(size_t nr, double dt);                    // waar hij naar kijkt
 	bool waar(size_t nr, Plek& p, double& hoog) const;    // en waar dat is
+	/// Loopt hij hier tegen de boot die geduwd wordt aan?
+	bool in_de_weg(const Plek& p, const Plek& naar) const;
+	/// Komt de boot op hem af, dan stapt hij opzij. Ja: dat doet hij nu.
+	bool opzij(Helper& h, double dt) const;
 	void hand_aan_lijn(Helper& h, double dt);
 	static bool hoort(size_t nr);
 	/// Draait hem rustig naar deze kant, en geeft hoeveel hij nog moet (rad).

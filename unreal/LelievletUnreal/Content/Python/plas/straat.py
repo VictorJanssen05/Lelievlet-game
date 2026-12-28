@@ -45,6 +45,8 @@ def straat(gebied, assen):
     if not gebied:
         with open(os.path.join(BRON, "terras.json"), encoding="utf-8") as f:      # parasols (gereedschap/grond/terras.py)
             plekken.update(json.load(f))
+        with open(os.path.join(BRON, "zwemlijn.json"), encoding="utf-8") as f:      # de ballen bij het strand (gereedschap/grond/zwemlijn.py)
+            plekken.update(json.load(f))
         probeer("auto's", autos, assen)
     for soort, rij in plekken.items():
         if not rij:

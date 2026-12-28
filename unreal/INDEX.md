@@ -40,6 +40,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
+| Rolrif: het doek om de giek, het stuk zeil erboven en de bindsels | `spel/vlet_rif.cpp`, tekenen in `Source/VletRif.cpp`, `gereedschap/bindsels.py` | `maak_rif`, `maak_rol`, `dikte`, `een_bindsel`, `TekenRif` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
@@ -158,8 +159,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `kies_eerste`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: een spel ingaan of openen, en wat je ziet als dat niet lukt | `spel/samen_poging.cpp`; wie moet bijwerken: `net/afspraken.cpp` | `ga`, `openen`, `werk`, `mislukt`, `teken_mislukt`, `teken_geen_spel`; `versie_zin`, `andere_versie` in `net/zoeker.h` |
-| Samen zeilen: wie het spel opende stopt ermee, de vraag vooraf en wat de anderen zien | `spel/samen_stoppen.cpp`; bij de anderen `net/klant.cpp` | `stopt_voor_iedereen`, `teken_stoppen`; `verder` |
+| Samen zeilen: wie het spel opende stopt ermee, de vraag vooraf en wat de anderen zien | `spel/samen_stoppen.cpp`; bij de anderen `net/klant.cpp` | `stopt_voor_iedereen`, `weg_en_dan`, `teken_stoppen`; `verder` |
 | Samen zeilen: waar een ander is, hoe ver en welke kant op; op het kaartje | `spel/samen_waar.cpp`, `spel/vlet_minikaart.cpp` | `waar`, `waar_is`, `hier` |
+| Samen zeilen: wie de baas wordt als de vorige weggaat, en hoe lang een wedstrijd op de laatsten wacht | `net/server_beheer.cpp`, `net/wedloop.cpp`, `net/wedloop.h` | `nieuwe_baas`; `stap`; `NA_EERSTE`, `NAKOMER` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, motorboten en sluizen van anderen, het stuur overnemen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `vraag_motor`, `volg_motorboten`, `vrije_rib`, `nieuwe_sluizen` |
 | Samen zeilen: wie er loopt, ook aan dek van een schip dat vaart, en wie er op een sluisdeur staat | `spel/samen_lopers.cpp` | `mijn_loper`, `maak_lopers`, `op_plank` |
@@ -167,6 +169,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server_spullen.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
 | Andere mensen te voet tekenen: spelers, helpers, klussers, en hoe vaak ze een nieuwe huid krijgen | `Source/VletLopers.cpp` | `TekenLopers`, `Tempo` |
 | Een mens met skelet: maken, botten zetten, delen verbergen, terugval zonder skelet | `Source/VletMens.cpp`, inlezen `Python/plas/mensen.py` | `LeesMens`, `MaakMens`, `BeweegMens`, `ToonMensdeel`, `lees_in` |
+| Wie de kar over het erf duwt: handen tegen de boot, wie waar staat, en scouts die voor de boot opzij gaan | `spel/duwers.cpp`, `helling/erf.cpp`, `helling/hulp.cpp` | `duw_vast`, `zoek_hout`, `duwplek`, `duwkijk`, `in_de_weg`, `opzij`; test `spel/test_loods.cpp` met `spel/test_duwers.h` |
 | Gereedschap in de hand van klussende scouts en andere spelers, precies op de romp of het hout | `spel/klusser_hand.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand`, `romp_voor`, `hout_voor`, `zoek_hoogte`; test `spel/test_loods.cpp` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
@@ -343,6 +346,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kattenstaart, margriet en boterbloem: vorm | `gereedschap/grond/bloemen.py` (`Bron/groei_paars.glb`, `groei_wit.glb`, `groei_geel.glb`); kleur: `Python/plas/groei.py` | `kattenstaart`, `weidebloem`; `BLOEM` |
 | Riet: vorm van stengels, bladeren en pluimen | `gereedschap/grond/riet.py` (`Bron/groei_riet.glb`) | `pol`, `STENGELS` |
 | Riet: kleur | `LelievletUnreal/Content/Python/plas/groei.py` | `deel_kleur`, `RIET_CODE` |
+| Boomstammen in een rij rond de eilanden van de Kralingse Plas | plekken: `gereedschap/grond/boomstammen.py`; model: `gereedschap/meubels/boomstam.py`; neerzetten: `Python/plas/boomstammen.py` | `LIJNEN`, `leg`, `hoogste`; `verweer`; `boomstammen` |
+| Lijn met witte ballen om het zwemwater | `gereedschap/grond/zwemlijn.py`; neerzetten: `Python/plas/straat.py` | `LIJNEN`, `modellen` |
+| Strand en oever van de eilanden die vlak het water in lopen | `gereedschap/grond/strand.py` | `bij_strand`, `bij_eiland`, `ondiep` |
 | Houten beschoeiing: planken, palen en dekplank, op de plas en de vaarroute | plekken en modellen: `gereedschap/grond/beschoeiing.py`; neerzetten: `Python/plas/beschoeiing.py` | `model`, `stukken`; `beschoeiing` |
 | Struiken langs de waterkant, volle wilgen en elzen tot in het water, het eiland voor de Maasgroep | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken`; `KROON`, `kronen`; `EILAND`, `eiland`; `TONG`, `lage_rand` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |

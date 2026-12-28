@@ -36,6 +36,7 @@ public:
 	const vletspel::Loopkaart* kaart = nullptr;
 	bool deur_open = false;
 	std::vector<Lijn> los;                                // boten in de loods, en de kar als hij op het erf staat
+	std::vector<Lijn> wijk;                               // de boot die jij duwt: anderen lopen daar omheen, zelf zit je eraan vast
 
 	void naar_kaart(const Plek& p, double& x, double& z) const;
 	Plek naar_terrein(double x, double z) const;
@@ -43,6 +44,8 @@ public:
 	double koers(double da, double dd) const;
 	/// Loopt hier een muur, hek of boot, met zoveel m ruimte eromheen?
 	bool geblokt(const Plek& p, double ruim) const;
+	/// Staat hier de boot die geduwd wordt?
+	bool boot_hier(const Plek& p, double ruim) const { for (const Lijn& l : wijk) if (tot_lijn(p, l) < ruim + l.r) return true; return false; }
 	/// De tegels van de kade en het terrein, geen steiger.
 	bool kade(const Plek& p) const;
 	/// Tegels of steiger onder je voeten.

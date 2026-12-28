@@ -8,6 +8,7 @@ import os
 import unreal
 
 from .basis import BRON, eal, probeer, zeg
+from .boomstammen import boomstammen
 from .inlezen import mesh_eerst, nanite
 from .neerzetten import groep, schaduw_vast
 from .steigers import hout
@@ -31,3 +32,5 @@ def beschoeiing(assen, gebied="", label="Beschoeiing "):
         probeer("schaduw beschoeiing", schaduw_vast, comp)
         comp.add_instances([unreal.Transform(assen.punt(t[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-t[4]), unreal.Vector(1.0, t[5], 1.0)) for t in rijen if t[0] == nr], False, True)
     zeg("beschoeiing: %d stukken" % len(rijen))
+    if not gebied:
+        probeer("boomstammen", boomstammen, assen)

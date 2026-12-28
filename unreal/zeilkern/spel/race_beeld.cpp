@@ -36,6 +36,11 @@ void BaanScherm::race_balk(double x, double y, double b) {
 		doek.vak(x, y, b, 68, 0x1E5570F0, 18.0);
 		doek.blok(midden, y + 14, b - 40, samen->wacht, WIT, 28, 0);
 	}
+	if (samen && samen->kijker && samen->fase == BaanSpel::Samen::VAREN && spel.zin_t <= 0.0) {
+		doek.vak(x, y, b, 68, 0x1E5570F0, 18.0);
+		doek.tekst(midden, y + 14, "Je kijkt mee. Bij de volgende ronde doe je mee.", WIT, 28, 0);
+		return;
+	}
 	if (spel.zin_t <= 0.0 && !raad.empty() && wil_aan(VAARREGELS)) {
 		const size_t regels = regels_van(raad, 28, b - 40).size();
 		doek.vak(x, y, b, 34.0 + 28 * REGEL_HOOG * static_cast<double>(regels), wijken ? 0xA8621AF0 : 0x1E5570F0, 18.0);

@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "lees_los.h"
+#include "meterbeeld.h"
 #include "vlet_spel.h"
 
 using namespace vletspel;
@@ -48,6 +49,21 @@ int test_onderweg(const std::string& spel) {
 	const double langs = (s.boot().plek.x + 838.4) * 0.9112 + (s.boot().plek.z - 122.333) * 0.4120;
 	meld(langs > 0.0 && langs < 27.1, "vaart niet door een dichte deur (m in de kolk van 27)", langs, 27.1);
 	s.zet_windkracht(3.0);
+	// voor de sluis: eerst de stootwillen buiten, en die zeggen niets meer als ze hangen
+	const auto pil = [&] {
+		for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) if (d.tekst.find("stootwillen buiten") != std::string::npos) return true;
+		return false;
+	};
+	Invoer wil;
+	wil.stootwillen = true;
+	s.zet_start(-1062.0, -95.0, 0.0);      // eerst ver weg: anders kom je uit de kolk en ben je al geschut
+	s.verder(1.0 / 60.0, niets);
+	s.zet_start(-855.0, 114.0, 114.0);
+	draai(6.0, strijk);
+	meld(s.meters().wil_tip == 1 && pil(), "voor de sluis: hang je stootwillen buiten", s.meters().wil_tip, 1.0);
+	s.verder(1.0 / 60.0, wil);
+	meld(s.meters().wil_tip == 0 && s.meters().stootwillen && !pil(), "ze hangen buiten: geen melding meer", s.meters().wil_tip, 0.0);
+	s.verder(1.0 / 60.0, wil);
 	// wrikken naar de eerste lage brug over de Boezem
 	const double koers = std::atan2(-1094.0 + 921.0, 140.0 + 80.0) * 180.0 / 3.14159265;
 	s.zet_start(-1062.0, -95.0, koers);
