@@ -253,9 +253,10 @@ def water(assen):
     uit = knoop(m, unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0, 1100)
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
+    # plaswater slikt vooral blauw en rood licht en is daardoor groen; slikt het blauw het minst, dan is het water in de schaduw zwembadblauw
     # fase 0.7: zonlicht gaat vooral rechtdoor, zodat water in de zon niet veel groener is dan in de schaduw
-    grond = drie("Waterkleur", (0.013, 0.031, 0.032), 1950)
-    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), 
+    grond = drie("Waterkleur", (0.031, 0.044, 0.050), 1950)
+    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.70, 1200),
                "phase": knoop(m, unreal.MaterialExpressionScalarParameter, -200, 1300, parameter_name="Waterfase", default_value=0.7)}
     for pin in pinnen:
         for begin, k in waarden.items():
