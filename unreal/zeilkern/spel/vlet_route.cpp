@@ -7,6 +7,7 @@
 namespace vletspel {
 
 namespace {
+constexpr double HAVEN = 140.0;         // m van het eind van de vaarweg: dan ben je in de Coolhaven
 constexpr double BRUG_ZEG = 45.0, MAST_PLAT = 28.0, HUT_HOOG = 3.6;      // m tot de brug: dan zeggen we het, en dan gaat een kale mast omlaag; en zo hoog is de stuurhut van de Avontuur
 constexpr double STRIJKTIJD = 3.0, HOEK = 1.42;          // s, en rad achterover
 constexpr double SCHARNIER = 0.75;                       // m boven de waterlijn, bij de mastvoet
@@ -57,6 +58,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 		if (brug && brug->onder < HUT_HOOG && schip->hut < 0.5) meters.brug = "Lage brug, " + meter(brug->onder) + " hoog. Stuurhut omlaag";
 	}
 	const int nr = plas.op_route(ik.x) ? plas.route->sluizen.knop_bij(ik) : -1;
+	volg_tocht(ik);
 	leg_planken(ik);
 	volg_sluis(nr, ik);
 	if (nr < 0) {
@@ -84,6 +86,22 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	}
 	zeg_sluis(nr, ik);
 	hoor_sluis(nr, ik);
+}
+
+/// Zegt dat je in de Coolhaven bent, en daarna dat je weer terug bent op de plas.
+void VletSpel::Binnen::volg_tocht(const Vector2& ik) {
+	if (!plas.route || plas.route->lijn.empty()) return;
+	const bool sprong = ik.distance_to(tocht.was) > 30.0, haven = ik.distance_to(plas.route->lijn.back()) < HAVEN;
+	tocht.was = ik;
+	if (sprong) tocht.coolhaven = haven ? Tocht::BEGONNEN : Tocht::ELDERS;
+	else if (haven && tocht.coolhaven == Tocht::ELDERS) {
+		tocht.coolhaven = Tocht::GEWEEST;
+		meters.bericht = "Je bent in de Coolhaven. Goed gevaren!";
+	} else if (!haven && tocht.coolhaven == Tocht::BEGONNEN) tocht.coolhaven = Tocht::ELDERS;
+	else if (tocht.coolhaven == Tocht::GEWEEST && !plas.op_route(ik.x)) {
+		tocht.coolhaven = Tocht::ELDERS;
+		meters.bericht = "Terug op de Kralingse Plas. Je bent heen en weer naar de Coolhaven geweest!";
+	}
 }
 
 /// Onthoudt door welke deuren je de kolk in kwam: zo weten we of je nog moet schutten of er al uit mag.

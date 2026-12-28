@@ -258,7 +258,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool erdoor = false;           // je bent geschut en de sluis weer uit
 	} schutting;
 	bool brug_door = false;           // de mast lag al plat voor deze brug: dan ben je erdoor
-	void volg_sluis(int nr, const Vector2& ik);
+	struct Tocht { enum { ELDERS, BEGONNEN, GEWEEST } coolhaven = ELDERS; Vector2 was; } tocht; void volg_tocht(const Vector2& ik); void volg_sluis(int nr, const Vector2& ik);      // BEGONNEN: je begon er, dus geen aankomst
 	void zeg_sluis(int nr, const Vector2& ik);
 	void hoor_sluis(int nr, const Vector2& ik);
 	void leg_planken(const Vector2& ik);
