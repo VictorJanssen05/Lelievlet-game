@@ -268,6 +268,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`
 - `gevelkleur.py`: gebouwen langs de vaarroute die op de luchtfoto een andere kleur hebben; na `gevels.py`, voor `route_ramen.py`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevelkleur.py`, voor `achterland.py`
+- `ruiten.py`: zet op de ruiten van `Bron/sier_*.glb` waar je bent en hoe groot de ruit is; na `export.gd`
 - `boomstammen.py`: `Bron/boomstammen.json` en obstakels in `scene.json`; na `struiken.py`, `bos.py` en `waterkant.py`, daarna `beschoeiing.py`, `strand.py` en `masker.py`
 - `zwemlijn.py`: `Bron/zwemlijn.json`, `straat_zwembal.glb` en `straat_ankerbal.glb`; hangt nergens van af
 - `strand.py`: laat in `Bron/ondergrond.glb` het strand en de eilanden het water in lopen; na `maak_ondergrond.py`, `haven_nat.py` en een nieuwe loopkaart
