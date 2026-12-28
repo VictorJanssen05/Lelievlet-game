@@ -58,6 +58,11 @@ void VletSpel::effecten(const Punt& oog) {
 	if (dt < 0.0 || dt > 2.0) dt = 0.0;      // opnieuw begonnen
 	const auto water = [&](double x, double z) { return i.plas.water_y(i.env, x, z, i.beeld.tijd); };
 	for (int k = 0; k < static_cast<int>(i.motorboten.size()); k++) i.volg_schroef(k, dt);
+	i.volg_kielzog(0, i.beeld.boot, i.half_lang, i.half_breed, dt);
+	for (int k = 1; k < Schroefwater::ZEILERS; k++) {
+		if (k > static_cast<int>(i.anderen.size())) i.zog[k].er = false;
+		else i.volg_kielzog(k, i.anderen[k - 1].boot, i.tuigen[i.anderen[k - 1].schouw ? 1 : 0].half_lang, i.tuigen[i.anderen[k - 1].schouw ? 1 : 0].half_breed, dt);
+	}
 	i.woel_sluis(vec(oog), wil_aan(SPETTERS), dt);
 	i.schroef.verder(dt);
 

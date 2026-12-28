@@ -79,6 +79,7 @@ void Schroefwater::leg_lint(int boot) {
 		const auto helling = [f](const double* p) { return 0.5 * ((p[2] - p[0]) + 2.0 * (2.0 * p[0] - 5.0 * p[1] + 4.0 * p[2] - p[3]) * f + 3.0 * (3.0 * p[1] - p[0] - 3.0 * p[2] + p[3]) * f * f); };
 		const Pakje &a = pakje(i), &b = pakje(i + 1);
 		const double vx = meng_(a.vx, b.vx, f), vz = meng_(a.vz, b.vz, f), v0 = std::hypot(vx, vz), oud = std::clamp(klok - meng_(a.t, b.t, f), 0.0, DUUR);
+		if (oud > 6.0 * s.bubbel) break;      // hier is niets meer van te zien
 		// achteruit komt het schuim langs beide kanten van de boot naar voren
 		const double terug = meng_(a.terug ? 1.0 : 0.0, b.terug ? 1.0 : 0.0, f);
 		const double half = s.half + 0.12 * gereisd(v0, s.d, oud) + 0.23 * std::sqrt(oud) + terug * s.romp * glad_(0.0, 0.5, oud);

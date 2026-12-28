@@ -33,7 +33,8 @@ double kracht_schip(double hendel, double neutraal, double n, double va, double 
 
 class Schroefwater {
 public:
-	static constexpr int BOTEN = 10;              // acht motorboten en de twee schuiven van een sluis (vlet_sluis.cpp)
+	static constexpr int MOTOREN = 8, ZEILERS = 6;       // zeilboten: de jouwe en vijf anderen, elk met drie linten (vlet_kielzog.cpp)
+	static constexpr int BOTEN = MOTOREN + 3 * ZEILERS + 2;      // en de twee schuiven van een sluis (vlet_sluis.cpp)
 	static constexpr int N = 768;                 // punten per zijde van de kaart
 	static constexpr double TEXEL = 0.16;         // m
 	static constexpr int BANEN = 16;              // stroken van de kaart; die mogen tegelijk getekend worden

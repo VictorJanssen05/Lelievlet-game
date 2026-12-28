@@ -51,7 +51,19 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 	s.zet_start(-250.0, -300.0, 90.0);
 	Invoer niets, rib;
 	for (int i = 0; i < 60; i++) tik(niets);
-	meld(!s.schroefwater().aan() && keer == 0, "zonder motorboot geen schroefwater");
+	{      // verderop varen er anderen rond, die mogen dat wel
+		const Punt p = s.vaartuig().plek;
+		const Schroefwater& w = s.schroefwater();
+		double wit = 0.0;
+		for (int j = -30; j <= 30; j++) {
+			for (int i = -30; i <= 30; i++) {
+				const int x = static_cast<int>((p.x - w.hoek_x()) / Schroefwater::TEXEL) + i, z = static_cast<int>((p.z - w.hoek_z()) / Schroefwater::TEXEL) + j;
+				if (keer > 0 && x >= 0 && z >= 0 && x < Schroefwater::N && z < Schroefwater::N) wit += w.kaart()[(static_cast<size_t>(z) * Schroefwater::N + x) * 4];
+			}
+		}
+		wit *= Schroefwater::TEXEL * Schroefwater::TEXEL / 255.0;
+		meld(wit < 0.02, "een boot die nog bijna stil ligt laat geen spoor achter (m2 wit)", wit);
+	}
 	int druppels = 0;
 	s.zet_windkracht(5.0);
 	for (int i = 0; i < 900; i++) {
@@ -62,6 +74,22 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 		druppels = std::max(druppels, static_cast<int>(s.effect().spatten.size()));
 	}
 	meld(druppels > 3 && druppels <= 160, "spetters bij de boeg van de vlet", druppels);
+	{      // het kielzog: hoeveel wit er voor en achter het midden van de boot ligt
+		const Houding b = s.vaartuig();
+		const Schroefwater& w = s.schroefwater();
+		double voor = 0.0, achter = 0.0, ver_opzij = 0.0;
+		for (int j = 0; j < Schroefwater::N; j++) {
+			for (int i = 0; i < Schroefwater::N; i++) {
+				const double wit = w.kaart()[(static_cast<size_t>(j) * Schroefwater::N + i) * 4] / 255.0;
+				if (wit < 0.05) continue;
+				const double dx = w.hoek_x() + (i + 0.5) * Schroefwater::TEXEL - b.plek.x, dz = w.hoek_z() + (j + 0.5) * Schroefwater::TEXEL - b.plek.z;
+				(dx * b.x.x + dz * b.x.z > 2.6 ? voor : achter) += wit * Schroefwater::TEXEL * Schroefwater::TEXEL;
+				ver_opzij = std::fmax(ver_opzij, std::fabs(dx * b.z.x + dz * b.z.z));
+			}
+		}
+		meld(w.aan() && achter > 1.0 && achter < 25.0 && voor < 0.05, "de vlet laat een spoor achter en niets voor zich uit (m2 wit achter, voor)", achter, voor);
+		meld(ver_opzij > 0.8 && ver_opzij < 6.0, "het rolt opzij weg bij de boeg (m)", ver_opzij);
+	}
 	meld(s.effect().strepen.size() == 200, "windstrepen", static_cast<double>(s.effect().strepen.size()), s.effect().streep_dekking);
 	double ver = 0.0;
 	for (const Windstreep& w : s.effect().strepen) ver = std::fmax(ver, std::fmax(std::fabs(w.a.x - oog.x), std::fabs(w.a.z - oog.z)));
