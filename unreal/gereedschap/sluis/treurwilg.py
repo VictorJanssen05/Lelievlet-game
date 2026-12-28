@@ -1,7 +1,7 @@
 """De twee grote wilgen naast het Kralingseverlaat, zoals op de dronefoto van Victor: Bron/boom_treurwilg.glb, blad_treurwilg.png en hun plek in scene.json.
 
     python3 unreal/gereedschap/sluis/treurwilg.py [map die treurwilg.mjs maakte]
-Zonder map blijft het model zoals het is en komen alleen de bomen op hun plek. Draai dat na elke nieuwe scene.json; nog een keer draaien kan geen kwaad.
+Zonder map blijft het model zoals het is en komen alleen de bomen op hun plek. Draai dat na elke nieuwe scene.json of bos_route.json; nog een keer draaien kan geen kwaad.
 Achter het steigertje aan de Boezem staat een treurwilg, bij de weg een gewone wilg. Hoe hoog en breed ze zijn komt uit de hoogtemeting (AHN) en de luchtfoto.
 """
 import io
@@ -45,6 +45,18 @@ def model(uit):
     print("boom_%s: %d driehoeken, %d kB" % (SOORT, sum(len(d[4]) for d in delen), n // 1024))
 
 
+def ruimte():
+    """Haalt uit Bron/bos_route.json (gereedschap/grond/achterland.py) de bomen weg die in de kroon van een van de wilgen staan."""
+    pad, s = os.path.join(BRON, "bos_route.json"), sluizen()[0]
+    with open(pad, encoding="utf-8") as f:
+        rijen = json.load(f)
+    vrij = [t for t in rijen if all(np.hypot(*(np.array([t[1], t[3]]) - s.a - s.r * b[1] - s.q * b[2])) > b[4] / 2 for b in BOMEN)]
+    if len(vrij) < len(rijen):
+        with open(pad, "w", encoding="utf-8") as f:
+            json.dump(vrij, f, separators=(",", ":"))
+        print("bos_route.json: %d bomen weg" % (len(rijen) - len(vrij)))
+
+
 def plaatsen():
     pad = os.path.join(BRON, "scene.json")
     with open(pad, encoding="utf-8", newline="") as f:
@@ -83,3 +95,4 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         model(sys.argv[1])
     plaatsen()
+    ruimte()
