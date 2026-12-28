@@ -10,6 +10,7 @@ namespace
 	constexpr int32 NU = vletspel::VlagBeeld::NU, NV = vletspel::VlagBeeld::NV;
 	constexpr double VER = 90000.0;      // cm: verder weg is een vlag kleiner dan een paar beeldpunten en mag hij stilhangen
 	constexpr double SCHADUW = 6000.0;   // cm
+	constexpr double HALF = 10000.0, KWART = 25000.0;      // cm: vanaf hier een op de twee en een op de vier beelden; een vlag is daar nog maar een paar honderdste van het beeld
 
 	void Vul(const vletspel::VlagBeeld& Vlag, const FVector& Begin, TArray<FVector>& Punten, TArray<FVector>& Normalen, TArray<FProcMeshTangent>& Draden)
 	{
@@ -87,10 +88,12 @@ void AVletVlaggen::Volg(const std::vector<vletspel::VlagBeeld>& Vlaggen, const F
 		const bool bVer = Afstand > VER;
 		SchaduwDichtbij(Doeken[Nr], Afstand, SCHADUW);
 		if (bVer && !DoekBeweegt(Doeken[Nr])) continue;
+		const int32 Om = Afstand > KWART ? 4 : Afstand > HALF ? 2 : 1;
+		if ((GFrameCounter + Nr) % Om != 0) continue;      // de vlaggen om de beurt
 		TArray<FVector> Punten, Normalen;
 		TArray<FProcMeshTangent> Draden;
 		Vul(Vlag, Begin, Punten, Normalen, Draden);
 		Doeken[Nr]->SetWorldLocation(Begin);
-		ZetDoek(Doeken[Nr], Punten, Normalen, TArray<FColor>(), Draden, bVer);
+		ZetDoek(Doeken[Nr], Punten, Normalen, TArray<FColor>(), Draden, bVer || Om > 1);
 	}
 }

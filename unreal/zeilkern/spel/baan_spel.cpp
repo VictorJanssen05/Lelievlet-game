@@ -101,6 +101,7 @@ void BaanSpel::maak_klaar(const Vector2& plek) {
 	vrij_verder = false;
 	t = 0.0;
 	klaar_t = -1.0;
+	dichtst_bij = -1;
 	soort = "goed";
 	zin = "Vaar over de startlijn. Dan gaat de klok lopen.";
 	zin_t = 5.0;
@@ -165,6 +166,7 @@ void BaanSpel::stap(double dt, bool klap) {
 	const Vector3 f = phys.get_forward_xz();
 	loop->volg(plek(), Vector2(f.x, f.z), t);
 	if (loop->volgende != was) leg_spullen();
+	meet_poging();
 	if (loop->af()) klaar_t = 1.8;
 }
 
