@@ -251,7 +251,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
 | Bergsluis: kademuren ervoor en erachter, wachtplaatsen in het water, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `WACHTPLAATSEN`, `GELEIDING`, `balken`, `hekwerk`, `botsen` |
 | Varens en gras in de muren van de kolk | `gereedschap/sluis/muurgroen.py`, `Python/plas/sluis.py` | `planten`, `groen` |
-| Struiken naast de sluizen | `gereedschap/sluis/heesters.py` | `GAZON`, `PLANTVAK` |
+| De treurwilg en de wilg naast het Kralingseverlaat | `gereedschap/sluis/treurwilg.py` (plek en maat), `treurwilg.mjs` (het model uit TreeGen Studio) | `BOMEN`, `KEER` |
+| Struiken naast de sluizen | `gereedschap/sluis/heesters.py` | `GAZON`, `PLANTVAK`, `OEVER` |
 | Bergsluis: waar je kunt lopen, en tot waar | `gereedschap/sluis/lopen.py`, `wal/loopkaart.cpp` | `berg`, `buiten`, `houdt_tegen` |
 | Sluis: loop je op hout, steen of gras | `spel/vlet_sluis.cpp` | `sluisvloer` |
 | Langepadbrug en de beschoeiing langs de vaargeul | `gereedschap/sluis/brug.py` | `brug`, `oever`, `oeverlijnen` |

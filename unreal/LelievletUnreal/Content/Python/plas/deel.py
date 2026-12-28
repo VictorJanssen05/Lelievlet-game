@@ -38,6 +38,7 @@ ANDERS = {
     53: ("|geluid", "|vlet_rijglijn", "|vlet_giek", "|schouw_rijglijn", "|eigen", "|water", "|plant_paars", "|plant_wit", "|plant_geel", "|waterkant", "harderhaven|harderhaven/waterkant",
          "|kaartgrond", "|route_8", "|route_rand", "|route_kade_?", "|route_sluis", "|sluis_stang", "|sluis_cilinder", "|bomen", "|struiken_route",
          "|vlet_bindsel", "|beschoeiing", "|ondergrond", "|straat", "|stad_nw", "|stad_zw_0"),
+    54: ("|bomen", "|struiken_route", "|bos_route", "|licht", "harderhaven|licht", "|plant_riet"),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"sluisgroen": ("Sluisgroen ",), "bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ", "Auto "), "wieken": ("Wieken ",), "waterkant": ("Waterkant ",), "beschoeiing": ("Beschoeiing ",), "harderhaven/waterkant": ("Oever ",), "harderhaven/beschoeiing": ("Beschoeiing ",), "terreingras": ("Terreingras",), "haventerrein": ("haventerrein", "Haventerrein "), "harderhaven/zeilschool": ("harderhaven/zeilschool", "Zeilschool "),
