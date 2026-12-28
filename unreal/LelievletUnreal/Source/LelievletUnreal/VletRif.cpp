@@ -6,33 +6,34 @@
 
 using namespace vletunreal;
 
-void AVletPawn::TekenRif()
+/// Van je eigen boot of van een ander. Rol leeg: er valt niets te tonen. Lijn is de rijglijn van een heel zeil.
+void AVletPawn::TekenRif(FRifDoek& F, const vletspel::RifRol* Rol, UStaticMeshComponent* Giek, UStaticMeshComponent* Lijn, const UProceduralMeshComponent* Zeil)
 {
-	const vletspel::RifRol& R = Spel->rif_rol();
-	const bool bEr = R.er && Spel->deel(vletspel::RIJGLIJN).zichtbaar;      // in de loods is de mast eraf
-	if (!RifDoek && !bEr) return;
-	if (!RifDoek)
+	const bool bEr = Rol && Rol->er;
+	if (!F.Doek && !bEr) return;
+	if (!F.Doek)
 	{
-		RifDoek = NewObject<UProceduralMeshComponent>(this);
-		RifDoek->SetMobility(EComponentMobility::Movable);
-		RifDoek->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		RifDoek->SetupAttachment(Delen[vletspel::GIEK]);
-		RifDoek->RegisterComponent();
-		for (size_t I = 0; I < R.bindsels.size(); I++)
+		F.Doek = NewObject<UProceduralMeshComponent>(this);
+		F.Doek->SetMobility(EComponentMobility::Movable);
+		F.Doek->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		F.Doek->SetupAttachment(Giek);
+		F.Doek->RegisterComponent();
+		for (size_t I = 0; I < Rol->bindsels.size(); I++)
 		{
 			UStaticMeshComponent* Stuk = MaakModel(TEXT("bindsel"));
-			Stuk->AttachToComponent(Delen[vletspel::RIJGLIJN], FAttachmentTransformRules::KeepRelativeTransform);
-			Bindsels.Add(Stuk);
+			Stuk->AttachToComponent(Lijn, FAttachmentTransformRules::KeepRelativeTransform);
+			F.Bindsels.Add(Stuk);
 		}
 	}
-	RifDoek->SetVisibility(bEr);
-	if (bEr) Delen[vletspel::RIJGLIJN]->SetVisibility(false);      // die is voor een heel zeil
-	for (int32 I = 0; I < Bindsels.Num(); I++) Bindsels[I]->SetVisibility(bEr && R.bindsels[I].zichtbaar);
+	F.Doek->SetVisibility(bEr);
+	if (bEr) Lijn->SetVisibility(false);
+	for (int32 I = 0; I < F.Bindsels.Num(); I++) F.Bindsels[I]->SetVisibility(bEr && Rol->bindsels[I].zichtbaar);
 	if (!bEr) return;
-	if (UMaterialInterface* Stof = Zeilen[0]->GetMaterial(0); Stof != RifDoek->GetMaterial(0)) RifDoek->SetMaterial(0, Stof);      // van een andere boot
-	if (RifGetekend == R.m) return;
-	RifGetekend = R.m;
-	for (int32 I = 0; I < Bindsels.Num(); I++) Bindsels[I]->SetRelativeTransform(Omzetten(R.bindsels[I]));
+	const vletspel::RifRol& R = *Rol;
+	if (UMaterialInterface* Stof = Zeil->GetMaterial(0); Stof != F.Doek->GetMaterial(0)) F.Doek->SetMaterial(0, Stof);      // van een andere boot
+	if (F.Getekend == R.m) return;
+	F.Getekend = R.m;
+	for (int32 I = 0; I < F.Bindsels.Num(); I++) F.Bindsels[I]->SetRelativeTransform(Omzetten(R.bindsels[I]));
 
 	TArray<FVector> Punten, Normalen;
 	TArray<FVector2D> Uv;
@@ -47,5 +48,5 @@ void AVletPawn::TekenRif()
 	TArray<int32> Driehoeken;
 	const std::vector<int32_t>& D = R.vorm.driehoeken_bb;
 	for (size_t T = 0; T + 2 < D.size(); T += 3) Driehoeken.Append({ D[T], D[T + 2], D[T + 1] });      // Unreal telt de hoeken andersom
-	RifDoek->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, Kleuren, TArray<FProcMeshTangent>(), false);
+	F.Doek->CreateMeshSection(0, Punten, Driehoeken, Normalen, Uv, Kleuren, TArray<FProcMeshTangent>(), false);
 }

@@ -123,7 +123,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
 	teken_sluislijnen(dt);
 	maak_schoten(dt);
-	maak_rif();
+	maak_rif(rol, vlet.main_cloth, vorm[0], schouw);
 	maak_anderen(t, dt);
 }
 
