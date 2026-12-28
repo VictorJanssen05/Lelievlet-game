@@ -44,6 +44,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
+	Vector3 schoot_hand[2];        // waar ze hun schoot het laatst vasthielden, en hoe ver ze hem vasthebben
+	double schoot_vast[2] = {};
 	PackedFloat32Array rimpel;
 	double rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
 	int stappen = 0, vlaag_rij = 0;
@@ -235,6 +237,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
 	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
+	void maak_schoten(double dt);
 	void maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const;
 	void maak_banden(Beeld& uit) const;
 	void langs_mast(std::vector<Vector3>& v, double mx) const;

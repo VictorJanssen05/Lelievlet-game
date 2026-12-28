@@ -62,10 +62,6 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	maak_leuvers(uit.leuvers, uit.zeil[1].punten);
 	maak_lijn(uit.lijnen, vec(uit.zeil[1].punten[static_cast<size_t>(nu)]), f.jib_lead_pt, 0.005);
 	uit.lijnen.back().zichtbaar &= fok_op;
-	maak_lijn(uit.lijnen, lijnen.empty() ? Vector3() : lijnen[0].a, hand[kant][0], 0.005);      // schoten in de hand
-	uit.lijnen.back().zichtbaar &= heeft_hand[kant][0] && vlet.main_hoist > 0.5;
-	maak_lijn(uit.lijnen, f.jib_lead_pt, hand[kant][1], 0.005);
-	uit.lijnen.back().zichtbaar &= heeft_hand[kant][1] && fok_op;
 
 	// de landvasten, altijd vier lijnen: Unreal maakt ze een keer aan
 	const Basis terug = vlet.get_boat_basis().inverse();
@@ -111,14 +107,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, g, boot_nr);
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
-	for (int i = 0; i < 2; i++) {      // allebei de schoten lopen naar de hand die ze vasthoudt
-		Houding& lijn = beeld.lijnen[lijnen.size() + 1 + static_cast<size_t>(i)];
-		const std::array<double, 3>& h = mensen.gang(i).schoot();
-		std::vector<Houding> een;
-		maak_lijn(een, i == 1 ? vlet.jib_cloth.jib_lead_pt : lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
-		een[0].zichtbaar &= lijn.zichtbaar && mensen.gang(i).houdt_schoot() && i < nieuw.aan_boord;
-		lijn = een[0];
-	}
+	maak_schoten(dt);
 	maak_anderen(t, dt);
 }
 

@@ -73,6 +73,7 @@ int vergelijk(VletSpel& s, const zeil::Variant& goud) {
 }
 
 int test_doek(const std::string& spel);      // test_doek.cpp
+int test_schoot(const std::string& spel);
 int test_vlaggen(const std::string& spel, const std::string& uit);
 int test_aanleggen(VletSpel& s);      // test_aanleggen.cpp
 int test_lesscherm(VletSpel& s);      // test_lesscherm.cpp
@@ -118,6 +119,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "film") return test_film(spel);
 	if (argc > 3 && std::string(argv[3]) == "vlaggen") return test_vlaggen(spel, std::string(argv[2]) + "/vlaggen.json");
 	if (argc > 3 && std::string(argv[3]) == "doek") return test_doek(spel);
+	if (argc > 3 && std::string(argv[3]) == "schoot") return test_schoot(spel);
 	if (argc > 3 && std::string(argv[3]) == "uitleg") return test_uitleg(spel);
 	if (argc > 3 && std::string(argv[3]) == "klank") return test_klanken(spel);
 	const std::string fout = s.laad([&](const char* n) { return lees_los(spel, n); });
@@ -147,7 +149,7 @@ int main(int argc, char** argv) {
 		recht.laad([&](const char* n) { return lees_los(spel, n); });
 		mis += vergelijk(recht, goud);
 	}
-	mis += test_doek(spel);
+	mis += test_doek(spel) + test_schoot(spel);
 	mis += test_vlaggen(spel, "") + test_zwanen(spel);
 	vaar_uit(s);
 	// de vlagen op het water: verschil tussen ruw en rustig te zien, en wat ze per beeld kosten

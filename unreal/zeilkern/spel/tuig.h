@@ -16,6 +16,7 @@ constexpr int DOEK_NU = 18, DOEK_NV = 32;      // vakken van het zeildoek in bee
 struct Beeld {
 	Houding boot, deel[DELEN];
 	std::vector<Houding> lijnen, leuvers;
+	Touw schoot[2];          // van het blok naar de hand en dan op de vloer: grootschoot en fokkenschoot (vlet_schoot.cpp)
 	Zeil zeil[2];
 	double tijd = 0.0, roer = 0.0;      // roer: -1..1
 	int kant = 1, aan_boord = 3;        // waar de bemanning zit (0 bakboord, 1 stuurboord), en met z'n hoevelen
@@ -42,8 +43,7 @@ struct Tuig {
 	double half_lang = 2.75, half_breed = 0.90;      // m, de romp als je ernaast zwemt
 	Vector3 boeg{2.72, 0.66, 0.0}, hek_oog{-2.35, 0.48, 0.0};      // waar de landvasten aan de boot zitten
 	std::vector<Lijn> lijnen;
-	Vector3 giek, roer, roer_as, zwaard, zwaard_bb, vaan, hand[2][2];
-	bool heeft_hand[2][2] = {};
+	Vector3 giek, roer, roer_as, zwaard, zwaard_bb, vaan;
 	double gaffel_y = 0.0, gaffel_hoek = 0.0;
 	int nu = 14, nv = 12;
 	ZeilVorm vorm[2];
