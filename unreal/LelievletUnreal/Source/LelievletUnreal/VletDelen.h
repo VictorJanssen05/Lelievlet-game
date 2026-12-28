@@ -147,6 +147,7 @@ struct FVletKlanken
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rond;            // volgorde van vletspel::Lus
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Kant;
 	UPROPERTY() TMap<FString, TObjectPtr<USoundWave>> Opnames;
+	UPROPERTY() TObjectPtr<USoundAttenuation> Eigen;                // je eigen motor: van dichtbij rondom, van een afstand van de boot (VletGeluid.cpp)
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Viertakt;        // je eigen Baldur, Whaly of Animal: stationair en op toeren (VletGeluid.cpp)
 	UPROPERTY() TObjectPtr<UReverbEffect> Galm;                      // onder een brug en in de kolk
 	float GalmNu = 0.0f;                                             // hoe hard die nu staat, 0..1

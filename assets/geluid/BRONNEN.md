@@ -80,6 +80,7 @@ Sinds 2026-12-27 voor de Unreal-versie, dezelfde bron en licentie, nagekeken op 
 | `geit_1`, `geit_2` | [Single Goat Bleating 2x](https://freesound.org/people/Kinoton/sounds/581240/) | Kinoton |
 | `schaap_1` | [Ewe Shetland Sheep Baa](https://freesound.org/people/satoristudios3/sounds/692900/) | satoristudios3 |
 | `haan_1` tot 3 | [rooster crows in the village](https://freesound.org/people/Garuda1982/sounds/627335/) | Garuda1982 |
+| `weg` | [Highway_Regular traffic (medium distance)](https://freesound.org/people/KaleidacousticsAudio/sounds/632746/) | KaleidacousticsAudio |
 | `kerkklok_1` | [Distant Church Bells](https://freesound.org/people/XPLOman/sounds/390120/) | XPLOman |
 
 `stootwil` is een natte rubberen sandaal: een opname van stootwillen zelf was er niet. Vanaf `sluis_lek` is alles van 2026-12-28.
