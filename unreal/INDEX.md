@@ -267,7 +267,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |
-| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen; bij vrij zeilen ook stil in de wind en een schoot die verkeerd staat) | `spel/zeil_tips.cpp` | `stap`, `kijk`, `zeiltip_tekst`, `zeilstand_tekst`; wat hij van de boot weet: `zeil_koers` in `spel/vlet_spel.cpp` |
+| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen; bij vrij zeilen ook stil in de wind en een schoot die verkeerd staat) | `spel/zeil_tips.cpp`, `spel/vlet_spel.cpp` (`zeil_koers`: wat de tips van de boot weten) | `stap`, `kijk`, `zeiltip_tekst`, `zeilstand_tekst` |
 | Kaartje van de plas met de vlagen (Tab) | `spel/minikaart.cpp`, wie erop staan `spel/vlet_minikaart.cpp`, plaatjes `gereedschap/plaskaart.py` | `beeld`, `ververs`, `kaart_verder`, `teken` |
 | Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |
 | Grotere tekst en meters tijdens het varen | `spel/hud_maat.cpp` | `hud_maat`, `hud_groot` |
