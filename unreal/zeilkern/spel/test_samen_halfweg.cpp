@@ -1,5 +1,8 @@
 // Samen zeilen als er halverwege iemand weggaat of binnenkomt: de baas van een wedstrijd op de server, en iemand die bij een ponton oefent.
 //   test_samen_halfweg <map van het spel> [race|ponton]
+#include <chrono>
+#include <thread>
+
 #include "test_samen_velen.h"
 
 namespace {
@@ -69,7 +72,10 @@ void ponton() {
 	w.kijk(staat(ANNA, "Volgorde: jij, Bram") && staat(BRAM, "Volgorde: Anna, jij"), "ze oefenen om de beurt");
 	w.p[BRAM].net->weg = true;
 	const double echt = net::seconden();
-	while (net::seconden() - echt < 45.0 && !s(BRAM).anderen().empty()) w.loop(0.5);
+	while (net::seconden() - echt < 45.0 && !s(BRAM).anderen().empty()) {      // zijn spel merkt het pas na tien echte seconden; reken intussen rustig, anders drijven ze van het ponton weg
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+		w.loop(0.1);
+	}
 	w.kijk(s(BRAM).anderen().empty() && s(BRAM).oefent() && !staat(BRAM, "Volgorde"), "de wifi van Bram valt weg: hij oefent alleen door");
 	w.p[BRAM].net->weg = false;
 	w.tot(20.0, [] { return s(BRAM).anderen().size() == 1; });

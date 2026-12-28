@@ -44,10 +44,12 @@ int VletSpel::Binnen::Samen::vloot_nr(const net::Speler& s) const { return race(
 void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt) {
 	size_t n = 0;
 	uit.resize(anderen.size());
-	for (const Ander& a : anderen) {
+	for (Ander& a : anderen) {
 		const net::Speler* s = klant.zoek(a.id);
+		a.boot_nr = -1;
 		if (!a.er || !s || s->boot >= b.vloot->aantal) continue;
 		const net::BootStaat& q = a.toen.boot;
+		a.boot_nr = static_cast<int>(n);
 		AndereBoot& u = uit[n++];
 		u.vloot = vloot_nr(*s);
 		u.naam = a.toen.te_voet ? "" : s->naam;      // dan staat zijn naam boven hemzelf

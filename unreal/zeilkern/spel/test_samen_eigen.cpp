@@ -3,6 +3,8 @@
 #include "../eigen/ontvangst.h"
 #include "../net/naam_filter.h"
 #include "test_samen.h"
+#include "bemanning.h"
+#include "stand3.h"
 #include "voorkeuren.h"
 #include "uiterlijk.h"
 
@@ -96,7 +98,35 @@ void varen() {
 	a.verder(1.0 / 60.0, rem);
 	tot(20.0, [] { return a.meters().vaart_kn < 0.9 && a.meters().kan_vast != 0; });
 	loop(5.0, vast);
+	// Bram ziet haar voet voor voet uitstappen en weer instappen: haar enkels en handen verspringen nergens
+	const auto anna = [] {
+		std::array<Vector3, 4> p{};
+		const bool te_voet = !b.andere_lopers().empty();
+		const AndereBoot& u = b.anderen()[0];
+		const Lijf* l = te_voet ? b.andere_lopers()[0].lijf : u.mensen ? u.mensen->wie[0].lijf.get() : nullptr;
+		if (!l) return p;
+		const Stand3 s = te_voet ? Stand3{draai_y(GD_PI * 0.5 - b.andere_lopers()[0].koers), vec(b.andere_lopers()[0].plek)} : stand(u.boot);
+		for (int k = 0; k < 4; k++) {
+			const auto q = k < 2 ? l->enkel_in(l->stand_nu(), k) : l->palm_in(l->stand_nu(), k - 2);
+			p[static_cast<size_t>(k)] = s * Vector3(q[0], q[1], q[2]);
+		}
+		return p;
+	};
+	for (const char* wat : {"uitstappen", "weer instappen"}) {
+		auto was = anna();
+		double sprong = 0.0;
+		a.verder(1.0 / 60.0, stap);
+		tot(5.0, [&] {
+			const auto p = anna();
+			for (size_t k = 0; k < p.size(); k++) sprong = std::fmax(sprong, (p[k] - was[k]).length());
+			was = p;
+			return false;
+		});
+		std::printf("       grootste stap per beeld %.3f m\n", sprong);
+		kijk(sprong < 0.20 && sprong > 0.02, std::string("Bram ziet Anna voet voor voet ") + wat);
+	}
 	loop(0.5, stap);
+	loop(4.0);
 	kijk(b.andere_lopers().size() == 1 && b.andere_lopers()[0].kleren.gekozen && b.andere_lopers()[0].kleren.jas == 4, "ook als Anna loopt heeft ze haar eigen kleren aan");
 	terugvinden();
 	// alleen verder

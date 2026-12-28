@@ -78,6 +78,7 @@ void AVletPawn::WalFotos(float DeltaSeconds)
 	}
 	if (Gebied == 0 && ProefWacht > 27.0 && ProefWacht < 33.0) WalIn.vastmaken = Spel->meters().vast == 0 && Spel->meters().kan_vast == 1;
 	if (Nu(33.5)) WalIn.in_uit = true;
+	if (Nu(34.9)) Foto(TEXT("wal_0_over_het_boord"));
 	if (Nu(36.0)) { Foto(TEXT("wal_1_uitgestapt")); ProefTijd = 0.0; ProefStap = 0; }
 	if (ProefWacht < 36.5) return;
 	if (ProefStap >= Route.Num() || ProefWacht > 140.0)
