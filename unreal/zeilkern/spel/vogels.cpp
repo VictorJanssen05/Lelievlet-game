@@ -25,6 +25,7 @@ const std::vector<VogelSoort> VOGELS = {
 	{"geit", 2, V_WATER, {0.7, 0.4, 0.1, 0.0}, 2, 0.0, 260.0, 0.50, true, BOERDERIJ},      // kinderboerderij De Kraal
 	{"schaap", 1, V_WATER, {0.4, 0.3, 0.1, 0.0}, 2, 0.0, 260.0, 0.50, true, BOERDERIJ},
 	{"haan", 3, V_WATER, {0.35, 0.1, 0.0, 0.0}, 2, 0.0, 400.0, 0.62, true, BOERDERIJ},
+	{"kerkklok", 1, V_LUCHT, {0.12, 0.12, 0.0, 0.0}, 1, 0.0, 2600.0, 5.0, true, KERK},      // hoe vaak ze luiden is een aanname
 	{"kokmeeuw", 4, V_LUCHT, {1.2, 0.9, 0.2, 0.0}, 3, 25.0, 130.0, 0.50, false},
 	{"zilvermeeuw", 1, V_LUCHT, {0.35, 0.3, 0.05, 0.0}, 1, 40.0, 180.0, 0.60, false},
 	{"ganzen", 1, V_LUCHT, {0.10, 0.25, 0.20, 0.0}, 1, 60.0, 200.0, 0.70, false},
@@ -102,7 +103,7 @@ void Vogels::verder(const Punt& oor, int dag, bool stad, double wind, const Waar
 			continue;
 		}
 		const int nr = 1 + std::min(static_cast<int>(r() * s.aantal), s.aantal - 1);
-		uit.push_back({&s, nr, s.hard * 2.0 * afstand_deel(ver, 14.0) * (0.8 + 0.4 * r()), 0.96 + 0.08 * r(), e.plek});
+		uit.push_back({&s, nr, s.hard * 2.0 * afstand_deel(ver, 14.0) * (0.8 + 0.4 * r()), s.dier == KERK ? 1.0 : 0.96 + 0.08 * r(), e.plek});
 		e.nog--;
 		e.wacht = e.nog > 0 ? (s.waar == V_WATER ? 1.5 + 4.0 * r() : 6.0 + 6.0 * r()) : pauze(keer);
 	}

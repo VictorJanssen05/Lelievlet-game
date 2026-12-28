@@ -9,6 +9,7 @@
 #include "../route/sluizen.h"
 #include "lees_los.h"
 #include "vlet_spel.h"
+#include "vogels.h"
 
 using namespace vletspel;
 
@@ -117,6 +118,13 @@ int test_motorklank(VletSpel& s, const std::string& spel) {
 	keer.clear();
 	for (int k = 0; k < 18; k++) kinderen({-600.0, 2.0, -430.0}, 0);
 	meld(keer["geit"] + keer["schaap"] + keer["haan"] >= 1, "de dieren van de kinderboerderij (keer in 3 minuten)", keer["geit"] + keer["schaap"], keer["haan"]);
+	keer.clear();
+	double klok = 0.0;
+	Vogels vogels;      // alleen de vogels zelf: veertig minuten in stappen van een tiende
+	std::vector<VogelRoep> uit;
+	for (int i = 0; i < 10 * 60 * 40; i++) vogels.verder({0.0, 2.0, 500.0}, 0, true, 4.0, [](VogelPlek, double, double) { return false; }, {{KERK, {-122.0, 45.0, 1742.0}, false}}, 0.1, uit);
+	for (const VogelRoep& v : uit) keer[v.soort->naam]++, klok = std::fmax(klok, v.sterkte);
+	meld(keer["kerkklok"] >= 1 && keer["kerkklok"] <= 12 && klok > 0.03 && klok < 0.3, "de kerkklokken in de verte (keer in 40 minuten, hoe hard)", keer["kerkklok"], klok);
 	// een andere zeilboot: ernaast hoor je zijn romp, en in de wind zijn zeilen
 	s.zet_windkracht(4.0);
 	s.laat_rondvaren(true);

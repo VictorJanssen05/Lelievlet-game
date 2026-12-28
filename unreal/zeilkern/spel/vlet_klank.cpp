@@ -194,6 +194,7 @@ void VletSpel::Binnen::luister_wal(KlankStand& s) {
 		s.kinderen = hard;
 		s.kinderen_plek = {p[0], 1.5, p[1]};
 	}
+	s.dieren.push_back({KERK, {-122.0, 45.0, 1742.0}, false});      // de Sint-Lambertuskerk, op de plek van Wikipedia (51 55 12 N, 4 30 50 O)
 	s.dieren.push_back({BOERDERIJ, {DE_KRAAL[0], 1.0, DE_KRAAL[1]}, false});
 }
 
