@@ -5,6 +5,7 @@ Op de luchtfoto zie je de omtrek en het dak van het huisje. Hoe hoog het is komt
 """
 import numpy as np
 
+from bouw import Bouw
 from kolk import DEK, MUUR
 from huis import raam
 
@@ -14,6 +15,7 @@ KOP = 7.6                     # m van het midden van de kolk tot de rand van de 
 MASTEN = ((4.5, -4.6), (84.0, -4.6), (15.5, 5.55), (78.5, 5.55))
 KAST = ((1.05, 3.75), (2.45, 5.5))      # vanaf het hart van de deur: van de rand van de kolk schuin de kade op
 H0, H1, HD0, HD1 = 43.9, 47.3, 5.95, 9.7      # het huisje: langs en dwars; het dak steekt aan alle kanten over
+STANG = 1.75                  # m: dicht steekt hij nog een stuk in de kast, open komt hij er aan de achterkant niet uit
 GOOT, NOK = 2.35, 3.05        # m boven de kade
 
 
@@ -52,6 +54,17 @@ def draaiwerk(k):
             m = lambda y: s.plek(*(a + b) / 2, s.kade + y)
             for stof, h0, h1, rand in ((DEK, -0.02, 0.07, 0.10), ("wit", 0.07, 0.66, 0.0), ("zink", 0.66, 0.70, 0.03)):
                 k.balk(stof, m((h0 + h1) / 2), [R * (lang + rand), k.e[1] * (h1 - h0) / 2, Q * (0.30 + rand)], af=0.012)
+
+
+def stang():
+    """De duwstang van een deur: van x = 0 aan het blad naar +x, de kast in. VletSluis.cpp zet hem neer (stang in SluisKant)."""
+    b = Bouw(61)
+    p = lambda x, y=0.0, z=0.0: np.array([x, y, z], float)
+    b.buis("zink", [p(0.05), p(STANG)], 0.032, 14)
+    b.buis("ijzer", [p(0, -0.045), p(0, 0.045)], 0.06, 16)                # het oog om de pen
+    b.buis("ijzer", [p(0, -0.22), p(0, 0.075)], 0.022, 12)               # de pen, vast op het blad
+    b.balk("ijzer", p(0, -0.20), [(0.11, 0, 0), (0, 0.012, 0), (0, 0, 0.09)], af=0.004)
+    b.bewaar("sluis_stang")
 
 
 def huisje(k):

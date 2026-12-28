@@ -11,6 +11,8 @@ constexpr double OP_KADE = 0.4, PUNT = 0.12;              // m: zover telt de lo
 constexpr double MAST_ZICHT = 250.0, MAST_ARM = 0.72, MAST_HOOG[2] = {5.42, 6.02};      // m: zover zie je ze branden; het kapje hangt zover naar de kolk en zo hoog boven de kade
 constexpr double PLANK_HALF = 0.28, PLANK_HOOG = 0.10;    // m: halve breedte van de loopplank en zijn hoogte boven de deur (gereedschap/sluis/deuren.py)
 constexpr double DEUR_BOVEN[2] = {2.15, 2.5};             // m boven de plas (gereedschap/sluis/maat.py)
+constexpr double KAST_LANGS = 1.05, KAST_AF = 0.80;       // m van het scharnier tot waar de stang uit de witte kast komt (KAST in gereedschap/sluis/bergkade.py)
+constexpr double STANG_UIT = 0.50, STANG_NAAST = 0.33, STANG_HOOG = 0.16;      // m: zo ver van het scharnier zit hij aan het blad, naast de loopplank, en boven de kade
 constexpr double DROOGT = 0.012;                          // m/s: zo snel zakt de natte rand op de muur achter het water aan
 constexpr double ZIE = 160.0, ZIE_LEK = 70.0, HOOR = 45.0; // m
 constexpr int EERSTE = Schroefwater::BOTEN - 2;           // de laatste twee banen van het schroefwater zijn van de schuiven
@@ -118,6 +120,14 @@ const std::vector<SluisKant>& VletSpel::sluisdeuren() const {
 			s.bladen(nr, kant, 0.0, toe);
 			const Vector2 r = toe[k].eind - toe[k].scharnier, w = s.omlaag(nr);
 			u.spiegel[k] = -r.y * w.x + r.x * w.y > 0.0;
+			if (nr == 1) {
+				const Vector2 bl = d.normalized(), hoog = s.omlaag(nr) * -1.0, op = Vector2(-bl.y, bl.x) * (Vector2(-r.y, r.x).dot(hoog) < 0.0 ? -1.0 : 1.0);
+				const Vector2 vast = blad[k].scharnier + bl * STANG_UIT + op * STANG_NAAST, muur = s.lijst[nr].q * ((k == 0 ? -1.0 : 1.0) * KAST_AF);
+				const Vector2 naar_kast = blad[k].scharnier + hoog * KAST_LANGS + muur - vast;
+				u.stangen = true;
+				u.stang[k] = {vast.x, route::Sluizen::KADE[nr] + STANG_HOOG, vast.y};
+				u.stang_draai[k] = -std::atan2(naar_kast.y, naar_kast.x);
+			}
 			const route::Sluis& sl = s.lijst[nr];      // de lampen staan aan de buitenkant van de deur
 			const Vector2 p = (kant == 0 ? sl.a - sl.r * 1.2 : sl.b + sl.r * 1.2) + sl.q * ((k == 0 ? -1.0 : 1.0) * (sl.half + 0.55));
 			u.lamp[k] = {p.x, DEUR_BOVEN[nr] + 2.5, p.y};

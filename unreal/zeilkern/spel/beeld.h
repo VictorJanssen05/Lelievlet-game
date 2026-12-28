@@ -121,6 +121,9 @@ struct SluisKant {
 	double buiten = 0.0;         // m boven de plas: het water buiten deze deuren
 	double hoog = 0.0, laag = 0.0;      // het water aan de kant van de planken en aan de kant van het raamwerk
 	bool spiegel[2] = {};        // dit blad is het spiegelbeeld van het model
+	bool stangen = false;        // Bergsluis: uit de witte kast op de kade komt een stang die het blad open en dicht duwt
+	Punt stang[2];               // waar hij aan het blad zit
+	double stang_draai[2] = {};  // rad, van het blad naar de kast
 };
 
 /// Een lichtmast bij een sluis: waar het lampenkapje hangt en hoe het gedraaid is (rad om de lijn omhoog, zoals draai hierboven).
