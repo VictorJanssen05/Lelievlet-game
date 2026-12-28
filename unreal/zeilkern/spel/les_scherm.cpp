@@ -33,6 +33,14 @@ void LesScherm::kies(const Variant& l) {
 	naar(UITLEG, VERDER);
 }
 
+bool LesScherm::open(const std::string& id) {
+	const Variant l = spel.lijn.les(id);
+	if (l.soort != Variant::BOEK) return false;
+	niveau = static_cast<int>(geheel(l["niveau"]));
+	kies(l);
+	return true;
+}
+
 bool LesScherm::begin(const std::string& id, bool voordoen) {
 	for (niveau = 1; niveau <= Leerlijn::NIVEAUS; niveau++) {
 		for (const Variant& l : spel.lijn.lessen_van(niveau)) {
@@ -133,6 +141,7 @@ void LesScherm::doe(int id) {
 			break;
 		case VRAAG_VERDER: volgende_vraag(); break;
 		case LESSEN: open_lijst(niveau); break;
+		case PARKOERS: naar_baan = baan_hierna(tekst(les["id"])); break;
 		default: break;
 	}
 }
@@ -187,7 +196,7 @@ Variant LesScherm::hierna() const {
 
 void LesScherm::toon_uitslag() {
 	les = spel.les();
-	if (spel.voordoen) {      // gezien hoe het moet: nu zelf
+	if (spel.voordoen && !spel.telt_mee) {      // gezien hoe het moet: nu zelf
 		spel.begin(false);
 		kaart = static_cast<int>(les["uitleg"].size()) - 1;
 		naar(UITLEG, VAREN);

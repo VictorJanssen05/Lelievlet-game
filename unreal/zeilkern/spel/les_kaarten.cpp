@@ -117,10 +117,17 @@ void LesScherm::teken_uitslag() {
 	sterren_rij(doek, midden - 46 * 2.3, y + 160, 46, sterren, t);
 	doek.blok(midden, y + 238, b - 140, met_toetsen(zin, pad), WIT, 32, 0);
 	const bool straks = gehaald && (wat == DIPLOMA ? niveau < Leerlijn::NIVEAUS : hierna().soort == Variant::BOEK);
-	const double kb = (b - 80 - 40) / 3.0;
-	knoppen.knop(doek, LESSEN, x + 40, onder, kb, 84, "Andere les", "route");
-	knoppen.knop(doek, OPNIEUW, x + 60 + kb, onder, kb, 84, "Nog een keer", "bocht", straks ? Knoppen::GEWOON : Knoppen::HOOFD);
-	if (straks) knoppen.knop(doek, VOLGENDE, x + 80 + 2 * kb, onder, kb, 84, wat == DIPLOMA ? "WSA " + std::to_string(niveau + 1) : Leerlijn::is_examen(hierna()) ? "Examen" : "Volgende les", "verder", Knoppen::HOOFD);
+	const bool parkoers = gehaald && wat == UITSLAG && baan_hierna && !baan_hierna(tekst(les["id"])).empty();      // in het echt proberen wat je net leerde
+	const double n = parkoers ? 4.0 : 3.0, kb = (b - 80 - 20 * (n - 1.0)) / n, maat = parkoers ? 26.0 : 30.0;
+	double kx = x + 40;
+	const auto knop = [&](Knop id, const std::string& naam, const char* plaatje, bool hoofd) {
+		knoppen.knop(doek, id, kx, onder, kb, 84, naam, plaatje, hoofd ? Knoppen::HOOFD : Knoppen::GEWOON, maat);
+		kx += kb + 20;
+	};
+	knop(LESSEN, "Andere les", "route", false);
+	knop(OPNIEUW, parkoers ? "Opnieuw" : "Nog een keer", "bocht", !straks);
+	if (parkoers) knop(PARKOERS, "Parkoers", "beker", false);
+	if (straks) knop(VOLGENDE, wat == DIPLOMA ? "WSA " + std::to_string(niveau + 1) : Leerlijn::is_examen(hierna()) ? "Examen" : "Volgende les", "verder", true);
 }
 
 void LesScherm::teken_pauze() {

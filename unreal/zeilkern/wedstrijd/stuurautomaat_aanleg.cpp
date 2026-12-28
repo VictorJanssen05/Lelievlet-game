@@ -143,6 +143,14 @@ bool Stuurautomaat::aanleg(const Poort& g, const Vector2& plek, double wind, dou
 		const double langs = (plek - g.midden).dot(g.richting) + UITLOOP * clampf(vaart / 0.35, 0.0, 1.0), uit_de_wal = (plek - g.midden).dot(g.normaal) - AanlegKeuring::HALF_BREED;
 		const double wil = clampf(0.069 * -langs + 0.276, 0.0, 0.9);
 		uit = {0.0, 1.0, 1.0, "los", 0.25, 0.0};
+		if (Drijfmanier::nodig(wind_ms)) {
+			const Drijfmanier m = Drijfmanier::kies(rad_to_deg(plan.aanloop_hoek));
+			const double rustig = clampf(0.05 * -langs + m.vaart, 0.0, 1.2);
+			const bool vlakbij = langs > -m.fok_neer, trekt = !vlakbij && vaart < rustig;
+			uit = {fposmod(plan.koers + naar_wind * deg_to_rad(clampf(m.hoger - (uit_de_wal - 1.5) * 6.0, -20.0, 30.0)), GD_TAU), 1.0, trekt ? 0.5 : 1.0, "normal", vlakbij ? 0.25 : m.zwaard, 0.0,
+					vlakbij || vaart > rustig + 0.25 ? 0.0 : 1.0};
+			return true;
+		}
 		double hoek = 8.0;
 		if (langs > 1.5 || vaart > wil + 0.12) {
 			uit.fok_stand = "bak";

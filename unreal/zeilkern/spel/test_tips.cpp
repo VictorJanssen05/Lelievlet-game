@@ -58,6 +58,51 @@ int test_tips(VletSpel& s) {
 	for (int i = 0; i < 4 * 60; i++) k.stap(b, true, 1.0, 1.0 / 60.0, true);
 	meld(nog_niet && klem && p.nu() == ZeilTip::GEEN && k.nu() == ZeilTip::GEEN, "klem tegen een steiger", nog_niet, klem);
 
+	// vrij zeilen: stil in de wind, en een schoot die lang verkeerd staat
+	const auto koers_proef = [&](const std::string& naam, ZeilTip wil, double vaart, ZeilKoers kk) {
+		ZeilTips t, les, kade;
+		zeil::BoatPhysics boot;
+		boot.u = vaart;
+		kk.er = true;
+		for (int i = 0; i < 4 * 60; i++) t.stap(boot, true, 1.0, 1.0 / 60.0, true, kk);
+		const bool wacht = t.nu() == ZeilTip::GEEN;
+		for (int i = 0; i < 8 * 60; i++) t.stap(boot, true, 1.0, 1.0 / 60.0, true, kk);
+		const bool er = t.nu() == wil;
+		kk.er = false;
+		for (int i = 0; i < 12 * 60; i++) t.stap(boot, true, 1.0, 1.0 / 60.0, false, kk), les.stap(boot, true, 1.0, 1.0 / 60.0, false, kk);
+		kk.er = true;
+		kk.ruimte = false;
+		for (int i = 0; i < 12 * 60; i++) kade.stap(boot, true, 1.0, 1.0 / 60.0, true, kk);
+		const bool schoot = wil == ZeilTip::TE_LOS || wil == ZeilTip::TE_STRAK;
+		meld(wacht && er && t.nu() == ZeilTip::GEEN && les.nu() == ZeilTip::GEEN && (kade.nu() == ZeilTip::GEEN) == schoot, naam, wacht, er);
+	};
+	koers_proef("stil in de wind, boeg links ervan", ZeilTip::IN_WIND_LINKS, 0.1, {true, -15.0, 0.2});
+	koers_proef("stil in de wind, boeg rechts ervan", ZeilTip::IN_WIND_RECHTS, 0.1, {true, 15.0, 0.2});
+	koers_proef("schoot te los", ZeilTip::TE_LOS, 0.6, {true, -60.0, 0.9});
+	koers_proef("schoot te strak", ZeilTip::TE_STRAK, 0.6, {true, 150.0, 0.1});
+
+	// en in het spel zelf: wie doet wat de tip zegt, komt weg
+	for (const double bft : {3.0, 5.0}) {
+		for (const double naast : {-12.0, 12.0}) {
+			s.zet_windkracht(bft);
+			s.zet_start(0.0, 0.0, std::fmod(s.meters().wind_uit + naast + 360.0, 360.0));
+			Invoer in;
+			in.zet = {{Zet::GROOT, 0.3}, {Zet::FOK, 0.3}};
+			double tip_na = -1.0, weg_na = -1.0;
+			for (int i = 0; i < 90 * 60 && weg_na < 0.0; i++) {
+				const ZeilTip t = s.meters().zeiltip;
+				if (tip_na < 0.0 && (t == ZeilTip::IN_WIND_LINKS || t == ZeilTip::IN_WIND_RECHTS)) tip_na = i / 60.0;
+				const bool in_wind = t == ZeilTip::IN_WIND_LINKS || t == ZeilTip::IN_WIND_RECHTS;
+				in.fok_over = in_wind != s.meters().fok_bak;      // bak zolang de tip er staat, en daarna weer terug
+				in.roer = t == ZeilTip::IN_WIND_LINKS ? -1.0 : t == ZeilTip::IN_WIND_RECHTS ? 1.0 : 0.0;
+				s.verder(1.0 / 60.0, in);
+				in.zet.clear();
+				if (i > 600 && std::fabs(s.meters().wind_hoek) > 45.0 && s.meters().vaart_kn > 0.9) weg_na = i / 60.0;
+			}
+			meld(weg_na > 0.0 && weg_na < (tip_na < 0.0 ? 40.0 : tip_na + 35.0), "uit de wind komen bij windkracht " + std::to_string(static_cast<int>(bft)) + " (tip na, weg na)", tip_na, weg_na);
+		}
+	}
+
 	// midden op de plas met de schoten goed: geen tip
 	const double wind = s.meters().windkracht;
 	for (const double bft : {3.0, 4.0}) {
@@ -89,6 +134,11 @@ int test_tips(VletSpel& s) {
 		return false;
 	};
 	meld(staat_er("Je helt te veel. Grootschoot vieren: S") && staat_er("Zwaard omhoog, rif 1"), "in beeld", 1.0, 1.0);
+	m.zeiltip = ZeilTip::IN_WIND_LINKS;
+	const bool eerst = staat_er("Je ligt stil in de wind. Fok bak: F, en stuur naar links: A");
+	m.fok_bak = true;
+	meld(eerst && staat_er("Je ligt stil in de wind. Stuur naar links: A") && !staat_er("Fok staat bak: druk op F"), "in beeld als je in de wind ligt", eerst, 1.0);
+	m.fok_bak = false;
 	m.zeiltip = ZeilTip::KLEM;
 	const bool strijk = staat_er("Je ligt klem. Strijk de zeilen om af te duwen: 7 en 8");
 	m.wrikt = true;

@@ -174,9 +174,21 @@ TSharedRef<SWidget> SVletMenu::MaakKlein(int32 Nr, const TCHAR* Plaatje, const T
 				[
 					SNew(STextBlock).Text(FText::FromString(Naam)).Font(VletLetter(true, bHalf ? 21.0f : 24.0f)).ColorAndOpacity(Verf(WIT))
 				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.0f, 0.0f, 20.0f, 0.0f)
+				[
+					SNew(STextBlock).Font(VletLetter(false, 19.0f)).Visibility(bHalf ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
+						.Text_Lambda([this, Nr]() { return FText::FromString(Stand(Nr)); })
+						.ColorAndOpacity_Lambda([this, Nr]() { return FSlateColor(Verf(Stand(Nr) == TEXT("Begin hier") ? GEEL : DIM)); })
+				]
 			]
 		]
 	];
+}
+
+/// Hoe ver je bent met de lessen en de parkoersen; bij de andere knoppen niets.
+FString SVletMenu::Stand(int32 Nr) const
+{
+	return Vlet.IsValid() && (Nr == Aantal + 2 || Nr == Aantal + 3) ? Vlet->MenuStand(Nr == Aantal + 3) : FString();
 }
 
 void SVletMenu::Kies(int32 Nr, int32 Stap)

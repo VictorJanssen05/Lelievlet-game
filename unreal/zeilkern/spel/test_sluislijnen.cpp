@@ -1,4 +1,5 @@
 // De lijnen in de sluis: zelf vieren en doorhalen, of het aan de bemanning overlaten; en de seinen terwijl de deuren opengaan.
+#include <array>
 #include <cmath>
 #include <cstdio>
 
@@ -36,6 +37,8 @@ int test_sluislijnen(const std::string& spel) {
 			for (int i = 0; i < 60 * 12; i++) s.verder(1.0 / 60.0, niets);
 			for (int keer = 0; keer < 2; keer++) {
 				int vraag = 0, goed = 0, hulp = 0, samen = 0, fout = 0;
+				double slag[2][2] = {{9.0, -9.0}, {9.0, -9.0}}, schok = 0.0, los = 0.0;      // hoe ver hun linkerhand heen en weer gaat, de grootste stap, en hoe ver de lijn van hun handen af is
+				std::array<double, 3> was[2]{};
 				double helling = 0.0, weg = 0.0, ver = 0.0, recht = 0.0;
 				const Punt van = s.boot().plek;
 				s.verder(1.0 / 60.0, knop);
@@ -67,12 +70,23 @@ int test_sluislijnen(const std::string& spel) {
 						}
 						recht = std::fmax(recht, lang - som.length());
 					}
+					for (int w = 0; w < 2 && i > 60 * 2; w++) {
+						const Lijf& l = *s.opvarenden()[static_cast<size_t>(w + 1)].lijf;
+						const auto p = l.palm_in(l.stand_nu(), 0), q = l.palm_in(l.stand_nu(), 1);
+						if (i > 60 * 2 + 1) schok = std::fmax(schok, std::hypot(p[0] - was[w][0], p[1] - was[w][1], p[2] - was[w][2]));
+						was[w] = p;
+						slag[w][0] = std::fmin(slag[w][0], p[0]);
+						slag[w][1] = std::fmax(slag[w][1], p[0]);
+						const Houding& tussen = s.lijnen()[s.lijnen().size() - 24 - 6 + static_cast<size_t>(w) * 3 + 1];      // het stuk van hand tot hand
+						los = std::fmax(los, std::hypot(tussen.plek.x - (p[0] + q[0]) * 0.5, tussen.plek.y - (p[1] + q[1]) * 0.5, tussen.plek.z - (p[2] + q[2]) * 0.5));
+					}
 					const std::vector<SluisKant>& d = s.sluisdeuren();
 					samen += d[nr * 2].klaar || d[nr * 2 + 1].klaar;
 				}
 				const std::string wat = naam + (s.boot().plek.y > van.y ? " omhoog" : " omlaag");
 				meld(fout == 0, wat + ", blijft vast", fout, 0.0);
 				meld(vraag > 60 * 4 && (zelf ? goed > 60 * 10 && hulp == 0 : hulp > 60 * 10 && goed == 0), wat + ", wie het doet (s vragen, s zelf of bemanning)", vraag / 60.0, (goed + hulp) / 60.0);
+				meld(los < 0.01 && schok < 0.05 && slag[0][1] - slag[0][0] > 0.1 && slag[1][1] - slag[1][0] > 0.1, wat + ", twee maten halen hand over hand (m heen en weer, stap)", std::fmin(slag[0][1] - slag[0][0], slag[1][1] - slag[1][0]), schok);
 				meld(helling < 8.0 && weg < 1.5 && ver < 2.0, wat + ", ligt rustig (graden helling, m verschoven)", helling, weg);
 				meld(std::fabs(s.meters().grootschoot - schoot) < 1e-9, wat + ", de grootschoot blijft zoals hij was", schoot, s.meters().grootschoot);
 				meld(samen > 60 * 6 && samen < 60 * 10, wat + ", rood en groen samen terwijl de deuren opengaan (s)", samen / 60.0, 8.0);

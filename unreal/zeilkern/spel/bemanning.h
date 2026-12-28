@@ -24,6 +24,8 @@ struct Gevoel {
 	double stamp = 0.0;                    // rad, boeg omhoog
 	double draait = 0.0;                   // rad/s naar bakboord
 	Omgeving om{};                           // de giek en de schoten
+	std::array<double, 3> buur{};          // waar de dichtstbijzijnde andere boot met mensen is, in de assen van de boot (buurboot.cpp)
+	double ver = 1e9;                      // m daarheen
 };
 
 /// Rondkijken: om de paar tellen naar iets anders, de een vaker dan de ander.
@@ -31,9 +33,12 @@ class Blik {
 public:
 	/// voor: waar zijn gezicht in zijn houding heen wijst. loef: 1 als hij aan stuurboord zit, -1 aan bakboord, 0 in het midden.
 	Leven volg(double dt, const Gevoel& g, const std::array<double, 3>& voor, double loef, bool stuurt, uint32_t eigen);
+	/// Hij kijkt nu zoveel s naar de andere boot in de buurt.
+	void naar_boot(double s) { buur = true; wacht = s; }
 private:
 	uint32_t zaad = 0;
 	double tijd = 0.0, wacht = 0.0;
+	bool buur = false;                                    // hij kijkt naar een andere boot
 	double doel_x = 1.0, doel_y = 0.0, doel_z = 0.0;      // richting in de boot
 	Leven nu;
 	double snel_kijk = 0.0, snel_op = 0.0;
@@ -71,6 +76,10 @@ private:
 	Blik blik[PLEKKEN];
 	int gekleed = -1;
 	double koers = 0.0, draait = 0.0;
+	int groeter = 0, met = 0;              // wie er zwaait naar een andere boot (0: niemand), en met welke hand
+	double groet_t = 0.0, groet_rust = 4.0, groet_f = 0.0;
+	uint32_t lot = 0;
+	void groet(double dt, const Gevoel& g, int aantal, int nummer);
 	bool voer = false;
 	void zorg(const Lijf& mal, int nummer);
 };

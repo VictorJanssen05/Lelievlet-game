@@ -118,3 +118,5 @@ roepen("schaap",692900,[(0,3.7)],-15,"highpass=f=150",.1,uit=.5)
 roepen("haan",627335,[(2.1,3.9),(32.0,33.9),(46.8,48.7)],-15,"highpass=f=300",.08)
 # de luidklokken van de Sint-Lambertuskerk in Kralingen zijn Fis' (370 Hz) en Cis'' (554 Hz); deze twee zijn 402 en 594 Hz, dus iets trager
 roepen("kerkklok",390120,[(4,50)],-17,"asetrate=44100*.925,aresample=44100,highpass=f=150,lowpass=f=1900",3.0,uit=9.0)
+# --- de N302 bij Harderhaven ---
+lus("weg",632746,56,146,4,-26,"highpass=f=50,lowpass=f=5000")

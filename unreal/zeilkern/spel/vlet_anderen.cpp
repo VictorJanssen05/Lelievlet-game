@@ -115,6 +115,7 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 	const Tuig& t = tuigen[uit.schouw ? 1 : 0];
 	const double giek = std::atan2(-uit.giek.x.z, uit.giek.x.x);
 	g.om = {0.0, {uit.giek.plek.x, uit.giek.plek.y, giek, uit.giek_lang}, {absf(giek) / boten::GIEK_MAX, absf(giek) / boten::GIEK_MAX}, {t.roer.x, t.roer.y, t.roer.z}, {t.roer_as.x, t.roer_as.y, t.roer_as.z}, roer * t.maat.roer_max, true};      // hoe hun schoten staan zie je alleen aan de giek
+	zoek_buur(g, h);
 	m.volg(dt, houdingen, lijf, uit.schouw, roer, uit.aan_stuurboord ? 1 : 0, uit.scouts, g, uit.vloot);
 	m.wie[0].zichtbaar = uit.bemand;
 	if (uit.uiterlijk) m.kleed(uit.uiterlijk->zeiler);

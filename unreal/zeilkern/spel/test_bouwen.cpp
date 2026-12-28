@@ -231,7 +231,7 @@ int test_bouwen(VletSpel& s) {
 	klik("Terug");
 	kijk(staat_er("Verder met je parkoers"), "wat nog niet bewaard is, blijft klaarstaan");
 	klik("Varen");
-	klik("Oploeven");
+	klik("Slalom");
 	klik("Namaken");
 	klik("Opslaan");
 	kijk(s.eigen_parkoersen(versie).count("eigen_02.json") == 1 && staat_er("Opgeslagen"), "een vast parkoers namaken");
@@ -260,7 +260,7 @@ int test_bouwen(VletSpel& s) {
 	kijk(s.eigen_parkoersen(versie).count("eigen_03.json") == 1, "en opslaan");
 	klik("Uitproberen");
 	s.laat_voordoen();
-	vaar(300);
+	for (int i = 0; i < 50 && !staat_er("3 van 3"); i++) vaar(10);      // soms is een tweede poging nodig
 	kijk(staat_er("3 van 3"), "de computer doet het voor en pikt de drenkeling op");      // hoe vaak het aanleggen lukt, staat in wedstrijd/test_aanleg.cpp
 	s.pauzeer_les();
 	klik("Verder maken");

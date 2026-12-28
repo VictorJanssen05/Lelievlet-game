@@ -33,7 +33,7 @@ void overal(std::vector<Regel>& r) {
 std::vector<Regel> varen() {
 	std::vector<Regel> r = {{samen({ROER_BB, ROER_SB}), "stick", "sturen"}, {samen({GROOT_AAN, GROOT_VIER}), "RT  RB", "grootschoot strak, los"}, {samen({FOK_AAN, FOK_VIER}), "LT  LB", "fokkenschoot strak, los"},
 			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(IN_UIT), "X", "uitstappen als je vastligt"},
-			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "", "scouts aan boord"},
+			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "", "scouts aan boord"}, {toets_naam(NAAR_MOTORBOOT), "", "naar een RIB, en terug"},
 			{toets_naam(UITLEG_PIJLEN), "", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
 	overal(r);
 	return r;
@@ -41,7 +41,7 @@ std::vector<Regel> varen() {
 
 std::vector<Regel> lopen() {
 	std::vector<Regel> r = {{samen({LOOP_VOOR, LOOP_LINKS, LOOP_ACHTER, LOOP_RECHTS}, ""), "stick", "lopen"}, {toets_naam(RENNEN), "B", "rennen"}, {toets_naam(SPRINGEN), "A", "springen"},
-			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(GEBRUIKEN), "RB", "deur, touw of kar"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {"Muis", "R stick", "rondkijken"}};
+			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(GEBRUIKEN), "RB", "deur, touw of kar"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {toets_naam(NAAR_MOTORBOOT), "", "naar een RIB, en terug"}, {"Muis", "R stick", "rondkijken"}};
 	overal(r);
 	return r;
 }

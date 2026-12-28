@@ -30,7 +30,18 @@ std::vector<MeterDing> VletSpel::kaartje(double breed) const {
 		const Vector3 p = b->motorboten[b->aan_stuur].boot->plek();
 		jij = {p.x, p.z, b->motorboten[b->aan_stuur].boot->koers()};
 	} else jij = {vlet.x, vlet.z, b->vlet.get_compass_heading()};
-	if (b->te_voet || b->aan_stuur >= 0) stippen.push_back({vlet.x, vlet.z, vloot()[b->boot_nr].scherm});      // zo vind je je eigen boot terug
+	if (b->te_voet || b->aan_stuur >= 0) stippen.push_back({vlet.x, vlet.z, vloot()[b->boot_nr].scherm, "Je boot"});      // zo vind je je eigen boot terug
+	if (wil(KAARTJE) > 1.5) {      // op het grote kaartje ook waar de motorboten en de sluis liggen
+		for (size_t i = 0; i < b->motorboten.size(); i++) {
+			const Vector3 p = b->motorboten[i].boot->plek();
+			if (!b->motorboten[i].weg && static_cast<int>(i) != b->aan_stuur) stippen.push_back({p.x, p.z, kleur::DIM, b->motorboten[i].naam});
+		}
+		if (b->plas.route && !b->plas.route->sluizen.lijst.empty()) {      // de eerste sluis vanaf de plas ligt net naast de kaart: dan staat hij op de rand
+			const route::Sluis& s = b->plas.route->sluizen.lijst[0];
+			const double rand = b->minikaart.rand() - 14.0;
+			stippen.push_back({clampf((s.a.x + s.b.x) * 0.5, -rand, rand), clampf((s.a.y + s.b.y) * 0.5, -rand, rand), kleur::BLAUW, "Naar de sluis"});
+		}
+	}
 	return b->minikaart.beeld(breed, static_cast<int>(wil(KAARTJE)), jij, stippen, b->env.wind_vec());
 }
 

@@ -20,4 +20,16 @@ struct Aanlegmanier {
 	static Aanlegmanier kies(double hoek, double wind);
 };
 
+/// Aan lager wal bij harde wind: allebei de zeilen zakken op tijd, en de wind duwt hem het laatste stuk naar de steiger.
+struct Drijfmanier {
+	double vaart;                  // m/s die hij naast de aanlegplek nog heeft; negatief = hij is dan al eerder uitgevaren
+	double fok_neer;               // m voor de aanlegplek gaat de fok omlaag, wat zijn vaart ook is
+	double hoger;                  // graden die hij hoger stuurt dan de steiger ligt
+	double zwaard;                 // hoe ver het nog in het water is
+	/// hoek: graden tussen de steiger en de wind.
+	static Drijfmanier kies(double hoek);
+	/// Is het zo hard dat hij dit nodig heeft?
+	static bool nodig(double wind);
+};
+
 }  // namespace wedstrijd

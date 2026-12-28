@@ -1,4 +1,6 @@
 // Wat er om je heen is dat geluid maakt: riet, bomen, oever, masten, je eigen boot en andere motorboten. Hoe hard dat klinkt, staat in klanken.cpp.
+#include <iterator>
+
 #include "helling.h"
 #include "klus.h"
 #include "masten.h"
@@ -11,6 +13,7 @@ namespace {
 constexpr double BOOMVAK = 20.0;      // m
 constexpr double RONDKIJK = 0.25;     // s tussen twee keer rondkijken: zo snel verandert het niet
 constexpr double LOOPT[KLANKEN] = {1.0, 450.0, 380.0, 1.0};      // toeren: daaronder loopt de motor niet (geluid.h, Klank)
+constexpr double N302[][2] = {{-656.0, 161.5}, {-572.8, 234.8}, {-330.0, 425.0}, {-125.0, 550.0}, {130.0, 715.0}};      // Harderbrug (BGT, harderbrug.gd), het eiland, het aquaduct
 constexpr int64_t RIJ = 100000;
 int64_t boomvak(double x, double z) { return static_cast<int64_t>(std::floor(x / BOOMVAK)) * RIJ + static_cast<int64_t>(std::floor(z / BOOMVAK)); }
 
@@ -182,18 +185,38 @@ void VletSpel::Binnen::luister_anderen(KlankStand& s, double dt) {
 	}
 }
 
+/// Met de wind mee draagt geluid verder dan ertegenin. Pas ver weg merk je dat.
+double VletSpel::Binnen::draagt(const KlankStand& s, const Punt& van) {
+	const double x = s.oor.x - van.x, z = s.oor.z - van.z, ver = std::hypot(x, z);
+	if (ver < 1.0) return 1.0;
+	const Vector2 w = env.wind_vec_at(s.oor.x, s.oor.z, beeld.tijd);
+	return 1.0 + 0.5 * (w.x * x + w.y * z) / ver * smoothstep(1.0, 6.0, env.wind_speed) * smoothstep(50.0, 400.0, ver);
+}
+
 /// Strandjes, speelplekken en de kinderboerderij van OpenStreetMap (tools/kaart/bron/osm_land.json.gz), op hun echte plek aan de Kralingse Plas.
+/// Op Harderhaven het terrein van de zeilschool, en de N302 over de Harderbrug en door het aquaduct.
 void VletSpel::Binnen::luister_wal(KlankStand& s) {
-	static constexpr double SPEELT[][2] = {{-235.0, -601.0}, {-495.0, -265.0}, {-583.0, -286.0}, {-630.0, -470.0}, {646.0, -479.0}, {-516.0, 555.0}, {-726.0, 582.0}};
+	static constexpr double PLAS[][2] = {{-235.0, -601.0}, {-495.0, -265.0}, {-583.0, -286.0}, {-630.0, -470.0}, {646.0, -479.0}, {-516.0, 555.0}, {-726.0, 582.0}}, HAVEN[][2] = {{-392.0, -455.0}};
 	static constexpr double DE_KRAAL[2] = {-630.0, -470.0};
-	s.kinderen = 0.0;
-	if (!s.stad || plas.op_route(s.oor.x)) return;
-	for (const auto& p : SPEELT) {
-		const double hard = 1.0 - smoothstep(30.0, 320.0, std::hypot(p[0] - s.oor.x, p[1] - s.oor.z));
-		if (hard <= s.kinderen) continue;
-		s.kinderen = hard;
-		s.kinderen_plek = {p[0], 1.5, p[1]};
+	s.kinderen = s.weg = 0.0;
+	if (plas.route && plas.op_route(s.oor.x)) return;
+	const auto speelt = [&](const double (&p)[2]) {
+		const Punt plek{p[0], 1.5, p[1]};
+		const double hard = (1.0 - smoothstep(30.0, 320.0, std::hypot(p[0] - s.oor.x, p[1] - s.oor.z))) * draagt(s, plek);
+		if (hard > s.kinderen) s.kinderen = hard, s.kinderen_plek = plek;
+	};
+	if (!s.stad) {
+		for (const auto& p : HAVEN) speelt(p);
+		for (size_t i = 0; i + 1 < std::size(N302); i++) {
+			const Vector2 a(N302[i][0], N302[i][1]), b(N302[i + 1][0], N302[i + 1][1]), oor(s.oor.x, s.oor.z), ab = b - a;
+			const Vector2 p = a + ab * clampf((oor - a).dot(ab) / ab.dot(ab), 0.0, 1.0);
+			const Punt plek{p.x, i == 0 ? 8.0 : 1.0, p.y};
+			const double hard = (i < 2 ? 1.0 : 0.45) * afstand_deel(std::hypot(p.x - oor.x, p.y - oor.y), 60.0) * draagt(s, plek);      // door het aquaduct ligt hij diep in een betonnen bak
+			if (hard > s.weg) s.weg = hard, s.weg_plek = plek;
+		}
+		return;
 	}
+	for (const auto& p : PLAS) speelt(p);
 	s.dieren.push_back({KERK, {-122.0, 45.0, 1742.0}, false});      // de Sint-Lambertuskerk, op de plek van Wikipedia (51 55 12 N, 4 30 50 O)
 	s.dieren.push_back({BOERDERIJ, {DE_KRAAL[0], 1.0, DE_KRAAL[1]}, false});
 }
@@ -201,6 +224,14 @@ void VletSpel::Binnen::luister_wal(KlankStand& s) {
 /// Steen en beton om je heen: een brug boven je hoofd, of de muren van de kolk als het water laag staat.
 void VletSpel::Binnen::luister_hol(KlankStand& s) {
 	s.brug = s.hol = 0.0;
+	if (!s.stad) {      // de Harderbrug: 27 m breed, 7,2 m hoog, met pijlers van beton
+		const Vector2 a(N302[0][0], N302[0][1]), b(N302[1][0], N302[1][1]), oor(s.oor.x, s.oor.z), ab = b - a;
+		const double langs = clampf((oor - a).dot(ab) / ab.dot(ab), 0.0, 1.0), naast = maxf(0.0, (oor - (a + ab * langs)).length() - 13.6);
+		s.brug = 1.0 - smoothstep(0.0, 40.0, naast);
+		s.brug_plek = {(a.x + b.x) * 0.5, 8.5, (a.y + b.y) * 0.5};
+		s.hol = s.oor.y < 7.2 ? 1.0 - smoothstep(0.0, 4.0, naast) : 0.0;
+		return;
+	}
 	if (!plas.route || !plas.op_route(s.oor.x)) return;
 	const Vector2 hier(s.oor.x, s.oor.z);
 	double ver = 0.0;

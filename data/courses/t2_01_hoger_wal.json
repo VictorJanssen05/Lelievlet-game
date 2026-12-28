@@ -3,7 +3,7 @@
 	"name": "Aanleggen aan hoger wal",
 	"tier": 2,
 	"order": 1,
-	"description": "De wind waait van de steiger af (hoger wal). Kom ruim aan de wind schuin op de steiger af. Laat op tijd de schoten los zodat de zeilen killen, loef op en schiet uit tot je stil naast de steiger ligt (steiger aan bakboord, aan je loefzijde). Langzamer dan 0,4 m/s = 3 sterren.",
+	"description": "De wind waait van de steiger af. Dat heet hoger wal. Vaar schuin op de steiger af. Laat op tijd de schoten los en draai naar de wind toe. Zo rem je en lig je stil, met de steiger links van je. Hoe rustiger je aankomt, hoe meer sterren.",
 	"anchor": "start",
 	"wind": {"from_deg": 270, "bft": 3, "seed": 2201},
 	"start": {"x": 145.6, "z": 115.4, "heading_deg": 335},
