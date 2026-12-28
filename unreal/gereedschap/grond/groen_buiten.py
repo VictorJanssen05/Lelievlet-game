@@ -180,6 +180,30 @@ def wilgen(g, vast, huizen, zaad):
     return kronen(r, np.column_stack([x, z]), s, h, g.land(x, z), np.zeros(len(x), bool))
 
 
+def bosrand(g, bomen, vast, huizen, zaad):
+    """Bos tot aan het water waar de kaart alleen gras noemt, zoals op de eilanden: takken over het water, en struiken onder de voorste bomen, anders kijk je
+    tussen de stammen door."""
+    r = np.random.default_rng(zaad)
+    x, z = (q.ravel() + r.uniform(-0.4, 0.4, q.size) for q in rooster(g))
+    s = g.op(g.water, x, z, 1)
+    school = (x > SCHOOL[0]) & (x < SCHOOL[1]) & (z > SCHOOL[2]) & (z < SCHOOL[3])
+    goed = (s > 1.0) & (s < 14.0) & np.isin(g.op(g.soort, x, z, 2), [NR['gras'], NR['bosgrond'], NR['planten']]) & ~school
+    x, z, s = (q[goed] for q in (x, z, s))
+    boom = cKDTree(bomen)
+    goed = (boom.query_ball_point(np.column_stack([x, z]), 12.0, return_length=True) >= 5) & ~nabij(vast, x, z, STEIGER + 1.5) & ~nabij(huizen, x, z, HUIS)
+    x, z, s = (q[goed] for q in (x, z, s))
+    groepje, voor = vlekken(np.column_stack([x, z])), s < 5.5
+    rand = voor & (groepje > OPEN - 0.45)
+    h = np.interp(groepje, (OPEN - 0.45, 0.7), (3.4, 7.2)) * r.uniform(0.85, 1.2, len(x))
+    rijen = kronen(r, np.column_stack([x, z])[rand], s[rand], h[rand], g.land(x[rand], z[rand]), np.zeros(rand.sum(), bool))
+    onder = (r.random(len(x)) < 0.11) & (s > 3.0) & (boom.query(np.column_stack([x, z]))[0] > 1.2)
+    for a, b, c in zip(x[onder], g.land(x[onder], z[onder]), z[onder]):
+        nr, echt = (6, 4.2) if r.random() < 0.65 else (7, 5.1)
+        f = r.uniform(1.4, 3.4) / echt
+        rijen.append([nr] + [round(float(q), 2) for q in (a, b - 0.1, c, f, min(f * r.uniform(1.1, 1.5), 1.3), r.uniform(0, 360))])
+    return rijen
+
+
 def strook(g, h):
     """Alleen vakken met gras, voorbij de kaart van de plas (x < -1200)."""
     kop, gr = [], []
@@ -225,7 +249,7 @@ def main():
     h[kant] *= ~nabij(vast, x[kant], z[kant], 1.0)
     with open(os.path.join(BRON, 'harderhaven', 'graskaart.bin'), 'wb') as f:
         n = f.write(pak(np.round(h * 50).astype(np.uint8)))
-    r = struiken(g, bomen, vast, 12, 1.6) + wilgen(g, vast, huizen, 22) + bosjes(g, kant, vast, huizen, 32)
+    r = struiken(g, bomen, vast, 12, 1.6) + wilgen(g, vast, huizen, 22) + bosjes(g, kant, vast, huizen, 32) + bosrand(g, bomen, vast, huizen, 42)
     schrijf('harderhaven/struiken.json', r)
     print('Harderhaven:', int((h > 0).sum()), 'm2 gras,', n // 1024, 'kB,', len(r), 'struiken')
 
