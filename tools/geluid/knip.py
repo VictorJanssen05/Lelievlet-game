@@ -91,3 +91,13 @@ roepen("golfklap",451630,[(6.8,8.1),(14.3,15.7),(77.4,78.5),(103.9,105.0)],-14,"
 roepen("touw",145721,[(31.1,34.4),(36.0,40.0),(53.0,57.0)],-17,"highpass=f=250",.2)
 roepen("gijp_doek",428337,[(.15,.80)],-12,"highpass=f=50",.02)
 roepen("giek",800060,[(0,.80)],-14,"highpass=f=40",.01)
+# --- sluis, watervogels en werk aan boord, sinds 2026-12-28 ---
+lus("sluis_lek",829021,100,160,3,-28,"highpass=f=150")
+lus("wrik",525030,4.8,71,2,-31,"highpass=f=100")
+lus("hijs",585410,1,18,.4,-29,"highpass=f=150")
+roepen("zwaan",846652,[(.12,.50)],-18,"highpass=f=250,lowpass=f=5000",.05)
+roepen("gans",474952,[(5.6,6.4),(8.1,8.8),(14.2,15.9),(23.3,24.1)],-14,"highpass=f=300",.06)
+roepen("reiger",825293,[(5.0,5.6),(5.9,6.6),(7.1,7.8)],-15,"highpass=f=500",.08)
+roepen("stootwil",528425,[(4.0,4.4),(13.7,14.1),(15.1,15.6),(20.3,20.8)],-20,"highpass=f=200,lowpass=f=3500",.05)
+roepen("hoos",508178,[(.3,2.2),(10.7,12.3)],-16,"highpass=f=150",.06)
+roepen("anker",675781,[(8.6,12.2)],-14,"highpass=f=60",.3)

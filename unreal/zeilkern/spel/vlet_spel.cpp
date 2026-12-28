@@ -203,6 +203,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 Houding VletSpel::boot() const { return b->beeld.boot; }
 Houding VletSpel::deel(Deel d) const { return b->beeld.deel[d]; }
 const std::vector<Houding>& VletSpel::lijnen() const { return b->beeld.lijnen; }
+const Touw& VletSpel::schoot(int i) const { return b->beeld.schoot[i]; }
 const std::vector<Houding>& VletSpel::leuvers() const { return b->beeld.leuvers; }
 const Zeil& VletSpel::zeil(int nr) const { return b->beeld.zeil[nr]; }
 const ZeilVorm& VletSpel::zeilvorm(int nr) const { return b->vorm[nr]; }

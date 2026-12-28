@@ -18,4 +18,13 @@ struct Uiterlijk {
 	eigen::BootSchade& toon() { return leen ? *leen : schade; }
 };
 
+/// Hoe iemand die klust zijn gereedschap het vorige beeld vasthield (klusser_hand.cpp).
+struct Werkhand {
+	zeil::Basis stand;                     // in zijn eigen assen
+	double hoog = 0.0;                     // m boven zijn voeten: daar werkt hij aan de romp
+	Punt plek;                             // waar hij toen stond
+	double koers = 0.0;
+	int spul = -1;
+};
+
 }  // namespace vletspel

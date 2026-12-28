@@ -61,5 +61,16 @@ Sinds 2026-12-27 voor de Unreal-versie, dezelfde bron en licentie, nagekeken op 
 | `touw_1` tot 3 | [Mooring Rope](https://freesound.org/people/Rmutt/sounds/145721/) | Rmutt |
 | `gijp_doek_1` | [Canvas Dropcloth Snap 1](https://freesound.org/people/zembacraftworks/sounds/428337/) | zembacraftworks |
 | `giek_1` | [Woodshop Foley-108](https://freesound.org/people/CVLTIV8R/sounds/800060/) | CVLTIV8R |
+| `sluis_lek` | [WATRFlow_Outdoor, Canal, Lock, Filling Water](https://freesound.org/people/JW_Audio/sounds/829021/) | JW_Audio |
+| `wrik` | [oar](https://freesound.org/people/bruno.auzet/sounds/525030/) | bruno.auzet |
+| `hijs` | [Pulley_3](https://freesound.org/people/nome_diva/sounds/585410/) | nome_diva |
+| `zwaan_1` | [Waterfowl - Mute Swan; Three Grunts](https://freesound.org/people/TheKingOfGeeks360/sounds/846652/) | TheKingOfGeeks360 |
+| `gans_1` tot 4 | [Goose 2](https://freesound.org/people/sarena6487528/sounds/474952/) | sarena6487528 |
+| `reiger_1` tot 3 | [Haigur-1](https://freesound.org/people/inspire153/sounds/825293/) | inspire153 |
+| `stootwil_1` tot 4 | [Rubber_Squeak_Type_05](https://freesound.org/people/Sonicquinn/sounds/528425/) | Sonicquinn |
+| `hoos_1`, `hoos_2` | [Water Pouring Out of Bucket](https://freesound.org/people/Breviceps/sounds/508178/) | Breviceps |
+| `anker_1` | [S29-28 Anchor drops over side of boat](https://freesound.org/people/craigsmith/sounds/675781/) | craigsmith |
+
+`stootwil` is een natte rubberen sandaal: een opname van stootwillen zelf was er niet. De laatste negen zijn van 2026-12-28.
 
 `zeil_klapper` is wapperend wasgoed aan een lijn, want een kale opname van een klapperend zeil was er niet. `giek_1` is een klap op hout in een werkplaats.

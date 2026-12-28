@@ -19,6 +19,13 @@ struct Houding {
 	bool zichtbaar = true;
 };
 
+/// Een touw door deze punten, r m dik van het midden af. Er zijn er altijd evenveel.
+struct Touw {
+	std::vector<Punt> punten;
+	double r = 0.005;
+	bool zichtbaar = false;
+};
+
 struct Zeil {
 	std::vector<Punt> punten, normalen;      // (nu + 1) x (nv + 1), in de assen van de boot; normaal van de bakboordkant
 	std::vector<uint32_t> kleuren;           // 0xRRGGBBAA per punt: de druk op het zeil; leeg als die uit staat
@@ -106,7 +113,8 @@ struct SluisKant {
 	int sluis = 0;
 	Punt scharnier[2], lamp[2];
 	double draai[2] = {};
-	bool groen = false;
+	bool groen = false;          // je mag varen; anders brandt rood
+	bool klaar = false;          // rood en groen samen: de deuren gaan open, maak je klaar
 	double schuif = 0.0;         // hoe ver de schuiven in deze deuren open staan, 0..1
 	double verval = 0.0;         // m dat het water aan de ene kant van de deuren hoger staat
 	double water = 0.0;          // m boven de plas: het lage water, daar spuit een lek in

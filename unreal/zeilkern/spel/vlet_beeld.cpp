@@ -4,6 +4,9 @@
 
 namespace vletspel {
 
+static constexpr int BOCHT = 6;           // stukjes van een landvast
+static constexpr double ZAK = 0.5;        // m die hij hooguit doorhangt
+
 void VletSpel::Binnen::maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r) {
 	const Vector3 d = b - a;
 	const double lang = d.length();
@@ -62,17 +65,21 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	maak_leuvers(uit.leuvers, uit.zeil[1].punten);
 	maak_lijn(uit.lijnen, vec(uit.zeil[1].punten[static_cast<size_t>(nu)]), f.jib_lead_pt, 0.005);
 	uit.lijnen.back().zichtbaar &= fok_op;
-	maak_lijn(uit.lijnen, lijnen.empty() ? Vector3() : lijnen[0].a, hand[kant][0], 0.005);      // schoten in de hand
-	uit.lijnen.back().zichtbaar &= heeft_hand[kant][0] && vlet.main_hoist > 0.5;
-	maak_lijn(uit.lijnen, f.jib_lead_pt, hand[kant][1], 0.005);
-	uit.lijnen.back().zichtbaar &= heeft_hand[kant][1] && fok_op;
 
-	// de landvasten, altijd vier lijnen: Unreal maakt ze een keer aan
+	// de landvasten, altijd evenveel stukjes. Een lijn die langer is dan nodig hangt door
 	const Basis terug = vlet.get_boat_basis().inverse();
 	for (size_t i = 0; i < 2; i++) {
 		const bool er = i < landvasten.size(), om_bolder = er && landvasten[i].vlak > 0.0;      // in de sluis over de rand van de kade naar een bolder
 		const Vector3 wal = er ? terug * (landvasten[i].wal - vlet.pos) : Vector3();
-		maak_lijn(uit.lijnen, er ? landvasten[i].oog : Vector3(), wal, 0.008);
+		const Vector3 oog = er ? landvasten[i].oog : Vector3(), omlaag = terug * Vector3(0.0, -1.0, 0.0);
+		const double d = oog.distance_to(wal), zak = er ? minf(ZAK, std::sqrt(0.375 * d * maxf(landvasten[i].lang - d, 0.0))) : 0.0;
+		Vector3 vorige = oog;
+		for (int k = 1; k <= BOCHT; k++) {
+			const double deel = static_cast<double>(k) / BOCHT;
+			const Vector3 p = oog.lerp(wal, deel) + omlaag * (4.0 * zak * deel * (1.0 - deel));
+			maak_lijn(uit.lijnen, vorige, p, 0.008);
+			vorige = p;
+		}
 		maak_lijn(uit.lijnen, om_bolder ? wal : Vector3(), om_bolder ? terug * (landvasten[i].bolder - vlet.pos) : Vector3(), 0.008);
 	}
 
@@ -111,14 +118,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, g, boot_nr);
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
-	for (int i = 0; i < 2; i++) {      // allebei de schoten lopen naar de hand die ze vasthoudt
-		Houding& lijn = beeld.lijnen[lijnen.size() + 1 + static_cast<size_t>(i)];
-		const std::array<double, 3>& h = mensen.gang(i).schoot();
-		std::vector<Houding> een;
-		maak_lijn(een, i == 1 ? vlet.jib_cloth.jib_lead_pt : lijnen.empty() ? Vector3() : lijnen[0].a, Vector3(h[0], h[1], h[2]), 0.005);
-		een[0].zichtbaar &= lijn.zichtbaar && mensen.gang(i).houdt_schoot() && i < nieuw.aan_boord;
-		lijn = een[0];
-	}
+	maak_schoten(dt);
 	maak_anderen(t, dt);
 }
 

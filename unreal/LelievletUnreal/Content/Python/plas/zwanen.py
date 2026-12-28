@@ -14,6 +14,23 @@ MATEN = {"zwaan": (98.6, 56.3, 86.8), "eend": (50.1, 22.3, 39.1), "gans": (85.5,
 def zwanen():
     for naam, maat in MATEN.items():
         probeer(naam, vogel, naam, maat)
+    probeer("eend_vrouw", ander_kleed, "eend", "eend_vrouw")
+
+
+def ander_kleed(van, naam):
+    """Hetzelfde model met een andere kleurplaat (gereedschap/vogels/verenkleed.py)."""
+    pad = MAP + "/vlet/" + naam
+    stof = verfstof("M_" + naam, plaatje(naam + "_kleur", ".jpg"), 0.6, relief=plaatje(van + "_relief", ".jpg"), skelet=True)
+    if eal.does_asset_exist(pad):
+        eal.delete_asset(pad)
+    k = eal.duplicate_asset(MAP + "/vlet/" + van, pad)
+    if not k:
+        raise RuntimeError("kon %s niet maken van %s" % (naam, van))
+    vakken = list(k.get_editor_property("materials"))
+    for vak in vakken:
+        vak.set_editor_property("material_interface", stof)
+    k.set_editor_property("materials", vakken)
+    eal.save_loaded_asset(k)
 
 
 def vogel(naam, hoort):

@@ -51,7 +51,7 @@ bool Zwanen::zet(const Water& water, int soort, const Vector2& bij, double van, 
 		const int eerste = static_cast<int>(zwanen.size());
 		for (int i = 0; i < s.groep; i++) {
 			Zwaan z;
-			z.soort = soort;
+			z.soort = soort == WaterVogel::EEND && zwanen.size() % 2 == 1 ? static_cast<int>(WaterVogel::EEND_VROUW) : soort;      // mannetjes en vrouwtjes om en om
 			z.plek = p + richting(hoek + (i % 2 == 0 ? 0.0 : 1.0)) * (s.samen * i * 0.8);
 			z.thuis = p;
 			z.partner = i == 0 ? -1 : i < 3 ? eerste : eerste + i - 2;      // in een V: om en om links en rechts
@@ -77,6 +77,7 @@ void Zwanen::begin(const Water& water, const Vector2& start, double half, uint32
 	dobbel = zaad;
 	tijd = 1e-6;
 	for (int soort = 0; soort < WaterVogel::SOORTEN; soort++) {
+		if (WaterVogel::van(soort).groepen == 0) continue;
 		zet(water, soort, start, 40.0, 130.0 + 25.0 * soort);
 		for (int i = 1; i < WaterVogel::van(soort).groepen; i++) zet(water, soort, Vector2(), 0.0, half);
 	}

@@ -186,7 +186,7 @@ struct FVletHelling
 	bool bFoto = false;                // -loodsfoto
 };
 
-/// De twee sluizen van de vaarroute (VletSluis.cpp, geluid in VletGeluid.cpp).
+/// De twee sluizen van de vaarroute (VletSluis.cpp, geluid in zeilkern/spel/klanken.cpp).
 USTRUCT()
 struct FVletSluis
 {
@@ -201,8 +201,4 @@ struct FVletSluis
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ramen;          // het licht achter de ramen (VletSluisRamen.cpp)
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RaamStof; // een per strook, van onder naar boven
 	UPROPERTY() TObjectPtr<UPointLightComponent> RaamLamp;           // wat er door de erker op de kade valt
-	UPROPERTY() TObjectPtr<UAudioComponent> Water;
-	UPROPERTY() TObjectPtr<UAudioComponent> Deur;
-	UPROPERTY() TObjectPtr<USoundWave> Klap;
-	float DeurHard = 0.0f;                                           // hoe hard de deur nu klinkt
 };

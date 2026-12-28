@@ -37,13 +37,15 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Klanken klanken;               // wat je om je heen hoort (vlet_klank.cpp)
 	KlankStand klankstand;
 	std::unordered_map<int64_t, float> bomen;      // hoeveel er per vak staan
-	double klank_tijd = 0.0, klank_wacht = 0.0;
+	double klank_tijd = 0.0, klank_wacht = 0.0, klank_hijs = 0.0;
 	void tel_bomen(const Variant& scene);
 	void kijk_rond(KlankStand& s);
 	void luister(const Punt& oor, int dag);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
+	Vector3 schoot_hand[2];        // waar ze hun schoot het laatst vasthielden, en hoe ver ze hem vasthebben
+	double schoot_vast[2] = {};
 	PackedFloat32Array rimpel;
 	double rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
 	int stappen = 0, vlaag_rij = 0;
@@ -158,6 +160,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int kan_vast();
 	void wissel_vast();
 	void trek_lijnen();
+	void houd_lijnen(const std::vector<double>& boven);
+	double lijn_haal = 0.0;       // -1 doorhalen .. 1 vieren
+	bool hulp_lijnen = false;     // de bemanning houdt de lijnen bij
 	double tot_boot();
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();
@@ -196,7 +201,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
 	void meters_sleep();
 	void meng_motorboten(double t, double dt);
-	void zet_schipper(MotorBeeld& uit, int nr, double dt);
+	void zet_schipper(MotorBeeld& uit, int nr, double dt, const std::vector<Stand3>& delen, const double* waarden);
 	void meters_motorboot();
 	void wissel_uitleg(uint32_t wat);
 	void maak_uitleg(double dt);
@@ -235,6 +240,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
 	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
+	void maak_schoten(double dt);
 	void maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const;
 	void maak_banden(Beeld& uit) const;
 	void langs_mast(std::vector<Vector3>& v, double mx) const;

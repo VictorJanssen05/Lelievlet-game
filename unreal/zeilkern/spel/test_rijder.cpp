@@ -1,0 +1,126 @@
+// Aan het stuur van elke motorboot: het stuur gaat van de ene kant naar de andere en de hendel heen en weer. Zijn handen blijven eraan, en niets schokt.
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <map>
+#include <sstream>
+
+#include "bemanning.h"
+#include "test_rijder.h"
+
+namespace vletspel {
+
+namespace {
+struct Deel { Vector3 plek, as; double maal = 0.0; bool er = false; };
+Vector3 drie(const Variant& v) { return Vector3(getal(v[0]), getal(v[1]), getal(v[2])); }
+Stand3 los(const Vector3& p) { return {Basis(), p}; }
+std::string lees(const std::string& pad) {
+	std::ifstream f(pad, std::ios::binary);
+	std::ostringstream t;
+	t << f.rdbuf();
+	return t.str();
+}
+}
+
+ProefVaart proefvaart(const Variant& boot, double t, double hoogste) {
+	std::map<std::string, Deel> delen;
+	for (const Variant& d : boot["delen"]) {
+		Deel q{drie(d["plek"]), Vector3(0.0, 1.0, 0.0), 0.0, true};
+		for (const Variant& r : d["draai"]) if (const std::string wat = r["wat"].tekst(); wat == "roer" || wat == "hendel") q.as = drie(r["as"]), q.maal = getal(r["maal"]);
+		delen[d["deel"].tekst()] = q;
+	}
+	ProefVaart uit;
+	const bool wiel = delen["wiel"].er;
+	const Deel &s = delen[wiel ? "wiel" : "motor"], &h = delen[delen["hendel"].er ? "hendel" : "handel"];
+	const double x = std::fmod(t, 24.0);      // recht, naar stuurboord, naar bakboord, recht
+	uit.roer = hoogste * (x < 4.0 ? 0.0 : x < 8.0 ? (x - 4.0) / 4.0 : x < 16.0 ? 1.0 - (x - 8.0) / 4.0 : x < 20.0 ? -1.0 + (x - 16.0) / 4.0 : 0.0);
+	uit.gas = clampf(std::sin(t * 0.4) * 3.0, -1.0, 1.0);
+	const Vector3 man = delen["man"].plek;
+	uit.man = man;
+	uit.stuur = {Basis(s.as.normalized(), s.maal * uit.roer), s.plek};
+	uit.w.soort = wiel ? Stuurwerk::WIEL : Stuurwerk::STOK;
+	uit.w.rust = los(s.plek - man);
+	uit.w.nu = wiel ? uit.w.rust : Stand3{uit.stuur.basis, s.plek - man};
+	uit.w.as = s.as;
+	uit.w.hoek = s.maal * uit.roer;
+	uit.w.gas = uit.gas;
+	uit.w.hoog = 0.12 * std::sin(t * 2.2);
+	uit.w.helling = 0.10 * std::sin(t * 0.9);
+	if (const Hendel* q = hendel_van(boot["sleutel"].tekst()); q && h.er) {
+		uit.w.hendel = true;
+		uit.w.hendel_vast = q->vast;
+		uit.w.opzij = q->opzij;
+		uit.hendel = {Basis(h.as.normalized(), h.maal * uit.gas), h.plek};
+		uit.w.knop = uit.hendel * q->knop - man;
+	}
+	return uit;
+}
+
+int toets_rijder(const std::string& bron) {
+	int fouten = 0;
+	AanBoord houding;
+	Lijf mal;
+	if (!houding.lees(lees(bron + "/aan_boord.json"), lees(bron + "/aan_boord.bin")).empty() || !mal.lees(lees(bron + "/te_voet.json"), lees(bron + "/te_voet.bin")).empty()) return 1;
+	mal.lees_gebaren(lees(bron + "/gebaren.json"), lees(bron + "/gebaren.bin"));
+	std::vector<Variant> boten;
+	for (const char* waar : {"/motorboot_beeld.json", "/harderhaven/motorboot_beeld.json"}) {
+		const Variant beeld = Variant::lees_json(lees(bron + waar));
+		for (const Variant& b : beeld["boten"]) if (std::none_of(boten.begin(), boten.end(), [&](const Variant& q) { return q["sleutel"].tekst() == b["sleutel"].tekst(); })) boten.push_back(b);
+	}
+	const auto kijk = [&](bool goed, const std::string& wat, double a, double b) {
+		if (!goed) fouten++;
+		std::printf("%s aan het stuur, %s (%.3f, %.3f)\n", goed ? "[GOED]" : "[FOUT]", wat.c_str(), a, b);
+	};
+	constexpr double DT = 1.0 / 60.0;
+	for (const Variant& boot : boten) {
+		const std::string naam = boot["sleutel"].tekst();
+		const auto basis = houding.motor.find(naam);
+		if (basis == houding.motor.end()) continue;
+		const bool stok = naam == "rib" || naam == "whaly" || naam == "animal";
+		Bemanning m;
+		double schok = 0.0, ernaast = 0.0, geen = 0.0, voet = 0.0, zij = 0.0, veer[2] = {9.0, -9.0}, gegrepen = 0.0;
+		std::vector<float> was;
+		std::array<double, 3> enkel{};
+		Vector3 rust;
+		for (int i = 0; i < 48 * 60; i++) {
+			const ProefVaart p = proefvaart(boot, i * DT, stok ? 0.6 : 1.0);
+			Gevoel g{p.w.helling, 0.0, 0.0};
+			m.stuur_motor(DT, basis->second, mal, g, 5, p.w);
+			const std::vector<float>&punten = m.wie[0].lijf->punten(), &s = m.wie[0].lijf->stand_nu();
+			if (!was.empty()) for (size_t k = 0; k < punten.size(); k++) schok = std::fmax(schok, std::fabs(punten[k] - was[k]));
+			was = punten;
+			const auto e = mal.enkel_in(s, 0);
+			if (i == 0) enkel = e;
+			voet = std::fmax(voet, std::hypot(e[0] - enkel[0], e[1] - enkel[1], e[2] - enkel[2]));
+			const double hoog = mal.heup_in(s)[1];
+			veer[0] = std::fmin(veer[0], hoog);
+			veer[1] = std::fmax(veer[1], hoog);
+			// elke hand die vast is zit op het wiel (even ver van de as) of op dezelfde plek van de helmstok
+			int vast = 0;
+			for (int k = stok ? 1 : 0; k < 2; k++) {
+				const auto q = mal.palm_in(s, k);
+				const Vector3 daar = Vector3(q[0], q[1], q[2]) + p.man, op = p.stuur.basis.transposed() * (daar - p.stuur.plek);
+				const auto r0 = mal.palm_in(basis->second, k);
+				const Vector3 eerst = Vector3(r0[0], r0[1], r0[2]) + p.man - p.stuur.plek, as = p.w.as.normalized();
+				const auto straal = [&](const Vector3& v) { return (v - as * v.dot(as)).length(); };
+				const double los = m.aan_motor().los(k), mis = stok ? op.distance_to(eerst) : std::hypot(straal(op) - straal(eerst), (op - eerst).dot(as));
+				if (los <= 0.0) ernaast = std::fmax(ernaast, mis);
+				const bool gas = k == 1 && p.w.hendel && los >= 1.0 && daar.distance_to(p.w.knop + p.man) < 0.03;
+				if (gas) gegrepen += DT;
+				if (los <= 0.0 || gas) vast++;
+				zij = std::fmax(zij, k == 0 ? q[2] : -q[2]);
+			}
+			geen += vast == 0 ? DT : 0.0;
+		}
+		kijk(schok < 0.12, naam + ": niets schokt, grootste stap per beeld in m", schok, 0.0);
+		kijk(ernaast < 0.03, naam + ": zijn handen zitten echt op het stuur, m ernaast", ernaast, 0.0);
+		kijk(geen < 0.05, naam + ": er is altijd een hand aan het stuur of de hendel, s zonder", geen, 0.0);
+		kijk(voet < (naam == "avontuur" ? 0.50 : 0.09), naam + ": zijn voeten blijven op hun plek, op een klein stapje na, m", voet, 0.0);
+		if (!stok) kijk(veer[1] - veer[0] > 0.03, naam + ": hij veert mee met de golven, m", veer[1] - veer[0], 0.0);
+		if (!stok) kijk(gegrepen > 5.0, naam + ": hij pakt de gashendel, s", gegrepen, 0.0);
+	}
+	return fouten;
+}
+
+}  // namespace vletspel
