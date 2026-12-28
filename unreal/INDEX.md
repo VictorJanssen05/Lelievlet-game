@@ -247,7 +247,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bergsluis: de duwstang uit de witte kast die een deur open en dicht duwt | `gereedschap/sluis/bergkade.py`, `spel/vlet_sluis.cpp` | `stang`, `STANG_UIT`, `sluisdeuren` |
 | Kralingseverlaat: de witte cilinders die de deuren duwen | `gereedschap/sluis/kade.py`, `spel/vlet_sluis.cpp` | `cilinder`, `cilindervoeten`; `STANG_UIT`, `sluisdeuren` |
 | Tegels op de kades en het terras van de sluizen, geen twee even licht | `Python/plas/sluis.py` | `TEGELS`, `stof` |
-| Tekst op de borden bij het Kralingseverlaat | `gereedschap/sluis/letters.py`, in `brug.py` (`brug`) en `huisjes.py` (`borden`) | `schrijf` |
+| Tekst op de borden bij het Kralingseverlaat | `gereedschap/sluis/letters.py`, gebruikt in `gereedschap/sluis/brug.py` en `gereedschap/sluis/huisjes.py` | `schrijf` |
 | Tuin van het sluishuis en het groene prieel naast de Langepadbrug | `gereedschap/sluis/tuin.py`, struiken in `gereedschap/sluis/heesters.py` | `tuin`, `schuur`, `vlonder`, `prieel`, `talud`; `TUIN`, `HAAG` |
 | Bergsluis: het betegelde erf om het huisje, en gras tot aan de kade | `gereedschap/sluis/bergkade.py`, `gereedschap/sluis/grondkaart.py` | `erf`, `HELLING`; `vlakken` |
 | Bergsluis: lichtmasten, leuningen, witte kasten van de deuren, bedieningshuisje | `gereedschap/sluis/bergkade.py` | `MASTEN`, `KAST`, `KOP`, `H0` |
