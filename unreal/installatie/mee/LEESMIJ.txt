@@ -1,0 +1,60 @@
+﻿LELIEVLET
+=========
+
+Zeilen met een lelievlet op de Kralingse Plas in Rotterdam en bij de
+zeilschool in Harderhaven.
+
+INSTALLEREN
+  1. Download Lelievlet.exe en dubbelklik erop.
+  2. Zegt Windows "Windows heeft uw pc beschermd"? Klik op "Meer informatie"
+     en dan op "Toch uitvoeren". Dat hoeft maar een keer.
+  3. Wacht tot het spel binnen is. Daarna start het vanzelf.
+  Je hebt geen beheerder nodig. Op je bureaublad komt een snelkoppeling.
+  Het spel haalt bij het starten zelf de nieuwste versie op. Zonder internet
+  start de versie die je al hebt.
+
+WAT HEB JE NODIG
+  Windows 10 of 11 en een videokaart die DirectX 12 (Shader Model 6) kan.
+  Het spel is gemaakt op een computer met een RTX 2080 SUPER. Op een gewone
+  laptop is het nog niet geprobeerd.
+  Loopt het niet soepel? Zet in het startmenu "Beeld" op Snel.
+
+BEGINNEN
+  Nieuw? Kies in het startmenu "Zeillessen" en begin bij "Begin hier".
+
+TOETSEN IN DE VLET
+  A / D      sturen
+  W / S      grootschoot aantrekken / vieren
+  Q / E      fokkenschoot aantrekken / vieren
+  F          fok over
+  Z          zwaard op en neer
+  7 / 8      grootzeil / fok strijken of hijsen
+  C          andere camera
+  Tab        kaartje
+  R          opnieuw beginnen
+  Enter      in- en uitstappen
+  H          alle toetsen in beeld
+  In Instellingen kun je de toetsen veranderen. Een controller werkt ook.
+
+IN EEN MOTORBOOT
+  W / S      gas vooruit / achteruit
+  A / D      sturen
+  9          vastmaken of losgooien
+
+SAMEN ZEILEN
+  Op dezelfde wifi: een van jullie zet via "Samen zeilen" een spel open, de
+  anderen kiezen het in de lijst. Vraagt Windows om toestemming voor het
+  netwerk, kies dan "Toestaan". Iedereen moet dezelfde versie hebben.
+
+VERWIJDEREN
+  Windows-instellingen, Apps, Lelievlet, Verwijderen. Wat je gehaald hebt
+  blijft bewaard.
+
+VOORWAARDEN
+  Dit spel is gratis. Je mag het spelen en er is geen garantie: het wordt
+  geleverd zoals het is, zonder enige toezegging, en de makers en Epic Games
+  zijn niet aansprakelijk voor schade door het gebruik.
+  In het echt zeilen leer je op het water, met een zwemvest aan en met iemand
+  erbij die het kan.
+
+Wie en wat er nog meer in zit: BRONNEN.txt
