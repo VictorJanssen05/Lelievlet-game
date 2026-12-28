@@ -42,6 +42,17 @@ int test_wedstrijd(VletSpel& s) {
 	kijk(staat_er("Tegen 2 boten") && !staat_er("Doe het voor"), "uitleg met het aantal boten");
 	klik("Tegen 2");
 	kijk(staat_er("Tegen 3 boten") && s.anderen().empty(), "een tik geeft een boot erbij");
+	klik("Geen voorsprong");
+	klik("Zelf varen");
+	vaar(50);
+	const bool wacht = !staat_er("Nu mogen");
+	vaar(41);
+	kijk(wacht && staat_er("Nu mogen de andere boten ook!"), "een minuut voorsprong: de anderen starten later");
+	s.pauzeer_les();
+	klik("Uitleg en kaart");
+	klik("1 minuut");
+	klik("2 minuten");
+	kijk(staat_er("Geen voorsprong"), "en weer zonder voorsprong");
 	klik("Zelf varen");
 	vaar(1);
 	kijk(s.anderen().size() == 3 && staat_er("tot de toeter"), "drie boten achter de lijn, en aftellen");
@@ -81,6 +92,20 @@ int test_wedstrijd(VletSpel& s) {
 	kijk(s.voortgang() == was, "niet gefinisht telt niet");
 	s.begin_parkoers("T1-01", false);
 	vaar(6);
+	const auto tip = [&] { return s.meters().zeiltip == ZeilTip::IN_WIND_LINKS || s.meters().zeiltip == ZeilTip::IN_WIND_RECHTS; };
+	bool stil = false;
+	for (int i = 0; i < 60 * 90 && !stil; i++) {      // boeg in de wind, met de fok los
+		Invoer in;
+		in.grootschoot = -1.0;
+		in.fokkenschoot = 1.0;
+		in.roer = std::fmax(-1.0, std::fmin(1.0, s.meters().wind_hoek / 10.0));
+		s.verder(1.0 / 60.0, in);
+		stil = tip();
+	}
+	kijk(stil, "stil in de wind tijdens een parkoers: een tip");
+	s.begin_parkoers("T1-01", false);
+	vaar(6);
+	kijk(!tip(), "opnieuw begonnen: geen tip");
 	const Houding daar = s.boot();
 	const double vaart = s.meters().vaart_ms;
 	s.pauzeer_les();

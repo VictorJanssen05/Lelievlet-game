@@ -29,7 +29,8 @@ BootStand meng(const BootStand& a, const BootStand& b, double t) {
 	return u;
 }
 
-RaceSpel::RaceSpel(const Baan& baan, int aantal, BoatPhysics& boot, EnvState& weer, const LakeData& plas, int eigen_boot) : race(baan, aantal, weer, &plas, eigen_boot), phys(boot), env(weer) {
+RaceSpel::RaceSpel(const Baan& baan, int aantal, BoatPhysics& boot, EnvState& weer, const LakeData& plas, int eigen_boot, double voorsprong) : race(baan, aantal, weer, &plas, eigen_boot), phys(boot), env(weer) {
+	race.voorsprong = voorsprong;
 	was = Vector2(phys.pos.x, phys.pos.z);
 	vorig = nieuw = standen();
 	leg_in_de_weg();
@@ -85,7 +86,11 @@ std::vector<RaceSpel::Nieuws> RaceSpel::stap(double dt, bool klap) {
 	race.stap(dt, ik);
 	if (race.gestart() && !getoeterd) {
 		getoeterd = true;
-		uit.push_back({"goed", "Start! Vaar over de startlijn.", 0.0});
+		uit.push_back({"goed", race.voorsprong > 0.0 ? "Start! De andere boten wachten nog even." : "Start! Vaar over de startlijn.", 0.0});
+	}
+	if (race.voorsprong > 0.0 && !los && race.tijd() >= race.voorsprong) {
+		los = true;
+		uit.push_back({"let_op", "Nu mogen de andere boten ook!", 0.0});
 	}
 	kijk_t -= dt;
 	if (kijk_t <= 0.0) {

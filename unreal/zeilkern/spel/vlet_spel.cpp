@@ -15,10 +15,13 @@ static constexpr int MAX_STAPPEN = 4;      // op een trage computer gaat het spe
 
 ZeilKoers VletSpel::Binnen::zeil_koers() {
 	ZeilKoers k;
-	k.er = !bezig() && !ponton.bezig() && meters.grootzeil_op;
+	// in een parkoers alleen de tip om uit de wind te komen, en niet waar stilliggen de opdracht is
+	const wedstrijd::Poort* doel = baan.bezig() && baan.gestart() && !baan.voordoen ? baan.verloop().doel() : nullptr;
+	const bool onderweg = doel && doel->soort != wedstrijd::Poort::AANLEG && doel->soort != wedstrijd::Poort::DRENKELING;
+	k.er = (!bezig() || onderweg) && !ponton.bezig() && meters.grootzeil_op;
 	k.rel = rad_to_deg(wrapf(vlet.get_compass_heading() - vlet.wind_van, -GD_PI, GD_PI));
 	k.schoot = meters.grootschoot;
-	k.ruimte = klemmen.hier.is_empty();
+	k.ruimte = !bezig() && klemmen.hier.is_empty();
 	return k;
 }
 

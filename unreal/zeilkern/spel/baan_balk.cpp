@@ -25,6 +25,11 @@ static std::string wat_nu(const Poort& p) {
 	}
 }
 
+/// Ligt het doel zo ver tegen de wind in dat je er niet recht heen kunt?
+static bool in_de_wind(const Vector2& d, double wind_van) {
+	return d.length() > 20.0 && absf(wrapf(std::atan2(getal(d.x), -getal(d.y)) - wind_van, -GD_PI, GD_PI)) < deg_to_rad(44.0);
+}
+
 void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 	if (!spel.bezig()) return;
 	const BaanLoop& loop = spel.verloop();
@@ -35,7 +40,7 @@ void BaanScherm::balk(double breed, double kijk_x, double kijk_z) {
 	if (const Poort* p = loop.doel(); p && spel.doel(waar)) {
 		const Vector2 d = waar - spel.plek();
 		doel_pijl(doek, x + 64.0, 68.0, rad_to_deg(std::atan2(getal(d.x), -getal(d.y)) - std::atan2(kijk_x, -kijk_z)), d.length());
-		doek.tekst(x + 124, 32, p->naam + (p->naam.empty() ? "" : "   ") + std::to_string(loop.volgende + 1) + " van " + std::to_string(loop.baan.poorten.size()), GEEL, 24);
+		doek.tekst(x + 124, 32, p->naam + (p->naam.empty() ? "" : "   ") + std::to_string(loop.volgende + 1) + " van " + std::to_string(loop.baan.poorten.size()) + (in_de_wind(d, loop.baan.wind_van) ? "   In de wind: vaar zigzag" : ""), GEEL, 24);
 		doek.blok(x + 124, 66, b - 360.0, wat_nu(*p), WIT, 30);
 	} else {
 		doek.tekst(x + 40, 56, "Klaar!", WIT, 40);
