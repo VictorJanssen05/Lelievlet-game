@@ -16,6 +16,10 @@ struct Wolkkleur { double r = 1.0, g = 1.0, b = 1.0; };
 /// wit: hoeveel van de kleur eruit gaat, 0 niets en 1 alles.
 Wolkkleur wolkkleur(double zonhoogte, double wit = 0.75);
 
+/// Hoeveel keer het licht van de lucht zelf. Bij avondzon mengt Unreal het warm van de horizon en het blauw erboven tot groen; dit maakt er warm van.
+/// Met een hoge zon, en bij zonsopkomst en schemering, blijft de lucht zoals hij is. warm: 0 niets, 1 gewoon.
+Wolkkleur luchtkleur(double zonhoogte, double warm = 1.0);
+
 struct Wolkendek {
 	double bedekking = 0.0;      // deel van de lucht, 0..1
 	double onder = 0.0, dik = 0.0;      // m
