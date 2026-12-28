@@ -1,4 +1,5 @@
-"""Zet op de grondkaart bij de Bergsluis gras tot onder de kade en onder het erf (Bron/kaartgrond/route_*_soort.png), en haalt gras uit de tegels bij het Kralingseverlaat.
+"""Zet op de grondkaart bij de Bergsluis gras tot onder de kade en onder het erf (Bron/kaartgrond/route_*_soort.png), haalt gras uit de tegels bij het Kralingseverlaat
+en geeft het pad langs de Bergsluis zijn eigen kleur (route_tint.jpg).
 
     python3 unreal/gereedschap/sluis/grondkaart.py
 De kaart heeft vakjes van een halve meter: naast de kade en om het erf bleef daardoor een golvende rand tegels over. De tegels zelf liggen in het
@@ -17,6 +18,8 @@ from maat import BRON, sluizen
 from tuin import OPRIT, PRIEEL, SCHUUR, TERRAS, VLONDER
 
 VAK, VAK_X, N = 250.0, 50.0, 512      # zie gereedschap/grond/kaartgrond.py
+OM_DE_SLUIS = (45.0, 32.0)            # m voorbij de deuren, en naar de kant van het gebouw
+PAD_KLEUR = (1.49, 1.63)              # groen en blauw ten opzichte van rood in de tint: de klinkers zijn hier grijsbeige (luchtfoto: 121, 114, 102), niet rood
 OVER = 0.9                            # m: zo ver steekt het gras buiten de tegels uit
 
 
@@ -65,14 +68,36 @@ def geen_gras():
             f.write(pak(k))
 
 
+def pad_kleur(vakjes):
+    """De tint van de klinkers rond de sluis. vakjes: x, z en of er klinkers liggen, van elk vakje van een halve meter."""
+    pad = os.path.join(BRON, "kaartgrond", "route_tint.jpg")
+    t = np.asarray(Image.open(pad).convert("RGB")).astype(float)
+    h, b = t.shape[:2]
+    i, j = ((vakjes[0] + 5950.0) * b / 4750.0).astype(int), ((vakjes[1] + 1000.0) * h / 4250.0).astype(int)      # TINT in Python/plas/kaartgrond.py
+    deel, n = (np.bincount(j * b + i, w, h * b).reshape(h, b) for w in (vakjes[2], np.ones(len(i))))
+    vol = np.clip((deel / np.maximum(n, 1.0) - 0.4) / 0.45, 0.0, 1.0)[..., None]      # op de rand minder, anders krijgt het gras ernaast een felle zoom
+    k = vol[..., 0] > 0.9
+    if np.median(t[k][:, 1] / t[k][:, 0]) > 1.2:
+        return      # al gedaan
+    t += (np.minimum(t[..., :1] * np.array([1.0, *PAD_KLEUR]), 255.0) - t) * vol
+    Image.fromarray(t.astype(np.uint8)).save(pad, quality=92, subsampling=0)
+    print("route_tint: %d vakjes klinkers" % k.sum())
+
+
 def main():
     geen_gras()
+    vakjes = []
     s = sluizen()[1]
     for pad in glob.glob(os.path.join(BRON, "kaartgrond", "route_*_soort.png")):
         i, j = map(int, re.findall(r"route_(\d+)_(\d+)_", pad)[0])
         m = (np.arange(N) + 0.5) * VAK / N
         x, z = np.meshgrid((i - 100) * VAK + VAK_X + m, (j - 100) * VAK + m)
         l, d = (x - s.a[0]) * s.r[0] + (z - s.a[1]) * s.r[1], (x - s.a[0]) * s.q[0] + (z - s.a[1]) * s.q[1]
+        rond = (l > -OM_DE_SLUIS[0]) & (l < s.lang + OM_DE_SLUIS[0]) & (d < 0.0) & (d > -OM_DE_SLUIS[1])
+        if rond.any():
+            t = np.asarray(Image.open(pad).convert("RGB")).astype(int)
+            klinkers = (t[..., 0] < 128) & (t[..., 1] < 128) & (abs(t[..., 2] - 85) < 20)
+            vakjes.append(np.stack([x[rond], z[rond], klinkers[rond]]))
         k = np.zeros(x.shape, bool)
         for (l0, l1), (d0, d1) in vlakken(s):
             k |= (l > l0) & (l < l1) & (d > d0 - OVER) & (d < d1 + OVER) if d0 < 0 else (l > l0 - OVER) & (l < l1 + OVER) & (d > d0) & (d < d1 + OVER)
@@ -84,6 +109,7 @@ def main():
         if anders:
             Image.fromarray(t).save(pad)
         print(os.path.basename(pad), "%d vakjes gras" % anders)
+    pad_kleur(np.concatenate(vakjes, 1))
 
 
 if __name__ == "__main__":

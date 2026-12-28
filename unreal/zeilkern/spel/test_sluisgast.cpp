@@ -151,5 +151,39 @@ int test_sluisgast(const std::string& spel) {
 		geweigerd = s.meters().bericht.find("tussen de deuren") != std::string::npos;
 	}
 	meld(geweigerd, "met hem tussen de deuren werkt de sluis niet", geweigerd, 0.0);
+
+	// jij ligt met de RIB midden in de korte kolk: achter je past hij er niet bij. Hij gaat weer naar buiten, en dan werkt de sluis
+	const route::Sluis& kort = kaart.lijst[0];
+	const auto leg_kort = [&](double l, double d) {
+		const zeil::Vector2 p = kort.a + kort.r * l + kort.q * d;
+		s.leg_motorboot(0, p.x, p.y, std::atan2(kort.r.x, -zeil::getal(kort.r.y)) * 180.0 / 3.14159265);
+	};
+	const auto vaar = [&](double seconden, bool druk) {
+		for (int i = 0; i < seconden * 60; i++) {
+			in = Invoer();
+			in.sluis = druk && i == 0;
+			s.verder(DT, in);
+		}
+	};
+	s.zet_start(-541.3, -73.7, 138.4);
+	vaar(1.0, false);
+	leg_kort(-9.3, -3.3);
+	vaar(5.0, false);
+	vaar(47.0, true);      // de deuren naar jullie toe open
+	leg_kort(12.4, -0.6);
+	double in_deur = 0.0, eruit = -1.0;
+	for (int i = 0; i < 180 && eruit < 0.0; i++) {
+		vaar(1.0, false);
+		const double l = in_sluis(kort, s.anderen().back().boot.plek).x;
+		if (std::fabs(l) < 5.9) in_deur += 1.0;
+		else if (in_deur > 0.0) eruit = i;
+	}
+	Invoer knop;
+	knop.sluis = true;
+	s.verder(DT, knop);
+	meld(in_deur > 4.0 && eruit > 0.0 && s.meters().bericht.empty(), "geen plek achter jou: hij gaat weer naar buiten en de sluis werkt (s tussen de deuren, s tot eruit)", in_deur, eruit);
+	vaar(40.0, false);
+	const double wacht = in_sluis(kort, s.anderen().back().boot.plek).x;
+	meld(std::fabs(wacht + 19.0) < 0.3, "daarna wacht hij weer aan de steiger (m langs)", wacht, 0.0);
 	return mis;
 }

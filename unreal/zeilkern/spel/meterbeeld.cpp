@@ -49,11 +49,18 @@ void schoot(Doek& d, const char* naam, double los, bool op, double x, double ond
 	d.tekst(x, onder + 8, naam, op ? WIT : DIM, 24, 0);
 }
 
+/// Aan het roer van de Avontuur hoort er een toets bij.
+std::string brug_tekst(const Meters& m, const MeterVraag& v) {
+	const bool hut = m.brug.ends_with("Stuurhut omlaag");
+	return m.brug + (!hut ? "" : v.controller ? ": houd " + pad_naam(PAD_L3) + " vast" : ": druk op " + toets_naam(STUURHUT_TOETS));
+}
+
 /// Wat er bij een sluis of een lage brug te doen is.
 void onderweg(Doek& d, const Meters& m, const MeterVraag& v, double x, double& y) {
-	for (const std::string& t : {m.brug, m.sluis.empty() || !m.sluis_knop ? m.sluis : m.sluis + (v.controller ? ": houd " + pad_naam(PAD_L3) + " vast" : ": druk op " + toets_naam(SLUIS_TOETS))}) {
+	const std::string brug = brug_tekst(m, v);
+	for (const std::string& t : {brug, m.sluis.empty() || !m.sluis_knop ? m.sluis : m.sluis + (v.controller ? ": houd " + pad_naam(PAD_L3) + " vast" : ": druk op " + toets_naam(SLUIS_TOETS))}) {
 		if (t.empty()) continue;
-		d.pil(x, y, t, t == m.brug ? GEEL : BLAUW, 32);
+		d.pil(x, y, t, t == brug ? GEEL : BLAUW, 32);
 		y += 72.0;
 	}
 }
@@ -71,7 +78,7 @@ void bij_sluis(Doek& d, const Meters& m, const MeterVraag& v) {
 	else if (m.vast != 0) lijst.push_back({"Je ligt vast. Los" + houd(VASTMAKEN), GROEN});
 	else if (m.wil_tip != 0) lijst.push_back({(m.wil_tip > 0 ? "Hang je stootwillen buiten" : "Haal je stootwillen binnen") + houd(STOOTWILLEN), BLAUW});
 	else if (m.kan_vast != 0) lijst.push_back({std::string("Vastmaken: druk op ") + toets(v, VASTMAKEN, "X"), BLAUW});
-	else if (!m.brug.empty()) lijst.push_back({m.brug, GEEL});
+	else if (!m.brug.empty()) lijst.push_back({brug_tekst(m, v), GEEL});
 	const size_t van = d.uit.size();
 	double y = 192.0;
 	for (size_t i = 0; i < lijst.size() && i < 2; i++, y += 62.0) d.pil(28.0 + (tekst_breed(lijst[i].first, 28.0) + 28.0 * 1.6) * 0.5, y, lijst[i].first, lijst[i].second, 28);

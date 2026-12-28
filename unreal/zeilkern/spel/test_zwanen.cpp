@@ -53,6 +53,13 @@ int test_zwanen(const std::string& spel) {
 			aantal[soort]++;
 			dichtst[soort] = std::min(dichtst[soort], ver(begin[i], s.boot().plek));
 		}
+		int route = 0, sluis = 0;      // op de vaarroute, en daarvan binnen 150 m van een deur
+		const double deuren[4][2] = {{-838.4, 122.3}, {-813.7, 133.5}, {-3494.0, -370.1}, {-3571.0, -325.0}};
+		for (const Punt& p : begin) if (!gebied && p.x < -850.0) {
+			route++;
+			for (const auto& d : deuren) if (std::hypot(p.x - d[0], p.z - d[1]) < 150.0) { sluis++; break; }
+		}
+		if (!gebied) meld(route >= 25 && sluis >= 3, "ook op de vaarroute en bij de sluizen zijn vogels", route, sluis);
 		std::printf("-- %s\n", gebied ? "Harderhaven" : "de plas");
 		double sprong = 0.0, zwiep = 0.0, land = 1e9, elkaar = 1e9, uit_huis = 0.0, reiger = 0.0, diep = 0.0;
 		for (int k = 0; k < 60 * 900; k++) {
@@ -113,19 +120,24 @@ int test_zwanen(const std::string& spel) {
 				s.neem_motorboot(rib);
 				s.leg_motorboot(rib, doel.x - std::cos(h) * 70.0, doel.z - std::sin(h) * 70.0, h * 57.29578 + 90.0);
 				keer++;
-				for (int k = 0; k < 60 * 12; k++) {
+				bool geduwd = false;      // hij stond in een woonboot: die drukt hem eruit, neem een andere kant
+				Punt hier = s.vaartuig().plek;
+				for (int k = 0; k < 60 * 12 && !geduwd; k++) {
 					Invoer in;
 					in.gas = 0.7;
 					s.verder(DT, in);
 					const Houding b = s.vaartuig();
 					s.effecten(b.plek);
-					if (k < 30) continue;
+					geduwd = k > 2 && ver(b.plek, hier) > 25.0 * DT;
+					hier = b.plek;
+					if (geduwd || k < 30 || std::hypot(b.x.x, b.x.z) < 0.5) continue;      // tegen de wal steil omhoog: dan wijst zijn boeg nergens heen
 					for (const ZwaanBeeld& z : s.zwanen()) {
 						const double dx = z.stand.plek.x - b.plek.x, dz = z.stand.plek.z - b.plek.z;
 						const double langs = std::fabs(dx * b.x.x + dz * b.x.z), naast = std::fabs(-dx * b.x.z + dz * b.x.x);
 						if (z.stand.zichtbaar && z.soort != WaterVogel::REIGER && langs < 2.5) boord = std::min(boord, naast);
 					}
 				}
+				if (geduwd) { keer--; continue; }
 				break;
 			}
 		}

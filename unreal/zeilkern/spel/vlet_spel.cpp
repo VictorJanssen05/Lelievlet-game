@@ -19,6 +19,7 @@ ZeilKoers VletSpel::Binnen::zeil_koers() {
 	const wedstrijd::Poort* doel = baan.bezig() && baan.gestart() && !baan.voordoen ? baan.verloop().doel() : nullptr;
 	const bool onderweg = doel && doel->soort != wedstrijd::Poort::AANLEG && doel->soort != wedstrijd::Poort::DRENKELING;
 	k.er = (!bezig() || onderweg) && !ponton.bezig() && meters.grootzeil_op;
+	k.wrikt = !bezig() && !ponton.bezig() && meters.wrikt && klemmen.hier.is_empty() && meters.sluis.empty() && meters.brug.empty() && plat <= 0.0;
 	k.rel = rad_to_deg(wrapf(vlet.get_compass_heading() - vlet.wind_van, -GD_PI, GD_PI));
 	k.schoot = meters.grootschoot;
 	k.ruimte = !bezig() && klemmen.hier.is_empty();

@@ -14,8 +14,9 @@ bool Insteek::in(double x, double z, double rand) const {
 	return false;
 }
 
-void Motorboot::leg(double x, double z, double koers_) {
+void Motorboot::leg(double x, double z, double koers_, double water) {
 	zet_neer(x, z, koers_);
+	til(water);
 	maak_vast(plek(), koers_);
 	om_t = klap_ms = duw_t = draai = 0.0;
 	nieuw = Stand();

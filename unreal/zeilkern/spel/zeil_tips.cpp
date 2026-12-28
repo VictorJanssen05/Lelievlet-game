@@ -23,6 +23,8 @@ constexpr double VLAAG_AAN = 1.15, VLAAG_UIT = 1.08;
 constexpr double WIND_NA = 5.0, WIND_STIL = 0.45, WIND_HOEK = 38.0;      // s, m/s, graden: stil in de wind
 constexpr double SCHOOT_NA = 10.0, TE_LOS = 0.32, TE_STRAK = 0.42;        // s, en hoe ver de schoot van de goede stand af mag zijn
 
+constexpr double WRIK_NA = 25.0, WRIK_TRAAG = 0.6, WRIK_HOEK = 60.0;      // s, m/s, graden: wrikken tegen harde wind in komt bijna niet vooruit
+
 }  // namespace
 
 void ZeilTips::kijk(const ZeilKoers& k, double vaart, double dt) {
@@ -31,6 +33,8 @@ void ZeilTips::kijk(const ZeilKoers& k, double vaart, double dt) {
 	tel(wind_t, hoek < (wind_t > WIND_NA ? WIND_HOEK + 8.0 : WIND_HOEK) && vaart < (wind_t > WIND_NA ? WIND_STIL * 1.5 : WIND_STIL));
 	tel(los_t, k.ruimte && hoek > 45.0 && k.schoot > goed + TE_LOS);
 	tel(strak_t, k.ruimte && hoek > 80.0 && k.schoot < goed - TE_STRAK);
+	const bool traag = hoek < WRIK_HOEK && vaart < (tip == ZeilTip::WRIKT_TEGEN ? WRIK_TRAAG * 1.4 : WRIK_TRAAG);      // slingeren mag: hij telt terug in plaats van op nul
+	wrik_t = !k.wrikt ? 0.0 : clampf(wrik_t + (traag ? dt : -2.0 * dt), 0.0, WRIK_NA + 5.0);
 }
 
 void ZeilTips::stap(const zeil::BoatPhysics& vlet, bool vaart, double vlaagsterkte, double dt, bool klem, const ZeilKoers& koers) {
@@ -56,6 +60,7 @@ void ZeilTips::stap(const zeil::BoatPhysics& vlet, bool vaart, double vlaagsterk
 			: wind_t > WIND_NA ? (tip == ZeilTip::IN_WIND_LINKS || tip == ZeilTip::IN_WIND_RECHTS ? tip : koers.rel < 0.0 ? ZeilTip::IN_WIND_LINKS : ZeilTip::IN_WIND_RECHTS)      // niet steeds een andere kant op
 			: los_t > SCHOOT_NA ? ZeilTip::TE_LOS
 			: strak_t > SCHOOT_NA ? ZeilTip::TE_STRAK
+			: wrik_t > WRIK_NA ? ZeilTip::WRIKT_TEGEN
 			: over(ZeilTip::DRIJFT_AF, drift, 0.7) ? ZeilTip::DRIJFT_AF : ZeilTip::GEEN;
 	if (nieuw == tip || (tip != ZeilTip::GEEN && staat < BLIJFT)) return;
 	tip = nieuw;
@@ -82,6 +87,7 @@ std::string zeiltip_tekst(const Meters& m, const MeterVraag& v) {
 		}
 		case ZeilTip::TE_LOS: return doe("Je zeil staat te los. Schoot aantrekken", GROOT_AAN, "RT");
 		case ZeilTip::TE_STRAK: return doe("Je zeil staat te strak. Schoot vieren", GROOT_VIER, "RB");
+		case ZeilTip::WRIKT_TEGEN: return "Tegen de wind in wrik je langzaam. Zeilen hijsen en kruisen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK));
 		case ZeilTip::GEEN: break;
 	}
 	return "";
