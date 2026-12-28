@@ -7,7 +7,7 @@
 
 namespace
 {
-	constexpr int32 PER_KANT = 10;            // twee deuren, twee schuiven, twee groene en twee rode lampen, twee duwstangen
+	constexpr int32 PER_KANT = 12;            // twee deuren, twee schuiven, twee groene en twee rode lampen, twee duwstangen, twee cilinders
 	constexpr double SCHUIF_OP = 0.60;        // m dat een schuif omhoog gaat (gereedschap/sluis/deuren.py)
 	constexpr double LAMP = 0.19;             // m: rood zit zoveel boven het midden van het sein, groen eronder (gereedschap/sluis/kade.py)
 }
@@ -48,8 +48,9 @@ void AVletPawn::MaakSluis()
 		{
 			if (I >= 8)
 			{
-				Sluis.Delen.Add(Los(TEXT("sluis_stang"), K.stangen));
-				Sluis.Delen.Last()->SetVisibility(K.stangen);
+				const bool bEr = I < 10 ? K.stangen : K.cilinders;
+				Sluis.Delen.Add(Los(I < 10 ? TEXT("sluis_stang") : TEXT("sluis_cilinder"), bEr));
+				Sluis.Delen.Last()->SetVisibility(bEr);
 				continue;
 			}
 			const TCHAR* Soort = I < 2 ? TEXT("deur") : I < 4 ? TEXT("schuif") : I < 6 ? TEXT("lamp_groen") : TEXT("lamp_rood");
@@ -82,7 +83,9 @@ void AVletPawn::TekenSluis()
 			Sluis.Delen[Nr * PER_KANT + 2 + I]->SetWorldTransform(FTransform(Draai, Hier + FVector(0.0, 0.0, K.schuif * SCHUIF_OP * 100.0), Schaal));
 			Sluis.Delen[Nr * PER_KANT + 4 + I]->SetVisibility(K.groen || K.klaar);
 			Sluis.Delen[Nr * PER_KANT + 6 + I]->SetVisibility(!K.groen);
-			if (K.stangen) Sluis.Delen[Nr * PER_KANT + 8 + I]->SetWorldLocationAndRotation(Plek(K.stang[I]), FRotator(0.0, -FMath::RadiansToDegrees(K.stang_draai[I]), 0.0));
+			const FRotator Duw(0.0, -FMath::RadiansToDegrees(K.stang_draai[I]), 0.0);
+			if (K.stangen) Sluis.Delen[Nr * PER_KANT + 8 + I]->SetWorldLocationAndRotation(Plek(K.stang[I]), Duw);
+			if (K.cilinders) Sluis.Delen[Nr * PER_KANT + 10 + I]->SetWorldLocationAndRotation(Plek(K.cilinder[I]), Duw);
 		}
 		Peil[Nr] = FLinearColor(K.kolk, K.hoog, K.laag, K.nat);
 		if (Nr % 2 == 0) Peil[Aantal + Nr / 2] = FLinearColor(K.kolk, K.buiten, Kanten[Nr + 1].buiten, FMath::Max(K.nat, Kanten[Nr + 1].nat));
