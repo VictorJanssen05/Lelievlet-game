@@ -26,7 +26,7 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 			a->id = s.id;
 		}
 		const bool nieuw = !a->er;
-		a->er = klant.toen(s.id, t - net::Klant::KIJK_ACHTER, a->toen) && klant.nu(s.id, t, a->nu);
+		a->er = klant.zien(s.id, t, a->toen) && klant.nu(s.id, t, a->nu);
 		if (!a->er) continue;
 		const bool op[2] = {a->toen.boot.groot_op, a->toen.boot.fok_op};
 		for (int i = 0; i < 2; i++) a->hijs[i] = nieuw ? op[i] : move_toward(a->hijs[i], op[i] ? 1.0 : 0.0, dt / HIJSTIJD);
@@ -44,7 +44,6 @@ int VletSpel::Binnen::Samen::vloot_nr(const net::Speler& s) const { return race(
 void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt) {
 	size_t n = 0;
 	uit.resize(anderen.size());
-	const double t = b.env.sim_time - net::Klant::KIJK_ACHTER;
 	for (const Ander& a : anderen) {
 		const net::Speler* s = klant.zoek(a.id);
 		if (!a.er || !s || s->boot >= b.vloot->aantal) continue;
@@ -58,7 +57,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		u.motor = a.toen.motor;
 		u.uiterlijk = a.uiterlijk;
 		// hij is van een tel geleden, het water van nu: dan zou hij net naast zijn golf liggen
-		const double hoger = a.toen.droog ? 0.0 : b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, t);
+		const double hoger = a.toen.droog ? 0.0 : b.plas.water_y(b.env, q.x, q.z, b.env.sim_time) - b.plas.water_y(b.env, q.x, q.z, b.env.sim_time - klant.achter(a.id));
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[u.vloot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
 		b.stuur_ander(u, q.roer, dt);
 		maak_sleeplijn(u, a, b.tuigen[u.schouw ? 1 : 0]);
@@ -209,7 +208,7 @@ void VletSpel::Binnen::Samen::zet_volgboot(int nr) {
 	net::MotorStaat s = klant.vaartuigen[nr].staat;
 	bool er = klant.vaartuigen[nr].bekend;
 	net::Staat q;
-	if (klant.toen(klant.vaartuigen[nr].schipper, b.env.sim_time + STAP - net::Klant::KIJK_ACHTER, q) && q.motor == nr) {
+	if (klant.zien(klant.vaartuigen[nr].schipper, b.env.sim_time + STAP, q) && q.motor == nr) {
 		s = q.vaartuig;
 		er = true;
 	}
