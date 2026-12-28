@@ -43,6 +43,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Rolrif: het doek om de giek, het stuk zeil erboven en de bindsels | `spel/vlet_rif.cpp`, tekenen in `Source/VletRif.cpp`, `gereedschap/bindsels.py` | `maak_rif`, `maak_rol`, `dikte`, `een_bindsel`, `TekenRif` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
+| Vallen op de kikkers aan de mast, met een bos touw | `gereedschap/vallen.py` | `achtjes`, `bos`, `kikkers`; `haven` voor de afgemeerde vletten |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
 | Wapperende vlaggen: beweging, waar ze hangen | `spel/vlaggen.cpp` | `begin`, `verder`, `teken` |
 | Vlaggen tekenen | `Source/VletVlaggen.cpp`, `Python/plas/vlaggen.py` | `Volg`, `Maak`, `vlaggen` |
@@ -336,7 +337,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Parasols en tafels op het terras bij de molens | `gereedschap/grond/terras.py`, `gereedschap/grond/straat_vormen.py` | `parasol`; plekken in `Bron/terras.json` |
 | Draaiende wieken van De Ster en De Lelie | `gereedschap/grond/molens.py`; `wieken` in `Python/plas/neerzetten.py`; `Source/VletEffect.cpp` | `TekenEffecten` |
 | Haventerrein van Maasgroep 18 en Stella Maris: kademuur, bolders, hekken, plaat tussen steiger en wal | `gereedschap/haventerrein/terreinkade.py` | `wand`, `bolders`, `overgang`, `hekken` |
-| Wat er op dat terrein staat: kajaks, boten op een trailer, vuurplaats, veranda, tafels, reddingsboeien | `gereedschap/haventerrein/terreinboten.py`, `gereedschap/haventerrein/terreinspullen.py` | `kajaks`, `trailer`, `romp`; `TAFELS`, `BANKEN`, `STRUIKEN`, `veranda`, `boei` |
+| Wat er op dat terrein staat: kajaks, boten op een trailer, vuurplaats, veranda, tafels, reddingsboeien | `gereedschap/haventerrein/terreinboten.py`, `gereedschap/haventerrein/terreinspullen.py` | `kajaks`, `kajak`, `dekzeil`, `trailer`, `romp`; `TAFELS`, `BANKEN`, `STRUIKEN`, `veranda`, `boei` |
 | Tegels en gras op dat terrein | `Python/plas/haventerrein.py` | `erf`, `VELD`, `KLEUR` |
 | Grassprieten op dat terrein: waar ze staan, en het neerzetten | `gereedschap/haventerrein/terreingras.py`, `Python/plas/haventerrein.py` | `veld`, `pollen`; `sprieten` |
 | Harderhaven, zeilschool: waar gras en klinkerpaden liggen, overgetekend van de luchtfoto | `gereedschap/zeilschool/schoolgrond.py` | `TERREIN`, `PADEN`, `PLEINEN`; `verbeter` |

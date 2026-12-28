@@ -116,9 +116,12 @@ private:
 	std::optional<wedstrijd::Baan> eigen;      // de baan van samen of van een proef
 	int nr = 0;
 	double t = 0.0, klaar_t = -1.0, wind_was = 0.0;
+	double dichtst = 1e9;                      // m: zo dicht kwam je bij de steiger waar je nu heen moet
+	int dichtst_bij = -1;                      // welke steiger dat is
 	void begin_baan(bool voordoen);
 	void maak_klaar(const zeil::Vector2& plek);
 	void leg_spullen();
+	void meet_poging();
 };
 
 }  // namespace vletspel
