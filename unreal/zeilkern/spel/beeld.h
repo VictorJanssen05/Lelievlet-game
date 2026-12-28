@@ -52,6 +52,7 @@ struct RifRol;
 struct AndereBoot {
 	int vloot = 0;                             // welke van vloot()
 	std::string naam;
+	std::string roept;                         // wat hij net riep bij samen zeilen (roepen.h)
 	Houding boot, giek, gaffel, rijglijn, roer, mast;
 	bool schouw = false, bemand = true;        // bemand: er zit iemand aan het roer; de rest van de bemanning blijft altijd aan boord
 	std::shared_ptr<Bemanning> mensen;         // wie erin zitten; leeg: niemand
@@ -84,6 +85,7 @@ struct AndereLoper {
 	std::string vast;                          // model in zijn rechterhand, leeg = niets
 	Houding hand;                              // en waar dat is, op de kaart
 	bool zegt = false;                         // naam is wat hij zegt: wit in plaats van de kleur van zijn boot
+	std::string roept = {};                    // net als bij AndereBoot
 };
 
 /// Welk stuk van de boot zijn vak in rompatlas.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.

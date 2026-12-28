@@ -9,6 +9,7 @@
 #include "../net/huis.h"
 #include "../net/klant.h"
 #include "../wedstrijd/voorrang.h"
+#include "roepen.h"
 #include "samen_scherm.h"
 #include "vlet_binnen.h"
 
@@ -72,6 +73,8 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 		int boot_nr = -1;                  // zijn boot in de lijst van dit beeld
 		bool liep = false, stond = false, zwom = false, gezien = false;       // het vorige beeld: te voet, niet aan dek, in het water
 		Stand3 wal;                        // waar hij het laatst stond
+		std::string roept;                 // wat hij net riep, leeg = niets
+		double roept_tot = 0.0;
 		std::vector<float> zat;            // en hoe hij het laatst in zijn boot zat
 	};
 	std::vector<Ander> anderen;
@@ -98,6 +101,10 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void neem_sluizen();
 	void nieuwe_sluizen();
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
+
+	// samen_roepen.cpp
+	RoepKeuze roep_keus;
+	void roep(double dt, const Invoer& in);
 
 	// samen_waar.cpp
 	std::optional<Vector2> waar(int id) const;      // waar een ander echt is: te voet, in een motorboot of in zijn vlet

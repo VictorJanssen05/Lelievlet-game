@@ -45,4 +45,13 @@ std::string Server::ruim_oude(const std::string& zelfde) {
 	return "";
 }
 
+/// Iedereen hoort het, hijzelf ook: dan weet hij dat het aankwam.
+void Server::roep(int id, int nr, double nu) {
+	constexpr double RUST = 1.5;      // s, tegen iemand die blijft drukken
+	Klant& k = klanten[verbinding_van[id]];
+	if (nr >= ROEPEN_MEEST || nu < k.roep_t) return;
+	k.roep_t = nu + RUST;
+	allen(pak_roep(id, nr));
+}
+
 }  // namespace net

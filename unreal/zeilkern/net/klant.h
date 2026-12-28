@@ -32,6 +32,7 @@ public:
 	// gaan omhoog als er iets veranderde
 	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0, sluizen_versie = 0, kar_versie = 0;
 	std::deque<std::string> meldingen;
+	std::deque<std::pair<int, int>> geroepen;      // wie, en welke zin
 	struct Uiterlijk { Pas pas; int versie = 0; };
 	std::map<int, Uiterlijk> passen;    // hoe de vlet en de zeiler van een ander eruitzien; niets als we het nog niet weten
 

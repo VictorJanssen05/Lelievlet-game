@@ -25,6 +25,7 @@ namespace {
 constexpr enet_uint32 GESTOPT = 1;             // de reden die ENet meestuurt bij het ophangen
 constexpr int KANALEN = 2;      // 0 vast, 1 snel
 constexpr enet_uint32 GEDULD[3] = {32, 10000, 30000};      // ms: zo lang mag een computer stilstaan (een level laden, slechte wifi)
+// ENet laat losse berichten weg zodra de wifi trager wordt dan hij net was, soms allemaal. Onze standen zijn klein: die sturen we altijd (throttle_configure).
 
 void begin_enet() {
 	static const int klaar = enet_initialize();      // een keer per programma
@@ -99,6 +100,7 @@ std::vector<Gebeurtenis> Verbinding::haal() {
 				b->anderen[b->volgende++] = e.peer;
 			}
 			enet_peer_timeout(e.peer, GEDULD[0], GEDULD[1], GEDULD[2]);
+			enet_peer_throttle_configure(e.peer, ENET_PEER_PACKET_THROTTLE_INTERVAL, ENET_PEER_PACKET_THROTTLE_SCALE, 0);
 			uit.push_back({Gebeurtenis::ERBIJ, b->nummer(e.peer), {}});
 		} else if (e.type == ENET_EVENT_TYPE_DISCONNECT) {
 			const int id = b->nummer(e.peer);

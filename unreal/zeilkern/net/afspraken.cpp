@@ -271,13 +271,21 @@ Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a)
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::KAR) return false;
+	if (soort > Wens::ROEP) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
 	w.a = l.f64();
 	w.b = l.f32();
 	w.ronde = l.u16();
 	return klaar(l);
+}
+
+Bytes pak_roep(int id, int nr) { return begin(ROEP_VAN).u8(id).u8(nr).b; }
+bool lees_roep(const Bytes& b, int& id, int& nr) {
+	Lezer l = open(b);
+	id = l.u8();
+	nr = l.u8();
+	return klaar(l) && nr < ROEPEN_MEEST;
 }
 
 Bytes pak_zin(Bericht soort, const std::string& zin) { return begin(soort).tekst(zin).b; }

@@ -150,6 +150,9 @@ void Klant::bericht(const Bytes& b, double nu) {
 			if (int id = 0; lees_pas(b, id, p) && zoek(id)) passen[id] = {p, ++pas_nr};
 			break;
 		}
+		case ROEP_VAN:
+			if (int id = 0, nr = 0; lees_roep(b, id, nr) && geroepen.size() < 20) geroepen.push_back({id, nr});
+			break;
 		case MELDING:
 			if (const std::string z = lees_zin(b); !z.empty() && meldingen.size() < 20) meldingen.push_back(z);
 			break;
