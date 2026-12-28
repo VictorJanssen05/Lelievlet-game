@@ -12,6 +12,7 @@ namespace vletspel {
 using namespace lijf_reken;
 
 namespace {
+constexpr double HOOFD_V = 7.0;       // rad/s: sneller draait niemand zijn hoofd
 constexpr double NEK = 1.25;            // rad: verder kijkt niemand opzij
 constexpr double OP_SCHOOT = 0.17;      // m van zijn palm tot het midden van zijn dij
 const float* bot_van(const std::vector<float>& h, int nr) { return &h[static_cast<size_t>(nr) * PER_BOT]; }
@@ -202,6 +203,10 @@ void Lijf::kijk(double links, double op) {
 		const double zelf = std::atan2(-g[2], g[0]);
 		const double wordt = std::clamp(zelf * (1.0 - 0.7 * std::fmin(1.0, std::fabs(links) / 0.4)) + links, -NEK, NEK) - zelf;
 		links += (wordt - links) * vooruit;      // naar de grond kijken gaat vloeiend over in opzij kijken
+		const double kan = HOOFD_V * (tijd - keek_om), rustig = kan > 0.0 && kan < 0.5 ? keek + std::clamp(zelf + links - keek, -kan, kan) : zelf + links;      // ook als hij van beweging wisselt, gaat zijn hoofd niet met een ruk
+		links = rustig - zelf;
+		keek = rustig;
+		keek_om = tijd;
 	}
 	const auto bot = [&](int nr) { return &nu[static_cast<size_t>(nr) * PER_BOT]; };
 	for (const int nr : {17, 18}) {
