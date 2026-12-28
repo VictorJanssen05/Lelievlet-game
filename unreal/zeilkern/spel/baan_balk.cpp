@@ -21,7 +21,7 @@ static std::string wat_nu(const Poort& p) {
 		case Poort::POORT: return "Rood links van je, groen rechts";
 		case Poort::BOEI: return std::string("Houd de boei ") + (p.bakboord ? "links" : "rechts") + " van je";
 		case Poort::AANLEG: return std::string("Leg stil, met de steiger ") + (p.aan_bakboord ? "links" : "rechts") + " van je";
-		case Poort::DRENKELING: return "Kom langzaam langszij en lig stil";
+		case Poort::DRENKELING: return "Lig stil met hem aan loef, vlak achter de stag";
 		default: return "Vaar tussen de witte boeien door";
 	}
 }

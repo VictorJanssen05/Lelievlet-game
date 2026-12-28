@@ -429,7 +429,7 @@
 					}
 				},
 				{
-					"tekst": "Stop met hem aan de kant waar de wind vandaan komt. Dan drijf je niet over hem heen.",
+					"tekst": "Stop met hem aan loef, de kant waar de wind vandaan komt. Vlak achter de stag haal je hem binnen.",
 					"tekening": {
 						"pad": [
 							[
@@ -460,7 +460,7 @@
 			"opdrachten": [
 				{
 					"soort": "drenkeling",
-					"tekst": "Vaar eerst van de wind af. Draai terug en stop naast de drenkeling",
+					"tekst": "Vaar eerst van de wind af. Draai terug en stop met hem aan loef, vlak achter de stag",
 					"bij": [
 						-4,
 						0
@@ -1141,7 +1141,7 @@
 				},
 				{
 					"soort": "drenkeling",
-					"tekst": "Man over boord! Haal hem op"
+					"tekst": "Man over boord! Haal hem aan loef binnen, vlak achter de stag"
 				},
 				{
 					"soort": "deins",

@@ -20,6 +20,8 @@ public:
 	using Stand = std::vector<float>;
 	/// uit: van zijn plek naar de wal; anders van de wal naar zijn plek. nat: hij komt uit het water, zwemt naar het boord en hijst zich erop.
 	void begin(bool uit, bool nat = false);
+	/// Net als nat, maar hier in de boot (x, z; z is de kant) recht over het boord, en dan pas naar zijn plek.
+	void begin_bij(const Vector2& deur);
 	void stop() { loopt = false; }
 	bool bezig() const { return loopt; }
 	bool gaat_uit() const { return uit; }
@@ -40,7 +42,8 @@ private:
 		double van_t = 0.0, duur = 0.3;
 		bool over = false;         // over het boord
 	};
-	bool loopt = false, uit = true, nat = false, klaar_gezet = false;
+	bool loopt = false, uit = true, nat = false, klaar_gezet = false, bij_deur = false;
+	Vector2 deur;
 	double hijst = 0.0, zwaait = 0.0;      // s: vanaf wanneer hij zich ophijst, en zijn tweede been over het boord gaat
 	Vector3 rand_hand[2];                  // in de boot: waar hij zich vasthoudt
 	double t = 0.0, duur = 0.0, deel_zit = 0.0;
