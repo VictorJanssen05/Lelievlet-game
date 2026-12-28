@@ -89,6 +89,8 @@ int test_sleep(VletSpel& s);
 int test_dek(VletSpel& s);
 int test_helling(VletSpel& s, const std::string& map);
 int test_walscouts(VletSpel& s);
+int test_drenkeling(VletSpel& s);
+int test_voordoen(VletSpel& s, const std::string& les);
 int test_wachtschip(VletSpel& s);
 int test_uitleg(const std::string& spel);
 int test_instellen(VletSpel& s);
@@ -140,6 +142,8 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "helling") return test_helling(s, argv[2]);
 	if (argc > 3 && std::string(argv[3]) == "avontuur") return test_wachtschip(s);
 	if (argc > 3 && std::string(argv[3]) == "walscouts") return test_walscouts(s);
+	if (argc > 3 && std::string(argv[3]) == "drenkeling") return test_drenkeling(s);
+	if (argc > 4 && std::string(argv[3]) == "voordoen") return test_voordoen(s, argv[4]);
 	if (argc > 3 && std::string(argv[3]) == "pad") return test_pad(s);
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);

@@ -52,7 +52,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	else if (absf(giek_nu) > 0.15) loef = -signf(giek_nu);
 	if (ja(invoer["roeistand"]) || roeier.bezig()) loef = 1.0;      // de stuurman aan stuurboord, daar zit het wrikgat; de vierde aan bakboord
 	const int kant = uit.kant = loef < 0.0 ? 0 : 1;
-	uit.aan_boord = bezig() ? 3 : scouts;
+	uit.aan_boord = drenkeling.aan_boord() ? Bemanning::PLEKKEN : bezig() ? 3 : scouts;
 
 	uit.deel[RIEM] = houding(Wrikker::rust(schouw));
 	uit.deel[PUTS] = puts_rust(schouw);

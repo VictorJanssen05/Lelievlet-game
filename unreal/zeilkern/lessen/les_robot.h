@@ -5,6 +5,8 @@
 
 namespace lessen {
 
+constexpr double ROBOT_ROER = 0.47;      // zoveel roer geeft de robot hooguit
+
 class LesRobot {
 public:
 	/// Geeft terug hoeveel roer (-1..1); zet de schoten in inp. nr = de hoeveelste opdracht (en poging) dit is.
@@ -17,6 +19,7 @@ private:
 	double over = 49.0;                // peiling van het doel waarbij we overstag gaan
 	int fase = 0, bezig_met = -1;
 	double mik_kant = 0.0;
+	bool weg = false;                  // eerst een stuk van de steiger af
 	struct Vaart {
 		Variant& inp;
 		const LesOpdracht& o;
@@ -35,6 +38,7 @@ private:
 	double gijp(const Vaart& w);
 	double deins(const Vaart& w) const;
 	double aanleg(const Vaart& w);
+	double opnieuw(const Vaart& w, const Vector2& doel);
 	double aanloop(const Vaart& w, const Vector2& mik);
 	double op_lijn(const Vaart& w, const Vector2& mik);
 	double opschieter(const Vaart& w);

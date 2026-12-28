@@ -73,6 +73,8 @@ private:
 	Stuurman stuurman[2];                  // bakboord, stuurboord
 	Overstap overstap[PLEKKEN];
 	Rijder rijder;
+	double vol = -1.0;                     // 0..1: hoe ver de derde is opgeschoven voor de vierde
+	std::vector<float> schuift[2];
 	int nu_kant = 0;
 	Stuurhand stuurhand;
 	Blik blik[PLEKKEN];
