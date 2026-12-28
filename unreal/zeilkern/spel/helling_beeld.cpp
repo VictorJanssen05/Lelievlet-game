@@ -161,7 +161,7 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 	if (ander.vrij) mix = {kar.d, ander.gereden, ander.kar};
 
 	Stand3 k;
-	if (vrij) k = stel({mix.los.a, mix.los.d}, KADE, mix.los.hoek);
+	if (vrij) k = stel({mix.los.a, mix.los.d}, kar_op(mix.los), mix.los.hoek);
 	else {
 		const Assen h = assen(mix.kar_d);
 		k = stel({SLIP_A, mix.kar_d}, (h.voor + h.achter) * 0.5, 0.0) * Stand3{draai_z(std::atan2(h.achter - h.voor, 2.0 * AS)), Vector3()};
