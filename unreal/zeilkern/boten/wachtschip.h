@@ -3,6 +3,7 @@
 #pragma once
 #include "motorboot.h"
 #include "trossen.h"
+#include "vaarwater.h"
 
 namespace boten {
 
@@ -33,6 +34,7 @@ public:
 
 	Trossen trossen;
 	double hut = 0.0;                        // 0 = stuurhut omhoog, 1 = omlaag
+	Vaarwater water;                         // diepte en breedte van het vaarwater waar hij nu ligt
 	double olie = 0.0, temperatuur = 14.0, ampere = 0.0;      // bar, graden en A op de meters
 
 protected:

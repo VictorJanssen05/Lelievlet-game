@@ -211,6 +211,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen: aanhaken, losgooien, de lijn in beeld | `spel/vlet_sleep.cpp` | `wissel_sleep`, `trek_sleep`, `span_lijn` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
+| Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
+| Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
 | Avontuur: hoe hard een landvast trekt | `boten/trossen.cpp` | `kracht`, `zet` |
 | Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
 | Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |

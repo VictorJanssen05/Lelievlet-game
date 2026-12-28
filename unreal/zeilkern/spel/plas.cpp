@@ -94,6 +94,27 @@ double Plas::bodem_op(double x, double z, double s) const {
 	return minf(maxf(0.12 + s * 0.11, -0.3), -0.1 * d);      // de kaart is te grof voor de laatste meters bij de oever
 }
 
+/// Diepte voor een schip dat er vaart. De haven en de vaarten zijn uitgebaggerd; de bodem hierboven is te ruw zo dicht bij de kant.
+/// Schie 3,5 m, Rotte en Noorderkanaal minstens 1,3 m: vaarwegprofielen van de provincie Zuid-Holland. Drempel Kralingseverlaat 1,40 m: waterkaart.net.
+void Plas::vaarwater(double x, double z, const Vector2& dwars, double half, double t, double& diep, double& breed) const {
+	constexpr double HAVEN = 1.3, KANT = 1.2, HELLING = 0.35, VAART[2] = {1.5, 3.5}, DREMPEL[2] = {1.4, 2.5};      // aanname: haven, 1,5 m in de Rotte en 2,5 m in de Bergsluis
+	const double s = land_sdf(x, z);
+	if (!op_route(x)) {
+		diep = maxf(-bodem_op(x, z, s), diepte_n > 0 ? 0.0 : HAVEN);
+		return;
+	}
+	const int k = route->sluizen.kolk(Vector2(x, z));
+	if (k >= 0) {
+		const double laag = route->sluizen.peil_vast(x, z);
+		diep = DREMPEL[k] + route->sluizen.peil(x, z, t) - laag;
+		breed = 2.0 * route->sluizen.lijst[static_cast<size_t>(k)].half;
+		return;
+	}
+	const int w = route->sluizen.gebied(x, z);
+	diep = w == route::PLAS ? VAART[0] : minf(VAART[w == route::SCHIE ? 1 : 0], KANT - s * HELLING);
+	breed = 2.0 * half - land_sdf(x + dwars.x * half, z + dwars.y * half) - land_sdf(x - dwars.x * half, z - dwars.y * half);
+}
+
 Vector2 Plas::land_grad(double x, double z) const {
 	const double e = 2.0;
 	const double gx = land_sdf(x + e, z) - land_sdf(x - e, z), gz = land_sdf(x, z + e) - land_sdf(x, z - e);

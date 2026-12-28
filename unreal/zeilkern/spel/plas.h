@@ -25,6 +25,7 @@ public:
 	Vector2 land_grad(double x, double z) const override;
 	bool heeft_diepte() const override { return diepte_n > 0; }
 	double bodem_op(double x, double z, double s) const override;
+	void vaarwater(double x, double z, const Vector2& dwars, double half, double t, double& diep, double& breed) const override;
 	bool op_route(double x) const override { return route && x <= route::BRUG_OOST; }
 	double peil(double x, double z, double t) const override { return op_route(x) ? route->sluizen.peil(x, z, t) : 0.0; }
 	bool onder_brug(const Vector2& p) const override { return op_route(p.x) && route->bruggen.boven(p); }

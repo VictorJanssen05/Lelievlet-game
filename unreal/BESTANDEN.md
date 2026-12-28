@@ -159,9 +159,10 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 ## Computerboten: `zeilkern/boten/`
 
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
-- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `trossen.h`, `trossen.cpp`: haar vier landvasten
+- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
 - `volgboot.h`: een motorboot die een andere speler vaart
+- `test_vaargedrag.cpp`: proefvaarten met de Avontuur (topsnelheid, uitlopen, stoppen, draaien, wind, ondiep water)
 - `test_rib.cpp`, `test_motorboten.cpp`, `test_avontuur.cpp`: leggen ze naast de metingen uit Godot (`rib_meting.json`, `motorboten_meting.json`)
 - `vloot.h`: de zes vletten, negen Bootjes en drie schouwen waaruit je kiest
 - `profiel.h`, `profiel.cpp` (kracht op een zeil, zwaard of roer), `zeilen.h`, `zeilen.cpp`, `lichte_boot.h`, `lichte_boot.cpp`, `vuile_wind.h`, `vuile_wind.cpp`, `schipper.h`, `schipper.cpp`
@@ -223,7 +224,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 - `avontuur_maat.py`: brengt de Avontuur na `export.gd`, `vlaggen.py` en `rompmeten.py` op zijn echte maat (23,47 x 3,89 m)
 - `avontuur_mast.py`: snijdt daarna mast, want en kachelpijp van de Avontuur los, zodat ze plat kunnen onder een lage brug
-- `avontuur/`: maakt na `avontuur_mast.py` het echte model van de Avontuur, naar Victors 3D-scan (daarna `rompmeten.py` en `rompatlas.py` opnieuw)
+- `avontuur/`: maakt na `avontuur_mast.py` het echte model van de Avontuur, naar Victors 3D-scan (daarna `avontuur/onderwater.py`, `rompmeten.py` en `rompatlas.py` opnieuw)
   - `maak_avontuur.py` schrijft alle `Bron/avontuur_*.glb`, plekken, bolders en `zeilkern/wal/avontuurvorm.h`; `romp.py`, `opbouw.py`, `stuurhut.py`, `dekspullen.py`, `losse_delen.py` maken de delen; `vormen.py` platen, buizen en letters; `stoffen.py` kleuren
   - `meten.py`: mat de huid eenmalig uit de scan (`vorm.json`, met de stand in `stand.json`); `binnen.npz` is het binnenwerk van de stuurhut uit het vorige model
 - `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stootwillen.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/loods.gd`, `export/lopen.gd`, `export/motorboten.gd` en `export/avontuur.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/groei.gd`, `export/sier.gd`, `export/gebied_vaart.gd`, `export/bootjes.gd`, `export/water.gd`, `export/les.gd`, `export/route.gd`, `export/route_sluis.gd`

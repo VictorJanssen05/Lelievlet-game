@@ -87,26 +87,26 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	gear = absf(lever) < NEUTRAL ? 0 : (lever > 0.0 ? 1 : -1);
 
 	// Schroef (aan de schroefzijde)
-	double n_prop = rpm / 60.0 / GEAR * getal(gear);  // omw/s, teken = draairichting
+	double n_prop = rpm / 60.0 / keerkoppeling * getal(gear);  // omw/s, teken = draairichting
 	double va = u * (1.0 - WAKE);
 	thrust = 0.0;
 	double q_prop = 0.0;
 	if (gear != 0 && absf(n_prop) > 0.05) {
 		double nn = absf(n_prop);
-		double j = va / (nn * PROP_D) * signf(n_prop);  // J > 0: schroef "loopt mee"
+		double j = va / (nn * schroef_d) * signf(n_prop);  // J > 0: schroef "loopt mee"
 		double kt = KT0 * (1.0 - j / J_T);
 		double kq = KQ0 * (1.0 - j / J_Q);
 		if (j < 0.0) {  // schip vaart tegen de schroef in: meer last
 			kt = KT0 * (1.0 - 0.4 * j);
 			kq = KQ0 * (1.0 - 0.4 * j);
 		}
-		thrust = kt * RHO * nn * nn * std::pow(PROP_D, 4.0) * signf(n_prop);
-		q_prop = kq * RHO * nn * nn * std::pow(PROP_D, 5.0);
+		thrust = kt * RHO * nn * nn * std::pow(schroef_d, 4.0) * signf(n_prop);
+		q_prop = kq * RHO * nn * nn * std::pow(schroef_d, 5.0);
 		if (gear < 0) {
 			thrust *= ASTERN_EFF;
 		}
 	}
-	prop_q = q_prop / GEAR / GEAR_EFF;
+	prop_q = q_prop / keerkoppeling / GEAR_EFF;
 
 	// Motor: regulateur + vollastkromme
 	if (running) {
@@ -131,9 +131,9 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double cb = vorm["cb"];
 	double a_lat_uw = vorm["a_lat_uw"];
 	double x_clr = vorm["x_clr"];
-	double my = vorm["my"];
-	double myr = vorm["myr"];
-	double jz = vorm["jz"];
+	double my = getal(vorm["my"]) * ondiep_mee;
+	double myr = getal(vorm["myr"]) * ondiep_mee;
+	double jz = getal(vorm["jz"]) * ondiep_mee;
 	double rud_a = vorm["rudder_a"];
 	double rud_x = vorm["rudder_x"];
 	double rud_lift = vorm["rudder_lift"];
@@ -143,7 +143,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double cf = 0.075 / std::pow(std::log(re) / std::log(10.0) - 2.0, 2.0);
 	double fn = absf(u) / std::sqrt(9.81 * lwl);
 	double cr = CR * (1.0 + std::pow(fn / 0.30, 4.0));
-	double x_hull = -0.5 * RHO * wet_s * (cf * (1.0 + FORM_K) + ROUGH + cr) * u * absf(u);
+	double x_hull = -0.5 * RHO * wet_s * (cf * (1.0 + FORM_K) + ROUGH + cr) * u * absf(u) * tegen_water * tegen_water;
 	// Clarke (1983) lineaire afgeleiden op de gescande 3D-romp + verschuiving naar echt lateraal drukpunt x_clr (loefbijter!)
 	double t_eff = a_lat_uw / maxf(lwl, 1.0);
 	double tl = t_eff / lwl;
@@ -152,9 +152,11 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double yr = -pt * (-0.5 + 2.2 * bwl / lwl - 0.080 * bwl / t_eff);
 	double nv = -pt * (0.5 + 2.4 * tl);
 	double nr = -pt * (0.25 + 0.039 * bwl / t_eff - 0.56 * bwl / lwl);
-	double q1 = 0.5 * RHO * lwl * lwl * U;
-	double y_lin = q1 * (yv * v + yr * r * lwl);
-	double n_lin = q1 * lwl * (nv * v + nr * r * lwl) + y_lin * x_clr;
+	double q1 = 0.5 * RHO * lwl * lwl;
+	double ua = scheef_langs ? absf(u) : U;
+	double us = scheef_langs ? u : U;
+	double y_lin = q1 * (yv * ondiep_y * v * ua + yr * ondiep_r * r * lwl * us);
+	double n_lin = q1 * lwl * (nv * ondiep_n * v * us + nr * ondiep_r * r * lwl * ua) + y_lin * x_clr;
 	double y_hull = y_lin;
 	double n_hull = n_lin;
 	// Dwarsstroom langs de 3D-gescande stroken (ronde romp + diepe loefbijter voor + achterscheg achter)
@@ -162,7 +164,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	for (Variant st : strips) {
 		double sx = getal(st[0]);
 		double vl = v + r * sx;
-		double f = -0.5 * RHO * getal(st[1]) * (CD_CROSS * getal(st[2]) + CD_FIN * getal(st[3])) * vl * absf(vl);
+		double f = -0.5 * RHO * getal(st[1]) * (CD_CROSS * getal(st[2]) + CD_FIN * getal(st[3])) * vl * absf(vl) * ondiep_dwars;
 		y_hull += f;
 		n_hull += f * sx;
 	}
@@ -170,7 +172,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	// Roer in de schroefstroom (oppervlak, positie en Fujii-lift direct uit het gescande 3D-roer)
 	double u_r = va;
 	if (thrust > 0.0) {
-		double slip = 8.0 * thrust / (RHO * GD_PI * PROP_D * PROP_D);
+		double slip = 8.0 * thrust / (RHO * GD_PI * schroef_d * schroef_d);
 		double z = va * absf(va) + SLIP_FRAC * slip;
 		u_r = signf(z) * std::sqrt(absf(z));
 	}
@@ -237,17 +239,17 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	_touch = touching;
 
 	// Gekoppelde bewegingsvergelijkingen met 3D-gescande toegevoegde massa (my, myr door loefbijter/scheg, Jz)
-	double mx = MASS * 0.05;
-	double iz = MASS * std::pow(0.25 * lwl, 2.0);
-	double m_yy = MASS + my;
+	double mx = massa * 0.05;
+	double iz = massa * std::pow(0.25 * lwl, 2.0);
+	double m_yy = massa + my;
 	double i_zz = iz + jz;
 	double det = maxf(m_yy * i_zz - myr * myr, 1.0);
 	double fx = x_hull + (1.0 - THRUST_DED) * thrust + x_rud + x_w + x_c + lijn_kracht.x;
 	double fy = y_hull + y_rud + y_pw + y_w + y_c + lijn_kracht.y;
 	double nz = n_hull + n_rud + n_pw + n_w + n_c + lijn_kracht.z;
-	double rhs_v = fy - (MASS + mx) * u * r;
+	double rhs_v = fy - (massa + mx) * u * r;
 	double rhs_r = nz - myr * u * r;
-	u += (fx + (MASS + my) * v * r + myr * r * r) / (MASS + mx) * dt;
+	u += (fx + (massa + my) * v * r + myr * r * r) / (massa + mx) * dt;
 	v += (i_zz * rhs_v - myr * rhs_r) / det * dt;
 	r += (m_yy * rhs_r - myr * rhs_v) / det * dt;
 	if (std::isnan(u) || std::isnan(v) || std::isnan(r)) {
@@ -278,10 +280,10 @@ void WachtschipPhysics::_deinen(EnvState& env, double dt, double side_f, double 
 	double ha = _op_water(env, -LWL * 0.35, 0.0);
 	double hs = _op_water(env, 0.0, BEAM * 0.4);
 	double hp = _op_water(env, 0.0, -BEAM * 0.4);
-	heave = lerpf(heave, (hv + ha + hs + hp) * 0.25, minf(1.0, dt * 1.5));
-	double roll_t = clampf(std::atan2(hs - hp, BEAM * 0.8) * 0.4 + side_f / 2.6e6 - u * r * 0.05, -0.08, 0.08);
+	heave = lerpf(heave, (hv + ha + hs + hp) * 0.25 - inzakken, minf(1.0, dt * 1.5));
+	double roll_t = clampf(std::atan2(hs - hp, BEAM * 0.8) * 0.4 + side_f * rol_kracht - u * r * rol_bocht, -0.08, 0.08);
 	double pitch_t = clampf(std::atan2(hv - ha, LWL * 0.7) * 0.3 - fx / 9.0e6 + 0.004 * u, -0.03, 0.03);
-	_roll_v += ((roll_t - roll) * 1.4 - _roll_v * 0.9) * dt;
+	_roll_v += ((roll_t - roll) * rol_veer - _roll_v * rol_demp) * dt;
 	roll += _roll_v * dt;
 	_pitch_v += ((pitch_t - pitch) * 2.0 - _pitch_v * 1.6) * dt;
 	pitch += _pitch_v * dt;

@@ -111,6 +111,21 @@ public:
 	double hut_f = 0.0;  // 0 = stuurhut omhoog, 1 = stuurhut gestreken (past windvang aan)
 	Variant vorm = Variant::boek({});  // gemeten aan het 3D-model: motorboten.json (avontuur)
 	Variant omtrek = Variant::lijst({});  // punten langs de rand van de romp
+	double massa = MASS;  // kg
+	double schroef_d = PROP_D;  // m
+	double keerkoppeling = GEAR;
+	bool scheef_langs = false;  // het moment van scheef varen hoort bij de vaart vooruit: wie alleen opzij drijft, draait er niet van
+	double tegen_water = 1.0;  // zoveel keer harder stroomt het water langs de romp in ondiep of smal water
+	double ondiep_y = 1.0;  // dwarskracht door scheef varen
+	double ondiep_n = 1.0;  // idem, draaien
+	double ondiep_r = 1.0;  // weerstand tegen draaien
+	double ondiep_dwars = 1.0;  // weerstand tegen opzij schuiven
+	double ondiep_mee = 1.0;  // water dat opzij meebeweegt
+	double inzakken = 0.0;  // m dat hij dieper ligt door zijn vaart
+	double rol_veer = 1.4;  // 1/s2
+	double rol_demp = 0.9;  // 1/s
+	double rol_kracht = 1.0 / 2.6e6;  // rad per N opzij
+	double rol_bocht = 0.05;  // rad per m/s2 in de bocht
 	// Zijn deel van motorboten.json.
 	void zet(Variant maten);
 	void reset_state(double x, double z, double yaw_);
