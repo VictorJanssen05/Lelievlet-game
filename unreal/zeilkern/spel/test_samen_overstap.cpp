@@ -70,7 +70,6 @@ void meld(const std::vector<int>& wie, const std::vector<int>& motor, const std:
 	w.kijk(d > 0.02 && d < grens, wat + ", hooguit " + getal(d) + " m per beeld (" + waar + ")");
 }
 
-/// De grens is ruimer dan bij de motorboten: een hand die naar de schoot gaat en een boot op slechte wifi kunnen 0,26 m in een beeld maken.
 void vletten() {
 	// langs de steigers van de haven: om de 7 m een plek, aan twee kanten van de geul; plek 0 is die van test_samen_eigen
 	struct Plek { int nr; bool terug; };
@@ -97,9 +96,9 @@ void vletten() {
 		if (!s(i).te_voet()) std::printf("       %s: %s\n", NAMEN[i], s(i).meters().bericht.c_str());
 	}
 	w.kijk(n == ALLEN, std::to_string(n) + " van de acht staan aan wal");
-	w.kijk(uit > 0.02 && uit < 0.30, "ze stappen tegelijk uit, hooguit " + getal(uit) + " m per beeld (" + waar + ")");
+	w.kijk(uit > 0.02 && uit < 0.25, "ze stappen tegelijk uit, hooguit " + getal(uit) + " m per beeld (" + waar + ")");
 	for (int i = 0; i < ALLEN; i++) in(i).in_uit = true;
-	meld(wie, eigen, "ze stappen tegelijk weer in", 0.30);
+	meld(wie, eigen, "ze stappen tegelijk weer in", 0.25);
 }
 
 /// Van elke soort een open motorboot: de een stapt eruit en een ander meteen erin.
