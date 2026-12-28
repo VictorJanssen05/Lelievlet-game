@@ -3,7 +3,7 @@
 	"name": "Man over boord",
 	"tier": 2,
 	"order": 4,
-	"description": "Na het poortje valt er iemand in het water! Blijf naar hem kijken en keer om. Kom langzaam naar hem toe en laat de schoten los, zodat je stil naast hem ligt. Je hebt hem dan aan de kant waar de wind vandaan komt. Vaar daarna naar de finish.",
+	"description": "Na het poortje valt er iemand in het water! Blijf naar hem kijken en keer om. Kom langzaam naar hem toe en laat de schoten los, zodat je stil naast hem ligt. Je haalt hem aan loef binnen, de kant waar de wind vandaan komt, vlak achter de stag. Vaar daarna naar de finish.",
 	"anchor": "start",
 	"wind": {"from_deg": 225, "bft": 4, "seed": 2204},
 	"start": {"brg": 0, "dist": 0, "heading_deg": 135},

@@ -88,7 +88,7 @@ bool LesSpel::stap(double dt, double klap) {
 		case LesLoop::EINDE:
 			roep("Klaar!");
 			gehaald++;
-			klaar_t = loop->opdracht().soort == "drenkeling" ? 13.0 : 2.8;      // dan zie je hem nog aan boord klimmen
+			klaar_t = loop->opdracht().soort == "drenkeling" ? 15.5 : 2.8;      // dan zie je hem nog aan boord klimmen
 			leg_spullen();
 			return true;
 		default: return true;

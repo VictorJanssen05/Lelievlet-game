@@ -173,7 +173,10 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 	for (int i = 0; i < PLEKKEN; i++) {
 		Opvarende& o = wie[static_cast<size_t>(i)];
 		o.zichtbaar = i < aantal;
-		if (!o.zichtbaar) continue;
+		if (!o.zichtbaar) {
+			overstap[i] = {};      // komt hij straks aan boord, dan zit hij meteen aan de goede kant
+			continue;
+		}
 		Zitplaats z;
 		double wacht = 0.05 + 0.06 * ((nummer + i * 3) % 4);
 		if (i == 0) {
