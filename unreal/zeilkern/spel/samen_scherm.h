@@ -52,7 +52,7 @@ public:
 class SamenScherm {
 public:
 	explicit SamenScherm(SamenSpel& s) : spel(s) {}
-	enum Wat { DICHT, LIJST, NIEUW, WACHTEN, MEEDOEN, NAMEN, MISLUKT };
+	enum Wat { DICHT, LIJST, NIEUW, WACHTEN, MEEDOEN, NAMEN, MISLUKT, STOPPEN };
 	Wat wat = DICHT;
 
 	void open();                            // de lijst, of als je al meedoet het spel zelf
@@ -66,7 +66,7 @@ public:
 	const std::vector<MeterDing>& beeld(double breed, double dt, const SchermInvoer& in);
 
 private:
-	enum Knop { TERUG = 0, NAAM, ADRES, MAAK, MEER, OPENEN, VERDER, WEG, START, OPNIEUW, WIND_MIN, WIND_PLUS, WIND_OM, NAMEN_OPEN, NOG_EENS, KEUS = 100, GEVONDEN = 200, MELD = 1000 };
+	enum Knop { TERUG = 0, NAAM, ADRES, MAAK, MEER, OPENEN, VERDER, WEG, START, OPNIEUW, WIND_MIN, WIND_PLUS, WIND_OM, NAMEN_OPEN, NOG_EENS, TOCH_WEG, KEUS = 100, GEVONDEN = 200, MELD = 1000 };
 	enum Keus { WAAR, SOORT, KAART, KRACHT, STREEK, BAAN, AFTELLEN, STARTEN, KEUZES };
 	enum Veld { NIETS, NAAMVELD, ADRESVELD } veld = NIETS;
 	struct Rij { net::Gevonden g; std::string plaats; };      // plaats: de naam van de server
@@ -108,6 +108,9 @@ private:
 	void teken_wachten();
 	void teken_mislukt();
 	double teken_geen_spel(double y);
+	// samen_stoppen.cpp
+	bool stopt_voor_iedereen() const;
+	void teken_stoppen();
 	// samen_kaarten.cpp
 	void teken();
 	void teken_lijst();

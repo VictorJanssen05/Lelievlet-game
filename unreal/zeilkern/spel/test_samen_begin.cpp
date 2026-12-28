@@ -1,6 +1,10 @@
 // Een spel met vrienden vinden, erin gaan en zelf openen, en vooral wat je ziet als dat niet lukt.
 //   test_samen_begin <map van het spel> [map voor plaatjes van elk scherm, als svg]
+#include <chrono>
+#include <thread>
+
 #include "../../gereedschap/svg.h"
+#include "../net/klant.h"
 #include "test_samen.h"
 
 namespace {
@@ -105,6 +109,118 @@ void uit_de_lijst() {
 	teken("binnen");
 }
 
+/// Een spel van een andere versie kun je niet in, maar je moet wel weten dat het er is.
+void andere_versie() {
+	opnieuw();
+	net::Roeper ander;
+	kijk(ander.open(net::ZOEK_POORTEN[0]), "iemand met een nieuwere versie op de wifi");
+	kijk(tot(3.0, [&] {
+		net::Roeper::Post p;
+		while (ander.haal(p)) ander.stuur(p.ip, p.poort, "LELIEVLET-U999\t!\t1\t0\tdoos\nwat er in een nieuwe versie staat");
+		return staat("Jij hebt een oudere");
+	}), "de lijst zegt dat er een spel is en wie er moet bijwerken");
+	teken("andere_versie");
+	ander.sluit();
+	loop(6.0);
+	kijk(!staat("Jij hebt een oudere"), "is dat spel weg, dan die regel ook");
+	open(net::POORT);
+	ander.open(0);
+	std::string vraag = "LELIEVLET-U1\t?\t7\t";
+	vraag.resize(600, '.');
+	int versie = 0;
+	for (int i = 0; i < 100 && versie == 0; i++) {
+		if (i % 20 == 0) for (const int p : net::ZOEK_POORTEN) ander.stuur("127.0.0.1", p, vraag);
+		loop(0.05);
+		net::Roeper::Post p;
+		if (ander.haal(p)) versie = net::briefje_versie(p.tekst);
+	}
+	kijk(versie == net::VERSIE, "wie een oude versie heeft krijgt ook antwoord");
+}
+
+/// Binnenkomen als de toeter al ging: een minuut lang mag je nog mee, daarna wacht je op de volgende ronde.
+void late_wedstrijd() {
+	opnieuw();
+	net::Instellingen i;
+	i.naam = "Race van Bram";
+	i.spelversie = net::SPELVERSIE;
+	i.race = true;
+	i.wind = {4.0, 225.0};
+	i.keus.zelf_start = false;
+	i.keus.aftellen = 10;
+	kijk(huis.begin(i, true, nu), "een wedstrijd");
+	const std::string hier = "127.0.0.1:" + std::to_string(net::POORT);
+	b.open_samen();
+	adres(b, hier);
+	loop(5.0);
+	kijk(staat("Race van Bram") && staat("Wedstrijd,"), "in de lijst staat een wedstrijd");
+	kijk(tot(12.0, [] { return staat("Wedstrijd is bezig"); }), "na de toeter staat er dat hij bezig is");
+	loop(5.0);
+	adres(a, hier);
+	kijk(tot(4.0, [] { return staat("De start is al geweest"); }), "iets te laat: vaar snel over de startlijn");
+	a.sluit_samen();
+	loop(65.0);
+	a.open_samen();
+	adres(a, hier);
+	kijk(tot(4.0, [] { return staat("Deze wedstrijd is al bezig"); }), "veel te laat: bij de volgende ronde doe je mee");
+	huis.spellen[0]->wens({net::Wens::RACE_OPNIEUW, 0, 0, 0, 0});
+	loop(1.0);
+	kijk(huis.spellen[0]->wedstrijd()->vaarders.size() == 2 && !staat("Deze wedstrijd is al bezig"), "de volgende ronde doet Anna mee");
+}
+
+/// Anna opent zelf een spel en Bram doet mee: stopt zij, dan krijgt ze eerst een vraag, en Bram ziet wie er stopte. Bram is hier alleen de
+/// verbinding, want een programma kan maar een spel openzetten. Haar spel draait op de echte klok, daarom wachten we ook echt.
+void stoppen() {
+	opnieuw();
+	net::Klant bram;
+	const auto echt = [&](double s, const auto& klaar) {
+		for (int i = 0; i < s * 60; i++) {
+			loop(1.0 / 60.0);
+			bram.verder(net::seconden());
+			if (klaar()) return true;
+			std::this_thread::sleep_for(std::chrono::milliseconds(16));
+		}
+		return false;
+	};
+	a.samen_klok([] { return net::seconden(); });
+	a.sluit_scherm();
+	a.open_samen();
+	klik(a, "Zelf een spel openen");
+	klik(a, "Openen en varen");
+	kijk(echt(4.0, [] { return a.samen(); }), "Anna opent zelf een spel");
+	net::Hallo h;
+	h.spelversie = net::SPELVERSIE;
+	h.naam = "Bram";
+	h.boot = 1;
+	bram.verbind("127.0.0.1", net::POORT, h, net::seconden());
+	kijk(echt(4.0, [&] { return bram.stand == net::Klant::BINNEN && bram.spelers.size() == 2; }), "Bram doet mee");
+	echt(0.5, [] { return false; });
+	a.open_samen();
+	klik(a, "Uit dit spel");
+	kijk(a.samen() && staat("ook voor Bram"), "Anna ziet dat het ook voor Bram stopt");
+	teken("stoppen");
+	klik(a, "Blijven varen");
+	kijk(a.samen() && !a.scherm_open(), "ze kan blijven varen");
+	a.open_samen();
+	klik(a, "Uit dit spel");
+	klik(a, "Stoppen voor iedereen");
+	kijk(!a.samen() && echt(3.0, [&] { return bram.stand == net::Klant::UIT; }) && bram.waarom.rfind("Anna is gestopt met dit spel", 0) == 0, "Bram ziet: " + bram.waarom);
+	a.samen_klok([] { return nu; });
+
+	opnieuw();
+	open(net::POORT);
+	b.open_samen();
+	adres(b, "127.0.0.1:" + std::to_string(net::POORT));
+	tot(4.0, [] { return b.samen(); });
+	loop(1.0);
+	huis.stop();
+	std::string bericht;
+	tot(3.0, [&] {
+		if (!b.samen() && bericht.empty()) bericht = b.meters().bericht;
+		return !bericht.empty();
+	});
+	kijk(bericht.find("is gestopt met dit spel") != std::string::npos, "en dat staat in beeld terwijl je verder vaart: " + bericht);
+}
+
 /// Alle poorten zijn bezet, dus zelf openen kan niet.
 void zelf_openen() {
 	opnieuw();
@@ -134,6 +250,9 @@ int main(int argc, char** argv) {
 	geen_antwoord();
 	geweigerd();
 	uit_de_lijst();
+	andere_versie();
+	late_wedstrijd();
+	stoppen();
 	zelf_openen();
 	a.sluit_samen();
 	b.sluit_samen();

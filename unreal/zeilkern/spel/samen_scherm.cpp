@@ -48,7 +48,7 @@ void SamenScherm::naar(Wat w, int eerste_knop) {
 	veld = NIETS;
 	knoppen.nieuw(eerste_knop);
 	if (w == LIJST && !zoeker.bezig()) zoeker.begin(spel.nu());
-	if (w == DICHT || w == MEEDOEN) zoeker.stop();
+	if (w == DICHT || w == MEEDOEN || w == STOPPEN) zoeker.stop();
 }
 
 void SamenScherm::open() {
@@ -194,7 +194,7 @@ void SamenScherm::doe(int id) {
 	switch (id) {
 		case TERUG:
 			if (wat == NIEUW || wat == MISLUKT) naar(LIJST, MAAK);
-			else if (wat == NAMEN) naar(MEEDOEN, VERDER);
+			else if (wat == NAMEN || wat == STOPPEN) naar(MEEDOEN, VERDER);
 			else if (wat == WACHTEN) {
 				spel.weg("");
 				naar(LIJST, MAAK);
@@ -215,6 +215,12 @@ void SamenScherm::doe(int id) {
 		case VERDER: dicht(); break;
 		case NAMEN_OPEN: naar(NAMEN, TERUG); break;
 		case WEG:
+			if (stopt_voor_iedereen()) {
+				naar(STOPPEN, VERDER);
+				break;
+			}
+			[[fallthrough]];
+		case TOCH_WEG:
 			spel.weg("");
 			open();
 			break;

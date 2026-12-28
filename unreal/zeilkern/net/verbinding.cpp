@@ -22,6 +22,7 @@ namespace net {
 
 namespace {
 
+constexpr enet_uint32 GESTOPT = 1;             // de reden die ENet meestuurt bij het ophangen
 constexpr int KANALEN = 2;      // 0 vast, 1 snel
 constexpr enet_uint32 GEDULD[3] = {32, 10000, 30000};      // ms: zo lang mag een computer stilstaan (een level laden, slechte wifi)
 
@@ -101,7 +102,7 @@ std::vector<Gebeurtenis> Verbinding::haal() {
 			uit.push_back({Gebeurtenis::ERBIJ, b->nummer(e.peer), {}});
 		} else if (e.type == ENET_EVENT_TYPE_DISCONNECT) {
 			const int id = b->nummer(e.peer);
-			if (b->anderen.erase(id) > 0) uit.push_back({Gebeurtenis::WEG, id, {}});
+			if (b->anderen.erase(id) > 0) uit.push_back({Gebeurtenis::WEG, id, {}, e.data == GESTOPT});
 		} else if (e.type == ENET_EVENT_TYPE_RECEIVE) {
 			if (e.packet->dataLength > 0 && e.packet->dataLength <= MAX_BERICHT) uit.push_back({Gebeurtenis::BERICHT, b->nummer(e.peer), Bytes(e.packet->data, e.packet->data + e.packet->dataLength)});
 			enet_packet_destroy(e.packet);
@@ -116,9 +117,9 @@ void Verbinding::verbreek(int id) {
 	if (i != b->anderen.end()) enet_peer_disconnect_later(i->second, 0);
 }
 
-void Verbinding::sluit() {
+void Verbinding::sluit(bool gestopt) {
 	if (!open()) return;
-	for (const auto& [id, p] : b->anderen) enet_peer_disconnect_now(p, 0);      // stuurt nog wel dat we weg zijn
+	for (const auto& [id, p] : b->anderen) enet_peer_disconnect_now(p, gestopt ? GESTOPT : 0);      // stuurt nog wel dat we weg zijn
 	enet_host_flush(b->huis);
 	enet_host_destroy(b->huis);
 	b->huis = nullptr;

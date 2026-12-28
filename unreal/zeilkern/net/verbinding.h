@@ -11,6 +11,7 @@ struct Gebeurtenis {
 	enum Soort { ERBIJ, WEG, BERICHT } soort = BERICHT;
 	int id = 0;                  // van wie; voor een speler is de server altijd 1
 	Bytes data;
+	bool gestopt = false;        // bij WEG: de ander sloot het spel zelf, de lijn is dus niet zomaar weggevallen
 };
 
 class Verbinding {
@@ -26,7 +27,8 @@ public:
 	std::vector<Gebeurtenis> haal();
 	/// Netjes ophangen; wat al verstuurd was komt nog aan.
 	void verbreek(int id);
-	void sluit();
+	/// gestopt: zeg de anderen dat dit de bedoeling was.
+	void sluit(bool gestopt = false);
 	bool open() const;
 	std::string adres(int id) const;
 
