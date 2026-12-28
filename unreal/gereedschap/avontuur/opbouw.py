@@ -43,11 +43,15 @@ def patrijspoort(b, plek, n, r=0.165):
         b.draaivorm("bruin", [(0.02, 0.009), (0.030, 0.007), (0.031, 0.0)], plek + (u * np.cos(a) + np.cross(u, n) * np.sin(a)) * (r - 0.018), n, 6)
 
 
+KNIK = -9.8      # x waar de zijwand van de roef achter naar binnen buigt
+
+
 def raam(b, x0, x1, y0, y1, op, glas):
     """Raam met ronde hoeken in een rubber rand; op legt (x, y) op de wand."""
     vlak = rond(x0, y0, x1, y1, 0.075)
     for stof, g, uit in (("rubber", vlak.buffer(0.028).difference(vlak.buffer(-0.006)), 0.014), (glas, vlak, 0.005)):
-        for deel in getattr(g, "geoms", [g]):
+        stukken = [g.intersection(box(a, -9, e, 9)) for a, e in ((-99, KNIK), (KNIK, 99))]      # de wand maakt daar een knik
+        for deel in [d for s in stukken for d in getattr(s, "geoms", [s]) if d.area > 1e-6]:
             p, f, ringen = vul(deel)
             q, n = op(p, uit)
             b.erbij(stof, q, f if n[0, 2] > 0 else f[:, ::-1], n=n)
@@ -65,7 +69,7 @@ def lange_roef(b):
         g = np.stack([np.stack([x, dek(x, 1.5) - 0.02, onder * kant], 1), np.stack([x, h, boven * kant], 1)])
         b.net("creme", g, om=kant < 0)
         s = Bak()      # afgeronde dakrand met een regengootje
-        s.net("creme", np.array([np.stack([x, h + y, (boven + d) * kant], 1) for d, y in ((0.004, -0.045), (0.022, -0.035), (0.022, -0.008), (0.006, 0.008), (-0.03, 0.012))]), om=kant < 0)
+        s.net("creme", np.array([np.stack([x, h + y, (boven + d) * kant], 1) for d, y in ((0.004, -0.045), (0.022, -0.035), (0.022, -0.008), (0.006, 0.008), (-0.03, 0.012), (-0.036, -0.02))]), om=kant < 0)
         b.neem(s)
         for q in PATRIJS:
             p, n = wand(q, float(np.interp(q, [-3.1, 4.3], [1.305, 1.435])), kant)
@@ -133,8 +137,8 @@ def koekoek(b):
                 b.plaat("glas", spiegel(ruit), nul - np.cross(-u, v) * 0.008, -u, v)
             m = nul + v * lang / 2 + np.cross(u * kant, v) * 0.012
             b.buis("tl_rood", [m + u * (a + 0.07), m + u * (e - 0.07)], 0.006, 6)
-    for x in (x0 + 0.004, x1 - 0.004):
-        b.erbij("bruin", [(x, voet + 0.11, -half), (x, voet + 0.11, half), (x, nok, 0)], [[0, 1, 2], [2, 1, 0]])
+    for x, f in ((x0 + 0.006, [0, 1, 2]), (x1 - 0.006, [2, 1, 0])):
+        b.erbij("bruin", [(x, voet + 0.11, -half), (x, voet + 0.11, half), (x, nok, 0)], [f])
     b.buis("bruin", [(x0, nok, 0), (x1, nok, 0)], 0.016, 8)
 
 
@@ -162,7 +166,7 @@ def omtrek(n=9, in_=0.0):
     """Omtrek van de roef achter, van stuurboord voor om de achterkant heen naar bakboord voor: (x, z)."""
     r = 0.36
     a = np.linspace(0, np.pi / 2, n)
-    zij = [(-7.13, 1.36), (-8.0, 1.335), (-9.0, 1.30), (-9.8, 1.245), (-10.35, 1.18)]
+    zij = [(-7.13, 1.36), (-8.0, 1.335), (-9.0, 1.30), (KNIK, 1.245), (-10.35, 1.18)]
     hoek = [(-11.02 + r - r * np.sin(q), 1.12 - r + r * np.cos(q)) for q in a] + [(ACHTER[0], z) for z in (0.5, 0.25, 0.08)]
     kant = zij + hoek
     alle = np.array(kant + [(x, -z) for x, z in kant[::-1]])

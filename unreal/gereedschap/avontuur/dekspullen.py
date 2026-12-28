@@ -49,20 +49,20 @@ def bos(b, stof, hart, r, slagen, dik, hoogte=None, zaad=1):
 def ankerlier(b):
     """Kast met tandwielen en rem, verhaalkoppen aan bakboord en het grote handwiel aan de kant van de middellijn."""
     voet = float(dek(11.05, 0.35))
-    b.doos("roest", (10.52, voet - 0.03, -0.56), (11.36, voet + 0.012, 0.20), 0.003)
-    wang = Polygon([(10.80, voet), (11.32, voet), (11.30, voet + 0.20), (11.27, 2.08), (11.10, 2.19), (10.88, 2.19), (10.76, 2.02), (10.74, 1.83)])
+    b.doos("roest", (10.42, voet - 0.03, -0.56), (11.18, voet + 0.012, 0.20), 0.003)
+    wang = Polygon([(10.70, voet - 0.1), (11.15, voet - 0.1), (11.155, 1.98), (11.10, 2.14), (10.98, 2.19), (10.80, 2.185), (10.69, 2.09), (10.68, 1.85)]).buffer(-0.07).buffer(0.07, quad_segs=5)
     for z in (-0.47, -0.17):
         b.plaat("bruin", wang, (0, 0, z + 0.012), (1, 0, 0), (0, 1, 0), dik=0.024)
-    for a, e in zip(((11.30, 1.80), (11.27, 2.08), (11.10, 2.19), (10.88, 2.19), (10.76, 2.02)), ((11.27, 2.08), (11.10, 2.19), (10.88, 2.19), (10.76, 2.02), (10.74, 1.83))):
-        b.net("bruin", np.array([[(*a, -0.46), (*e, -0.46)], [(*a, -0.18), (*e, -0.18)]]))
-    for x, y in ((10.86, 1.88), (10.90, 2.10), (11.08, 2.13), (11.20, 2.02), (11.22, 1.80), (11.0, 1.72)):
+    rand = np.array(Polygon(wang.exterior.coords).exterior.coords)
+    b.net("bruin", np.array([np.c_[rand, np.full(len(rand), z)] for z in (-0.46, -0.18)]), om=not wang.exterior.is_ccw)
+    for x, y in ((10.79, 1.93), (10.79, 2.09), (10.92, 2.14), (11.05, 2.11), (11.10, 1.95), (11.10, 1.76), (10.98, 1.74)):
         b.draaivorm("bruin", [(0, 0.016), (0.010, 0.014), (0.012, 0.0)], (x, y, -0.482), (0, 0, -1), 6)
     kop = [(0.0, 0.055), (0.04, 0.055), (0.05, 0.085), (0.075, 0.080), (0.14, 0.050), (0.21, 0.052), (0.25, 0.080), (0.28, 0.082), (0.29, 0.0)]
-    b.draaivorm("zwart", kop, (11.02, 2.02, -0.50), (0, 0, -1), 16)
-    b.draaivorm("zwart", kop, (10.86, 1.80, -0.50), (0, 0, -1), 16)
+    b.draaivorm("zwart", kop, (11.02, 2.02, -0.475), (0, 0, -1), 20)
+    b.draaivorm("zwart", kop, (10.86, 1.80, -0.475), (0, 0, -1), 20)
     b.buis("staal", [(11.02, 2.02, -0.75), (11.02, 2.02, -0.92)], 0.018, 8)
-    b.draaivorm("bruin", [(0, 0.0), (0, 0.19), (0.05, 0.19), (0.05, 0.0)], (10.92, 1.76, -0.52), (0, 0, 1), 20)
-    b.buis("staal", [(11.28, 2.10, -0.33), (11.48, 2.115, -0.33)], 0.014, 8)
+    b.draaivorm("bruin", [(0, 0.0), (0, 0.19), (0.13, 0.19), (0.13, 0.0)], (10.72, 1.84, -0.45), (0, 0, 1), 24)
+    b.buis("staal", [(11.10, 2.09, -0.33), (11.29, 2.105, -0.33)], 0.014, 8)
     hart = np.array((10.86, 2.06, -0.06))      # handwiel
     q = np.arange(32) / 32 * 2 * np.pi
     b.buis("bruin", np.stack([hart[0] + 0.255 * np.cos(q), hart[1] + 0.255 * np.sin(q), np.full(32, hart[2])], 1), 0.020, 8, dicht=True)
@@ -80,25 +80,28 @@ def ankerlier(b):
 
 
 def anker(b):
-    """Klipanker in de kluis aan bakboord: twee vloeien omhoog, tegen de boeg aan."""
-    p, n = (q[0] for q in plek(np.array([11.28]), np.array([0.92])))
-    v = np.array((0, 1.0, 0)) - n * n[1]
-    v /= np.linalg.norm(v)
-    u = np.cross(v, n)
+    """Anker in de kluis aan bakboord, dicht bij de voorsteven: de vloeien leunen omhoog tegen de boeg, de kop steekt naar voren."""
+    p, u, v = np.array((11.17, 0.72, -0.51)), np.array((0, 0, -1.0)), np.array((0.24, 0.971, 0)) / np.hypot(0.24, 0.971)
+    n = np.cross(u, v)
     m = np.stack([u, v, n], 1)
 
     def zet(q):
         return p + np.asarray(q, float) @ m.T
-    for kant in (-1, 1):
-        vloei = Polygon([(0.05 * kant, -0.16), (0.24 * kant, -0.16), (0.275 * kant, 0.30), (0.235 * kant, 0.36), (0.19 * kant, 0.31)])
-        b.plaat("zwart", vloei, zet((0, 0, 0.085)), u, v, dik=0.03)
-        b.plaat("zwart", Polygon([(0, 0), (0.06, 0), (0.0, 0.42)]), zet((0.235 * kant, -0.14, 0.085)), n, v, dik=0.02)
-    hoek = np.array([(x, y, z) for x in (-0.27, 0.27) for y in (-0.22, -0.15) for z in (0.015, 0.15)])
-    b.erbij("zwart", zet(hoek), [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [1, 5, 7], [1, 7, 3], [0, 2, 6], [0, 6, 4]])
-    b.buis("zwart", [zet((0, -0.18, 0.08)), zet((0, 0.16, 0.06)), zet((0, 0.24, -0.05))], [0.04, 0.032, 0.03], 8)
-    q = np.arange(16) / 16 * 2 * np.pi
-    b.buis("rood", [zet((0.09 * np.cos(a), 0.17 + 0.10 * np.sin(a), 0.0)) for a in q], 0.018, 8, dicht=True)
-    b.erbij("rubber", [zet((0.085 * np.cos(a), 0.17 + 0.095 * np.sin(a), 0.004)) for a in q], [[0, k, k + 1] for k in range(1, 15)])
+    links = [(-0.375, 0.51), (-0.34, 0.535), (-0.15, 0.34), (-0.045, 0.11), (-0.05, 0.02), (-0.235, 0.02), (-0.28, 0.25)]
+    rechts = [(0.175, 0.585), (0.24, 0.60), (0.255, 0.30), (0.25, 0.02), (0.05, 0.02), (0.045, 0.14), (0.10, 0.40)]
+    for vloei, rib in ((links, (-0.215, -0.335)), (rechts, (0.235, 0.215))):
+        b.plaat("zwart", Polygon(vloei), zet((0, 0, 0.045)), u, v, dik=0.035)
+        b.buis("zwart", [zet((rib[0], 0.02, 0.05)), zet((rib[1], 0.50, 0.045))], [0.028, 0.010], 6)      # verdikte rand
+    kop = Polygon([(-0.10, -0.035), (0.10, -0.035), (0.145, -0.005), (0.07, 0.055), (-0.03, 0.075), (-0.10, 0.03)])
+    b.plaat("zwart", kop, zet((-0.235, 0, 0)), n, v, dik=0.485)
+    huid, hn = (q[0] for q in plek(np.array([11.565]), np.array([1.05])))
+    b.buis("zwart", [zet((0, 0.03, 0.03)), zet((-0.01, 0.20, 0.035)), huid + hn * 0.035 - (0, 0.02, 0), huid - hn * 0.06 + (0, 0.03, 0)], [0.036, 0.030, 0.028, 0.026], 8)
+    a = np.array((0, 1.0, 0)) - hn * hn[1]
+    a /= np.linalg.norm(a)
+    q, zij = np.arange(16) / 16 * 2 * np.pi, np.cross(a, hn)
+    ring = np.cos(q)[:, None] * zij * 0.066 + np.sin(q)[:, None] * a * 0.080
+    b.buis("rood", huid + hn * 0.004 + ring, 0.012, 7, dicht=True)
+    b.erbij("rubber", huid + hn * 0.007 + ring, [[0, k, k + 1] for k in range(1, 15)])
 
 
 def deksel(b, x0, x1, z0, z1, hoog, stof="bruin"):
