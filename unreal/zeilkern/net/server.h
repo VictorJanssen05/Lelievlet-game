@@ -79,6 +79,7 @@ private:
 	struct Klant {
 		double sinds = 0.0, venster = 0.0, weg_t = 0.0;        // weg_t > 0: dan wordt hij opgehangen
 		int berichten = 0, passen = 0;                         // in dit venster
+		double roep_t = 0.0;                                   // vanaf dan mag hij weer roepen
 		bool binnen = false, heeft_staat = false;
 		Staat staat;
 		std::string ip, zelfde;                                // zelfde: uit zijn Hallo
@@ -103,6 +104,7 @@ private:
 	void weiger(int van, const std::string& reden, double nu);
 	void weg(int van);
 	void nieuwe_baas();
+	void roep(int id, int nr, double nu);
 	void allen(const Bytes& b, bool vast = true);
 	void neem_pas(Klant& k, int id, const Bytes& b);
 	void kijk_naam(Eigen& e);

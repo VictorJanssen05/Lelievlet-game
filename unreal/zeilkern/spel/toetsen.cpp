@@ -88,6 +88,7 @@ const Soort SOORT[ACTIES] = {
 	{"hulp", GROEP_ALTIJD, "Toetsen in beeld", "H"},
 	{"stil", GROEP_ALTIJD, "Geluid aan of uit", "F7"},
 	{"dagdeel", GROEP_ALTIJD, "Ander moment van de dag", "F8"},
+	{"roepen", GROEP_ALTIJD, "Roepen bij samen zeilen", "Y"},
 };
 
 const char* const NAMEN[][2] = {
