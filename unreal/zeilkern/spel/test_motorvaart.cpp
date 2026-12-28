@@ -105,10 +105,10 @@ int test_motorvaart(VletSpel& s) {
 	double snel = 0.0, klap = 0.0, sprong = 0.0;
 	bool plan = false;
 	Punt was = uit;
-	for (int i = 0; i < 60 * 11; i++) {      // vol gas naar open water, en een bocht; na 13 s is hij rond en ligt hij soms al tegen de steiger
+	for (int i = 0; i < 60 * 14; i++) {      // vol gas in een bocht naar open water; rechtdoor ligt een steiger
 		Invoer in;
 		in.gas = 1.0;
-		in.roer = i > 420 && i < 600 ? 1.0 : 0.0;
+		in.roer = i > 240 && i < 275 ? 1.0 : 0.0;
 		tik(in);
 		const Punt p = s.vaartuig().plek;
 		snel = std::fmax(snel, s.meters().vaart_ms * 3.6);
@@ -117,7 +117,7 @@ int test_motorvaart(VletSpel& s) {
 		sprong = std::fmax(sprong, std::hypot(p.x - was.x, p.z - was.z));
 		was = p;
 	}
-	meld(plan && snel > 35.0 && snel < 70.0, "RIB planeren (hoogste km per uur, klap)", snel, klap);
+	meld(plan && klap < 0.3 && snel > 35.0 && snel < 70.0, "RIB planeren (hoogste km per uur, klap)", snel, klap);
 	meld(sprong < 0.4 && s.meters().toeren > 3000.0, "RIB vloeiend (m per beeld, toeren)", sprong, s.meters().toeren);
 	tik(wissel);
 	meld(s.aan_stuur() == 0, "RIB op volle vaart kun je niet uitstappen", 0.0, 0.0);

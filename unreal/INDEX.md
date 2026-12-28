@@ -155,6 +155,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zelf een parkoers maken in Unreal: bestanden, muis en controller, foto's (`-bouwfoto`) | `Source/VletBouw.cpp` | `Lees`, `Bewaar`, `Invoer`, `Foto` |
 | De kaart van de plas onder het parkoers | `gereedschap/plaskaart.py` | `vloeiend`, `teken` |
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
+| Parkoers: bij een steiger of drenkeling op tijd zeggen dat de zeilen los of neer moeten | `spel/baan_raad.cpp` | `aanwijzing` |
+| Waar de pijl bij een parkoers heen wijst: om de boei heen, door het poortje | `wedstrijd/stuurautomaat.cpp` | `wijs`; test `spel/test_wijzer.cpp` |
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
 | Schermen van een wedstrijd: aftellen, stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_aftellen`, `race_balk`, `race_uitslag` |
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
@@ -311,6 +313,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `WOLKEN`, `bomen` |
 | Bomen langs de vaarroute op de kant in plaats van in het water | `gereedschap/grond/bomen_droog.py` | `droog` |
+| Nalopen of er iets zweeft, in een vijver staat of door een brug steekt, en dat herstellen | `gereedschap/grond/nalopen.py` | `loop`, `naar_de_kant` |
 | Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |
