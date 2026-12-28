@@ -196,7 +196,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 ## Aan wal: `zeilkern/wal/`
 
 - `loopkaart.h`, `loopkaart.cpp`, `loper.h`, `loper.cpp`, `lijf.h`, `lijf.cpp`, `lijf_greep.cpp` (handen op het touw), `lijf_zit.cpp` (zitten in een boot), `lijf_verzet.cpp` (van zijn plek komen), `lijf_reken.h` (rekenen met botten), `gebaren.h`, `gebaren.cpp` (opnames van echte mensen), `gewoonte.cpp` (wat iemand uit zichzelf doet), `stappen.h`, `stappen.cpp`
-- `dek.h`: wat de schipper van een schip moet weten; `schipdek.h`, `schipdek.cpp`: wat voor elk dek gelijk is; `scheepsdek.h`, `scheepsdek.cpp`: het dek en de kajuit van de Thor; `avontuurdek.h`, `avontuurdek.cpp`: dat van de Avontuur
+- `dek.h`: wat de schipper van een schip moet weten; `schipdek.h`, `schipdek.cpp`: wat voor elk dek gelijk is; `scheepsdek.h`, `scheepsdek.cpp`: het dek en de kajuit van de Thor; `avontuurdek.h`, `avontuurdek.cpp`: dat van de Avontuur, met `avontuurvorm.h` (gemaakt door `maak_avontuur.py`)
 - `groei.h`, `groei.cpp`: welke planten er rond de camera staan; `test_groei.cpp` telt ze en tekent een kaartje
 - `test_wal.cpp`: legt `plekken.json` (4000 plekken uit Godot) naast de loopkaart en loopt een rondje; draait mee in `spel/test_spel.cpp`
 
@@ -219,6 +219,9 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 - `avontuur_maat.py`: brengt de Avontuur na `export.gd`, `vlaggen.py` en `rompmeten.py` op zijn echte maat (23,47 x 3,89 m)
 - `avontuur_mast.py`: snijdt daarna mast, want en kachelpijp van de Avontuur los, zodat ze plat kunnen onder een lage brug
+- `avontuur/`: maakt na `avontuur_mast.py` het echte model van de Avontuur, naar Victors 3D-scan (daarna `rompmeten.py` en `rompatlas.py` opnieuw)
+  - `maak_avontuur.py` schrijft alle `Bron/avontuur_*.glb`, plekken, bolders en `zeilkern/wal/avontuurvorm.h`; `romp.py`, `opbouw.py`, `stuurhut.py`, `dekspullen.py`, `losse_delen.py` maken de delen; `vormen.py` platen, buizen en letters; `stoffen.py` kleuren
+  - `meten.py`: mat de huid eenmalig uit de scan (`vorm.json`, met de stand in `stand.json`); `binnen.npz` is het binnenwerk van de stuurhut uit het vorige model
 - `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stootwillen.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/loods.gd`, `export/lopen.gd`, `export/motorboten.gd` en `export/avontuur.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/groei.gd`, `export/sier.gd`, `export/gebied_vaart.gd`, `export/bootjes.gd`, `export/water.gd`, `export/les.gd`, `export/route.gd`, `export/route_sluis.gd`
 - `export_schouw.gd`: de lelieschouw, met `export/schouw.gd`; een eigen begin omdat de bemanning er anders zit (ook met een scherm)
 - `export_route.gd`: `Bron/route.json`, `Bron/route.bin` en met `meet_route.gd` de metingen voor `test_route.cpp`

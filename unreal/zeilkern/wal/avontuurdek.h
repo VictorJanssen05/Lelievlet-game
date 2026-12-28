@@ -1,5 +1,5 @@
 // Het dek en de stuurhut van de Avontuur, waar je op rondloopt terwijl hij vaart (scripts/gameplay/avontuur_lopen.gd): gangboorden, de reling,
-// twee deuren, en de loopplank op zijn eigen ligplaats. In Godot open je de deuren met E; hier gaan ze vanzelf open.
+// twee deuren, en de loopplank op zijn eigen ligplaats. De vorm is die van het model naar de 3D-scan, niet meer die uit Godot. In Godot open je de deuren met E; hier gaan ze vanzelf open.
 #pragma once
 #include "schipdek.h"
 
@@ -7,7 +7,6 @@ namespace vletspel {
 
 class Avontuurdek : public Schipdek {
 public:
-	static constexpr double MAAT_X = 23.47 / 25.215, MAAT_Z = 3.89 / 4.712;      // echt, tegenover de romp in Godot (gereedschap/avontuur_maat.py)
 	explicit Avontuurdek(double steiger_);
 	void verder(double dt) override;
 	bool bij_wiel() const override;
@@ -28,7 +27,6 @@ protected:
 
 private:
 	double steiger;                 // m boven water
-	double hoogte(double x, double z) const;      // top, met de maten uit Godot
 	double in_hut(double x, double z) const;
 };
 
