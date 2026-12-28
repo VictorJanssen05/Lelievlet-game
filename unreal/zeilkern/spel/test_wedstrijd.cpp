@@ -121,6 +121,22 @@ int test_wedstrijd(VletSpel& s) {
 	s.begin_parkoers("T2-02", false);
 	kijk(zegt("Strijk het grootzeil: ", false), "lager wal: grootzeil neer");
 	kijk(zegt("Strijk ook de fok: ", true), "en daarna de fok");
+	// hoger wal: eerst ernaartoe, en dan drijft hij weg
+	s.begin_parkoers("T2-01", false);
+	bool losgooien = false, opnieuw = false;
+	double dichtst = 1e9;
+	for (int i = 0; i < 60 * 150 && !opnieuw; i++) {
+		Invoer in;
+		if (i == 0) in.zet = {{Zet::GROOT, 0.21}, {Zet::FOK, 0.21}};
+		in.automaat = s.doel(doel);
+		if (i > 60 * 20) dichtst = std::fmin(dichtst, std::hypot(doel.x - s.boot().plek.x, doel.z - s.boot().plek.z));
+		in.koers_doel = dichtst < 13.0 ? 90.0 : i < 60 * 15 ? 330.0 : zeil::fposmod(zeil::rad_to_deg(std::atan2(doel.x - s.boot().plek.x, s.boot().plek.z - doel.z)) + 6.0, 360.0);
+		s.verder(1.0 / 60.0, in);
+		if (i % 30 != 0) continue;
+		losgooien = losgooien || staat_er("Zeilen los: ");
+		opnieuw = staat_er("Niet gelukt? Begin opnieuw: ");
+	}
+	kijk(losgooien && opnieuw && dichtst < 13.0, "hoger wal: zeilen los, en na een mislukte poging opnieuw beginnen");
 	s.begin_parkoers("T1-01", false);
 	vaar(6);
 	const Houding daar = s.boot();

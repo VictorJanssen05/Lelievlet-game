@@ -165,6 +165,12 @@ int test_motorvaart(VletSpel& s) {
 		tik(wissel);
 		meld(s.te_voet() && s.meters().op_dek == (naam == "Thor"), (naam + " uitstappen (hoogte)").c_str(), s.loper().y, 0.0);
 	};
+	{      // wie instapt en niets doet, hoort hoe hij gas geeft; daarna niet meer
+		MotorTips k;
+		const auto tel = [&](double gas, bool kan, double sec) { for (int i = 0; i < sec * 60; i++) k.begin(gas, kan, 1.0 / 60.0); return k.gas_hoe(); };
+		const bool vast = tel(0.0, false, 9.0), kort = tel(0.0, true, 4.0), lang = tel(0.0, true, 2.0), gas = tel(1.0, true, 0.1), later = tel(0.0, true, 9.0);
+		meld(!vast && !kort && lang && !gas && !later, "de tip hoe je gas geeft (na 4 en 6 s)", kort, lang);
+	}
 	{      // de tips: klem met gas vooruit, even stil bij het optrekken niet, en het planeren flikkert niet
 		MotorTips k;
 		const auto tel = [&](double gas, double vaart, double sec) { for (int i = 0; i < sec * 60; i++) k.stap(gas, vaart, false, true, false, 1.0 / 60.0); return k.klem(); };
