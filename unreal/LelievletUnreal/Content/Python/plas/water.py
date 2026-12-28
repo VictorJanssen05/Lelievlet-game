@@ -254,7 +254,8 @@ def water(assen):
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
     grond = drie("Waterkleur", (0.010, 0.024, 0.026), 1950)
-    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), "phase": getal(m, 0.3, 1300)}
+    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), 
+               "phase": knoop(m, unreal.MaterialExpressionScalarParameter, -200, 1300, parameter_name="Waterfase", default_value=0.3)}
     for pin in pinnen:
         for begin, k in waarden.items():
             if pin.lower().startswith(begin):
