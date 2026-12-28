@@ -53,7 +53,7 @@ def water_code(assen):
     P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het water.
     Veldplek = hoek van het plaatje Veld ten opzichte van het net. Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel, hoe steil een top moet zijn om wit te worden).
     """
-    kop = plek_code(assen) + gebied_code() + """float2 w = clamp((p.xz - Veldplek.xy) / 18.75, 0.0, 126.999);
+    golven = """float2 w = clamp((p.xz - Veldplek.xy) / 18.75, 0.0, 126.999);
 int2 w0 = int2(w);
 float2 wf = w - float2(w0);
 float3 veld = lerp(lerp(Veld.Load(int3(w0, 0)).xyz, Veld.Load(int3(w0 + int2(1, 0), 0)).xyz, wf.x),
@@ -69,7 +69,7 @@ for (int b = 0; b < 4; b++) {
 }
 float4 rest = lerp(Tabel.Load(int3(4, r0, 0)), Tabel.Load(int3(4, r0 + 1, 0)), rf);
 float lam = min(1.0, 0.95 / max(hstp.x * rest.x, 0.0001));
-float3 d = float3(0.0, p.y + lam * hstp.x * hstp.x * rest.y, 0.0);
+float3 d = float3(p.x - stil.x, p.y + lam * hstp.x * hstp.x * rest.y, p.z - stil.z);
 float2 h = float2(0.0, 0.0);
 float xx = 1.0, zz = 1.0, xz = 0.0;
 for (int i = 0; i < 48; i++) {
@@ -97,7 +97,8 @@ if (all(k >= 0.0) && all(k < 287.0)) {
   h += e.yz;
 }
 """
-    schuif = kop + "return %s;" % assen.hlsl_naar_unreal("d")
+    kop = plek_code(assen) + "float3 stil = p;\n" + gebied_code() + golven
+    schuif = plek_code(assen) + "float3 stil = p;\n" + gebied_code(True) + golven + "return %s;" % assen.hlsl_naar_unreal("d")
     # xyz: normaal, w: wit schuim
     normaal = RUIS + kop + LEES + """float2 wp = p.xz + Plek.xy;
 """ + HELLING + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));

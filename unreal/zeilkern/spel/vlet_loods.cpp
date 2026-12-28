@@ -59,7 +59,10 @@ void VletSpel::Binnen::Loods::verder(double dt) {
 	zet_boot();
 	zet_scouts(dt);
 	b.helling->zet_thuis(dt, scouts);
-	if (b.plas.route) b.sluiswacht.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, b.boot_nr, scouts);
+	if (b.plas.route) {
+		b.sluiswacht.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, b.boot_nr, scouts);
+		b.sluiskijkers.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, scouts);
+	}
 }
 
 int VletSpel::Binnen::Loods::vrije_plek() const {
