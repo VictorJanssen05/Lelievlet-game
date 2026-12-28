@@ -138,7 +138,7 @@ void VletSpel::Binnen::Helling::stap_erf(double dt) {
 			zet_boot(1.0);
 			kar.vast = false;
 			kar.d = D_ONDER;
-			laat_los();
+			laat_los(true);
 			zeg("De boot staat op plek " + std::to_string(erf.plek + 1));
 		} else if (klaar == Erf::OP_RAILS) {
 			if (erf.omgedraaid) kar.boeg_land = !kar.boeg_land;
@@ -160,6 +160,8 @@ void VletSpel::Binnen::Helling::draai_om() {
 /// Waar je nu niet doorheen loopt: de boot in de loods, en de kar als hij stilstaat.
 void VletSpel::Binnen::Helling::werk_los() {
 	t.los.clear();
+	t.wijk.clear();
+	if (erf.vrij && erf.duwt) t.wijk.push_back(kiellijn(erf.kar, boot()));
 	for (const Buur& q : buren) t.los.push_back(kiellijn(LOODS_PLEK[q.plek], q.schouw ? SCHOUW : VLET));
 	if (const int plek = b.loods->tweede.plek; plek >= 0) t.los.push_back(kiellijn(LOODS_PLEK[plek], b.loods->maat()));
 	if (erf.plek >= 0) t.los.push_back(kiellijn(LOODS_PLEK[erf.plek], boot()));

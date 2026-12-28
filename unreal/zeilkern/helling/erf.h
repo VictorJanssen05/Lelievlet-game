@@ -40,6 +40,8 @@ public:
 	Klaar schuif(double dt);
 	/// Plaats i om de kar: 0 ben jij, achteraan.
 	Plek duwplek(int i) const;
+	/// Waar plaats i heen kijkt: vooruit, en wie ernaast loopt schuin naar de boot.
+	Plek duwkijk(int i) const;
 	/// Waar je staat als het schuiven klaar is.
 	Plek eindplek(double& hoek) const;
 

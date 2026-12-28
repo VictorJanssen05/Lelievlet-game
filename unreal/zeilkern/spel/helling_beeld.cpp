@@ -95,20 +95,18 @@ void VletSpel::Binnen::Helling::zet_mij(double dt, const Toen& mix) {
 	l.vaart = erf.duwt && snel > 0.2 ? 1.0 : 0.0;
 	l.buk = 0.0;
 	l.zwemt = l.lucht = false;
-	mijn_stand = {erf.duwt ? LijfStand::DUW : LijfStand::TREK, erf.duwt ? snel : minf(1.0, snel * 2.0), touw_kracht};
+	const bool erbij = !erf.duwt || !erf.schuift() || (std::hypot(l.x - x, l.z - z) < 0.1 && afstand(t.naar_terrein(l.x, l.z), erf.duwplek(0)) < 0.35);      // bij het parkeren loop je vast naar je plek
+	const double loopt = erbij ? 0.0 : minf(1.6, std::hypot(l.x - x, l.z - z) * 3.0);
+	mijn_stand = {!erf.duwt ? LijfStand::TREK : erbij ? LijfStand::DUW : LijfStand::GANG, !erf.duwt ? minf(1.0, snel * 2.0) : erbij ? snel : loopt, touw_kracht};
 	b.lijf.volg(dt, mijn_stand);
-	if (!erf.duwt) pak_vast(b.lijf, 0, {l.x, l.y, l.z}, l.koers);
+	if (erf.duwt && erbij) duw_vast(dt, b.lijf, 0, {l.x, l.y, l.z}, l.koers, stand(b.beeld.boot));
+	else if (erf.duwt) tegen.erase(&b.lijf);
+	else pak_vast(b.lijf, 0, {l.x, l.y, l.z}, l.koers);
 }
 
 void VletSpel::Binnen::Helling::zet_helpers(double dt) {
-	double kijk_a = 0.0, kijk_d = 1.0, v = kar.v;
-	if (erf.vrij) {
-		const Plek f = voorkant(erf.kar.hoek);
-		kijk_a = f.a;
-		kijk_d = f.d;
-		v = erf.v;
-	}
-	hulp.verder(dt, [this](int i) { return plaats(i); }, v, kijk_a, kijk_d);
+	hulp.verder(dt, [this](int i) { return plaats(i); }, erf.vrij ? erf.v : kar.v, [this](int i) { return erf.vrij ? erf.duwkijk(i) : Plek{0.0, 1.0}; });
+	const Stand3 boot_stand = stand(b.beeld.boot);
 	helpers.clear();
 	lijven.resize(hulp.wie.size());
 	for (size_t i = 0; i < hulp.wie.size(); i++) {
@@ -122,7 +120,9 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 		const Grond g = b.kaart.op(x, z);
 		const Vector3 voeten(x, g.water ? KADE : g.hoogte, z);
 		const double koers = t.koers(h.kijk_a, h.kijk_d);
-		if (helpt && !erf.vrij) pak_vast(l, h.plaats, voeten, koers);
+		if (!helpt) tegen.erase(&l);
+		if (helpt && erf.vrij) duw_vast(dt, l, h.plaats, voeten, koers, boot_stand);
+		else if (helpt) pak_vast(l, h.plaats, voeten, koers);
 		helpers.push_back({{voeten.x, voeten.y, voeten.z}, koers, &l, h.zegt, b.boot_nr, eigen::iemand(static_cast<int>(i)), "", {}});
 	}
 	zet_hun_helpers(dt);
@@ -132,7 +132,6 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 void VletSpel::Binnen::Helling::zet_hun_helpers(double dt) {
 	Erf e;
 	e.kar = ander.kar;
-	const Plek f = ander.vrij ? voorkant(ander.kar.hoek) : Plek{0.0, 1.0};
 	const size_t eerste = hulp.wie.size();
 	lijven.resize(eerste + static_cast<size_t>(ander.helpers));
 	for (int i = 0; i < ander.helpers; i++) {
@@ -140,7 +139,7 @@ void VletSpel::Binnen::Helling::zet_hun_helpers(double dt) {
 		if (!l) l = std::make_unique<Lijf>(b.lijf);
 		l->word(700u + static_cast<uint32_t>(i));
 		l->volg(dt, {ander.vrij ? LijfStand::DUW : LijfStand::TREK, ander.vaart, 0.6});
-		const Plek p = ander.vrij ? e.duwplek(i + 1) : trekplek(i + 1, ander.kar.d);
+		const Plek p = ander.vrij ? e.duwplek(i + 1) : trekplek(i + 1, ander.kar.d), f = ander.vrij ? e.duwkijk(i + 1) : Plek{0.0, 1.0};
 		double x = 0.0, z = 0.0;
 		t.naar_kaart(p, x, z);
 		if (!ander.vrij) pak_vast(*l, i + 1, {x, KADE, z}, t.koers(f.a, f.d));
@@ -188,6 +187,11 @@ void VletSpel::Binnen::Helling::maak_beeld(double t_, double dt) {
 	}
 	beeld.doel = erf.duwt && !erf.schuift() ? b.loods->vrije_plek() : -1;
 	handen.clear();
+	zocht = false;
+	if (!erf.vrij) {
+		tegen.clear();
+		hout.fill({});
+	}
 	zet_helpers(dt);
 	if (bezig()) zet_mij(dt, mix);
 	maak_touw(k, mix.kar_d);
