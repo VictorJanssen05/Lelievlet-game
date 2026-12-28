@@ -18,6 +18,8 @@ public:
 		Vector3 wal;                 // op de kaart: de bolder op de steiger, op de hoogte van het dek
 		double lengte = 0.0, thuis = 0.0, spanning = 0.0;      // m touw nu, m touw als hij op zijn plek ligt, N
 		bool vast = true;
+		Vector3 thuis_wal, om;       // de bolder op zijn eigen steiger; en in een sluis de bolder op de kade, dan is wal waar de lijn over de rand gaat
+		bool in_sluis = false;
 	};
 	std::vector<Lijn> lijnen;
 
@@ -28,11 +30,14 @@ public:
 	void zet_alle(bool aan);         // zonder te kijken of dat kan: hij ligt op zijn plek, of juist ergens anders
 	/// Los, of vast als de bolder dichtbij genoeg is en het schip bijna stilligt.
 	bool zet(int i, bool aan, const WachtschipPhysics& schip);
+	/// In een sluis: lijn i over de rand van de kade om een bolder. Losgooien brengt hem terug naar zijn eigen steiger.
+	void om_bolder(int i, const Vector3& rand, const Vector3& bolder, const WachtschipPhysics& schip);
 	/// Trekkracht op het schip: x = vooruit (N), y = stuurboord (N), z = moment (Nm, + = naar stuurboord). inhalen: de bemanning trekt hem naar zijn plek.
 	Vector3 kracht(WachtschipPhysics& schip, bool inhalen, double dt);
 	static Basis stand(double yaw, double pitch, double roll);
 
 private:
+	static void terug(Lijn& l);
 	static double tot(const Lijn& l, const Basis& b, const Vector3& p);
 };
 

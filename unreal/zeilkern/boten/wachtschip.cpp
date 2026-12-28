@@ -158,6 +158,14 @@ std::string Wachtschip::wissel_alles(bool bij_kant) {
 	return "De Avontuur ligt vast";
 }
 
+std::string Wachtschip::vast_in_sluis(const Vector3 rand[2], const Vector3 bolder[2]) {
+	if (boot.speed > 0.4) return "Eerst stilliggen, dan vastmaken";
+	if (trossen.lijnen.size() < 4) return "";
+	trossen.om_bolder(0, rand[0], bolder[0], boot);
+	trossen.om_bolder(3, rand[1], bolder[1], boot);
+	return "Vast. Je bemanning houdt de lijnen in de hand";
+}
+
 std::string Wachtschip::wissel_lijn(int i) {
 	if (i < 0 || i >= static_cast<int>(trossen.lijnen.size())) return "";
 	Trossen::Lijn& l = trossen.lijnen[static_cast<size_t>(i)];

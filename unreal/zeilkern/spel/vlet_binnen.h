@@ -189,6 +189,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_dek();
 	bool kant_naast(const Motorplek& m) const;
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
+	bool sluisbolders(const boten::Wachtschip& w, Vector3 rand[2], Vector3 bolder[2]) const;
 	int bolder_bij();
 	void wissel_bolder();
 	void stel_hut(Motorplek& m, double hut) const;
