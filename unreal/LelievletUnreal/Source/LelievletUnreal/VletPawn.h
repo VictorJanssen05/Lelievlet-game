@@ -268,7 +268,6 @@ private:
 	FString SamenFoto;                 // -samenfoto=open of -samenfoto=mee
 	bool bTypKlaar = false, bTypTerug = false, bTypte = false;      // bTypte: het vorige beeld
 	bool bServersGevraagd = false;
-
 	// zeillessen
 	std::vector<vletspel::MeterDing> LesLijst;
 	std::string Voortgang;             // zoals bewaard
@@ -277,7 +276,6 @@ private:
 	bool bLessen = false, bLesMuis = false;      // het vorige beeld: in de lessen
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
-
 	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
 	vletspel::PadStand PadNep;         // wat hij dan indrukt
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken

@@ -26,7 +26,9 @@ inline FTransform Omzetten(const vletspel::Houding& H)
 	// de schaal apart: het spel zet alleen lijnen en de rijglijn op maat
 	const FVector X = Richting(H.x), Y = Richting(H.z), Z = Richting(H.y);
 	const FMatrix M(X.GetSafeNormal(), Y.GetSafeNormal(), Z.GetSafeNormal(), FVector::ZeroVector);
-	return FTransform(FQuat(M), Plek(H.plek), FVector(X.Size(), Y.Size(), Z.Size()));
+	// afgerond: is de schaal door de laatste cijfers steeds net geen 1, dan schuift Unreal alles wat eraan vastzit elk beeld twee keer
+	const auto Rond = [](double S) { return FMath::RoundToDouble(S * 1e5) * 1e-5; };
+	return FTransform(FQuat(M), Plek(H.plek), FVector(Rond(X.Size()), Rond(Y.Size()), Rond(Z.Size())));
 }
 
 // VletMeten.cpp

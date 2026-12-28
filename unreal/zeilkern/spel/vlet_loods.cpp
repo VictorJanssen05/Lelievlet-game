@@ -94,7 +94,7 @@ void VletSpel::Binnen::Loods::zet_scouts(double dt) {
 		AndereLoper l;
 		double x = 0.0, z = 0.0;
 		h.t.naar_kaart(w.p, x, z);
-		l.plek = {x, KADE + 0.05, z};
+		l.plek = {x, h.t.hoogte(w.p), z};
 		l.koers = h.t.koers(std::cos(w.hoek), std::sin(w.hoek));
 		l.lijf = lijven[i].get();
 		l.naam = w.zegt;

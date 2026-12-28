@@ -86,6 +86,7 @@ public:
 	void verder(double dt);
 	/// Waar de speler nu heen moet; nee als hij klaar is.
 	bool doel(zeil::Vector2& waar) const;
+	std::string aanwijzing() const;            // bij een steiger of drenkeling: wat je nu moet doen (baan_raad.cpp); leeg = niets
 	zeil::Vector2 plek() const { return zeil::Vector2(phys.pos.x, phys.pos.z); }
 	double koers() const { return phys.get_compass_heading(); }      // rad
 
@@ -115,9 +116,12 @@ private:
 	std::optional<wedstrijd::Baan> eigen;      // de baan van samen of van een proef
 	int nr = 0;
 	double t = 0.0, klaar_t = -1.0, wind_was = 0.0;
+	double dichtst = 1e9;                      // m: zo dicht kwam je bij de steiger waar je nu heen moet
+	int dichtst_bij = -1;                      // welke steiger dat is
 	void begin_baan(bool voordoen);
 	void maak_klaar(const zeil::Vector2& plek);
 	void leg_spullen();
+	void meet_poging();
 };
 
 }  // namespace vletspel

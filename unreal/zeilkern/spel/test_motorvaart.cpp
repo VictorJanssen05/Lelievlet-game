@@ -105,10 +105,10 @@ int test_motorvaart(VletSpel& s) {
 	double snel = 0.0, klap = 0.0, sprong = 0.0;
 	bool plan = false;
 	Punt was = uit;
-	for (int i = 0; i < 60 * 11; i++) {      // vol gas naar open water, en een bocht; na 13 s is hij rond en ligt hij soms al tegen de steiger
+	for (int i = 0; i < 60 * 14; i++) {      // vol gas in een bocht naar open water; rechtdoor ligt een steiger
 		Invoer in;
 		in.gas = 1.0;
-		in.roer = i > 420 && i < 600 ? 1.0 : 0.0;
+		in.roer = i > 240 && i < 275 ? 1.0 : 0.0;
 		tik(in);
 		const Punt p = s.vaartuig().plek;
 		snel = std::fmax(snel, s.meters().vaart_ms * 3.6);
@@ -117,7 +117,7 @@ int test_motorvaart(VletSpel& s) {
 		sprong = std::fmax(sprong, std::hypot(p.x - was.x, p.z - was.z));
 		was = p;
 	}
-	meld(plan && snel > 35.0 && snel < 70.0, "RIB planeren (hoogste km per uur, klap)", snel, klap);
+	meld(plan && klap < 0.3 && snel > 35.0 && snel < 70.0, "RIB planeren (hoogste km per uur, klap)", snel, klap);
 	meld(sprong < 0.4 && s.meters().toeren > 3000.0, "RIB vloeiend (m per beeld, toeren)", sprong, s.meters().toeren);
 	tik(wissel);
 	meld(s.aan_stuur() == 0, "RIB op volle vaart kun je niet uitstappen", 0.0, 0.0);
@@ -165,6 +165,12 @@ int test_motorvaart(VletSpel& s) {
 		tik(wissel);
 		meld(s.te_voet() && s.meters().op_dek == (naam == "Thor"), (naam + " uitstappen (hoogte)").c_str(), s.loper().y, 0.0);
 	};
+	{      // wie instapt en niets doet, hoort hoe hij gas geeft; daarna niet meer
+		MotorTips k;
+		const auto tel = [&](double gas, bool kan, double sec) { for (int i = 0; i < sec * 60; i++) k.begin(gas, kan, 1.0 / 60.0); return k.gas_hoe(); };
+		const bool vast = tel(0.0, false, 9.0), kort = tel(0.0, true, 4.0), lang = tel(0.0, true, 2.0), gas = tel(1.0, true, 0.1), later = tel(0.0, true, 9.0);
+		meld(!vast && !kort && lang && !gas && !later, "de tip hoe je gas geeft (na 4 en 6 s)", kort, lang);
+	}
 	{      // de tips: klem met gas vooruit, even stil bij het optrekken niet, en het planeren flikkert niet
 		MotorTips k;
 		const auto tel = [&](double gas, double vaart, double sec) { for (int i = 0; i < sec * 60; i++) k.stap(gas, vaart, false, true, false, 1.0 / 60.0); return k.klem(); };

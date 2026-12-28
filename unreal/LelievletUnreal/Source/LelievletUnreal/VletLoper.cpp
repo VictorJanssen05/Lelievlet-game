@@ -69,6 +69,16 @@ void AVletPawn::WalFotos(float DeltaSeconds)
 	const double Toen = ProefWacht;
 	ProefWacht += DeltaSeconds;
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
+	if (Gebied == 0)      // eerst een rif erin en eruit, dan een stukje wrikken en daarna weer hijsen
+	{
+		if (Nu(6.0)) WalIn.rif = true;
+		if (Nu(9.0)) Foto(TEXT("wal_0_reven"));
+		if (Nu(9.5)) WalIn.rif_stap = -1;
+		if (Nu(14.0) || Nu(21.5)) WalIn.wrikken = true;
+		WalIn.groot_trigger = ProefWacht > 17.5 && ProefWacht < 21.5 ? 1.0 : 0.0;
+		if (Nu(21.0)) Foto(TEXT("wal_0_wrikken"));
+		if (Nu(23.3)) Foto(TEXT("wal_0_hijsen"));
+	}
 	if (Nu(25.0) && Gebied > 0) Spel->neem_motorboot(2);      // de Whaly
 	else if (Nu(25.0))
 	{

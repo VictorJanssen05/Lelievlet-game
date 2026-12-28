@@ -30,7 +30,7 @@ namespace boten { struct Vloot; }
 
 namespace vletspel {
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MAST, STAGEN, RIEM, PUTS, STOOTWIL, DELEN = STOOTWIL + 4, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Een schuif die de speler met de muis verzet (bedien_paneel.h): meteen op deze waarde.
@@ -70,7 +70,7 @@ struct Invoer {
 	bool oefenen = false;        // bij een ponton een oefening kiezen (vlet_ponton.cpp)
 	bool kaart = false;          // het kaartje groot, uit of weer klein
 	bool scouts = false;         // een scout erbij aan boord, na vier weer twee
-	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
+	bool sluis = false, roepen = false; int roep = 0;      // de knop van de sluis (vlet_route.cpp); samen zeilen: blader door de zinnen, of roep er meteen een, vanaf 1 (roepen.h)
 	std::vector<Zet> zet;        // met de muis verzet; het roer blijft daar staan tot je weer zelf stuurt
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
@@ -103,7 +103,7 @@ struct Meters {      // voor het scherm
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
-	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
+	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0; bool gas_hoe = false;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	RibLetOp rib_let_op = RibLetOp::NIETS;
 	double sprint_s = 0.0, sprint_beste = 0.0;      // van 0 naar 40 km per uur; beste is pas gevuld als je er bent
@@ -125,7 +125,7 @@ struct Meters {      // voor het scherm
 	bool sluis_knop = false; int wil_tip = 0;     // je kunt hier nu op de knop drukken; stootwillen: 1 hang ze buiten, -1 haal ze binnen
 	double sluis_water = 0.0, sluis_deur = 0.0;      // hoe hard je het water door de schuiven en de draaiende deuren hoort, 0..1
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
-	int scouts = 3;              // aan boord, met de stuurman erbij
+	int scouts = 3; bool samen = false; int roept = -1;      // aan boord, met de stuurman erbij; je vaart met anderen; de zin die je nu kiest (roepen.h)
 	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 	std::string tip;             // wat er hier te doen is, leeg = niets
@@ -150,8 +150,8 @@ public:
 	int boot_nr() const;
 	bool schouw() const;
 	std::string model(Deel d) const;            // naam van het model, leeg als deze boot dat deel niet heeft
-	/// Windkracht in Beaufort, 0 tot 8.
-	void zet_windkracht(double bft);
+	void zet_windkracht(double bft);            // Beaufort, 0 tot 8
+	void giet(double kg);                       // zoveel water in de boot, voor tests en foto's
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
 	void verder(double dt, const Invoer& in);
 
@@ -270,9 +270,9 @@ public:
 	const eigen::Profiel& profiel(int* versie = nullptr) const;
 	std::string profiel_tekst() const;          // om te bewaren
 	bool zet_profiel(const std::string& tekst); // nee: de tekst is beschadigd
+	bool kleed_nieuweling(int toeval);          // jouw zeiler, als je zelf nog niets koos
 	void open_mijn_vlet(bool erin = true);      // vlet_scherm.cpp; erin: ga meteen in die boot zitten, dan zie je hem
-	void open_zeiler();                         // zeiler_scherm.cpp
-	bool eigen_open() const;                    // een van die twee is open
+	void open_zeiler(); bool eigen_open() const;      // zeiler_scherm.cpp; een van die twee is open
 	bool in_eigen_vlet() const;
 	EigenBeeld eigen_beeld() const;             // naam, nummer en beslag zoals ze nu op je vlet horen, en waar de camera naar kijkt
 

@@ -12,6 +12,8 @@ int toets_gebaren(const Lijf& mal);
 int toets_overstap(const AanBoord& houding, const Lijf& mal);
 /// Zeilen hijsen en strijken (test_hijs.cpp).
 int toets_hijs(const AanBoord& houding, const Lijf& mal);
+/// Reven (test_reven.cpp).
+int toets_reven(const AanBoord& houding, const Lijf& mal);
 /// Naar een andere boot kijken en zwaaien (test_groet.cpp).
 int toets_groet(const AanBoord& houding, const Lijf& mal);
 

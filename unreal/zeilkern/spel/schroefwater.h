@@ -48,6 +48,7 @@ public:
 	void wis();
 	/// Legt de kaart om dit punt. Ja: teken daarna elke baan een keer. Nee: de vorige is nog goed (hij ligt stil in de wereld).
 	bool begin(double x, double z);
+	/// Rekent met de stand van het laatste begin(), dus het mag op de achtergrond terwijl volg() en verder() doorgaan. Pas daarna weer begin().
 	void baan(int nr);
 	/// Vier bytes per punt: wit schuim, glad gewoeld water, kolken, en niets.
 	const std::vector<uint8_t>& kaart() const { return uit; }
@@ -69,7 +70,8 @@ private:
 	struct Hoek { double x, y, dwars, meters, oud, half, wit, glad; };
 	struct Drie { Hoek h[3]; int boot; double onder, boven; };
 	Rij rij[BOTEN];
-	std::vector<Drie> driehoeken;
+	std::vector<Drie> driehoeken;             // hiermee en met soorten rekent baan(): die verandert volg() niet
+	SchroefSoort soorten[BOTEN]{};
 	std::vector<uint8_t> uit;
 	double klok = 0.0, getekend = -1.0, ox = 0.0, oz = 0.0;
 	bool iets = false;

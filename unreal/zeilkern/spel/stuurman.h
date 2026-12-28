@@ -18,6 +18,8 @@ public:
 	int hand() const { return nu_hand; }
 	/// Waar hij de helmstok vastheeft.
 	const std::array<double, 3>& stok() const { return greep; }
+	/// 1 als hij hem stevig vastheeft, minder terwijl hij van hand wisselt.
+	double pakt() const { return 1.0 - over * over * (3.0 - 2.0 * over); }
 	/// Hij zit nu niet aan deze kant; komt hij hier terug, dan meteen in de goede houding.
 	void weg() { nu_kant = -1; }
 

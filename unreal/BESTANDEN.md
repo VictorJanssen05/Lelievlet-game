@@ -78,6 +78,13 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_bemanning.cpp`, `spel/test_bemanning.h`: handen blijven vast, niemand schokt, iedereen kijkt rond
 - `spel/test_overstap.cpp`: vier mensen gaan overstag in de vlet en de schouw; niemand schokt, raakt de giek of de mast, of laat de helmstok te lang los
 - `spel/test_hijs.cpp`: de fokkenmaat hijst en strijkt in de vlet en de schouw; hij staat op de vloer, houdt de val vast en gaat weer zitten
+- `spel/test_reven.cpp`: de fokkenmaat rolt het zeil om de giek en eraf; zijn hand gaat met het doek mee, en daarna zit hij weer
+- `spel/wrikker.h`, `spel/wrikker.cpp`, `spel/wrik_beeld.cpp`: staand wrikken met de riem door het wrikgat; `test_wrikken.cpp` meet het na in de vlet en de schouw
+- `spel/hozer.h`, `spel/hozer.cpp`, `spel/hoos_beeld.cpp`: hozen met de puts; `test_hozen.cpp` meet het na in de vlet en de schouw, met drie en vier man
+- `spel/zwaardhand.h`, `spel/zwaardhand.cpp`, `spel/zwaard_beeld.cpp`: de hand aan de hendel van het zwaard; `test_zwaardhand.cpp` meet het na (draait mee met `hozen`)
+- `spel/stootwillen.h`, `spel/stootwillen.cpp`, `spel/stootwil_beeld.cpp`: stootwillen over het boord tillen; `spel/reiker.h`, `spel/reiker.cpp`: iemand die vanaf zijn bank ergens bij reikt; `test_stootwillen.cpp` meet het na (draait mee met `hozen`)
+- `spel/stuurhand.h`, `spel/stuurhand.cpp`: de hand van de stuurman blijft aan de helmstok
+- `spel/vuist.h`, `spel/vuist.cpp`: een hand om een touw of riem
 - `spel/duwers.cpp`: de handen van wie de kar duwt tegen de boot; `test_duwers.h` meet dat na in `test_loods.cpp`
 - `spel/klusser_hand.cpp`: het gereedschap van wie er klust, op de romp of het hout
 - `spel/overboord.h`, `spel/overboord.cpp`, `spel/overboord_beeld.cpp`, `spel/samen_overstap.cpp`: in en uit een open boot stappen, voet voor voet; `test_overboord.cpp` meet het na bij elke boot
@@ -118,10 +125,10 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.h`, `les_balk.cpp` (ook voor de pontons), `les_tekening.h`, `les_tekening.cpp`
 - `ponton_spel.h`, `ponton_spel.cpp`, `ponton_scherm.h`, `ponton_scherm.cpp`: oefenen bij de pontons van de zeilschool; `test_pontons.cpp` legt ze bij elke wind neer en laat de robot elke oefening uitvaren
 - `oefenweg.h`, `oefenweg.cpp`: van les naar parkoers en terug, en de tekst naast de keuzes in het startmenu
-- `baan_spel.h`, `baan_spel.cpp`, `baan_tijden.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
+- `baan_spel.h`, `baan_spel.cpp`, `baan_tijden.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `baan_raad.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
 - zelf een parkoers maken: `bouw_scherm.h`, `bouw_scherm.cpp`, `bouw_kaart.cpp`, `bouw_paneel.cpp`, `eigen_banen.h`, `eigen_banen.cpp`; `test_bouwen.cpp` klikt er een in elkaar en legt de punten naast die van Godot (`test_bouwen_godot.inc`, uit `gereedschap/meet_ontwerp.gd`)
-- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_lopers.cpp`, `samen_terug.cpp`, `samen_kar.cpp`, `samen_pas.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_ponton.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_poging.cpp`, `samen_stoppen.cpp`, `samen_waar.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_begin.cpp` loopt langs vinden, meedoen, openen en alles wat daarbij mis kan gaan, en tekent die schermen als svg; `test_samen_halfweg.cpp` laat spelers weggaan en terugkomen midden in een wedstrijd en bij een ponton; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen_loods.cpp` laat twee spelers de helling en de loods delen; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok); `test_samen_velen.cpp` doet het met acht spelers: aan dek van de Avontuur, slepen, de sluis, en een speler van wie de wifi wegvalt (`test_samen_velen.h`); `test_samen_wifi.cpp` doet het met acht spelers op slechte wifi
-- `test_spel.cpp`, `test_film.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
+- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_lopers.cpp`, `samen_terug.cpp`, `samen_kar.cpp`, `samen_pas.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_ponton.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_poging.cpp`, `samen_stoppen.cpp`, `samen_waar.cpp`, `roepen.h`, `roepen.cpp`, `samen_roepen.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_begin.cpp` loopt langs vinden, meedoen, openen en alles wat daarbij mis kan gaan, en tekent die schermen als svg; `test_samen_halfweg.cpp`, `test_samen_overstap.cpp`, `test_samen_roepen.cpp` laat spelers weggaan en terugkomen midden in een wedstrijd en bij een ponton; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen_loods.cpp` laat twee spelers de helling en de loods delen; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok); `test_samen_velen.cpp` doet het met acht spelers: aan dek van de Avontuur, slepen, de sluis, en een speler van wie de wifi wegvalt (`test_samen_velen.h`); `test_samen_wifi.cpp` doet het met acht spelers op slechte wifi
+- `test_spel.cpp`, `test_film.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_wijzer.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
 
 ## Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
 
@@ -236,6 +243,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `jachten/stella_kajuit.py`: de kajuitboot van Stella Maris opnieuw, met banken, helmstok en grootschoot; na `maak_jachten.py` draaien
 - `schoot.py`: haalt de vaste bochten touw uit de romp van de vlet; ook na een export draaien
 - `spullen.py`: legt een landvast en een puts in de kuip van de vlet en de schouw, en de tweede riem in de schouw; na `schoot.py` draaien
+- `vallen.py`: belegt de vallen op de kikkers aan de mast van de vlet en de schouw, en geeft de afgemeerde vletten hun stagen, vallen, schoot, riemen, puts en landvast; na `spullen.py` draaien
 - `bindsels.py`: de lijn door de ogen van het grootzeil, om mast en giek
 - `doekrand.py`: het model van een fokkenleuver, en de marllijn strak om de gaffel; daarna draaien
 - `bootfoto.py`: foto's van hout en weefsel voor de boten naar `Bron/boot/`, van polyhaven.com (CC0)

@@ -1,4 +1,5 @@
 // VletSpel aan je profiel: jouw zeiler en jouw eigen vlet (eigen/eigen_staat.h).
+#include "../eigen/zeiler.h"
 #include "eigen.h"
 #include "loods.h"
 #include "samen.h"
@@ -79,6 +80,17 @@ bool VletSpel::zet_profiel(const std::string& tekst) {
 	eigen::geef_id(b->eigen->p);      // een profiel van voor er een id was
 	b->eigen->neem_over();
 	b->loods->neem_over(b->eigen->p);
+	b->eigen->veranderd();
+	return true;
+}
+
+/// Wie nog niets koos, krijgt huid, haar en kleren van een van de scouts. Zo ziet bij samen zeilen niet iedereen er hetzelfde uit.
+bool VletSpel::kleed_nieuweling(int toeval) {
+	eigen::Zeiler& z = b->eigen->p.zeiler;
+	if (z.gekozen) return false;
+	const std::string naam = z.naam;
+	z = eigen::iemand(toeval);
+	z.naam = naam;
 	b->eigen->veranderd();
 	return true;
 }

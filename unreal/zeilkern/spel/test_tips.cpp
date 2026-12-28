@@ -81,6 +81,16 @@ int test_tips(VletSpel& s) {
 	koers_proef("schoot te los", ZeilTip::TE_LOS, 0.6, {true, -60.0, 0.9});
 	koers_proef("schoot te strak", ZeilTip::TE_STRAK, 0.6, {true, 150.0, 0.1});
 
+	// zonder zeilen staat er hoe je verder komt, met een zeil erop niet
+	Meters neer;
+	neer.zwaard = 1.0;
+	neer.grootzeil_op = neer.fok_op = false;
+	MeterVraag toets, pad;
+	pad.controller = true;
+	const std::string met_toets = zeilstand_tekst(neer, toets), met_pad = zeilstand_tekst(neer, pad);
+	neer.fok_op = true;
+	meld(met_toets == "Zeilen neer. Hijsen: 7 en 8. Wrikken: W" && met_pad.find("RT") != std::string::npos && zeilstand_tekst(neer, toets) == "Grootzeil neer", "zeilen neer: hoe je ze hijst", met_toets.size(), met_pad.size());
+
 	// en in het spel zelf: wie doet wat de tip zegt, komt weg
 	for (const double bft : {3.0, 5.0}) {
 		for (const double naast : {-12.0, 12.0}) {
@@ -137,7 +147,7 @@ int test_tips(VletSpel& s) {
 	m.zeiltip = ZeilTip::IN_WIND_LINKS;
 	const bool eerst = staat_er("Je ligt stil in de wind. Fok bak: F, en stuur naar links: A");
 	m.fok_bak = true;
-	meld(eerst && staat_er("Je ligt stil in de wind. Stuur naar links: A") && !staat_er("Fok staat bak: druk op F"), "in beeld als je in de wind ligt", eerst, 1.0);
+	meld(eerst && staat_er("Je ligt stil in de wind. Stuur naar links: A") && !staat_er("De fok staat aan de verkeerde kant. Fok over: F"), "in beeld als je in de wind ligt", eerst, 1.0);
 	m.fok_bak = false;
 	m.zeiltip = ZeilTip::KLEM;
 	const bool strijk = staat_er("Je ligt klem. Strijk de zeilen om af te duwen: 7 en 8");

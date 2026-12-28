@@ -7,12 +7,13 @@
 #include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
 #include "meterbeeld.h"
+#include "roepen.h"
 #include "../../../zeilkern/boten/vloot.h"
 
 namespace
 {
-	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Aantal };
-	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen") };
+	enum EDeel : int32 { Romp, Rijglijn, Giek, Gaffel, Roer, Mast, Stagen, Riem, Puts, Aantal };
+	const TCHAR* const MODEL[Aantal] = { TEXT("romp"), TEXT("rijglijn"), TEXT("giek"), TEXT("gaffel"), TEXT("roer"), TEXT("mast"), TEXT("stagen"), TEXT("riem"), TEXT("puts") };
 	constexpr double DOEK_VER = 12000.0;    // cm: verder weg zie je de zeilen niet meer elk beeld bewegen
 	constexpr double LOPER_HOOG = 2.1;      // m boven de voeten van wie loopt
 }
@@ -51,8 +52,9 @@ void AVletPawn::MaakSoort(FAndereVlet& A, const vletspel::AndereBoot& Boot)
 	{
 		const bool bGeen = Boot.schouw && I == Stagen;      // die zitten bij een schouw aan de mast vast
 		A.Delen[I]->EmptyOverrideMaterials();
-		A.Delen[I]->SetStaticMesh(bGeen ? nullptr : LaadModel(Boot.schouw ? FString(TEXT("schouw_")) + MODEL[I] : FString(MODEL[I])));
+		A.Delen[I]->SetStaticMesh(bGeen ? nullptr : LaadModel(Boot.schouw && I != Puts ? FString(TEXT("schouw_")) + MODEL[I] : FString(MODEL[I])));
 	}
+	A.Delen[Puts]->SetRelativeTransform(Omzetten(vletspel::puts_rust(Boot.schouw)));
 	ZetFok(A.Zeilen, Boot.schouw);
 	for (int32 I = 0; I < 4; I++) VulDoek(A.Zeilen[I], Boot.zeil[I / 2], I / 2, I % 2, Boot.schouw, true);
 }
@@ -84,7 +86,9 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 		VerfBoot(A.Vloot, A.Delen, A.Zeilen, A.Naam);
 	}
 	TekenUiterlijk(A, B, bOpnieuw);
-	A.Wortel->SetWorldTransform(Omzetten(B.boot));
+	const FVector Oog = Camera->GetComponentLocation();
+	if (bOpnieuw || A.Wortel->GetComponentLocation().IsZero()) A.Wortel->SetWorldTransform(Omzetten(B.boot));
+	else ZetAlsTeZien(A.Wortel, Omzetten(B.boot), Oog);
 	TekenLijnen(A.Sleeplijn, B.sleeplijn, A.Wortel);
 	TekenBemanning(A.Mensen, B.mensen ? &B.mensen->wie : nullptr, A.Wortel, false);
 	const bool bWasKaal = A.bKaal;
@@ -97,17 +101,18 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	if (!B.kaal) A.Delen[Rijglijn]->SetVisibility(true);
 	TekenRif(A.Rif, B.kaal ? nullptr : B.rol.get(), A.Delen[Giek], A.Delen[Rijglijn], A.Zeilen[0]);
 	if (B.kaal) return;
+	const double Afstand = FVector::Dist(Oog, A.Wortel->GetComponentLocation());
+	const bool bVer = Afstand > DOEK_VER, bBeurt = !bVer || bOpnieuw || bWasKaal || (GFrameCounter + B.vloot) % 8 == 0;      // in de verte de boten om de beurt, dat scheelt rekenwerk
+	if (!bBeurt) return;
 	A.Delen[Giek]->SetRelativeTransform(Omzetten(B.giek));
 	A.Delen[Rijglijn]->SetRelativeTransform(Omzetten(B.rijglijn));
 	A.Delen[Gaffel]->SetRelativeTransform(Omzetten(B.gaffel));
 	A.Delen[Roer]->SetRelativeTransform(Omzetten(B.roer));
 	A.Delen[Mast]->SetRelativeTransform(Omzetten(B.mast));
 	A.Delen[Stagen]->SetVisibility(B.stagen);
-	const double Afstand = FVector::Dist(Camera->GetComponentLocation(), A.Wortel->GetComponentLocation());
+	A.Delen[Riem]->SetRelativeTransform(Omzetten(B.riem));
 	for (int32 Nr : { 0, 2 }) SchaduwDichtbij(A.Zeilen[Nr], Afstand, DOEK_VER);      // de andere kant van het doek geeft nooit schaduw
 	if (B.stil && !bOpnieuw && !bWasKaal && !DoekBeweegt(A.Zeilen[0]) && !DoekBeweegt(A.Zeilen[2])) return;      // hij ligt afgemeerd: zijn zeilen blijven zoals ze zijn
-	const bool bVer = Afstand > DOEK_VER;
-	if (bVer && !bOpnieuw && (GFrameCounter + B.vloot) % 8 != 0) return;      // de boten om de beurt, dat scheelt rekenwerk
 	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false, bVer);
 }
 
@@ -127,8 +132,8 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Kleur, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog, bHeel ? Breed * 1080.0 / Hoog : 0.0);
 		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
 	};
-	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(B.naam, Vloot()[B.vloot].scherm, Spel->naam_plek(B), 0.0);
+	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(vletspel::bordnaam(B.naam, B.roept), Vloot()[B.vloot].scherm, Spel->naam_plek(B), 0.0);
 	for (const auto* Lopers : { &Spel->andere_lopers(), &Spel->klussers() })
-		for (const vletspel::AndereLoper& L : *Lopers) Bord(L.naam, L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG, L.zegt);
+		for (const vletspel::AndereLoper& L : *Lopers) Bord(vletspel::bordnaam(L.naam, L.roept), L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG, L.zegt);
 	return Lijst;
 }

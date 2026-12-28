@@ -210,11 +210,12 @@ void AVletPawn::VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const st
 	V.Naam->SetMaterial(0, Lak);
 }
 
-/// Huid, haar, shirt en broek zoals gekozen bij Jouw zeiler, van jou of van een ander. Zonder keuze houdt hij de kleren van het model.
+/// Huid, haar, shirt en broek zoals gekozen bij Jouw zeiler, van jou of van een ander. Koos je nog niets, dan zijn het de eerste kleuren van
+/// eigen::Zeiler: het haar en de kleren van het model zelf zijn grijs en wit, om te kunnen verven.
 void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
 {
 	const UProceduralMeshComponent* Huid = Cast<UProceduralMeshComponent>(Wie);
-	eigen::Zeiler Z = Keuze.gekozen ? Keuze : eigen::Zeiler();
+	eigen::Zeiler Z = Keuze;
 	eigen::keur(Z);
 	const int32 Aantal = !Wie ? 0 : FMath::Min<int32>(Huid ? Huid->GetNumSections() : Wie->GetNumMaterials(), eigen::MENSDELEN);
 	if (Aantal < eigen::MENSDELEN) return;
@@ -227,7 +228,6 @@ void AVletPawn::KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze)
 		UMaterialInstanceDynamic* Tintverf = Cast<UMaterialInstanceDynamic>(Wie->GetMaterial(Vak));
 		if (!Tintverf)
 		{
-			if (!Z.gekozen) continue;
 			UMaterialInterface* Stof = Wie->GetMaterial(Vak);
 			if (!HeeftTint(Stof)) Stof = Materiaal(FString::Printf(TEXT("M_zeiler_%d"), I));
 			if (!HeeftTint(Stof))

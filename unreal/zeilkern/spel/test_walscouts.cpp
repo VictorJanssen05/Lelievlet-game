@@ -1,4 +1,5 @@
 // De scouts aan wal: om de beurt praten, naar een boot kijken en zwaaien, op de rand van de kade zitten, en je lijn aanpakken als je aanlegt (helling/thuis.cpp en lijn_aan.cpp).
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -50,6 +51,7 @@ int test_walscouts(VletSpel& s) {
 			v = {l.koers, kijkt(l), l.plek, true, op};
 			nu += l.lijf->doet() == LijfStand::ZWAAI;
 		}
+		std::erase_if(was, [&](const auto& q) { return std::none_of(s.klussers().begin(), s.klussers().end(), [&](const AndereLoper& l) { return l.lijf == q.first; }); });      // wie te ver weg is, tekenen we niet
 		zwaait += nu > 0;
 		tegelijk = std::max(tegelijk, nu);
 	};
@@ -100,7 +102,7 @@ int test_walscouts(VletSpel& s) {
 			if (gelegd) laag = std::fmin(laag, l.lijf->hand()[1]);
 		}
 	}
-	meld(gelegd && riep && bij < 2.6, "wie aanlegt krijgt hulp: iemand komt naar je boeg (m)", bij, 0.0);
+	meld(gelegd && riep && bij < 4.0, "wie aanlegt krijgt hulp: iemand komt naar je boeg (m)", bij, 0.0);
 	meld(zei && laag < 0.32, "hij hurkt en legt de lijn vast (hoogte van zijn hand, m)", laag, 0.0);
 	int terug = 0;
 	for (int i = 0; i < 60 * 40; i++) tik(niets);

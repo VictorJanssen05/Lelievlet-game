@@ -16,7 +16,8 @@ constexpr double TENEN = 0.11;                        // m die zijn hiel dan omh
 constexpr double VRIJ = 0.22;                         // m: zo hoog gaat zijn enkel over het boord
 constexpr double ZWEMT = 0.65, HIJS = 0.75;           // s per m naar de boot toe, en s om zich op te trekken
 constexpr double OP_BOORD = 0.20, HANDEN = 0.27;      // m: zo hoog gaan zijn heupen over het boord, en zo ver uit elkaar houdt hij zich vast
-constexpr double VER = 5.0;                           // m: verder is het geen overstappen meer
+constexpr double NALOOP = 0.07;                       // s
+constexpr double VER = 6.5;                           // m: verder is het geen overstappen meer; van de voorsteven tot de stuurman, met de boot een eind van de kant
 double glad(double a, double b, double x) { return smoothstep(a, b, x); }
 
 double kijkt(const std::vector<float>& h) { return std::atan2(-h[8], h[6]); }      // rad naar links vanaf de x-as
@@ -26,6 +27,20 @@ std::vector<float> kaal(const Lijf& lijf, const std::vector<float>& h) {
 	const std::array<double, 3> m = lijf.heup_in(h);
 	const Basis om(Vector3(0.0, 1.0, 0.0), -kijkt(h));
 	return in_assen_van(h, {om, om * Vector3(-m[0], -m[1], -m[2])});
+}
+/// Elk bot weer precies haaks en zo groot als in maat: elk beeld verder rekenen met het vorige maakt een kleine fout anders steeds groter.
+void haaks(std::vector<float>& h, const std::vector<float>& maat) {
+	for (size_t i = 0; i + 11 < h.size(); i += 12) {
+		const auto as = [i](const std::vector<float>& s, size_t k) { return Vector3(s[i + k * 3], s[i + k * 3 + 1], s[i + k * 3 + 2]); };
+		const Vector3 x = as(h, 0).normalized(), y = (as(h, 1) - x * as(h, 1).dot(x)).normalized();
+		const Vector3 z = x.cross(y) * (as(maat, 0).cross(as(maat, 1)).dot(as(maat, 2)) < 0.0 ? -1.0 : 1.0);
+		const Vector3 nieuw[3] = {x * as(maat, 0).length(), y * as(maat, 1).length(), z * as(maat, 2).length()};
+		for (size_t k = 0; k < 3; k++) {
+			h[i + k * 3] = static_cast<float>(static_cast<double>(nieuw[k].x));
+			h[i + k * 3 + 1] = static_cast<float>(static_cast<double>(nieuw[k].y));
+			h[i + k * 3 + 2] = static_cast<float>(static_cast<double>(nieuw[k].z));
+		}
+	}
 }
 Vector3 v3(const std::array<double, 3>& p) { return Vector3(p[0], p[1], p[2]); }
 double been(const Lijf& lijf, const std::vector<float>& staat, int k) { return (v3(lijf.heup_in(staat)) - v3(lijf.enkel_in(staat, k))).length(); }
@@ -47,6 +62,7 @@ void Overboord::begin(bool naar_wal, bool uit_water) {
 	uit = naar_wal;
 	nat = uit_water && !uit;
 	klaar_gezet = false;
+	houding_was.clear();
 	t = 0.0;
 	deel_zit = uit ? 1.0 : 0.0;
 }
@@ -222,7 +238,12 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 	heup.y = lerpf(lerpf(hoog, hz.y, 1.0 - op), hw.y, wal);
 
 	Verzet v;
-	const Stand basis = lijf.tussen(kaal(lijf, z), kaal(lijf, w), nat ? minf(op, 1.0 - 0.7 * erin) : op);      // eenmaal binnenboord zwemmen zijn armen niet meer
+	const Stand doel = lijf.tussen(kaal(lijf, z), kaal(lijf, w), nat ? minf(op, 1.0 - 0.7 * erin) : op);      // eenmaal binnenboord zwemmen zijn armen niet meer
+	// beweegt hij zittend en staand allebei met zijn arm, dan kan de kortste draai ineens andersom zijn; zo zwaait de arm dan om in plaats van te springen
+	if (houding_was.size() != doel.size()) houding_was = doel;
+	houding_was = lijf.tussen(houding_was, doel, maxf(1.0 - std::exp(-dt / NALOOP), glad(einde - 0.1, duur - 0.02, t)));
+	haaks(houding_was, doel);
+	const Stand& basis = houding_was;
 	v.schuif[0] = heup.x, v.schuif[1] = heup.y, v.schuif[2] = heup.z;
 	v.draai = draai;
 	v.buk = 0.75 * std::sin(GD_PI * op) + 0.22 * maxf(los[0], los[1]) * op * (1.0 - wal);

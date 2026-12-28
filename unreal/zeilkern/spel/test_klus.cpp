@@ -42,6 +42,7 @@ int main(int argc, char** argv) {
 	p.s.zet_profiel(profiel_tekst(eerst));
 	const EigenVlet& v = p.s.profiel().vlet;
 	kijk(naar_binnen(p), "de vlet staat in de loods", p.ik().a, p.ik().d);
+	kijk(std::fabs(p.s.loper().y - helling::KADE - helling::LOODS_VLOER) < 0.005, "je staat op de vloer van de loods, niet erin (m boven het water)", p.s.loper().y);
 
 	Klap k;      // een kras en een deuk aan de kant waar je erbij kunt
 	k.stof = STAAL;

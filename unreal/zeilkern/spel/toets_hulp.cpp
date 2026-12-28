@@ -23,26 +23,27 @@ std::string samen(std::initializer_list<Actie> acties, const char* ertussen = " 
 	return uit;
 }
 
-void overal(std::vector<Regel>& r, bool wiel = true) {
+void overal(std::vector<Regel>& r, const Meters& m, bool wiel = true) {
+	if (m.samen) r.push_back({toets_naam(ROEPEN), wiel ? "L3" : "", "roepen naar de anderen"});
 	r.push_back({toets_naam(CAMERA_TOETS), "Y", "camera"});
 	r.push_back({toets_naam(KAART_TOETS), wiel ? "L3" : "", "kaartje"});
 	r.push_back({"Esc", "Menu", "menu"});
 	r.push_back({toets_naam(HULP_TOETS), "", "uitleg weg"});
 }
 
-std::vector<Regel> varen() {
+std::vector<Regel> varen(const Meters& m) {
 	std::vector<Regel> r = {{samen({ROER_BB, ROER_SB}), "stick", "sturen"}, {samen({GROOT_AAN, GROOT_VIER}), "RT  RB", "grootschoot strak, los"}, {samen({FOK_AAN, FOK_VIER}), "LT  LB", "fokkenschoot strak, los"},
 			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(IN_UIT), "X", "uitstappen als je vastligt"},
 			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "L3", "scouts aan boord"}, {toets_naam(NAAR_MOTORBOOT), "L3", "naar een RIB, en terug"},
 			{toets_naam(UITLEG_PIJLEN), "L3", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
-	overal(r);
+	overal(r, m);
 	return r;
 }
 
-std::vector<Regel> lopen() {
+std::vector<Regel> lopen(const Meters& m) {
 	std::vector<Regel> r = {{samen({LOOP_VOOR, LOOP_LINKS, LOOP_ACHTER, LOOP_RECHTS}, ""), "stick", "lopen"}, {toets_naam(RENNEN), "B", "rennen"}, {toets_naam(SPRINGEN), "A", "springen"},
 			{toets_naam(BUKKEN), "LT", "bukken"}, {toets_naam(IN_UIT), "X", "instappen bij je boot"}, {toets_naam(GEBRUIKEN), "RB", "deur, touw of kar"}, {toets_naam(VASTMAKEN), "LB", "landvast los, vast"}, {toets_naam(NAAR_MOTORBOOT), "", "naar een RIB, en terug"}, {"Muis", "R stick", "rondkijken"}};
-	overal(r, false);      // te voet is er geen wiel
+	overal(r, m, false);      // te voet is er geen wiel
 	return r;
 }
 
@@ -61,7 +62,7 @@ std::vector<Regel> motor(const Meters& m) {
 	if (hendel) r.push_back({toets_naam(IN_UIT), "X", m.op_schip ? "stuurwiel loslaten" : "uitstappen bij de kant"});
 	r.push_back({toets_naam(OPNIEUW_TOETS), "L3", "terug naar zijn plek"});
 	r.push_back({toets_naam(NAAR_MOTORBOOT), "L3", "terug in de vlet"});
-	overal(r);
+	overal(r, m);
 	return r;
 }
 
@@ -69,7 +70,7 @@ std::vector<Regel> motor(const Meters& m) {
 
 /// Toetsenbord en controller naast elkaar; waar je nu mee stuurt, is geel.
 void toets_hulp(Doek& d, const Meters& m, bool controller) {
-	const std::vector<Regel> regels = !m.motorboot.empty() ? motor(m) : m.te_voet ? lopen() : varen();
+	const std::vector<Regel> regels = !m.motorboot.empty() ? motor(m) : m.te_voet ? lopen(m) : varen(m);
 	const double n = static_cast<double>(regels.size()), boven = 1052.0 - n * 36.0 - 28.0;
 	const auto kort = [&](double x, double y, const std::string& t, uint32_t k, double ruimte) {      // een lange naam wordt kleiner
 		const double maat = std::fmin(25.0, 25.0 * ruimte / std::fmax(1.0, tekst_breed(t, 25.0)));

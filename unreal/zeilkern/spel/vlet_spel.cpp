@@ -106,6 +106,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	Binnen::Samen& samen = *b->samen;
 	Invoer in = speler;
 	samen.voor(dt);
+	samen.roep(dt, in);
 	b->klus->neem_invoer(in);
 	if (samen.doet_mee() && in.windkracht != 0) {      // de wind is van iedereen
 		if (!samen.race()) samen.kies_wind(b->windkracht + in.windkracht, rad_to_deg(b->env.wind_base_from));
@@ -204,6 +205,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	if (b->aan_stuur >= 0) {
 		const Binnen::Motorplek& m = b->motorboten[b->aan_stuur];
 		b->motor_tips.stap(m.boot->gas(), m.boot->vaart(), m.boot->planeert(), !m.boot->vast && b->sleper < 0, m.sleutel == "avontuur", dt);
+		b->motor_tips.begin(m.boot->gas(), m.sleutel != "avontuur" || !m.boot->vast, dt);
 	} else b->motor_tips.stop();
 	b->vrij->vul(b->meters);
 	b->kaart_verder(in.kaart);

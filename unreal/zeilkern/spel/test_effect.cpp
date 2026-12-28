@@ -96,13 +96,18 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 	meld(ver <= 40.01, "strepen blijven rond de camera (m)", ver);
 	Invoer wil;
 	wil.stootwillen = true;
-	meld(!s.deel(STOOT_BUITEN).zichtbaar && !s.deel(STOOT_BINNEN).zichtbaar, "stootwillen beginnen opgeborgen");
+	const auto ver_uit = [&](double min, double max) {
+		bool goed = true;
+		for (int i = 0; i < 4; i++) goed &= s.deel(static_cast<Deel>(STOOTWIL + i)).zichtbaar && std::fabs(s.deel(static_cast<Deel>(STOOTWIL + i)).plek.z) > min && std::fabs(s.deel(static_cast<Deel>(STOOTWIL + i)).plek.z) < max;
+		return goed;
+	};
+	meld(!s.deel(STOOTWIL).zichtbaar, "stootwillen beginnen opgeborgen");
 	tik(wil);
-	tik(niets);
-	meld(s.deel(STOOT_BUITEN).zichtbaar && s.meters().stootwillen, "stootwillen buitenboord");
+	for (int i = 0; i < 60 * 20; i++) tik(niets);
+	meld(ver_uit(0.85, 1.0) && s.meters().stootwillen, "stootwillen buitenboord");
 	tik(wil);
-	tik(niets);
-	meld(!s.deel(STOOT_BUITEN).zichtbaar && s.deel(STOOT_BINNEN).zichtbaar, "stootwillen binnenboord");
+	for (int i = 0; i < 60 * 20; i++) tik(niets);
+	meld(ver_uit(0.6, 0.75), "stootwillen binnenboord");
 
 	rib.roep_motorboot = true;
 	tik(rib);

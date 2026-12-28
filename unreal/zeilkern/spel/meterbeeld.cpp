@@ -2,6 +2,7 @@
 #include "meterbeeld.h"
 #include "hud_maat.h"
 #include "pad_namen.h"
+#include "roepen.h"
 #include "toetsen.h"
 #include "voorkeuren.h"
 
@@ -104,6 +105,7 @@ void voorrang(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
 /// Het blok boven in het midden is af; daarna de toetsen links onder.
 void klaar(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toetsen) {
 	hud_groot(d.uit, van, MIDDENBOVEN, v.breed);
+	if (!v.pad_open) roep_lijst(d, m, v.breed, v.controller);
 	if (!toetsen || v.pad_open) return;
 	van = d.uit.size();
 	toets_hulp(d, m, v.controller);
@@ -152,6 +154,10 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (m.motor_soort == "avontuur" && m.kan_vast != 0 && !m.sluis.empty()) d.pil(mx, 36.0, "Vastmaken: druk op " + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
+	if (m.gas_hoe) {
+		d.pil(mx, y, "Gas geven: " + toets(v, GAS_VOORUIT, "RT") + ". Sturen: " + (v.controller ? std::string("linker stick") : toets_naam(STUUR_BB) + " en " + toets_naam(STUUR_SB)), GEEL, 32);
+		y += 72.0;
+	}
 	if (m.motor_klem != 0) {
 		d.pil(mx, y, std::string("Je zit klem. Vaar ") + (m.motor_klem > 0 ? "achteruit: " + toets(v, GAS_ACHTERUIT, "LT") : "vooruit: " + toets(v, GAS_VOORUIT, "RT")), GEEL, 32);
 		y += 72.0;
@@ -231,7 +237,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		schoot(d, "Groot", m.grootschoot, m.grootzeil_op, mx - 286.0, onder, GROEN);
 		schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 	}
-	if (const std::string stand = zeilstand_tekst(m); !stand.empty()) d.pil(std::fmin(mx, v.breed - 28.0 - tekst_breed(stand, 22.0) * 0.5 - 18.0), 904.0 - 254.0, stand, WIT, 22);
+	if (const std::string stand = zeilstand_tekst(m, v); !stand.empty()) d.pil(std::fmin(mx, v.breed - 28.0 - tekst_breed(stand, 22.0) * 0.5 - 18.0), 904.0 - 254.0, stand, WIT, 22);
 	hud_groot(d.uit, van, RECHTSONDER, v.breed);
 	van = d.uit.size();
 
@@ -254,7 +260,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);
 	const bool in_wind = m.zeiltip == ZeilTip::IN_WIND_LINKS || m.zeiltip == ZeilTip::IN_WIND_RECHTS;      // die staat er ook in een parkoers
 	if (const std::string t = (v.les && !in_wind) || m.vol ? "" : zeiltip_tekst(m, v); !t.empty()) let_op(t, m.zeiltip == ZeilTip::HELLING ? ROOD : GEEL);
-	if (m.fok_bak && !in_wind) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
+	if (m.fok_bak && !in_wind) let_op(std::string("De fok staat aan de verkeerde kant. Fok over: ") + toets(v, FOK_OVER, "A"), GEEL);
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
 	else if (m.vast != 0) let_op(m.vast == 3 ? (v.controller ? "Je ligt voor anker. Ophalen: houd " + pad_naam(PAD_L3) + " vast" : "Je ligt voor anker. Ophalen: druk op " + toets_naam(VASTMAKEN)) : m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);
