@@ -30,7 +30,8 @@ def plek_code(assen):
 
 # De vlaag op plek w van het plaatje Veld, over 4 x 4 vakken (B-spline): met gewoon mengen tussen vier punten zie je de vakken van 19 m als
 # rechte randen in het water. De plek schuift eerst met ruis die met de wind meedrijft, dan volgt de rand ook die vakken niet.
-VLAAG = """wind = normalize(wind + 0.0001);
+VLAAG = """// de echte windrichting, voor elk punt gelijk: de som van de golven hangt van de afstand af, en dan verspringen de rimpels in ringen om de camera
+float2 wind = normalize(Golven.Load(int3(0, 1, 0)).zw + float2(0.0001, 0.0));
 float2 langs = float2(dot(vp, wind), dot(vp, float2(-wind.y, wind.x)));
 float2 vw = clamp(w + 1.5 * (float2(ruis.v(vp * 0.021 + 3.0), ruis.v(vp * 0.021 + 31.0)) - 0.5) + 0.5 * (float2(ruis.v(vp * 0.075 + 8.0), ruis.v(vp * 0.075 + 47.0)) - 0.5), 1.0, 125.0);
 int2 v0 = int2(vw);
@@ -70,7 +71,6 @@ float4 rest = lerp(Tabel.Load(int3(4, r0, 0)), Tabel.Load(int3(4, r0 + 1, 0)), r
 float lam = min(1.0, 0.95 / max(hstp.x * rest.x, 0.0001));
 float3 d = float3(0.0, p.y + lam * hstp.x * hstp.x * rest.y, 0.0);
 float2 h = float2(0.0, 0.0);
-float2 wind = float2(0.0, 0.0);
 float xx = 1.0, zz = 1.0, xz = 0.0;
 for (int i = 0; i < 48; i++) {
   float4 g = Golven.Load(int3(i, 0, 0));
@@ -81,7 +81,6 @@ for (int i = 0; i < 48; i++) {
   float s = a * sin(ph), c = a * cos(ph);
   d += float3(-u.x * s, c, -u.y * s);
   h -= s * g.xy;
-  wind += g.xy;
   xx -= c * u.x * g.x;
   zz -= c * u.y * g.y;
   xz -= c * u.x * g.y;
@@ -117,11 +116,17 @@ for (int j = 0; j < 24; j++) {
 // en even snel; de rand is rafelig en ligt in slierten met de wind mee
 """ + VLAAG + """float vlaag = smoothstep(0.84, 1.30, kracht + 0.16 * (0.6 * ruis.v(langs * float2(0.035, 0.11)) + 0.4 * ruis.v(langs * float2(0.12, 0.33) + 5.0) - 0.5));
 vlek *= smoothstep(0.3, 0.9, kracht) * (1.0 + 0.9 * vlaag);
-// de kleine kopjes in een vlaag, met hun rug dwars op de wind: daardoor is het water daar ruw en geen gladde spiegel
-float2 kop1 = langs * float2(2.6, 0.9), kop2 = langs * float2(6.1, 2.3) + 13.0;
-float kopje = (ruis.v(kop1 + float2(0.35, 0.0)) - ruis.v(kop1 - float2(0.35, 0.0))) * (1.0 - smoothstep(60.0, 220.0, ver))
-  + 0.8 * (ruis.v(kop2 + float2(0.35, 0.0)) - ruis.v(kop2 - float2(0.35, 0.0))) * (1.0 - smoothstep(25.0, 90.0, ver));
-fijn += wind * kopje * 5.0 * vlaag;
+// de kleinste rimpels, met hun rug dwars op de wind: zonder is water van dichtbij net gesmolten glas. In een vlaag zijn ze hoger, dus
+// daar is het water ruw; in de luwte vallen ze weg (vlek)
+// ze lopen zelf langzaam met de wind mee; de vlaag gaat er veel sneller overheen
+float2 dwarsop = float2(-wind.y, wind.x), rug = float2(dot(wp, wind), dot(wp, dwarsop));
+float2 k1 = (rug - float2(0.55 * T, 0.0)) * float2(2.6, 0.9), k2 = (rug - float2(0.40 * T, 0.0)) * float2(6.1, 2.3) + 13.0;
+float2 k3 = (rug - float2(0.28 * T, 0.0)) * float2(15.0, 7.0) + 29.0, stap = float2(0.35, 0.0);
+float3 weg = 1.0 - smoothstep(float3(60.0, 25.0, 10.0), float3(220.0, 90.0, 32.0), float3(ver, ver, ver));
+float2 kopje = float2((ruis.v(k1 + stap) - ruis.v(k1 - stap)) * weg.x, 0.0);
+if (weg.y > 0.0) kopje += weg.y * float2(ruis.v(k2 + stap) - ruis.v(k2 - stap), 0.5 * (ruis.v(k2 + stap.yx) - ruis.v(k2 - stap.yx)));
+if (weg.z > 0.0) kopje += weg.z * float2(ruis.v(k3 + stap) - ruis.v(k3 - stap), 0.6 * (ruis.v(k3 + stap.yx) - ruis.v(k3 - stap.yx)));
+fijn += (wind * kopje.x + dwarsop * kopje.y) * (6.0 + 4.0 * vlaag);
 n = normalize(n - float3(bult.x, 0.0, bult.y) - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * max(e.w, sw.g)));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
 float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
