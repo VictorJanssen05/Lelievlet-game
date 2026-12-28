@@ -42,6 +42,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
 | Rolrif: het doek om de giek, het stuk zeil erboven en de bindsels | `spel/vlet_rif.cpp`, tekenen in `Source/VletRif.cpp`, `gereedschap/bindsels.py` | `maak_rif`, `maak_rol`, `dikte`, `een_bindsel`, `TekenRif` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
+| Het fokkenpakketje: de gestreken fok tegen de voorstag | `spel/vlet_fokpak.cpp`, tekenen in `Source/VletFokpak.cpp` | `maak_fokpak`, `fokpak_stand`, `TekenFokpak` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
 | Vallen op de kikkers aan de mast, met een bos touw | `gereedschap/vallen.py` | `achtjes`, `bos`, `kikkers`; `haven` voor de afgemeerde vletten |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |

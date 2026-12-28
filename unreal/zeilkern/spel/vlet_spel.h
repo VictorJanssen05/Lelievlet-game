@@ -158,7 +158,7 @@ public:
 	Houding boot() const;
 	Houding deel(Deel d) const;                 // in de assen van de boot
 	const std::vector<Houding>& lijnen() const; // in de assen van de boot; het model is 1 m lang met straal 1 m
-	const Touw& schoot(int i) const; const std::vector<Houding>& leuvers() const; const RifRol& rif_rol() const; // 0 grootschoot, 1 fokkenschoot; leuvers houden de fok aan de voorstag, in de assen van de boot
+	const Touw& schoot(int i) const; const std::vector<Houding>& leuvers() const; const RifRol& rif_rol() const; const Houding& fok_stand() const; static const FokPak& fokpak(bool schouw); // 0 grootschoot, 1 fokkenschoot; leuvers houden de fok aan de voorstag, in de assen van de boot
 	const Zeil& zeil(int nr) const;             // 0 grootzeil, 1 fok
 	const ZeilVorm& zeilvorm(int nr) const;
 	const ZeilVorm& zeilvorm(int nr, bool schouw) const;

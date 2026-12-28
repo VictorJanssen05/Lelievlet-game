@@ -6,10 +6,9 @@ namespace vletspel {
 
 namespace opdoek {
 
-constexpr double BAND_GROOT[3] = {0.14, 0.50, 0.86}, BAND_FOK[3] = {0.24, 0.55, 0.84};      // deel van de lengte
+constexpr double BAND_GROOT[3] = {0.14, 0.50, 0.86};      // deel van de lengte
 constexpr double BUIK = 0.075;       // m: zo ver bolt het gevouwen grootzeil opzij
 constexpr double ZICHT = 0.156;      // zoveel van het doek ligt aan elke kant buiten; de rest, met het nummer, zit binnenin
-constexpr double ROL = 0.055;        // m: straal van de opgerolde fok
 constexpr int HOEKEN = 8;            // een bandje om het grootzeil bestaat uit zoveel stukjes
 
 /// 1 onder een bandje, 0 ernaast: daar is het doek ingesnoerd.
@@ -44,30 +43,17 @@ Vector3 bovenkant(const Vector3& voet, const Vector3& gaffel, double langs) {
 	return Vector3(voet.x, lerpf(maxf(gaffel.y, voet.y + 0.07), voet.y + 0.07, minf((langs - 1.0) / 0.2, 1.0)), voet.z);
 }
 
-Vector3 fok_eind(const Vector3& hals, double onderlijk, double mast_x) {
-	return Vector3(maxf(mast_x + 0.09, hals.x - 0.97 * onderlijk), hals.y - 0.05, 0.0);
-}
-
-/// Het hart van de rol en zijn straal, zonder plooien.
-static Vector3 hart(const Vector3& hals, const Vector3& eind, double u) { return hals.lerp(eind, u) - Vector3(0.0, 0.16 * u * (1.0 - u), 0.0); }
-static double straal(double u, double lang) {      // naar de schoothoek toe steeds minder doek
-	return ROL * (1.0 - 0.35 * u - 0.45 * std::pow(u, 12.0)) * (1.0 - 0.28 * snoer(BAND_FOK, u, lang));
-}
-
-Vector3 fok(const Vector3& hals, const Vector3& eind, double u, double v) {
-	const double hoek = 3.4 * GD_PI * v + 0.5 * std::sin(5.0 * u);
-	const double plooi = 1.0 + 0.07 * std::sin(27.0 * u + 2.0 * hoek) + 0.05 * std::sin(53.0 * u - hoek);
-	const double r = straal(u, hals.x - eind.x) * plooi * (1.0 - 0.45 * v);
-	const double stapel = 0.95 * std::pow(maxf(0.0, 1.0 - u / 0.45), 1.6);      // aan de stag ligt het voorlijk in lussen op elkaar, tussen de leuvers
-	return hart(hals, eind, u) + Vector3(0.0, r * (1.0 + stapel) * (1.0 - std::cos(hoek)), r * std::sin(hoek));
+Vector3 fok(const Vector3& hart, double u, double v) {
+	const double hoek = GD_TAU * v;
+	return hart + Vector3(0.03 * std::cos(hoek), 0.03 * std::sin(hoek), 0.40 * (0.5 - u));
 }
 
 }  // namespace opdoek
 
-/// De bandjes om de opgedoekte zeilen, en het lijntje van de fok naar de mast. Altijd evenveel lijnen: Unreal maakt ze een keer aan.
+/// De bandjes om het opgedoekte grootzeil. Altijd evenveel lijnen: Unreal maakt ze een keer aan.
 void VletSpel::Binnen::maak_banden(Beeld& uit) const {
-	const bool vast[2] = {opdoek::dicht(vlet.main_hoist) > 0.95 && !zoals_godot, opdoek::dicht(vlet.jib_hoist) > 0.95 && !zoals_godot};
-	const std::vector<Punt>&g = uit.zeil[0].punten, &f = uit.zeil[1].punten;
+	const bool vast = opdoek::dicht(vlet.main_hoist) > 0.95 && !zoals_godot;
+	const std::vector<Punt>& g = uit.zeil[0].punten;
 	const size_t top = static_cast<size_t>(nv * (nu + 1));
 	const auto lijn = [&](const Vector3& a, const Vector3& b, double r, bool er) {
 		maak_lijn(uit.lijnen, a, b, r);
@@ -81,16 +67,8 @@ void VletSpel::Binnen::maak_banden(Beeld& uit) const {
 		const Vector3 midden = voet.lerp(kop, 0.5);
 		const double hoog = 0.5 * (kop.y - voet.y);
 		const auto rond = [&](int k) { return midden + Vector3(0.0, hoog * std::cos(GD_TAU * k / opdoek::HOEKEN), 0.052 * std::sin(GD_TAU * k / opdoek::HOEKEN)); };
-		for (int k = 0; k < opdoek::HOEKEN; k++) lijn(rond(k), rond(k + 1), 0.005, vast[0]);
+		for (int k = 0; k < opdoek::HOEKEN; k++) lijn(rond(k), rond(k + 1), 0.005, vast);
 	}
-	const Vector3 hals = vec(f[0]), eind = opdoek::fok_eind(hals, vlet.jib_cloth.pos[0].distance_to(vlet.jib_cloth.pos[vlet.jib_cloth.nu]), vlet.mast_x_local);
-	const Vector3 langs = (eind - hals).normalized() * 0.012;
-	for (const double band : opdoek::BAND_FOK) {
-		const double r = opdoek::straal(band, hals.x - eind.x);
-		const Vector3 m = opdoek::hart(hals, eind, band) + Vector3(0.0, r, 0.0);
-		lijn(m - langs, m + langs, r * 1.08, vast[1]);
-	}
-	lijn(vec(f[static_cast<size_t>(nu)]), Vector3(vlet.mast_x_local, eind.y + 0.03, 0.0), 0.005, vast[1] && plat <= 0.0);
 }
 
 }  // namespace vletspel

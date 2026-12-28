@@ -18,6 +18,7 @@ struct Beeld {
 	std::vector<Houding> lijnen, leuvers;
 	Touw schoot[2];          // van het blok naar de hand en dan op de vloer: grootschoot en fokkenschoot (vlet_schoot.cpp)
 	Zeil zeil[2];
+	Houding fokpak;          // het pakketje van de gestreken fok
 	double tijd = 0.0, roer = 0.0;      // roer: -1..1
 	int kant = 1, aan_boord = 3;        // waar de bemanning zit (0 bakboord, 1 stuurboord), en met z'n hoevelen
 };

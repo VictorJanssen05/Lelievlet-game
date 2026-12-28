@@ -145,6 +145,16 @@ int test_doek(const std::string& spel) {
 				hoog = std::fmax(hoog, std::fabs(static_cast<double>(p.y - s.zeil(z).punten[0].y)));
 			}
 		}
+		const Houding& pak = s.fok_stand();
+		const FokPak& vorm = VletSpel::fokpak(boot == 6);
+		double buiten = 0.0, klein = 9.0, groot = 0.0;
+		for (const Punt& p : s.zeil(1).punten) buiten = std::fmax(buiten, std::hypot(p.x - pak.plek.x, p.y - pak.plek.y));
+		for (const Punt& p : vorm.doek.punten) {
+			klein = std::fmin(klein, static_cast<double>(p.y));
+			groot = std::fmax(groot, std::fabs(static_cast<double>(p.z)));
+		}
+		kijk(pak.zichtbaar && std::fabs(pak.x.x - 1.0) < 0.02 && std::fabs(static_cast<double>(pak.plek.x) - doekrand::op_de_stag(boot == 6, pak.plek.y)) < 0.12 && buiten < 0.04, "de gestreken fok zit in het pakketje tegen de voorstag, los doek op m van het hart", buiten);
+		kijk(klein > -0.22 && groot > 0.30 && groot < 0.42, "het pakketje ligt dwars en is ongeveer 70 cm lang, halve lengte in m", groot);
 		kijk(opzij > 0.2 && opzij < 0.6, "gestreken zeilen liggen opgedoekt net naast het midden, zodat wie wrikt vrij staat, verste punt opzij in m", opzij);
 		kijk(hoog < 0.30, "en er steekt niets meer omhoog, in m", hoog);
 	}

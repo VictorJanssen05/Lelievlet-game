@@ -99,7 +99,7 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 	const double h0 = giek_st ? doek.luff_off / std::cos(elev) - doek.head_dy * std::tan(elev) : 0.0;
 	const double onderlijk = giek_st ? p[0].distance_to(p[doek.nu]) : 0.0;
 	const double dicht = zoals_godot ? 0.0 : opdoek::dicht(hijs);
-	const Vector3 hals = p[0], eind = opdoek::fok_eind(hals, hals.distance_to(p[doek.nu]), vlet.mast_x_local);
+	const Vector3 pak = opdoek::pak_hart(p[0], plat, schouw);
 	std::vector<Vector3> v(static_cast<size_t>((nu + 1) * (nv + 1))), kolom(cv + 1);
 	for (int i = 0; i <= nu; i++) {
 		const double uf = static_cast<double>(i) / nu;
@@ -123,23 +123,23 @@ void VletSpel::Binnen::maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const 
 			for (size_t k = 0; k <= cv; k++) q += kolom[k] * net.v[static_cast<size_t>(j) * (cv + 1) + k];
 			if (hijs < 0.999) q = onder.lerp(q, maxf(hijs, 0.03));      // gestreken: het doek zakt op het onderlijk
 			if (giek_st) q += voet.lerp(kop, vf) - onder.lerp(boven, vf * (hijs < 0.999 ? maxf(hijs, 0.03) : 1.0));
-			if (dicht > 0.0) q = q.lerp(giek_st ? opdoek::groot(laag, top, uf, vf) : opdoek::fok(hals, eind, uf, vf), dicht);
+			if (dicht > 0.0) q = q.lerp(giek_st ? opdoek::groot(laag, top, uf, vf) : opdoek::fok(pak, uf, vf), dicht);
 			v[static_cast<size_t>(j * (nu + 1) + i)] = q;
 		}
 	}
 	if (!giek_st && !zoals_godot) {
-		langs_stag(v, schouw);
+		langs_stag(v, schouw, 1.0 - dicht);
 		langs_mast(v, vlet.mast_x_local);
 	}
 	zeil_af(uit, v, vorm[0]);      // hetzelfde net voor beide zeilen
 }
 
-/// Legt het voorlijk van de fok vlak achter de voorstag; het doek erachter schuift steeds minder mee.
-void VletSpel::Binnen::langs_stag(std::vector<Vector3>& v, bool is_schouw) const {
+/// Legt het voorlijk van de fok vlak achter de voorstag; het doek erachter schuift steeds minder mee. sterk: 0 als hij in het pakketje zit.
+void VletSpel::Binnen::langs_stag(std::vector<Vector3>& v, bool is_schouw, double sterk) const {
 	const size_t rij = static_cast<size_t>(nu) + 1;
 	for (size_t j = 0; j + rij <= v.size(); j += rij) {
 		const Vector3 weg(doekrand::voorlijk(is_schouw, v[j].y) - v[j].x, 0.0, -v[j].z);
-		for (size_t i = 0; i < rij; i++) v[j + i] += weg * doekrand::mee(static_cast<double>(i) / nu);
+		for (size_t i = 0; i < rij; i++) v[j + i] += weg * sterk * doekrand::mee(static_cast<double>(i) / nu);
 	}
 }
 
@@ -153,8 +153,9 @@ void VletSpel::Binnen::maak_leuvers(std::vector<Houding>& uit, const std::vector
 		const int j = static_cast<int>(f);
 		const size_t k = static_cast<size_t>(j * (nu + 1));
 		Vector3 oog = vec(fok[k]).lerp(vec(fok[k + static_cast<size_t>(nu) + 1]), f - j);
-		oog.y = lerpf(oog.y, fok[0].y + opdoek::leuver(i), opdoek::dicht(vlet.jib_hoist));      // gestreken liggen ze op elkaar
+		oog.y = lerpf(oog.y, vlet.jib_cloth.pos[0].y + opdoek::leuver(i), opdoek::dicht(vlet.jib_hoist));      // gestreken liggen ze op elkaar
 		oog.x = doekrand::voorlijk(schouw, oog.y);
+		oog.z *= 1.0 - opdoek::dicht(vlet.jib_hoist);
 		uit.push_back(houding({Basis(x, y, x.cross(y)), oog - x * doekrand::ACHTER_STAG}));
 	}
 }

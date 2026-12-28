@@ -233,6 +233,7 @@ const std::vector<Houding>& VletSpel::lijnen() const { return b->beeld.lijnen; }
 const Touw& VletSpel::schoot(int i) const { return b->beeld.schoot[i]; }
 const std::vector<Houding>& VletSpel::leuvers() const { return b->beeld.leuvers; }
 const RifRol& VletSpel::rif_rol() const { return b->rol; }
+const Houding& VletSpel::fok_stand() const { return b->beeld.fokpak; }
 const Zeil& VletSpel::zeil(int nr) const { return b->beeld.zeil[nr]; }
 const ZeilVorm& VletSpel::zeilvorm(int nr) const { return b->vorm[nr]; }
 const ZeilVorm& VletSpel::zeilvorm(int nr, bool schouw) const { return b->tuigen[schouw ? 1 : 0].vorm[nr]; }

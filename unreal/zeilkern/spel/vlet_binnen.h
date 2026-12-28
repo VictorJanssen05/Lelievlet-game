@@ -269,7 +269,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak(Beeld& uit);
 	void maak_zwaard(Beeld& uit) const;
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
-	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
+	void langs_stag(std::vector<Vector3>& v, bool is_schouw, double sterk) const; static FokPak maak_fokpak(bool is_schouw); static Houding fokpak_stand(const Vector3& hals, double hijs, double plat, bool is_schouw);      // vlet_fokpak.cpp
 	void maak_schoten(double dt);
 	RifRol rol;
 	static void maak_rif(RifRol& rol, SailCloth& g, const ZeilVorm& net, bool is_schouw);

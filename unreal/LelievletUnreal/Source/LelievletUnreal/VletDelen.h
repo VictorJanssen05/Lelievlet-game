@@ -114,6 +114,14 @@ struct FRifDoek
 	double Getekend = -1.0;            // m doek
 };
 
+/// De gestreken fok als pakketje tegen de voorstag (VletFokpak.cpp).
+USTRUCT()
+struct FFokpak
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Doek; bool bSchouw = false;      // het doek, en de schoot eromheen
+};
+
 /// De losse delen van een computerboot of de boot van een andere speler (VletAnderen.cpp, VletUiterlijk.cpp).
 USTRUCT()
 struct FAndereVlet
@@ -128,7 +136,7 @@ struct FAndereVlet
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stoot;      // stootwillen: buitenboord, binnenboord
 	UPROPERTY() FVletVerf Verf;                                      // als hij in zijn eigen vlet vaart
 	UPROPERTY() FVletSchade Schade;
-	UPROPERTY() FRifDoek Rif;
+	UPROPERTY() FRifDoek Rif; UPROPERTY() FFokpak Fokpak;
 	std::shared_ptr<vletspel::Uiterlijk> Van;                        // van wie dit het laatst was
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;

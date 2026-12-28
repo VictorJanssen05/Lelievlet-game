@@ -107,6 +107,7 @@ void AVletPawn::Teken()
 		if (bEr) Leuvers[I]->SetRelativeTransform(Omzetten(Haakjes[I]));
 	}
 	TekenRif(Rif, Spel->deel(vletspel::RIJGLIJN).zichtbaar ? &Spel->rif_rol() : nullptr, Delen[vletspel::GIEK], Delen[vletspel::RIJGLIJN], Zeilen[0]);      // in de loods is de mast eraf
+	TekenFokpak(Fokpak, Spel->fok_stand(), Spel->schouw(), Wortel, Zeilen[2]);
 	KleurZeilen();
 	for (int32 Nr = 0; Nr < 2; Nr++) TekenZeil(Nr, false);
 	TekenWol();

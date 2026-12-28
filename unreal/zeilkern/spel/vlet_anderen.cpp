@@ -92,18 +92,18 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 		}
 	}
 	const size_t rij = static_cast<size_t>(nu) + 1;
-	const Vector3 eind = opdoek::fok_eind(t.maat.fok_hals, f.voet, g.mast_x);
+	uit.fokpak = fokpak_stand(t.maat.fok_hals, hijs[1], z.plat, uit.schouw);
 	if (hijs[1] < 0.999) for (size_t i = fok.size(); i-- > 0;) fok[i] = fok[i % rij].lerp(fok[i], maxf(hijs[1], 0.03));      // de fok zakt op zijn onderlijk
 	for (size_t k = 0; k < fok.size(); k++) {      // gestreken: opgedoekt
 		const size_t i = k % rij;
 		const double u = static_cast<double>(i) / nu, v = static_cast<double>(k / rij) / nv;
-		if (hijs[1] < 0.17) fok[k] = fok[k].lerp(opdoek::fok(t.maat.fok_hals, eind, u, v), opdoek::dicht(hijs[1]));
+		if (hijs[1] < 0.17) fok[k] = fok[k].lerp(opdoek::fok(vec(uit.fokpak.plek), u, v), opdoek::dicht(hijs[1]));
 		if (hijs[0] >= 0.17) continue;
 		const double deel = u * voet / g.gaff_len, y = h0 + minf(deel, 1.0) * g.gaff_len;
 		const Vector3 op_giek = st_giek * Vector3(-g.luff_off - u * voet, opdoek::op_giek(g.losse_broek, g.foot_dy), 0.0), top = opdoek::bovenkant(op_giek, st_gaffel * Vector3(doekrand::onder_gaffel(uit.schouw, y), y, 0.0), deel);
 		groot[k] = groot[k].lerp(opdoek::groot(op_giek, top, u, v), opdoek::dicht(hijs[0]));
 	}
-	langs_stag(fok, uit.schouw);
+	langs_stag(fok, uit.schouw, 1.0 - opdoek::dicht(hijs[1]));
 	if (hijs[1] >= 0.999) langs_mast(fok, g.mast_x);
 	zeil_af(uit.zeil[0], groot, t.vorm[0]);
 	zeil_af(uit.zeil[1], fok, t.vorm[0]);

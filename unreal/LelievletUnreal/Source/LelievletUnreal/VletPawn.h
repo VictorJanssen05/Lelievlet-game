@@ -143,7 +143,7 @@ private:
 	void MaakWater();
 	void LegOever();
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
-	void TekenWol(); void KleurZeilen(); void TekenSchoten(); void TekenRif(FRifDoek& F, const vletspel::RifRol* Rol, UStaticMeshComponent* Giek, UStaticMeshComponent* Lijn, const UProceduralMeshComponent* Zeil);
+	void TekenWol(); void KleurZeilen(); void TekenSchoten(); void TekenRif(FRifDoek& F, const vletspel::RifRol* Rol, UStaticMeshComponent* Giek, UStaticMeshComponent* Lijn, const UProceduralMeshComponent* Zeil); void TekenFokpak(FFokpak& F, const vletspel::Houding& H, bool bSchouw, USceneComponent* Boot, const UProceduralMeshComponent* Zeil);
 	void UitlegFotos(float DeltaSeconds);
 	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void TekenSluisLicht(); void TekenSluisRamen();
 	void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
@@ -183,7 +183,7 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lijnen;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leuvers; UPROPERTY() FRifDoek Rif;      // haakjes van de fok aan de voorstag; bij een rif de lijn om de mast en het doek om de giek (VletRif.cpp)
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leuvers; UPROPERTY() FRifDoek Rif; UPROPERTY() FFokpak Fokpak;      // haakjes van de fok aan de voorstag; bij een rif de lijn om de mast en het doek om de giek (VletRif.cpp)
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NaamDeel;               // de letters op de boeg
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant

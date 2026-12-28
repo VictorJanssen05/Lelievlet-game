@@ -101,6 +101,9 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	}
 	if (!B.kaal) A.Delen[Rijglijn]->SetVisibility(true);
 	TekenRif(A.Rif, B.kaal ? nullptr : B.rol.get(), A.Delen[Giek], A.Delen[Rijglijn], A.Zeilen[0]);
+	vletspel::Houding Pak = B.fokpak;
+	Pak.zichtbaar &= !B.kaal;
+	TekenFokpak(A.Fokpak, Pak, B.schouw, A.Wortel, A.Zeilen[2]);
 	if (B.kaal) return;
 	const double Afstand = FVector::Dist(Oog, A.Wortel->GetComponentLocation());
 	const bool bVer = Afstand > DOEK_VER, bBeurt = !bVer || bOpnieuw || bWasKaal || (GFrameCounter + B.vloot) % 8 == 0;      // in de verte de boten om de beurt, dat scheelt rekenwerk

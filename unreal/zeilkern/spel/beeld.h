@@ -67,6 +67,7 @@ struct AndereBoot {
 	Zeil zeil[2];                              // zelfde net als zeilvorm()
 	std::vector<Houding> sleeplijn;            // naar de motorboot die hem sleept, of zijn landvasten; anders leeg
 	std::shared_ptr<Uiterlijk> uiterlijk;      // van een speler: zijn eigen vlet, zijn kleren en stootwillen; leeg: zoals de club hem heeft
+	Houding fokpak;                            // het pakketje van zijn gestreken fok, zie FokPak
 	std::shared_ptr<RifRol> rol;               // het doek om zijn giek; leeg: hij heeft nog niet gereefd
 	bool kaal = false;                         // op bokken in de loods: alleen de romp met zijn naam
 	bool wrikt = false;                        // de zeilen zijn neer en de stuurman wrikt; hoe hard: wrik, -1..1
@@ -178,6 +179,11 @@ struct RifRol {
 	Zeil doek;                               // in de assen van de giek, met de stof van de bakboordkant van het zeil
 	ZeilVorm vorm;
 	std::vector<Houding> bindsels;           // om de mast, elk van een oog naar het volgende, in de assen van de rijglijn; die van een heel zeil is dan weg
+};
+/// De gestreken fok als pakketje tegen de voorstag (vlet_fokpak.cpp): het doek, met de stof van de bakboordkant van de fok, en de schoot eromheen.
+struct FokPak {
+	Zeil doek, touw;
+	ZeilVorm doek_vorm, touw_vorm;           // alleen de bakboordkant is gevuld
 };
 namespace rif {
 /// Welk stuk van het plaatje bij elk punt van een zeil hoort als er een deel om de giek zit. kant: 0 bakboord, 1 stuurboord.
