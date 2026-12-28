@@ -142,6 +142,7 @@ def gebouw(n, assen):
         q = probeer("loods glas", glas)
         if q:
             m.set_material(0, q)
+        probeer("nanite uit " + n, nanite, m, False)      # Nanite kan geen doorzichtige stof tekenen
         return zet_model(m, n, schaduw=False)      # anders komt er geen daglicht door de ramen
     bekleed(m, assen)
     probeer("nanite " + n, nanite, m)
@@ -154,4 +155,6 @@ def beweegt(n, assen):
     if any(q.startswith("loods_") for q in slots(m)):
         bekleed(m, assen)
         probeer("nanite " + n, nanite, m)
+    elif n.endswith("_vlam"):
+        probeer("nanite uit " + n, nanite, m, False)
     bewaar_als(m, n)

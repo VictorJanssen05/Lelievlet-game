@@ -22,7 +22,7 @@ struct Gevoel {
 	double helling = 0.0;                  // rad naar stuurboord
 	double stamp = 0.0;                    // rad, boeg omhoog
 	double draait = 0.0;                   // rad/s naar bakboord
-	Omgeving om;                           // de giek en de schoten
+	Omgeving om{};                           // de giek en de schoten
 };
 
 /// Rondkijken: om de paar tellen naar iets anders, de een vaker dan de ander.

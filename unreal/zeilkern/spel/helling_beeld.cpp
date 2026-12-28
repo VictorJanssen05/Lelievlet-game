@@ -8,7 +8,7 @@ namespace vletspel {
 using namespace helling;
 
 namespace {
-constexpr double TOUW_DIK = 0.010, TOUW_EIND = 2.4;      // m; zoveel touw achter de laatste trekker
+constexpr double TOUW_DIK = 0.010, TOUW_EIND = 2.5, VALT = 0.50;      // m; zoveel touw achter de laatste trekker, en zover achter hem raakt het de grond
 constexpr double DEUR_TIJD = 1.25;                                          // s
 double stuk(double van, double tot, double w) { return clampf((w - van) / (tot - van), 0.0, 1.0); }
 }
@@ -56,8 +56,13 @@ void VletSpel::Binnen::Helling::maak_touw(const Stand3& kar_stand, double kar_d)
 		erbij(SLIP_A + (!om ? recht : d > MAST_D ? mast * stuk(oog_d, MAST_D, d) : lerpf(mast, eerste_a - SLIP_A, stuk(MAST_D, eerste, d))), d, bezet ? lerpf(oog_y, eerste_y, i / 12.0) : -9.0);
 	}
 	punten.insert(punten.end(), handen.begin(), handen.end());
-	const double laatste = bezet ? op_d(handen.back()) : eerste, hoog = bezet ? handen.back().y : 0.0;
-	for (int i = bezet ? 1 : 0; i <= 6; i++) erbij(SLIP_A + NAAST, laatste - TOUW_EIND * i / 6.0, hoog - (hoog - KADE) * std::pow(i / 4.0, 1.4));      // het losse eind hangt en ligt dan op de grond
+	// het losse eind valt slap uit zijn hand en ligt dan met wat bochten op de grond
+	const double laatste = bezet ? op_d(handen.back()) : eerste, laatste_a = bezet ? t.naar_terrein(handen.back().x, handen.back().z).a : SLIP_A + NAAST, hoog = bezet ? handen.back().y : 0.0;
+	for (const double s : {0.0, 0.03, 0.07, 0.12, 0.18, 0.25, 0.33, 0.42, 0.52, 0.70, 0.90, 1.10, 1.30, 1.50, 1.70, 1.90, 2.10, 2.30, TOUW_EIND}) {
+		if (bezet && s == 0.0) continue;
+		const double d = laatste - s, grond = slip_h(d), ligt = clampf((s - 0.25) / 0.5, 0.0, 1.0);
+		erbij(lerpf(laatste_a, SLIP_A + NAAST, ligt) + 0.13 * ligt * std::sin(s * 4.6), d, grond + maxf(0.0, hoog - grond) * std::pow(maxf(0.0, 1.0 - s / VALT), 2.4));
+	}
 	for (size_t i = 1; i < punten.size(); i++) maak_lijn(beeld.touw, punten[i - 1], punten[i], TOUW_DIK);
 }
 

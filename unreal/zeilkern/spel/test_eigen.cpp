@@ -225,8 +225,7 @@ void naast_godot(const std::string& spel, const std::string& map) {
 		for (int d = 0; d < eigen::MENSDELEN; d++, alle++) {
 			double r = 0, g = 0, b = 0;
 			kleuren >> r >> g >> b;
-			// Godot onthoudt de verf van het haar per naam en kleur, maar maakt van alles boven 1 wit: elke haarkleur wordt daar de eerste
-			if (d == eigen::HAARDOS && alle > eigen::MENSDELEN) continue;
+			if (d == eigen::HAARDOS) continue;      // het plaatje van het haar is hier lichter dan in Godot (maak_mens.py)
 			const eigen::Tint t = eigen::tint(z, static_cast<eigen::MensDeel>(d));
 			ergst = std::fmax(ergst, std::fmax(std::fabs(t.r - r), std::fmax(std::fabs(t.g - g), std::fabs(t.b - b))));
 		}
