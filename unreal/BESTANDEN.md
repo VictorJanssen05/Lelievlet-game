@@ -388,7 +388,7 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `OVERSTAP.md`: plan, stand en leerpunten
 - `gereedschap/voeg_scene.py`: lost een samenvoegconflict in `Bron/scene.json` op, per waarde.
 - `gereedschap/namen_controle.py`: zoekt namen in de C++ die een lid van `AVletPawn` verbergen, want daar bouwt Unreal niet mee.
-- `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand) en `gereedschap/anders_controle.py` (bestaat elk onderdeel uit `ANDERS`)
+- `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand) en `gereedschap/glb_controle.py`, `gereedschap/anders_controle.py` (bestaat elk onderdeel uit `ANDERS`)
 - `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; `harderhaven/` is wat daar anders is; niet lezen, wel groot
 - `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie
 - `LelievletUnreal/Config/`: instellingen van het project
