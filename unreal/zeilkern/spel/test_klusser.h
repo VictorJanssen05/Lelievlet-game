@@ -115,8 +115,8 @@ inline bool duw(Speler& p, double a, double d, bool achteruit = false) {
 	return false;
 }
 
-/// Ligt de boot in de loods? Helling op, erf over en parkeren.
-inline bool naar_binnen(Speler& p, int plek = helling::VRIJE_PLEK) {
+/// Ligt de boot in de loods? Helling op, erf over en parkeren. samen: met helpers over het erf.
+inline bool naar_binnen(Speler& p, int plek = helling::VRIJE_PLEK, bool samen = false) {
 	Punt w = p.kaart(20.9, 7.0);
 	p.s.zet_start(w.x, w.z, p.t.koers(0.0, -1.0) * 57.29577951308232);
 	p.in = {};
@@ -138,6 +138,10 @@ inline bool naar_binnen(Speler& p, int plek = helling::VRIJE_PLEK) {
 	p.stap(60);
 	p.loop(22.8, -17.5);
 	p.e();
+	if (samen) {
+		p.druk([](Invoer& i) { i.lopen.springen = true; });
+		p.stap(60 * 25);
+	}
 	duw(p, 17.8, -15.7);
 	duw(p, 10.2, -15.7);
 	p.in = {};

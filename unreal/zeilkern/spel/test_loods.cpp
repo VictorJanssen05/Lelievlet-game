@@ -10,6 +10,7 @@
 #include "../helling/klussers.h"
 #include "lees_los.h"
 #include "stand3.h"
+#include "test_duwers.h"
 #include "test_klusser.h"
 
 using namespace vletspel;
@@ -118,7 +119,13 @@ int main(int argc, char** argv) {
 	kijk(!p.s.reserve_schade().punten.empty(), "er zitten oude schrammen op", static_cast<double>(p.s.reserve_schade().punten.size()));
 
 	// je eigen vlet erbij, even naar buiten, en weer naar binnen
-	kijk(naar_binnen(p) && p.s.helling().bok[helling::RESERVE_PLEK].zichtbaar, "jouw vlet staat ernaast");
+	DuwProef duwers(ruw.str());
+	p.klok = [&] { duwers.meet(p.s); };
+	kijk(naar_binnen(p, helling::VRIJE_PLEK, true) && p.s.helling().bok[helling::RESERVE_PLEK].zichtbaar, "jouw vlet staat ernaast");
+	p.klok = nullptr;
+	kijk(duwers.meest >= 4 && duwers.beelden > 500, "onderweg duwen er een paar mee (mensen, metingen)", duwers.meest, duwers.beelden);
+	kijk(duwers.los * 50 < duwers.beelden && duwers.dichtst > 0.0 && duwers.verst < 0.10, "met hun handen tegen de boot (m van de huid)", duwers.dichtst, duwers.verst);
+	kijk(duwers.sprong < 0.05, "en hun handen springen niet (m per beeld, keer los)", duwers.sprong, duwers.los);
 	p.loop(12.5, -15.0);
 	p.loop(15.5, -15.7);
 	p.stap(600);

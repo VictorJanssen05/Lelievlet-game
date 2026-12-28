@@ -146,14 +146,14 @@ void VletSpel::Binnen::Helling::laat_los(bool juich) {
 	if (!bezig()) return;
 	kar.trekt = erf.duwt = false;
 	kar.v = erf.v = 0.0;
+	werk_los();
 	hulp.naar_huis(juich);
 	if (!duwde) return;
-	werk_los();
 	const Plek p = mijn_plek();      // niet in een muur of hek blijven staan
 	for (const double r : {0.0, 0.6, 1.2, 1.8, 2.4, 3.0}) {
 		for (int k = 0; k < 12; k++) {
 			const Plek q{p.a + std::cos(GD_TAU * k / 12.0) * r, p.d + std::sin(GD_TAU * k / 12.0) * r};
-			if (t.geblokt(q, 0.35) || !t.vloer(q)) continue;
+			if (t.geblokt(q, 0.35) || !t.vloer(q) || (erf.plek >= 0 && q.a > LOODS_A1)) continue;      // en niet door de muur van de loods
 			t.naar_kaart(q, b.loper.x, b.loper.z);
 			return;
 		}
@@ -176,8 +176,10 @@ void VletSpel::Binnen::Helling::bedien(const Invoer& in) {
 	if (erf.duwt && erf.in_loods()) {
 		const int plek = b.loods->vrije_plek();
 		if (plek < 0) return zeg("De loods is vol");
-		hulp.naar_huis(true);
 		erf.parkeer(plek);
+		Erf daar;      // wie straks tussen de boot en de muur zou staan, laat vast los
+		daar.kar = LOODS_PLEK[plek];
+		hulp.naar_huis(false, [&](int i) { return t.geblokt(daar.duwplek(i), 0.3); });
 	} else if (erf.duwt && erf.bij_rails()) erf.op_rails();
 	else laat_los();
 }

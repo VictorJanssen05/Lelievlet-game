@@ -8,10 +8,12 @@ namespace helling {
 namespace {
 constexpr double HOORT = 30.0, LOOP_V = 2.6, TERUG_V = 1.3;      // m; m/s heen in een drafje, terug rustig
 const char* const ANTWOORD[] = {"Ik kom!", "Ja, wacht!", "Ik help mee!", "Onderweg!", "Tuurlijk!"};
+constexpr double OPZIJ_V = 2.4;                                   // m/s
+constexpr double RUIM = 0.25, ANDERS_OM = 0.7;                   // m tot de boot die geduwd wordt; s
 constexpr double DRAAI = 4.5;                                     // rad/s als hij loopt
 }
 
-Hulp::Hulp(const Terrein& t) : weg({-2, -50, 32, 90, 1.0, 2}, [&t](const Plek& p) { return t.vloer(p) && !t.geblokt(p, 0.35); }) {
+Hulp::Hulp(const Terrein& t) : terrein(t), weg({-2, -50, 32, 90, 1.0, 2}, [&t](const Plek& p) { return t.vloer(p) && !t.geblokt(p, 0.35) && !t.boot_hier(p, 0.35); }) {
 	begin();
 }
 
@@ -47,10 +49,32 @@ int Hulp::roep(const Plek& van, const Plaatsen& plaats, int hooguit) {
 	return static_cast<int>(nieuw.size());
 }
 
-void Hulp::naar_huis(bool juich) {
+bool Hulp::in_de_weg(const Plek& p, const Plek& naar) const {
+	for (const Lijn& l : terrein.wijk) if (tot_lijn(naar, l) < l.r + RUIM && tot_lijn(naar, l) < tot_lijn(p, l)) return true;
+	return false;
+}
+
+bool Hulp::opzij(Helper& h, double dt) const {
+	for (const Lijn& l : terrein.wijk) {
+		const double ver = tot_lijn(h.p, l), tekort = l.r + RUIM - ver;
+		if (tekort < 0.02) continue;
+		constexpr double E = 0.01;
+		const double a = tot_lijn({h.p.a + E, h.p.d}, l) - ver, d = tot_lijn({h.p.a, h.p.d + E}, l) - ver, n = std::fmax(1e-6, std::hypot(a, d)), stap = std::fmin(tekort, OPZIJ_V * dt);
+		const Plek q{h.p.a + a / n * stap, h.p.d + d / n * stap};
+		if (terrein.geblokt(q, 0.15)) continue;
+		h.p = q;
+		h.vaart = stap / dt;
+		draai(h, a, d, DRAAI, dt);
+		return true;
+	}
+	return false;
+}
+
+void Hulp::naar_huis(bool juich, const std::function<bool(int)>& wie_dan) {
 	bool gebouwd = false;
 	for (Helper& h : wie) {
 		if (h.fase != Helper::HEEN && h.fase != Helper::BEZIG) continue;
+		if (wie_dan && !wie_dan(h.plaats)) continue;
 		if (!gebouwd) weg.rooster();
 		gebouwd = true;
 		h.fase = Helper::TERUG;
@@ -63,7 +87,7 @@ void Hulp::naar_huis(bool juich) {
 	}
 }
 
-void Hulp::verder(double dt, const Plaatsen& plaats, double v, double kijk_a, double kijk_d) {
+void Hulp::verder(double dt, const Plaatsen& plaats, double v, const Plaatsen& kijk) {
 	klets(dt);
 	for (size_t i = 0; i < wie.size(); i++) {
 		Helper& h = wie[i];
@@ -87,11 +111,16 @@ void Hulp::verder(double dt, const Plaatsen& plaats, double v, double kijk_a, do
 		if (h.fase == Helper::BEZIG) {
 			h.p = plaats(h.plaats);
 			h.vaart = std::fabs(v);
-			draai(h, kijk_a, kijk_d, DRAAI, dt);
+			const Plek heen = kijk(h.plaats);
+			draai(h, heen.a, heen.d, DRAAI, dt);
 			continue;
 		}
 		if (h.fase == Helper::LIJN) {
 			hand_aan_lijn(h, dt);
+			continue;
+		}
+		if (opzij(h, dt)) {      // en daarna een nieuwe weg
+			h.om_t = 0.0;
 			continue;
 		}
 		if (h.wacht > 0.0) continue;
@@ -102,6 +131,15 @@ void Hulp::verder(double dt, const Plaatsen& plaats, double v, double kijk_a, do
 		const double ver = afstand(h.p, doel), stap = h.vaart * dt;
 		if (ver > stap) {
 			draai(h, doel.a - h.p.a, doel.d - h.p.d, DRAAI, dt);
+			h.om_t -= dt;
+			if (in_de_weg(h.p, {h.p.a + (doel.a - h.p.a) / ver * stap, h.p.d + (doel.d - h.p.d) / ver * stap})) {      // de boot staat er nu: even wachten, en eromheen
+				h.vaart = 0.0;
+				if (h.om_t > 0.0) continue;
+				h.om_t = ANDERS_OM;
+				weg.rooster();
+				h.pad = weg.pad(h.p, Plek(h.pad.back()));
+				continue;
+			}
 			h.p.a += (doel.a - h.p.a) / ver * stap;
 			h.p.d += (doel.d - h.p.d) / ver * stap;
 			continue;

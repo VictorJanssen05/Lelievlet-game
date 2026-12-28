@@ -82,8 +82,8 @@ public:
 	std::array<double, 3> hand() const;
 	/// Meteen na volg, bij TREK: allebei zijn handen op het touw dat aan zijn rechterkant (kant 1) of linkerkant (-1) langs hem loopt (lijf_greep.cpp).
 	Greep grijp(double kant);
-	/// Meteen na volg, bij SCHUUR en KWAST: zijn rechterhand komt op deze plek, en zijn linker als die erbij staat, en zo nodig leunt hij erheen (lijf_verzet.cpp). Geeft hoe ver hij er al is, 0..1.
-	double werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links = nullptr);
+	/// Meteen na volg, bij SCHUUR en KWAST: zijn rechterhand komt op deze plek, en zijn linker als die erbij staat, en zo nodig leunt hij erheen (lijf_verzet.cpp). Geeft hoe ver hij er al is, 0..1; dat gaat met hoe lang hij al bezig is, of met f.
+	double werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links = nullptr, double f = -1.0);
 	/// Meteen na volg, als hij stilstaat: hij gaat op zijn hurken (f 0..1), met zijn handen op deze plekken.
 	void hurk(double f, const std::array<double, 3>& links, const std::array<double, 3>& rechts);
 	/// Meteen na volg: hij kijkt zo ver naar links en omhoog (rad), met zijn nek mee.

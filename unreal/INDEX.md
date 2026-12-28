@@ -161,6 +161,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server_spullen.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
 | Andere mensen te voet tekenen: spelers, helpers, klussers, en hoe vaak ze een nieuwe huid krijgen | `Source/VletLopers.cpp` | `TekenLopers`, `Tempo` |
 | Een mens met skelet: maken, botten zetten, delen verbergen, terugval zonder skelet | `Source/VletMens.cpp`, inlezen `Python/plas/mensen.py` | `LeesMens`, `MaakMens`, `BeweegMens`, `ToonMensdeel`, `lees_in` |
+| Wie de kar over het erf duwt: handen tegen de boot, wie waar staat, en scouts die voor de boot opzij gaan | `spel/duwers.cpp`, `helling/erf.cpp`, `helling/hulp.cpp` | `duw_vast`, `zoek_hout`, `duwplek`, `duwkijk`, `in_de_weg`, `opzij`; test `spel/test_loods.cpp` met `spel/test_duwers.h` |
 | Gereedschap in de hand van klussende scouts en andere spelers, precies op de romp of het hout | `spel/klusser_hand.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand`, `romp_voor`, `hout_voor`, `zoek_hoogte`; test `spel/test_loods.cpp` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
