@@ -10,8 +10,8 @@ from .inlezen import importeer
 from .mensverf import DELEN, verf
 
 # het model zelf en drie lichtere versies: welk deel van de driehoeken, en hoe groot hij dan hooguit in beeld is (1 = het hele scherm).
-# Bij 90 graden beeldhoek is dat vanaf ongeveer 6, 16 en 40 m.
-LICHTER = ((1.0, 1.0), (0.35, 0.28), (0.12, 0.105), (0.04, 0.042))
+# Bij 90 graden beeldhoek is dat vanaf ongeveer 6, 16 en 40 m. Unreal halveert na de eerste stap hooguit (gemeten: 0,35, 0,12 en 0,04 werden 0,35, 0,175 en 0,087).
+LICHTER = ((1.0, 1.0), (0.24, 0.28), (0.12, 0.105), (0.06, 0.042))
 
 
 def kleed(m):
@@ -59,7 +59,7 @@ def maak_lichter(s, m):
     if not s.regenerate_lod(m, len(LICHTER)):
         raise RuntimeError("geen lichtere versies")
     n = [s.get_num_verts(m, i) for i in range(s.get_lod_count(m))]
-    if len(n) != len(LICHTER) or n[1] > 0.27 * n[0] or n[-1] > 0.08 * n[0]:      # gehalveerd is het 0,31 en 0,105
+    if len(n) != len(LICHTER) or n[1] > 0.27 * n[0] or n[-1] > 0.09 * n[0]:      # gehalveerd is het 0,31 en 0,105
         zeg("LET OP mens: de lichtere versies volgen LICHTER niet, punten %s" % n)
 
 

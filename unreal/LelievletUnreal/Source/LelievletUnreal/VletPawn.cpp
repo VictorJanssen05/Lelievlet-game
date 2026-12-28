@@ -12,6 +12,7 @@
 #include "VletGegevens.h"
 #include "VletHulp.h"
 #include "VletLaadscherm.h"
+#include "VletRedding.h"
 
 DEFINE_LOG_CATEGORY(LogVlet);
 
@@ -57,7 +58,7 @@ void AVletPawn::BeginPlay()
 	bProefvaart = FParse::Param(FCommandLine::Get(), TEXT("proefvaart"));
 	bMenuFoto = FParse::Param(FCommandLine::Get(), TEXT("menufoto"));
 	Bouw.bFoto = FParse::Param(FCommandLine::Get(), TEXT("bouwfoto"));
-	bLesFoto = Bouw.bFoto || FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
+	bLesFoto = Bouw.bFoto || vletredding::Aan() || FParse::Param(FCommandLine::Get(), TEXT("lesfoto"));
 	bMotorFoto = FParse::Param(FCommandLine::Get(), TEXT("ribfoto"));
 	bAvontuurFoto = FParse::Param(FCommandLine::Get(), TEXT("avontuurfoto"));
 	bPadFoto = FParse::Param(FCommandLine::Get(), TEXT("padfoto"));

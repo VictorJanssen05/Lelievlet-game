@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "Misc/ConfigCacheIni.h"
 #include "VletHulp.h"
+#include "VletRedding.h"
 
 namespace
 {
@@ -224,6 +225,15 @@ void AVletPawn::TekenSpullen()
 /// -lesfoto: elk soort les en een parkoers een stukje laten voordoen. -bouwfoto: zelf een parkoers maken (VletBouw.cpp).
 void AVletPawn::LesFotos(float DeltaSeconds)
 {
+	if (vletredding::Aan())
+	{
+		const TCHAR* Naam = vletredding::Foto(DeltaSeconds, *Spel, KijkRichting);
+		KijkRust = 0.0;
+		KijkAfstand = 6.0;
+		if (Naam && *Naam) Foto(Naam);
+		else if (Naam) Stoppen();
+		return;
+	}
 	Punt Doel;
 	if (Spel->doel(Doel))      // de camera achter de boot, met het doel net naast het zeil in beeld
 	{

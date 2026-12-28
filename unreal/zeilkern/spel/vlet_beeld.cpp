@@ -51,6 +51,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	if (sterk > 0.5 && absf(wind.z) / sterk > 0.2) loef = -signf(wind.z);
 	else if (absf(giek_nu) > 0.15) loef = -signf(giek_nu);
 	if (ja(invoer["roeistand"]) || roeier.bezig()) loef = 1.0;      // de stuurman aan stuurboord, daar zit het wrikgat; de vierde aan bakboord
+	if (drenkeling.fase == Drenkeling::ZWEMT || drenkeling.fase == Drenkeling::KLIMT) loef = drenkeling.bakboord ? -1.0 : 1.0;      // niemand gaat verzitten zolang er iemand binnenkomt
 	const int kant = uit.kant = loef < 0.0 ? 0 : 1;
 	uit.aan_boord = drenkeling.aan_boord() ? Bemanning::PLEKKEN : bezig() ? 3 : scouts;
 

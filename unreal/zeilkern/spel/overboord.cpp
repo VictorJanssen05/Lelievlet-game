@@ -17,6 +17,8 @@ constexpr double VRIJ = 0.22;                         // m: zo hoog gaat zijn en
 constexpr double ZWEMT = 0.65, HIJS = 0.75;           // s per m naar de boot toe, en s om zich op te trekken
 constexpr double OP_BOORD = 0.20, HANDEN = 0.27;      // m: zo hoog gaan zijn heupen over het boord, en zo ver uit elkaar houdt hij zich vast
 constexpr double NALOOP = 0.07;                       // s
+constexpr double SNEL = 7.0;                          // m/s: sneller gaat een hand niet, gezien vanaf zijn heupen
+constexpr double NA_UIT = 0.25, NA_IN = 0.55;         // s na de laatste stap; gaat hij zitten, dan komen zijn handen als laatste op hun plek
 constexpr double VER = 6.5;                           // m: verder is het geen overstappen meer; van de voorsteven tot de stuurman, met de boot een eind van de kant
 double glad(double a, double b, double x) { return smoothstep(a, b, x); }
 
@@ -63,7 +65,7 @@ void Overboord::begin(bool naar_wal, bool uit_water) {
 	nat = uit_water && !uit;
 	klaar_gezet = bij_deur = false;
 	houding_was.clear();
-	t = 0.0;
+	t = hand_over = 0.0;
 	deel_zit = uit ? 1.0 : 0.0;
 }
 
@@ -111,6 +113,8 @@ void Overboord::plan(const Lijf& lijf, const Stand& z, const Stand& w, const Sta
 	zit_was = hier;
 	wal_was = daar;
 	draai_om = heen;
+	om_zit = std::remainder(heen - hier, 2.0 * GD_PI);
+	om_wal = std::remainder(heen - daar, 2.0 * GD_PI);
 	const Vector2 links = uit ? Vector2(d.y, -d.x) : Vector2(-d.y, d.x);      // als hij oversteekt
 	const auto plek = [&](double s, int k, double y) {
 		const Vector2 p = van + d * s + links * (k == 0 ? SPREID : -SPREID);
@@ -164,7 +168,7 @@ void Overboord::plan(const Lijf& lijf, const Stand& z, const Stand& w, const Sta
 		} else for (int i = rijen - 1; i > 0; i--) for (const int k : {eerst, 1 - eerst}) stap(k, plek(midden + (binnen - midden) * i / rijen, k, vloer), true, false);
 		for (const int k : {eerst, 1 - eerst}) stap(k, ez[k], true, false);
 	}
-	duur = nu + 0.25;
+	duur = nu + (uit ? NA_UIT : NA_IN);
 }
 
 /// Waar zijn enkel nu is; los: 0 op de grond, 1 midden in een stap.
@@ -210,7 +214,7 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 	for (Voetplek& v : begin_voet) if (!v.boot) v.p = v.p + (nul_was - nul);
 	nul_was = nul;
 	t += dt;
-	if (t >= duur) loopt = false;
+	if (t >= duur && (hand_over < SNEL * dt || t > duur + 0.5)) loopt = false;
 	if (!loopt) {
 		deel_zit = uit ? 0.0 : 1.0;
 		return in_boot ? zit : staat;
@@ -218,17 +222,18 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 
 	const auto volgt = [](double& was, double nu_) { return was += std::remainder(nu_ - was, 2.0 * GD_PI); };      // nooit een heel rondje
 	const double hier = volgt(zit_was, kijkt(z)), daar = volgt(wal_was, kijkt(w));
-	const double einde = duur - 0.25, op = uit ? glad(0.0, 0.75, t) : 1.0 - glad(einde - 0.65, einde + 0.2, t);      // 1: hij is van zijn plek
+	const double einde = duur - (uit ? NA_UIT : NA_IN), op = uit ? glad(0.0, 0.75, t) : 1.0 - glad(einde - 0.65, einde + 0.2, t);      // 1: hij is van zijn plek
 	const double rand_y = maxf((b * Vector3(0.0, r.hoog, 0.0)).y, 0.0);
 	deel_zit = 1.0 - op;
 	double los[2];
 	Vector3 e[2] = {voet_nu(0, b, rand_y, los[0]), voet_nu(1, b, rand_y, los[1])};
-	for (int k = 0; k < 2; k++) e[k] = e[k].lerp(v3(lijf.enkel_in(uit ? w : z, k)), glad(einde - 0.25, duur, t));      // waar hij straks staat of zit beweegt zelf ook al
+	for (int k = 0; k < 2; k++) e[k] = e[k].lerp(v3(lijf.enkel_in(uit ? w : z, k)), glad(einde - 0.25, einde + 0.25, t));      // waar hij straks staat of zit beweegt zelf ook al
 	const double trede = e[0].y - e[1].y;      // staat zijn ene voet een stuk hoger, dan gaat hij op de tenen van de andere
 	if (!nat) e[trede > 0.0 ? 1 : 0].y += TENEN * glad(0.25, 0.60, std::fabs(trede));
 
 	// waar hij heen kijkt
-	const double heen_z = hier + std::remainder(draai_om - hier, 2.0 * GD_PI), heen_w = daar + std::remainder(draai_om - daar, 2.0 * GD_PI);
+	// zit hij bijna met zijn rug naar waar hij heen stapt, dan blijft hij dezelfde kant op draaien, ook als de boot wiebelt
+	const double heen_z = hier + volgt(om_zit, draai_om - hier), heen_w = daar + volgt(om_wal, draai_om - daar);
 	const double draai = uit ? lerpf(hier, heen_z, glad(0.12, 0.85, t)) + (daar - heen_w) * glad(einde - 0.6, einde, t)
 							 : lerpf(daar, heen_w, glad(0.0, 0.5, t)) + (hier - heen_z) * glad(einde - 0.75, einde, t);
 
@@ -254,9 +259,26 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 	const Stand doel = lijf.tussen(kaal(lijf, z), kaal(lijf, w), nat ? minf(op, 1.0 - 0.7 * erin) : op);      // eenmaal binnenboord zwemmen zijn armen niet meer
 	// beweegt hij zittend en staand allebei met zijn arm, dan kan de kortste draai ineens andersom zijn; zo zwaait de arm dan om in plaats van te springen
 	if (houding_was.size() != doel.size()) houding_was = doel;
-	houding_was = lijf.tussen(houding_was, doel, maxf(1.0 - std::exp(-dt / NALOOP), glad(einde - 0.1, duur - 0.02, t)));
-	haaks(houding_was, doel);
-	const Stand& basis = houding_was;
+	double mee = maxf(1.0 - std::exp(-dt / NALOOP), glad(duur - 0.2, duur - 0.02, t));
+	const auto handen_uiteen = [&](const Stand& p, const Stand& q) {
+		double ver = 0.0;
+		for (int k = 0; k < 2; k++) ver = maxf(ver, (v3(lijf.palm_in(p, k)) - v3(lijf.palm_in(q, k))).length());
+		return ver;
+	};
+	const auto verder = [&](double f) {
+		Stand s = lijf.tussen(houding_was, doel, f);
+		haaks(s, doel);
+		return s;
+	};
+	Stand volgende = verder(mee);
+	for (int keer = 0; keer < 8; keer++) {      // een arm die omzwaait gaat niet gelijk op met f
+		const double hand = handen_uiteen(volgende, houding_was);
+		if (hand <= SNEL * dt * 1.02) break;
+		mee *= clampf(SNEL * dt / hand, 0.3, 0.95);
+		volgende = verder(mee);
+	}
+	houding_was.swap(volgende);
+	hand_over = handen_uiteen(doel, houding_was);
 	v.schuif[0] = heup.x, v.schuif[1] = heup.y, v.schuif[2] = heup.z;
 	v.draai = draai;
 	v.buk = 0.75 * std::sin(GD_PI * op) + 0.22 * maxf(los[0], los[1]) * op * (1.0 - wal);
@@ -272,7 +294,7 @@ Overboord::Stand Overboord::volg(double dt, Lijf& lijf, const Stand& zit, const 
 	}
 	for (size_t k = 0; k < 2; k++) v.enkel[k][0] = e[k].x, v.enkel[k][1] = e[k].y, v.enkel[k][2] = e[k].z;
 	const Basis terug = eigen.basis.transposed();
-	return in_assen_van(lijf.verzet(basis, v), {terug, terug * (nul - eigen.plek)});
+	return in_assen_van(lijf.verzet(houding_was, v), {terug, terug * (nul - eigen.plek)});
 }
 
 }  // namespace vletspel

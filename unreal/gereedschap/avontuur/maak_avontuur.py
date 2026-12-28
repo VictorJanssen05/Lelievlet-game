@@ -37,7 +37,7 @@ def delen():
         vast.neem(d)
     mast, top = losse_delen.mast()
     uit = {"romp": vast, "roer": losse_delen.roer(), "mast": mast, "want": losse_delen.want(top), "pijp": losse_delen.pijp(),
-           "stootblok_bb": losse_delen.stootblok(-1), "stootblok_sb": losse_delen.stootblok(1), "kussens": losse_delen.kussens(), "plank": losse_delen.plank(STEIGER)}
+           "stootblok_bb": losse_delen.stootblok(-1), "stootblok_sb": losse_delen.stootblok(1), "kussens": losse_delen.kussens(), "plank": losse_delen.plank(STEIGER), "wiel": losse_delen.wiel()}
     uit.update(stuurhut.maak())
     return uit, st
 
