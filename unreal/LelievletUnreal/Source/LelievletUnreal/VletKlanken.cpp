@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/ReverbEffect.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 #include "VletHulp.h"
@@ -11,6 +12,7 @@
 
 namespace
 {
+	constexpr float DOF = 900.0f;       // Hz: hoger komt er in een kajuit niet door
 	constexpr float STIL = 0.002f;      // zachter hoor je niet: dan staat de lus stil en kost hij niets
 }
 
@@ -19,9 +21,20 @@ void AVletPawn::MaakKlanken()
 	Klanken.Richting = NewObject<USoundAttenuation>(this);
 	Klanken.Richting->Attenuation.bAttenuate = false;
 	Klanken.Richting->Attenuation.bSpatialize = true;
+	// beton en natte steen: korte, heldere galm
+	Klanken.Galm = NewObject<UReverbEffect>(this);
+	Klanken.Galm->Gain = 0.6f;
+	Klanken.Galm->GainHF = 0.7f;
+	Klanken.Galm->DecayTime = 2.2f;
+	Klanken.Galm->DecayHFRatio = 0.6f;
+	Klanken.Galm->ReflectionsGain = 0.5f;
+	Klanken.Galm->ReflectionsDelay = 0.012f;
+	Klanken.Galm->LateGain = 1.2f;
+	Klanken.Galm->LateDelay = 0.02f;
 	int32 Wil = 0;
 	const auto Laad = [&](const FString& Naam)
 	{
+		if (const TObjectPtr<USoundWave>* Al = Klanken.Opnames.Find(Naam)) return Al->Get();      // twee lussen met dezelfde opname
 		Wil++;
 		USoundWave* Opname = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Plas/geluid/%s.%s"), *Naam, *Naam));
 		if (Opname) Klanken.Opnames.Add(Naam, Opname);
@@ -61,6 +74,8 @@ void AVletPawn::SpeelKlanken(float DeltaSeconds)
 	const FVector Oog = Camera->GetComponentLocation();
 	const vletspel::Klanken& K = Spel->klanken({ Oog.X * 0.01, Oog.Z * 0.01, Oog.Y * 0.01 }, Dag);
 	const bool bAan = bGeluid && !(bMenu && bOnderweg);      // stil in de pauze
+	Klanken.Aanloop = K.aanloop();
+	Ruimte(static_cast<float>(K.galm()), K.dof());
 	const auto Hard = [bAan](vletspel::KlankGroep Groep)
 	{
 		if (!bAan) return 0.0f;
@@ -99,4 +114,27 @@ void AVletPawn::SpeelKlanken(float DeltaSeconds)
 	FString Regel;
 	for (int32 Nr = 0; Nr < vletspel::LUSSEN; Nr++) if (K.lus(Nr).sterkte > 0.01) Regel += FString::Printf(TEXT(" %s %.2f"), UTF8_TO_TCHAR(vletspel::LUS_OPNAME[Nr]), K.lus(Nr).sterkte);
 	UE_LOG(LogVlet, Display, TEXT("Te horen:%s"), *Regel);
+}
+
+/// Galm onder een brug en in een diepe kolk, en alles dof als je binnen zit. Alleen iets doen als het verandert.
+void AVletPawn::Ruimte(float Galm, bool bDof)
+{
+	static const FName GALM(TEXT("Ruimte"));
+	Galm = FMath::RoundToFloat(Galm * 5.0f) / 5.0f;
+	if (Galm != Klanken.GalmNu)
+	{
+		if (Galm > 0.0f) UGameplayStatics::ActivateReverbEffect(this, Klanken.Galm, GALM, 1.0f, Galm, 0.4f);
+		else UGameplayStatics::DeactivateReverbEffect(this, GALM);
+		Klanken.GalmNu = Galm;
+	}
+	if (bDof == Klanken.bDof) return;
+	Klanken.bDof = bDof;
+	const auto Zet = [bDof](UAudioComponent* Speler)
+	{
+		if (!Speler) return;
+		Speler->SetLowPassFilterEnabled(bDof);
+		Speler->SetLowPassFilterFrequency(bDof ? DOF : 20000.0f);
+	};
+	for (UAudioComponent* Speler : { WindGeluid.Get(), WaterGeluid.Get(), MotorLaag.Get(), MotorHoog.Get(), Diesel.Get() }) Zet(Speler);
+	for (const TArray<TObjectPtr<UAudioComponent>>* Lijst : { &SchipGeluid, &Klanken.Viertakt, &Klanken.Rond, &Klanken.Kant }) for (UAudioComponent* Speler : *Lijst) Zet(Speler);
 }

@@ -29,12 +29,12 @@ def tikken(naam,i,plekken,lang,piek,af,voor=.012):
         s=x[int(a*R):int(b*R)]; e=np.convolve(np.abs(s),np.ones(220)/220,"same"); top=int(e.argmax()); th=np.nonzero(e[:top+1]<e[top]*.12)[0]; st=int(a*R)+(th[-1] if len(th) else 0)-int(voor*R)
         y=x[max(st,0):max(st,0)+int(lang*R)].copy(); k=int(voor*R*.7); y[:k]*=np.linspace(0,1,k); m=int(lang*R*.45); y[-m:]*=np.linspace(1,0,m)**2
         y*=10**((piek-db(y))/20); y=np.tanh(y/.9)*.9; ruw=np.abs(y).max(); schrijf(f"{naam}_{j}",y,5); print(naam,j,f"start {st/R:.2f} piek {ruw:.3f} rms {db(y):.0f}")
-def roepen(naam,i,plekken,hard,af,rand=.06,q=4):
-    """Een vogelroep, plons of kraak van a tot b s; hard: de sterkste 50 ms in dB, zodat elke roep even hard is."""
+def roepen(naam,i,plekken,hard,af,rand=.06,q=4,uit=None):
+    """Een vogelroep, plons of kraak van a tot b s; hard: de sterkste 50 ms in dB, zodat elke roep even hard is; uit: s uitklinken."""
     if ALLEEN and naam not in ALLEEN: return
     x=lees(i,af); n=int(.05*R)
     for j,(a,b) in enumerate(plekken,1):
-        y=x[int(a*R):int(b*R)].copy(); k=min(int(rand*R),len(y)//3); y[:k]*=np.linspace(0,1,k)**2; y[-k:]*=np.linspace(1,0,k)**2
+        y=x[int(a*R):int(b*R)].copy(); k=min(int(rand*R),len(y)//3); y[:k]*=np.linspace(0,1,k)**2; u=min(int((uit or rand)*R),len(y)//2) if uit else k; y[-u:]*=np.linspace(1,0,u)**2
         y*=10**((hard-20*np.log10(np.sqrt((y[:len(y)//n*n].reshape(-1,n)**2).mean(1)).max()+1e-9))/20); p=np.abs(y).max()
         if p>.95: y=np.tanh(y/.95)*.95
         schrijf(f"{naam}_{j}",y,q); print(naam,j,f"{len(y)/R:.1f}s rms {db(y):.0f} piek {p:.2f}")
@@ -70,8 +70,8 @@ lus("krekels",805466,2,58,2,-32,"highpass=f=1500")
 lus("vallen",585388,20,80,3,-30,"highpass=f=350")
 lus("kabbel",637206,2.5,33,2,-27,"highpass=f=70")
 lus("vaart",690162,10,60,3,-23,"highpass=f=150")
-lus("zeil_ritsel",554439,40,95,3,-32,"highpass=f=100,lowpass=f=3500")
-lus("zeil_klapper",330638,1,29,1.5,-30,"highpass=f=50")
+lus("zeil_ritsel",554439,40,95,3,-28,"highpass=f=100,lowpass=f=3500")
+lus("zeil_klapper",330638,1,29,1.5,-25,"highpass=f=50")
 lus("schoot",394222,1.6,9.2,.4,-22,"highpass=f=150")
 lus("zwem",438845,10,40,1.5,-26,"highpass=f=80")
 lus("tuig",463373,35,49,2,-24,"highpass=f=400,lowpass=f=5000")
@@ -101,3 +101,20 @@ roepen("reiger",825293,[(5.0,5.6),(5.9,6.6),(7.1,7.8)],-15,"highpass=f=500",.08)
 roepen("stootwil",528425,[(4.0,4.4),(13.7,14.1),(15.1,15.6),(20.3,20.8)],-20,"highpass=f=200,lowpass=f=3500",.05)
 roepen("hoos",508178,[(.3,2.2),(10.7,12.3)],-16,"highpass=f=150",.06)
 roepen("anker",675781,[(8.6,12.2)],-14,"highpass=f=60",.3)
+# --- motoren en bruggen ---
+lus("viertakt_laag",637203,98,121,.25,-18,"highpass=f=50")
+lus("viertakt_hoog",637203,398,428,.25,-16,"highpass=f=50")
+roepen("start_buitenboord",637202,[(130.9,133.3)],-15,"highpass=f=50",.03,uit=.9)
+roepen("uit_buitenboord",637202,[(89.8,92.2)],-16,"highpass=f=50",.2,uit=.5)
+roepen("start_diesel",398416,[(.2,2.8)],-14,"highpass=f=35",.03,uit=1.0)
+roepen("uit_diesel",398416,[(10.6,12.3)],-16,"highpass=f=35",.3,uit=.3)
+roepen("start_schip",435656,[(1.6,6.2)],-14,"highpass=f=35",.05,uit=1.4)
+roepen("uit_schip",500193,[(15.2,17.3)],-16,"highpass=f=35,lowpass=f=3000",.3,uit=.4)
+lus("brug",413333,10,80,4,-26,"highpass=f=60")
+# --- het strand en de kinderboerderij aan de plas ---
+lus("kinderen",792476,64,136,4,-24,"highpass=f=200")
+roepen("geit",581240,[(.35,1.2),(2.05,3.0)],-15,"highpass=f=200",.05)
+roepen("schaap",692900,[(0,3.7)],-15,"highpass=f=150",.1,uit=.5)
+roepen("haan",627335,[(2.1,3.9),(32.0,33.9),(46.8,48.7)],-15,"highpass=f=300",.08)
+# de luidklokken van de Sint-Lambertuskerk in Kralingen zijn Fis' (370 Hz) en Cis'' (554 Hz); deze twee zijn 402 en 594 Hz, dus iets trager
+roepen("kerkklok",390120,[(4,50)],-17,"asetrate=44100*.925,aresample=44100,highpass=f=150,lowpass=f=1900",3.0,uit=9.0)

@@ -183,7 +183,7 @@ void VletSpel::Binnen::Klus::maak_beeld(double dt, bool werkt) {
 
 void VletSpel::Binnen::Klus::maak_geluid(bool werkt) {
 	KlusGeluid& g = beeld.geluid;
-	const Klank k = klank(werkt ? nu : NIETS_VAST);
+	const auto k = klank(werkt ? nu : NIETS_VAST);
 	g.lus = k.lus;
 	g.toon = k.toon;
 	g.sterkte = k.sterkte;
