@@ -336,6 +336,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Riet: vorm van stengels, bladeren en pluimen | `gereedschap/grond/riet.py` (`Bron/groei_riet.glb`) | `pol`, `STENGELS` |
 | Riet: kleur | `LelievletUnreal/Content/Python/plas/groei.py` | `deel_kleur`, `RIET_CODE` |
 | Boomstammen in een rij rond de eilanden van de Kralingse Plas | plekken: `gereedschap/grond/boomstammen.py`; model: `gereedschap/meubels/boomstam.py`; neerzetten: `Python/plas/boomstammen.py` | `LIJNEN`, `leg`, `hoogste`; `verweer`; `boomstammen` |
+| Lijn met witte ballen om het zwemwater | `gereedschap/grond/zwemlijn.py`; neerzetten: `Python/plas/straat.py` | `LIJNEN`, `modellen` |
 | Strand en oever van de eilanden die vlak het water in lopen | `gereedschap/grond/strand.py` | `bij_strand`, `bij_eiland`, `ondiep` |
 | Houten beschoeiing: planken, palen en dekplank, op de plas en de vaarroute | plekken en modellen: `gereedschap/grond/beschoeiing.py`; neerzetten: `Python/plas/beschoeiing.py` | `model`, `stukken`; `beschoeiing` |
 | Struiken langs de waterkant, volle wilgen en elzen tot in het water, het eiland voor de Maasgroep | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken`; `KROON`, `kronen`; `EILAND`, `eiland`; `TONG`, `lage_rand` |
