@@ -16,7 +16,7 @@ constexpr double TENEN = 0.11;                        // m die zijn hiel dan omh
 constexpr double VRIJ = 0.22;                         // m: zo hoog gaat zijn enkel over het boord
 constexpr double ZWEMT = 0.65, HIJS = 0.75;           // s per m naar de boot toe, en s om zich op te trekken
 constexpr double OP_BOORD = 0.20, HANDEN = 0.27;      // m: zo hoog gaan zijn heupen over het boord, en zo ver uit elkaar houdt hij zich vast
-constexpr double VER = 5.0;                           // m: verder is het geen overstappen meer
+constexpr double VER = 6.5;                           // m: verder is het geen overstappen meer; van de voorsteven tot de stuurman, met de boot een eind van de kant
 double glad(double a, double b, double x) { return smoothstep(a, b, x); }
 
 double kijkt(const std::vector<float>& h) { return std::atan2(-h[8], h[6]); }      // rad naar links vanaf de x-as
