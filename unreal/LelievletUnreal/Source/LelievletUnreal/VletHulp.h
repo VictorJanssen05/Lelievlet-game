@@ -37,6 +37,7 @@ FString SchaduwLijst(const UWorld* Wereld);
 // VletDoek.cpp
 void ZetDoek(UProceduralMeshComponent* Doek, const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const TArray<FColor>& Kleuren, const TArray<FProcMeshTangent>& Draden, bool bStil = false);
 bool DoekBeweegt(UProceduralMeshComponent* Doek);
+void SchaduwDichtbij(UProceduralMeshComponent* Doek, double Afstand, double Tot);
 }
 
 using namespace vletunreal;

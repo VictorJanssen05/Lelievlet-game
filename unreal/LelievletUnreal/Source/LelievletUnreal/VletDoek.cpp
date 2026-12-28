@@ -33,3 +33,11 @@ bool vletunreal::DoekBeweegt(UProceduralMeshComponent* Doek)
 	const FProcMeshSection* Nu = Doek->GetProcMeshSection(0);
 	return Nu && Nu->ProcVertexBuffer.ContainsByPredicate([](const FProcMeshVertex& P) { return !P.UV1.IsZero() || !P.UV2.IsZero(); });
 }
+
+/// Alleen schaduw tot een afstand (cm): van doek dat elk beeld verandert is de schaduw duur, en van ver zie je hem niet. Uit gaat hij pas
+/// een kwart verder, anders knippert hij als je op de grens vaart.
+void vletunreal::SchaduwDichtbij(UProceduralMeshComponent* Doek, double Afstand, double Tot)
+{
+	const bool bSchaduw = Afstand < (Doek->CastShadow ? Tot * 1.25 : Tot);
+	if (bSchaduw != static_cast<bool>(Doek->CastShadow)) Doek->SetCastShadow(bSchaduw);
+}

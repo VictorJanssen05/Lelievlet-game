@@ -51,7 +51,7 @@ public:
 	UTexture2D* MenuPlaatje(const FString& Naam);
 
 	// de zeillessen (VletLessen.cpp)
-	void OpenLessen(); void OpenParkoersen();
+	void OpenLessen(); void OpenParkoersen(); FString MenuStand(bool bParkoersen) const;
 	bool LesOpen() const { return bGeladen && Spel->lessen_open(); }
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
@@ -159,7 +159,7 @@ private:
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
 	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel(); void MaakWolken(); void TekenWolken(float DeltaSeconds); void MaakPlantenwind(); void TekenPlantenwind(float DeltaSeconds); void MaakLantaarns(); void KiesLantaarns(); void TekenLantaarns(float DeltaSeconds);
-	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds); void MaakKlanken(); void SpeelKlanken(float DeltaSeconds);      // VletKlanken.cpp
+	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds); void MaakKlanken(); void Ruimte(float Galm, bool bDof); void SpeelKlanken(float DeltaSeconds);      // VletKlanken.cpp
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);
@@ -255,7 +255,7 @@ private:
 	bool bMenu = false, bOnderweg = false;
 	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
 	int32 ToonNr = -1;                 // de boot die er nu staat (VolgBoot)
-	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 2;
+	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 1;
 	double MenuTijd = 0.0;
 	TArray<FVletKeuze> KeuzeLijst;
 	int32 Gebied = 0;                  // welke van vletspel::GEBIEDEN

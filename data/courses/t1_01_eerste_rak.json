@@ -3,7 +3,7 @@
 	"name": "Eerste rak over de plas",
 	"tier": 1,
 	"order": 1,
-	"description": "Je eerste tocht! Vaar halve wind (de wind dwars van opzij) rechtdoor over de plas, door de twee brede poortjes en over de finish. Houd je koers recht en de schoot half gevierd.",
+	"description": "Je eerste tocht! De wind komt van opzij. Dat heet halve wind. Vaar rechtdoor over de plas, door de twee poortjes en over de finish. Zet de schoot half los.",
 	"anchor": "start",
 	"wind": {"from_deg": 225, "bft": 3, "seed": 2101},
 	"start": {"brg": 0, "dist": 0, "heading_deg": 135},

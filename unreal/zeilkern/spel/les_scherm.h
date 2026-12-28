@@ -16,10 +16,14 @@ public:
 	void open_lijst(int niveau = 0);           // 0 = waar je mee bezig bent
 	bool begin(const std::string& id, bool voordoen);      // meteen varen
 	void pauze() { naar(PAUZE, VAREN); }
+	/// De uitleg van een les; nee als hij er niet is.
+	bool open(const std::string& id);
+	std::function<std::string(const std::string&)> baan_hierna;      // welk parkoers bij deze les past (oefenweg.cpp)
+	std::string naar_baan;                     // de speler wil dit parkoers op; VletSpel::scherm opent het
 	const std::vector<MeterDing>& beeld(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);
 
 private:
-	enum Knop { TERUG = 0, VERDER, VAREN, KIJK, VRAGEN, OPNIEUW, VOLGENDE, LESSEN, UITLEG_KNOP, VRAAG_VERDER, NIVEAU = 100, OPTIE = 200, LES = 300 };
+	enum Knop { TERUG = 0, VERDER, VAREN, KIJK, VRAGEN, OPNIEUW, VOLGENDE, LESSEN, UITLEG_KNOP, VRAAG_VERDER, PARKOERS, NIVEAU = 100, OPTIE = 200, LES = 300 };
 	LesSpel& spel;
 	Knoppen knoppen;
 	Doek doek;

@@ -1,6 +1,6 @@
 """Ramen in de huizen langs de vaarroute: Bron/sier_route.bin (losse kozijnen, deuren en goten) en grote muren zonder ramen in route_<n>.glb.
 
-    ACHTERLAND_CACHE=<map> python3 unreal/gereedschap/grond/route_ramen.py      (na gevels.py, voor achterland.py)
+    ACHTERLAND_CACHE=<map> python3 unreal/gereedschap/grond/route_ramen.py      (na gevels.py en gevelkleur.py, voor achterland.py)
 De huizen vlak langs het water kregen in Godot losse ramen (tools/route/maak_vakken.py, data/route, deel "sier"); de export neemt die niet mee.
 sier_route.bin is net zo opgebouwd als sier.bin (gereedschap/export/sier.gd). Loodsen en flats hadden een effen muur: is die groot en zit er geen los raam
 in, dan gaat hij naar het onderdeel "gevel", met dezelfde uv's als in gevels.py. Een tweede keer draaien verandert niets.
@@ -28,14 +28,15 @@ def maten():
     return [np.array([float(q) for q in re.search(r'const %s := \[(.*?)\]' % n, t).group(1).split(',')]) for n in ('MODELLEN', 'MATEN_B', 'MATEN_H')]
 
 
-def losse_ramen():
+def losse_ramen(muur):
+    """Schrijft sier_route.bin. muur: driehoeken (n, 3, 3) van alle huizen, om hoge flats tot bovenaan ramen te geven."""
     raam, balk = [], []
     for pad in sorted(glob.glob(os.path.join(ROUTE, 'vak_*.bin'))):
         for d in lees_bak(pad):
             if d.get('deel') == 'sier':
                 raam.append(d['raam'].reshape(-1, 9))
                 balk.append(d['balk'].reshape(-1, 9))
-    raam, balk = np.concatenate(raam), np.concatenate(balk)
+    raam, balk = hoger(np.concatenate(raam), np.concatenate(balk), muur)
     model, b, h = maten()
     model = model.astype(int)
     mb, mh = b[model // 10 % 10], h[model % 10]
@@ -46,6 +47,47 @@ def losse_ramen():
         f.write(struct.pack('<2i', len(uit), len(balk)) + uit.astype('<f4').tobytes() + balk.astype('<f4').tobytes())
     print(len(uit), 'losse ramen en', len(balk), 'balken')
     return raam[:, :3]
+
+
+def hoger(raam, balk, muur):
+    """tools/omgeving/sier.py stopt na twaalf lagen. Hier komt de bovenste laag, met balkons en al, nog een paar keer terug, tot onder de dakrand."""
+    boom, midden = cKDTree(raam[:, :3]), (balk[:, :3] + balk[:, 3:6]) / 2
+    boom_b, extra, extra_b, weg = cKDTree(midden), {}, {}, []
+    for i, r, x0, x1 in muren(muur):
+        w = muur[i]
+        y0, y1, langs = w[:, :, 1].min(), w[:, :, 1].max(), np.array([r[1], -r[0]])
+        if y1 - y0 < TOREN:
+            continue
+        vlak = w[0, 0, [0, 2]] @ r
+        m = np.insert(langs * (x0 + x1) / 2 + r * vlak, 1, (y0 + y1) / 2)
+        straal = np.hypot(x1 - x0, y1 - y0) / 2 + 2
+        op = lambda p, ver: (np.abs(p[:, [0, 2]] @ r - vlak) < ver) & (p[:, [0, 2]] @ langs > x0) & (p[:, [0, 2]] @ langs < x1)
+        j = np.array(boom.query_ball_point(m, straal), int)
+        j = j[op(raam[j], 0.45)]
+        if len(j) < (x1 - x0) * (y1 - y0) / 60 and x1 - x0 > 20:      # bijna blind: raam_in geeft hem overal ramen
+            weg.extend(j)
+            continue
+        rijen = np.unique(np.round(raam[j, 1], 1))
+        if len(rijen) < 3:
+            continue
+        vh = np.median(np.diff(rijen))      # m per verdieping
+        boven = j[raam[j, 1] > rijen[-1] - 0.3]
+        b = np.array(boom_b.query_ball_point(m, straal), int)
+        b = b[op(midden[b], 1.6) & (np.abs(midden[b, 1] - rijen[-1]) < vh / 2) & (np.abs(balk[b, 1] - balk[b, 4]) < 1.2)]
+        muurtje = shapely.union_all(shapely.buffer(shapely.polygons(np.stack([w[:, :, [0, 2]] @ langs, w[:, :, 1]], -1)), 0.01))
+        for laag in range(1, 40):
+            nu = raam[boven].copy()
+            nu[:, 1] += laag * vh
+            a = nu[:, [0, 2]] @ langs
+            past = shapely.contains(muurtje, shapely.box(a - nu[:, 4] / 2, nu[:, 1] - nu[:, 5] / 2, a + nu[:, 4] / 2, nu[:, 1] + nu[:, 5] / 2 + 0.3))
+            if not past.any():
+                break
+            extra.update((tuple(np.round(q[:4] * 4).astype(int)), q) for q in nu[past])
+            c = balk[b] + np.array([0, laag * vh, 0, 0, laag * vh, 0, 0, 0, 0])
+            extra_b.update((tuple(np.round(q[:6] * 10).astype(int)), q) for q in c)
+    print(len(extra), 'ramen en', len(extra_b), 'balken boven de twaalfde laag,', len(set(weg)), 'losse ramen weg uit bijna blinde muren')
+    raam = np.delete(raam, np.unique(np.array(weg, int)), axis=0)
+    return [np.concatenate([oud, list(nieuw.values())]) if nieuw else oud for oud, nieuw in ((raam, extra), (balk, extra_b))]
 
 
 def muren(q):
@@ -59,7 +101,15 @@ def muren(q):
     _, groep = np.unique(np.round(np.column_stack([np.arctan2(n[:, 1], n[:, 0]) * 30, vlak * 5])).astype(int), axis=0, return_inverse=True)
     groep = groep.ravel()
     orde = np.argsort(groep, kind='stable')
+    stukken = []
     for rij in np.split(orde, np.nonzero(np.diff(groep[orde]))[0] + 1):
+        while len(rij):      # ver van (0, 0) komen ook muren die net anders staan bij elkaar terecht: alleen wat echt in hetzelfde vlak ligt
+            punt = q[staat[rij]][:, :, [0, 2]]
+            mee = np.abs((punt - punt[0, 0]) @ n[rij[0]]).max(1) < 0.15
+            mee[0] = True
+            stukken.append(rij[mee])
+            rij = rij[~mee]
+    for rij in stukken:
         r = n[rij[0]]
         langs = q[staat[rij]][:, :, [0, 2]] @ np.array([r[1], -r[0]])
         o = np.argsort(langs.min(1))
@@ -106,9 +156,10 @@ def raam_in(v, uv, f, ramen, panden):
 
 
 def main():
-    ramen = losse_ramen()
+    paden = sorted(glob.glob(os.path.join(BRON, 'route_[0-9]*.glb')))
+    ramen = losse_ramen(np.concatenate([d[1][d[4]] for q in paden for d in glb.delen(q) if d[0] == 'palet']).astype(float))
     panden = shapely.STRtree([g.buffer(0.3) for g in lees() if g.area > 40])
-    for pad in sorted(glob.glob(os.path.join(BRON, 'route_[0-9]*.glb'))):
+    for pad in paden:
         delen = glb.delen(pad)
         k = [i for i, d in enumerate(delen) if d[0] == 'palet']
         if not k:

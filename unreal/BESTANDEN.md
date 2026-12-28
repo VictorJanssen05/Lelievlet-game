@@ -97,7 +97,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `hemel.h`, `hemel.cpp`: stand van de zon en het weer in de lucht; `test_hemel.cpp` kijkt dat na
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
 - `zwanen.h`, `zwanen.cpp`, `zwaan_houding.cpp`, `vlet_zwanen.cpp`, `vogel_soorten.cpp`, `zwaan_botten.h` (gemaakt met `gereedschap/zwaan/maak_zwaan.py`), `vogel_botten.h` (gemaakt met `gereedschap/vogels/maak_vogels.py`): de vogels op het water; `test_zwanen.cpp` kijkt of ze rustig bewegen, van de kant blijven en opzij gaan
-- `klanken.h`, `klanken.cpp`, `vogels.h`, `vogels.cpp`, `vlet_klank.cpp`, `masten.h`: wat je om je heen hoort; `test_klanken.cpp` luistert op de plas, in het riet, in de haven en 's nachts
+- `klanken.h`, `klanken.cpp`, `vogels.h`, `vogels.cpp`, `vlet_klank.cpp`, `masten.h`: wat je om je heen hoort; `test_klanken.cpp` luistert op de plas, in het riet, in de haven en 's nachts, `test_motorklank.cpp` naar elke motor en onder een brug
 - `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `rijder.h`, `rijder.cpp`, `schipper_beeld.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `windroos.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
@@ -111,9 +111,10 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `pad.h`, `pad.cpp`, `pad_namen.h`, `pad_namen.cpp`, `wiel_bladen.cpp`, `wiel_iconen.cpp`, `wiel_beeld.cpp`: de controller; `test_pad.cpp` drukt op de knoppen
 - `les_spel.h`, `les_spel.cpp`, `les_scherm.h`, `les_scherm.cpp`, `les_kaarten.cpp`, `les_balk.h`, `les_balk.cpp` (ook voor de pontons), `les_tekening.h`, `les_tekening.cpp`
 - `ponton_spel.h`, `ponton_spel.cpp`, `ponton_scherm.h`, `ponton_scherm.cpp`: oefenen bij de pontons van de zeilschool; `test_pontons.cpp` legt ze bij elke wind neer en laat de robot elke oefening uitvaren
+- `oefenweg.h`, `oefenweg.cpp`: van les naar parkoers en terug, en de tekst naast de keuzes in het startmenu
 - `baan_spel.h`, `baan_spel.cpp`, `baan_tijden.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
 - zelf een parkoers maken: `bouw_scherm.h`, `bouw_scherm.cpp`, `bouw_kaart.cpp`, `bouw_paneel.cpp`, `eigen_banen.h`, `eigen_banen.cpp`; `test_bouwen.cpp` klikt er een in elkaar en legt de punten naast die van Godot (`test_bouwen_godot.inc`, uit `gereedschap/meet_ontwerp.gd`)
-- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_lopers.cpp`, `samen_terug.cpp`, `samen_kar.cpp`, `samen_pas.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_ponton.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_poging.cpp`, `samen_stoppen.cpp`, `samen_waar.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_begin.cpp` loopt langs vinden, meedoen, openen en alles wat daarbij mis kan gaan, en tekent die schermen als svg; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen_loods.cpp` laat twee spelers de helling en de loods delen; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok); `test_samen_velen.cpp` doet het met acht spelers: aan dek van de Avontuur, slepen, de sluis, en een speler van wie de wifi wegvalt (`test_samen_velen.h`); `test_samen_wifi.cpp` doet het met acht spelers op slechte wifi
+- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_lopers.cpp`, `samen_terug.cpp`, `samen_kar.cpp`, `samen_pas.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_ponton.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_poging.cpp`, `samen_stoppen.cpp`, `samen_waar.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_begin.cpp` loopt langs vinden, meedoen, openen en alles wat daarbij mis kan gaan, en tekent die schermen als svg; `test_samen_halfweg.cpp` laat spelers weggaan en terugkomen midden in een wedstrijd en bij een ponton; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen_loods.cpp` laat twee spelers de helling en de loods delen; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok); `test_samen_velen.cpp` doet het met acht spelers: aan dek van de Avontuur, slepen, de sluis, en een speler van wie de wifi wegvalt (`test_samen_velen.h`); `test_samen_wifi.cpp` doet het met acht spelers op slechte wifi
 - `test_spel.cpp`, `test_film.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
 
 ## Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
@@ -123,9 +124,10 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 ## Parkoersen en wedstrijden: `zeilkern/wedstrijd/`
 
-- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`, `aanlegmanier.h`, `aanlegmanier.cpp`
+- `baan.h`, `baan.cpp`, `baanloop.h`, `baanloop.cpp`, `aanlegkeuring.h`, `aanlegkeuring.cpp`, `stuurautomaat.h`, `stuurautomaat.cpp`, `stuurautomaat_aanleg.cpp`, `stuurautomaat_poort.cpp`, `aanlegmanier.h`, `aanlegmanier.cpp`
 - `ontwerp.h`, `ontwerp.cpp`: een parkoers dat de speler zelf maakt, in hetzelfde formaat als `data/courses/*.json`
-- `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat; `spel/test.sh` legt de tijden naast Godot
+- `test_kruisen.cpp`: poortjes tegen de wind in, zoals een speler ze zelf neerzet
+- `test_parkoers.cpp`: vaart een parkoers met de stuurautomaat, met de wind van het spel (windkracht 5) of met `godot` erachter de wind uit het bestand; `spel/test.sh` legt de tijden naast Godot
 - `voorrang.h`, `voorrang.cpp`, `uitwijken.h`, `uitwijken.cpp` (proef: `spel/test_uitwijken.cpp`), `race_baan.h`, `race_baan.cpp`, `race.h`, `race.cpp`, `race_route.cpp`: wedstrijden
 - `test_aanleg.cpp`: laat de computer aanleggen bij een zelf neergezette steiger, uit acht richtingen
 - `test_race.cpp`: laat computerboten een wedstrijd uitvaren
@@ -173,6 +175,7 @@ De regels, zonder beeld. Plekken staan in de assen van het terrein: a langs de k
 - `terrein.h`, `terrein.cpp`: maten, muren, vloer en de schuifdeur; `muren.cpp`: gemaakt door `gereedschap/helling_muren.gd`, niet met de hand wijzigen
 - `kar.h`, `kar.cpp`: de kar op de rails; `erf.h`, `erf.cpp`: de kar los over het erf en in de loods; `hulp.h`, `hulp.cpp`: de scouts die komen helpen; `klussers.h`, `klussers.cpp`: de scouts die altijd in de loods klussen; `weg.h`, `weg.cpp`: hun weg zoeken
 - In het spel: `spel/helling.h` (wat de rest van het spel ervan mag vragen, zoals `klusbaar`), `spel/vlet_helling.cpp`, `spel/helling_doen.cpp`, `spel/helling_beeld.h`, `spel/helling_beeld.cpp`, `spel/scouts_aan_wal.cpp` (wie er niet helpt); de reservevlet en de klussers in `spel/loods.h`, `spel/vlet_loods.cpp`, ruilen van boot in `spel/tweede_boot.cpp`
+- `helling/thuis.cpp`: wat de scouts aan wal doen als niemand roept; `helling/lijn_aan.cpp`: een scout die je lijn aanpakt; `spel/test_walscouts.cpp`: de test van allebei, los met `test_spel <map> <metingen> walscouts`
 - `spel/test_helling.cpp`: de test, een hele rit van het water naar de loods en terug, met de metingen van `gereedschap/meet_helling.gd`; los te draaien met `test_spel <map> <metingen> helling`
 
 ## Aan wal: `zeilkern/wal/`
@@ -223,7 +226,9 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `stella_maris.py`: eigen vakken voor dolboord en stootrand van de afgemeerde vlet, en de naam van Stella Maris; na `vlaggen.py` draaien
 - `stella_schepen.py`: dezelfde kleuren op de sleper en de kajuitboot van Stella Maris, na `stella_maris.py` draaien
 - `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet); daarna `maak_wal.py` voor de boten op de kant, met `onderstel.py` (kiel, schroef, stempels, trailers)
+- `jachten/stella_kajuit.py`: de kajuitboot van Stella Maris opnieuw, met banken, helmstok en grootschoot; na `maak_jachten.py` draaien
 - `schoot.py`: haalt de vaste bochten touw uit de romp van de vlet; ook na een export draaien
+- `spullen.py`: legt een landvast en een puts in de kuip van de vlet; na `schoot.py` draaien
 - `doekrand.py`: het model van een fokkenleuver, en de marllijn strak om de gaffel; daarna draaien
 - `bootfoto.py`: foto's van hout en weefsel voor de boten naar `Bron/boot/`, van polyhaven.com (CC0)
 
@@ -256,7 +261,8 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `wal_harderhaven.py`: muren van Harderhaven en het water ervoor. Na een wijziging `kaartgrond.py`, `groen_buiten.py`, `groen_harderhaven.py`, `waterkant_harderhaven.py`, `oever_ver.py`, `beschoeiing.py` en `harderhaven_ver.py` draaien
 - `ligplaatsen.py`: waar woonboten liggen (BAG) en hoe groot ze zijn (AHN); hoort bij `woonboten.py`
 - `woonboten.py`: `Bron/route_woonboten.glb`, `Bron/sier_woonboten.bin` en de woonboten in "obstakels" van `scene.json`; opnieuw na `export.gd`
-- `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevels.py`, voor `achterland.py`
+- `gevelkleur.py`: gebouwen langs de vaarroute die op de luchtfoto een andere kleur hebben; na `gevels.py`, voor `route_ramen.py`
+- `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevelkleur.py`, voor `achterland.py`
 - `beschoeiing.py`: `Bron/beschoeiing.json` en `beschoeiing_<nr>.glb`, losse planken, palen en dekplank; opnieuw na een export van `stad_*.glb`
 - `straat_harderhaven.py`: `Bron/harderhaven/straat.json`: lantaarns, banken, bakken en borden in Harderhaven
 - `straat_route.py`: `Bron/straat_route.json`, straatspullen langs de vaarroute tot en met de Coolhaven
@@ -274,6 +280,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `groene_oever.py`: haalt de stenen kade uit `Bron/route_<n>.glb` waar gras of plantsoen ligt; na `gevels.py`, daarna `route_grond.py`, `route_rand.py`, `groen_buiten.py`, `groen_gemeten.py`, `waterkant.py`, `beschoeiing.py`, `waterkant_route.py` en `straat_route.py`
 - `hekken.py`: `Bron/route_hekken.glb` uit de gemeentekaart, met `ACHTERLAND_CACHE`; na `route_grond.py`
 - `parkeren.py`: `Bron/autos.json`, met `ACHTERLAND_CACHE`; na `route_grond.py`
+- `bloemen.py`: `Bron/groei_paars.glb`, `groei_wit.glb` en `groei_geel.glb`; opnieuw draaien na `export.gd`
 - `riet.py`: `Bron/groei_riet.glb`; opnieuw draaien na `export.gd`, die er een grovere pol neerzet
 - `luchtfoto.py`: haalt de luchtfoto langs de vaarroute op; `groen_gemeten.py`: struiken erbij in `struiken_route.json`, na `groen_buiten.py`; `waterkant_route.py`: hoge halmen in `waterkant.json`, na `waterkant.py`. Alle drie met `ACHTERLAND_CACHE`
 - `bruggen.py`: `Bron/route_bruggen.glb`, uit `data/route/route.json`
@@ -301,6 +308,7 @@ Alles van de twee sluizen, naar foto's van Victor. Draai `maak_sluis.py` en daar
 - `maat.py`: plek, maten en waterstanden; `bouw.py`: balken, buizen en platen, en de effen kleuren (`STOF`)
 - `deuren.py`: `Bron/sluis_deur_<nr>.glb` en `Bron/sluis_schuif_<nr>.glb`; `kolk.py`: `Bron/sluis_kolk_<nr>.glb`; deze zet de C++-code neer
 - `kade.py`, `bergkade.py` (alleen de Bergsluis, naar de luchtfoto), `huis.py`, `huisjes.py`: `Bron/route_kade_<nr>.glb`; `brug.py`: `Bron/route_sluis.glb`, de Langepadbrug en de beschoeiing langs de vaargeul
+- `muurgroen.py`: varens en gras in de voegen van de kolkmuren, in `Bron/sluisgroen.json`; draaien na `maak_sluis.py`
 - `heesters.py`: struiken naast de sluizen, in `Bron/struiken_route.json`; draaien na `groen_buiten.py` en `groen_gemeten.py`
 - `maat.py`: alle maten van de sluizen; `opmaat.py`: zet de sluizen in `route.json` en `scene.json` op hun echte maat, met de wachtsteiger tegen de oever; `vaargeul.py`: maakt de vaarlijn door het Kralingseverlaat diep genoeg. Alle drie draaien mee in `maak_sluis.py`
 - `voorhaven.py`: het water voor en achter de Bergsluis, in `Bron/route_kade_1.glb`; zet ook de wachtplaatsen en de geleiding in `obstakels` van `Bron/scene.json`, dus na een nieuwe export van de haven `maak_sluis.py` draaien
@@ -339,6 +347,7 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 ## Overig
 
 - `OVERSTAP.md`: plan, stand en leerpunten
+- `gereedschap/namen_controle.py`: zoekt namen in de C++ die een lid van `AVletPawn` verbergen, want daar bouwt Unreal niet mee.
 - `controle.sh`: controleert deze index en de lengte van de bestanden, met `gereedschap/index_controle.py` (staat elke functie uit de tabel echt in dat bestand) en `gereedschap/anders_controle.py` (bestaat elk onderdeel uit `ANDERS`)
 - `LelievletUnreal/Bron/`: gemaakte modellen, `scene.json` en `vlet.json`; `harderhaven/` is wat daar anders is; niet lezen, wel groot
 - `LelievletUnreal/LosseVersie/`: `.bat`-bestanden voor de losse versie

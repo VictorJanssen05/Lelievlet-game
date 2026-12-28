@@ -46,7 +46,7 @@ void AVletPawn::TekenPlantenwind(float DeltaSeconds)
 	const vletspel::Meters& M = Spel->meters();
 	vletspel::waai(Wolken.Wind, M.wind_uit, M.windkracht, zeil::GolfVeld::beaufort(M.windkracht), DeltaSeconds);
 	const vletspel::Plantenwind& W = Wolken.Wind;
-	const FLinearColor Stand(FVector4(W.x, W.z, W.sterk, W.weg));
+	const FLinearColor WindStand(FVector4(W.x, W.z, W.sterk, W.weg));
 	for (UMaterialInstanceDynamic* V : Wolken.Planten)
-		if (V) V->SetVectorParameterValue(WIND, Stand);
+		if (V) V->SetVectorParameterValue(WIND, WindStand);
 }

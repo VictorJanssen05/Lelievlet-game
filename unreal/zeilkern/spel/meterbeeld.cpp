@@ -148,6 +148,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	if (m.slaat_om) d.pil(mx, 36.0, "Omgeslagen! Wacht even", ROOD, 32);
 	else if (!m.sleper.empty()) d.pil(mx, 36.0, std::string("Je boot hangt aan de lijn. Los: druk op ") + toets(v, VASTMAKEN, "B"), GROEN, 32);
 	else if (m.motor_soort == "avontuur" && (m.motor_vast || !m.landvasten.empty())) d.pil(mx, 36.0, "Losgooien: druk op " + toets(v, VASTMAKEN, "B"), GROEN, 32);
+	else if (m.motor_soort == "avontuur" && m.kan_vast != 0 && !m.sluis.empty()) d.pil(mx, 36.0, "Vastmaken: druk op " + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
 	for (const std::string& t : {m.slaat_om ? "" : rib_tekst(m, v), sprint_tekst(m)}) {
@@ -226,7 +227,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	else if (m.aan_de_grond && m.vast == 0) let_op(m.zwaard > 0.5 && !v.les ? "Je ligt aan de wal. Zwaard omhoog: " + toets(v, ZWAARD_OP_NEER, "B") : "Je ligt aan de wal", GEEL);
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);
 	if (const std::string t = v.les || m.vol ? "" : zeiltip_tekst(m, v); !t.empty()) let_op(t, m.zeiltip == ZeilTip::HELLING ? ROOD : GEEL);
-	if (m.fok_bak) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
+	if (m.fok_bak && m.zeiltip != ZeilTip::IN_WIND_LINKS && m.zeiltip != ZeilTip::IN_WIND_RECHTS) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
 	else if (m.vast != 0) let_op(m.vast == 3 ? (v.controller ? "Je ligt voor anker. Ophalen: houd " + pad_naam(PAD_L3) + " vast" : "Je ligt voor anker. Ophalen: druk op " + toets_naam(VASTMAKEN)) : m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);

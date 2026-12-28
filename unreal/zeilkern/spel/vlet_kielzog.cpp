@@ -1,4 +1,5 @@
 // Het spoor van een zeilboot: woelig water met belletjes achter de spiegel, en schuim dat bij de boeg naar allebei de kanten wegrolt.
+// Van een motorboot alleen de boeg, want achter hem ligt het schroefwater al.
 // Het ligt op dezelfde kaart als het schroefwater, dus het watermateriaal hoeft er niets van te weten.
 #include "vlet_binnen.h"
 
@@ -7,6 +8,7 @@ namespace {
 
 // maat van de straal, halve breedte (m), -, -, -, s tot het schuim grotendeels weg is, en s tot de bellen bovenkomen
 const SchroefSoort SPIEGEL = {"", 0.30, 0.42, 0.0, 1.0, 1.0, 2.6, 0.0}, BOEG = {"", 0.17, 0.17, 0.0, 1.0, 1.0, 1.2, 0.0};
+const SchroefSoort BOEG_ZWAAR = {"", 0.24, 0.26, 0.0, 1.0, 1.0, 1.8, 0.0};
 constexpr double BEGINT = 1.0, VOL = 2.8;                  // m/s: vanaf hier is er iets te zien, en zo hard loopt een vlet ongeveer op zijn snelst
 constexpr double WIT_SPIEGEL = 0.50, WIT_BOEG = 0.95, WOELT = 0.45, OPZIJ = 0.40;      // OPZIJ: deel van de vaart waarmee de boeg het water wegduwt
 
@@ -37,6 +39,32 @@ void VletSpel::Binnen::volg_kielzog(int nr, const Houding& boot, double half_lan
 	// aan lij ligt hij dieper en duwt hij meer water weg
 	const double helt = clampf(boot.z.y * 2.0, -0.6, 0.6);
 	for (const int kant : {-1, 1}) lint(kant < 0 ? 1 : 2, BOEG, half_lang - 0.45, kant * 0.26 * half_breed, kant * OPZIJ * q.vaart, WIT_BOEG * hard * (1.0 - kant * helt), 0.0);
+}
+
+/// De boeg van een motorboot. Een zware romp duwt zijn golf vooraan opzij; een lichte komt bij vaart omhoog, en dan
+/// spat het water verder naar achteren onder de zijkanten vandaan.
+void VletSpel::Binnen::volg_boeg(int nr, double dt) {
+	const Motorplek& m = motorboten[nr];
+	if (nr >= Schroefwater::MOTOREN) return;
+	const boten::Motorboot::Stand w = m.boot->stand(1.0);
+	const Vector3 x = w.basis.kolom(0), voor = Vector3(x.x, 0.0, x.z).normalized(), zij(-voor.z, 0.0, voor.x);
+	const double vaart = m.boot->snelheid().dot(voor);
+	const bool licht = m.boot->romp() != nullptr, los = m.boot->vast || m.weg || (licht && m.boot->vliegt_s() > 0.0);
+	const double hard = los ? 0.0 : smoothstep(BEGINT, VOL, vaart), plat = licht ? smoothstep(3.5, 8.0, vaart) : 0.0;
+	const SchroefSoort& s = licht ? BOEG : BOEG_ZWAAR;
+	// m.voor is het midden van de ronde kop; de punt zit nog een halve breedte verder
+	const double langs = lerpf(m.voor + 0.5 * m.breed, 0.2 * m.voor, plat), dwars = m.breed * lerpf(0.35, 0.85, plat);
+	const double opzij = std::fmin(OPZIJ * vaart, 3.5), helt = clampf(w.basis.kolom(2).y * 2.0, -0.6, 0.6);
+	for (const int kant : {-1, 1}) {
+		const Vector3 p = w.plek + voor * langs + zij * (kant * dwars);
+		Straal q;
+		q.x = p.x;
+		q.z = p.z;
+		q.vx = zij.x * kant * opzij;
+		q.vz = zij.z * kant * opzij;
+		q.wit = WIT_BOEG * hard * (1.0 - kant * helt);
+		schroef.volg(Schroefwater::BOEGEN + 2 * nr + (kant > 0), s, q, dt);
+	}
 }
 
 }  // namespace vletspel

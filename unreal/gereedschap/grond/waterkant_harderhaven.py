@@ -114,7 +114,8 @@ def main():
     for k, (naam, deel) in enumerate(BLOEMEN):
         plek = golven(x + 300.0 * k, z, 7.0) > 0.25      # elke soort heeft zijn eigen plekken
         zet(naam, strook & plek, DICHT['bloem'] * deel * 5)
-        zet(naam, weide & plek, DICHT['weide'] * deel * 5)
+        if naam != 'hoog_paars':      # kattenstaart groeit alleen langs het water
+            zet(naam, weide & plek, DICHT['weide'] * deel * 5)
     zet('hoog_gras', weide & (groep > 0.1), 0.10)
     with open(os.path.join(BRON, 'harderhaven', 'waterkant.json'), 'w', encoding='utf-8') as f:
         json.dump(uit, f, separators=(',', ':'))

@@ -22,5 +22,6 @@ for n in $(grep -hEo '`[A-Za-z0-9_/.]+\.(cpp|h|py|gd|sh|cs)`' INDEX.md BESTANDEN
 done
 if command -v python3 > /dev/null; then python3 gereedschap/index_controle.py || fout=1; fi      # de functies uit de tabel
 if command -v python3 > /dev/null; then python3 gereedschap/anders_controle.py || fout=1; fi      # de onderdelen die opnieuw gebouwd worden
+if command -v python3 > /dev/null; then python3 gereedschap/namen_controle.py || fout=1; fi      # namen waar Unreal niet mee bouwt
 [ $fout = 0 ] && echo "Index klopt en alle bestanden zijn kort genoeg."
 exit $fout

@@ -70,7 +70,19 @@ Sinds 2026-12-27 voor de Unreal-versie, dezelfde bron en licentie, nagekeken op 
 | `stootwil_1` tot 4 | [Rubber_Squeak_Type_05](https://freesound.org/people/Sonicquinn/sounds/528425/) | Sonicquinn |
 | `hoos_1`, `hoos_2` | [Water Pouring Out of Bucket](https://freesound.org/people/Breviceps/sounds/508178/) | Breviceps |
 | `anker_1` | [S29-28 Anchor drops over side of boat](https://freesound.org/people/craigsmith/sounds/675781/) | craigsmith |
+| `viertakt_laag`, `viertakt_hoog` | [boat outboard motor throaty start false starts idle rattle take off ride](https://freesound.org/people/kyles/sounds/637203/) | kyles |
+| `start_buitenboord_1`, `uit_buitenboord_1` | [boat outboard motor real modern throaty start false starts take off ride](https://freesound.org/people/kyles/sounds/637202/) | kyles |
+| `start_diesel_1`, `uit_diesel_1` | [Lobster Boat Starting and Stopping](https://freesound.org/people/bone666138/sounds/398416/) | bone666138 |
+| `start_schip_1` | [FORD LTL 9000_engine start and idle](https://freesound.org/people/YellowJacketStudios/sounds/435656/) | YellowJacketStudios |
+| `uit_schip_1` | [Diesel engine starting revving and stopping](https://freesound.org/people/chlund/sounds/500193/) | chlund |
+| `brug` | [Close-up Under a Highway Bridge, Cars Driving Above, Reverberant](https://freesound.org/people/flood-mix/sounds/413333/) | flood-mix |
+| `kinderen` | [Dutch playground nearby a school](https://freesound.org/people/hz37/sounds/792476/) | hz37 |
+| `geit_1`, `geit_2` | [Single Goat Bleating 2x](https://freesound.org/people/Kinoton/sounds/581240/) | Kinoton |
+| `schaap_1` | [Ewe Shetland Sheep Baa](https://freesound.org/people/satoristudios3/sounds/692900/) | satoristudios3 |
+| `haan_1` tot 3 | [rooster crows in the village](https://freesound.org/people/Garuda1982/sounds/627335/) | Garuda1982 |
+| `weg` | [Highway_Regular traffic (medium distance)](https://freesound.org/people/KaleidacousticsAudio/sounds/632746/) | KaleidacousticsAudio |
+| `kerkklok_1` | [Distant Church Bells](https://freesound.org/people/XPLOman/sounds/390120/) | XPLOman |
 
-`stootwil` is een natte rubberen sandaal: een opname van stootwillen zelf was er niet. De laatste negen zijn van 2026-12-28.
+`stootwil` is een natte rubberen sandaal: een opname van stootwillen zelf was er niet. Vanaf `sluis_lek` is alles van 2026-12-28.
 
 `zeil_klapper` is wapperend wasgoed aan een lijn, want een kale opname van een klapperend zeil was er niet. `giek_1` is een klap op hout in een werkplaats.

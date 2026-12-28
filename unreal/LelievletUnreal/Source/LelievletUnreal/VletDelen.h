@@ -30,6 +30,7 @@ class USceneComponent;
 class USkeletalMesh;
 class USpotLightComponent;
 class USoundAttenuation;
+class UReverbEffect;
 class USoundWave;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -146,7 +147,13 @@ struct FVletKlanken
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Rond;            // volgorde van vletspel::Lus
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Kant;
 	UPROPERTY() TMap<FString, TObjectPtr<USoundWave>> Opnames;
+	UPROPERTY() TObjectPtr<USoundAttenuation> Eigen;                // je eigen motor: van dichtbij rondom, van een afstand van de boot (VletGeluid.cpp)
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Viertakt;        // je eigen Baldur, Whaly of Animal: stationair en op toeren (VletGeluid.cpp)
+	UPROPERTY() TObjectPtr<UReverbEffect> Galm;                      // onder een brug en in de kolk
+	float GalmNu = 0.0f;                                             // hoe hard die nu staat, 0..1
+	bool bDof = false;                                               // je zit binnen
 	UPROPERTY() TObjectPtr<USoundAttenuation> Richting;              // alleen links of rechts; hoe hard rekent het spel uit
+	double Aanloop = 1.0;                                            // zo hard klinkt je eigen motor al na het starten
 	double Verslag = 0.0;                                            // s tot de volgende regel in het log (-geluid)
 };
 

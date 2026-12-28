@@ -3,7 +3,7 @@
 	"name": "Aanleggen aan lager wal",
 	"tier": 2,
 	"order": 2,
-	"description": "Nu waait de wind je óp de steiger (lager wal): de klassieke valkuil. Kom bovenwinds van de steiger evenwijdig aanvaren, strijk ruim op tijd het grootzeil (toets 7) en zeil verder op alleen de fok. Te snel? Fok los of bak (F) om af te remmen. Laat je zo rustig zijwaarts tegen de steiger drijven. Niet hard erop knallen!",
+	"description": "Nu waait de wind je naar de steiger toe. Dat heet lager wal. Vaar langs de steiger en strijk op tijd het grootzeil (toets 7). Vaar verder op alleen de fok. Ga je te snel? Laat de fok los of zet hem bak (F). Laat je dan rustig tegen de steiger drijven.",
 	"anchor": "start",
 	"wind": {"from_deg": 225, "bft": 3, "seed": 2202},
 	"start": {"brg": 0, "dist": 0, "heading_deg": 135},

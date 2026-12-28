@@ -38,9 +38,15 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	KlankStand klankstand;
 	std::unordered_map<int64_t, float> bomen;      // hoeveel er per vak staan
 	double klank_tijd = 0.0, klank_wacht = 0.0, klank_hijs = 0.0;
+	struct AnderWas { Punt plek; double vx = 0.0, vz = 0.0; };
+	std::vector<AnderWas> ander_was;
+	std::vector<bool> motor_liep;  // per motorboot, in het vorige beeld
 	void tel_bomen(const Variant& scene);
 	void kijk_rond(KlankStand& s);
 	void luister(const Punt& oor, int dag);
+	void luister_motoren(KlankStand& s);
+	void luister_hol(KlankStand& s);
+	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s); double draagt(const KlankStand& s, const Punt& van);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
@@ -166,7 +172,11 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void houd_lijnen(const std::vector<double>& boven);
 	double lijn_haal = 0.0;       // -1 doorhalen .. 1 vieren
 	bool hulp_lijnen = false;     // de bemanning houdt de lijnen bij
+	/// De handen van de fokkenmaat en de derde aan hun landvast: hoe ver ze hem vasthebben, hoeveel m/s er doorheen loopt, en hun slag.
+	struct SluisHand { double f = 0.0, was = 0.0, loopt = 0.0, slag = 0.0; Vector3 oog; } sluis_hand[2];
+	void teken_sluislijnen(double dt);
 	double tot_boot();
+	void zoek_buur(Gevoel& g, const Houding& boot) const;      // buurboot.cpp
 	bool uitstap(double& x, double& z) const;
 	bool kan_in();
 	void in_uit(), laat_vlet_los();
@@ -176,6 +186,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Zog { Vector3 was; double vaart = 0.0; bool er = false; } zog[Schroefwater::ZEILERS];
 	void volg_schroef(int nr, double dt);
 	void volg_kielzog(int nr, const Houding& boot, double half_lang, double half_breed, double dt);
+	void volg_boeg(int nr, double dt);
 	void zet_vlaggen(double dt);
 	void zet_zwanen(const Punt& oog, double dt);
 	int kan_motorboot() const;
@@ -192,6 +203,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_dek();
 	bool kant_naast(const Motorplek& m) const;
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
+	bool sluisbolders(const boten::Wachtschip& w, Vector3 rand[2], Vector3 bolder[2]) const;
 	int bolder_bij();
 	void wissel_bolder();
 	void stel_hut(Motorplek& m, double hut) const;
@@ -263,6 +275,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_anderen(double t, double dt);
 	static void maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r);
 	void lees_meters();
+	ZeilKoers zeil_koers();      // voor de tips bij vrij zeilen
 	void meng_beeld(double t, double dt);
 };
 

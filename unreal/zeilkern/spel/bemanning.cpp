@@ -10,6 +10,7 @@ namespace vletspel {
 
 namespace {
 constexpr double ZIJWAARTS = 0.95, OMHOOG = 0.40, OMLAAG = -0.35;      // rad: verder draait hij zijn hoofd niet
+constexpr double KIJKT_BOOT = 35.0, UIT_ZICHT = 45.0, GROET = 24.0;      // m: zo dichtbij kijken ze naar een andere boot, dan niet meer, en dan zwaait er iemand
 constexpr double PI = 3.14159265358979;
 constexpr double VERZET = 0.7;      // s om een voet te verzetten
 constexpr double STOK[2][2] = {{0.644, 0.562}, {0.420, 0.783}};      // m boven en voor de as van het roer, uit aan_boord.bin met het roer recht
@@ -44,7 +45,10 @@ Leven Blik::volg(double dt, const Gevoel& g, const std::array<double, 3>& voor, 
 		else if (k < 0.72) doel_x = 0.45, doel_y = -0.05, doel_z = lij + ruis;                                    // over het water aan lij
 		else if (k < 0.86) doel_x = 0.5, doel_y = 0.0, doel_z = -lij;                                             // over zijn schouder naar loef
 		else doel_x = stuurt ? 1.0 : -1.0, doel_y = -0.12, doel_z = lij * 0.5 + ruis;                             // naar een van de anderen
+		buur = g.ver < KIJKT_BOOT && kans() < (stuurt ? 0.45 : 0.75);
 	}
+	buur = buur && g.ver < UIT_ZICHT;
+	if (buur) doel_x = g.buur[0], doel_y = g.buur[1], doel_z = g.buur[2];
 	// zo ver moet zijn hoofd draaien, vanaf waar het in zijn houding heen wijst
 	const double hier = std::atan2(voor[2], voor[0]), daar = std::atan2(doel_z, doel_x);
 	const double wil = std::clamp(-std::remainder(daar - hier, 2.0 * PI), -ZIJWAARTS, ZIJWAARTS);
@@ -119,6 +123,36 @@ Gevoel Bemanning::voel(double dt, double x_x, double x_y, double x_z, double z_y
 	return {std::asin(std::clamp(-z_y, -1.0, 1.0)), std::asin(std::clamp(x_y, -1.0, 1.0)), draait};
 }
 
+/// Komt er een andere boot dichtbij, dan steekt een van de maten zijn hand op, en daarna een poos niet.
+void Bemanning::groet(double dt, const Gevoel& g, int aantal, int nummer) {
+	if (lot == 0) lot = static_cast<uint32_t>(nummer + 1) * 2654435761u;
+	const auto kans = [&] {
+		lot = lot * 1664525u + 1013904223u;
+		return (lot >> 8) / 16777216.0;
+	};
+	groet_rust -= dt;
+	if (groeter > 0) {
+		Opvarende& o = wie[static_cast<size_t>(groeter)];
+		groet_t += dt;
+		if (overstap[groeter].bezig(met) || overstap[groeter].onderweg()) groet_f = std::max(0.0, groet_f - dt * 5.0);      // hij heeft die hand nodig
+		if (!o.zichtbaar || groet_f <= 0.0 || groet_t >= o.lijf->groet(met, groet_t, static_cast<uint32_t>(nummer + groeter), zeil::smoothstep(0.0, 1.0, groet_f))) groeter = 0;
+		return;
+	}
+	if (g.ver > GROET || groet_rust > 0.0 || aantal < 2) return;
+	groet_rust = 1.0 + 2.0 * kans();
+	const int i = 1 + static_cast<int>(kans() * (aantal - 1)) % (aantal - 1);
+	if (overstap[i].rustig() > 0.0) return;
+	const double kant = g.buur[2];      // liefst de hand aan de kant van die boot
+	met = kant > 0.0 ? 1 : 0;
+	if (overstap[i].bezig(met)) met = 1 - met;
+	if (overstap[i].bezig(met)) return;
+	groeter = i;
+	blik[i].naar_boot(4.0);
+	groet_t = 0.0;
+	groet_f = 1.0;
+	groet_rust = 50.0 + 60.0 * kans();
+}
+
 void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool schouw, double roer, int kant, int aantal, const Gevoel& g, int nummer) {
 	zorg(mal, nummer);
 	const AanBoord::Boot& b = houding.boot[schouw ? 1 : 0];
@@ -172,12 +206,13 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 		for (int k = 0; k < 2; k++) doet.houdt[k] = overstap[i].bezig(k);      // helmstok en schoot
 		if (i == 0) doet.los = 0.3;
 		const double zelf = 1.0 - 0.8 * overstap[i].midden();      // onderweg let hij op waar hij loopt
-		doet.rustig = overstap[i].rustig();
+		doet.rustig = i == groeter && i > 0 ? 1.0 : overstap[i].rustig();
 		doet.leun *= zelf;
 		doet.buig *= zelf;
 		doet.los *= zelf;
 		o.lijf->zit(stand, doet);
 	}
+	groet(dt, g, aantal, nummer);
 }
 
 void Bemanning::stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer, const Stuurwerk& w) {

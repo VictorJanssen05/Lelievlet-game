@@ -51,8 +51,9 @@ void VletSpel::Binnen::zet_schipper(MotorBeeld& uit, int nr, double dt, const st
 	w.hoog = uit.boot.plek.y;
 	if (!uit.mensen) uit.mensen = std::make_shared<Bemanning>();
 	const Houding& h = uit.boot;
-	const Gevoel g = uit.mensen->voel(dt, h.x.x, h.x.y, h.x.z, h.z.y);
+	Gevoel g = uit.mensen->voel(dt, h.x.x, h.x.y, h.x.z, h.z.y);
 	w.helling = g.helling;
+	zoek_buur(g, h);
 	uit.mensen->stuur_motor(dt, stand->second, lijf, g, nr, w);
 	if (nr == aan_stuur) return uit.mensen->kleed(eigen->p.zeiler);
 	for (const Samen::Ander& a : samen->anderen) if (a.er && a.toen.motor == nr && a.uiterlijk) uit.mensen->kleed(a.uiterlijk->zeiler);

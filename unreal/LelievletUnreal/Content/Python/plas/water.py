@@ -105,12 +105,14 @@ n /= max(n.y, 0.15);
 // rimpels: in vlekken die met de wind meedrijven, en nergens in rechte rijen (rimpels() in shaders/plasgolven.gdshaderinc)
 float2 vp = wp - Golven.Load(int3(0, 1, 0)).zw;
 float vlek = 0.35 + 0.65 * smoothstep(0.25, 0.8, 0.65 * ruis.v(vp * 0.045) + 0.35 * ruis.v(vp * 0.13));
-float2 krom = p.xz + 1.5 * float2(ruis.v(wp * 0.21), ruis.v(wp * 0.21 + 17.0)) - 0.75;
-float4 deel = float4(ruis.v(wp * 0.09), ruis.v(wp * 0.14 + 9.3), ruis.v(wp * 0.20 + 21.7), ruis.v(wp * 0.28 + 40.3)) * 0.6 + 0.4;
 float2 fijn = float2(0.0, 0.0);
-for (int j = 0; j < 24; j++) {
-  float4 q = Golven.Load(int3(j, 2, 0));
-  fijn += cos(q.z * dot(q.xy, krom) + q.w) * deel[j & 3] * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
+if (ver < 430.0) {      // verder weg is ook de langste rimpel (3 m) te klein om te zien
+  float2 krom = p.xz + 1.5 * float2(ruis.v(wp * 0.21), ruis.v(wp * 0.21 + 17.0)) - 0.75;
+  float4 deel = float4(ruis.v(wp * 0.09), ruis.v(wp * 0.14 + 9.3), ruis.v(wp * 0.20 + 21.7), ruis.v(wp * 0.28 + 40.3)) * 0.6 + 0.4;
+  for (int j = 0; j < 24; j++) {
+    float4 q = Golven.Load(int3(j, 2, 0));
+    if (ver * q.z < 900.0) fijn += cos(q.z * dot(q.xy, krom) + q.w) * deel[j & 3] * (1.0 - smoothstep(150.0, 900.0, ver * q.z)) * q.xy;
+  }
 }
 // een vlaag maakt het water ruw, in de luwte is het glad; dezelfde vlagen als waar de boot in vaart. In het spoor van de romp is het ook glad
 // en even snel; de rand is rafelig en ligt in slierten met de wind mee
@@ -123,18 +125,21 @@ float2 dwarsop = float2(-wind.y, wind.x), rug = float2(dot(wp, wind), dot(wp, dw
 float2 k1 = (rug - float2(0.55 * T, 0.0)) * float2(2.6, 0.9), k2 = (rug - float2(0.40 * T, 0.0)) * float2(6.1, 2.3) + 13.0;
 float2 k3 = (rug - float2(0.28 * T, 0.0)) * float2(15.0, 7.0) + 29.0, stap = float2(0.35, 0.0);
 float3 weg = 1.0 - smoothstep(float3(60.0, 25.0, 10.0), float3(220.0, 90.0, 32.0), float3(ver, ver, ver));
-float2 kopje = float2((ruis.v(k1 + stap) - ruis.v(k1 - stap)) * weg.x, 0.0);
+float2 kopje = float2(0.0, 0.0);
+if (weg.x > 0.0) kopje.x = (ruis.v(k1 + stap) - ruis.v(k1 - stap)) * weg.x;
 if (weg.y > 0.0) kopje += weg.y * float2(ruis.v(k2 + stap) - ruis.v(k2 - stap), 0.5 * (ruis.v(k2 + stap.yx) - ruis.v(k2 - stap.yx)));
 if (weg.z > 0.0) kopje += weg.z * float2(ruis.v(k3 + stap) - ruis.v(k3 - stap), 0.6 * (ruis.v(k3 + stap.yx) - ruis.v(k3 - stap.yx)));
 fijn += (wind * kopje.x + dwarsop * kopje.y) * (6.0 + 4.0 * vlaag);
 n = normalize(n - float3(bult.x, 0.0, bult.y) - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * max(e.w, sw.g)));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
 float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
-float rafel = 0.45 * ruis.v(float2(dot(wp, wind) * 7.0, dot(wp, float2(-wind.y, wind.x)) * 2.2)) + 0.30 * ruis.v(wp * 4.2) + 0.25 * ruis.v(wp * 19.0);
-float omslag = 1.0 - lam * hstp.x * rest.z * Tp.z - (xx * zz - xz * xz);
-float schuim = smoothstep(-0.10, 0.12, omslag - (rafel - 0.40) * 0.30) * smoothstep(0.30, 0.75, rafel) * lerp(0.35, 1.0, ruis.v(wp * 31.0)) * 0.7 * smoothstep(0.04, 0.09, hstp.x) * dichtbij;
-float boeg = smoothstep(0.40, 0.62, length(e.yz) + 0.30 * (0.6 * ruis.v(wp * 5.0) + 0.4 * ruis.v(wp * 14.0 + 7.0) - 0.5)) * smoothstep(0.0, 0.05, e.x) * 0.58;
-schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
+float omslag = 1.0 - lam * hstp.x * rest.z * Tp.z - (xx * zz - xz * xz), schuim = 0.0, steil = e.x > 0.0 ? length(e.yz) : 0.0;
+if ((dichtbij > 0.0 && omslag > -0.22) || steil > 0.25) {      // op de rest van het water kan geen wit komen, dus ook niet uitrekenen
+  float rafel = 0.45 * ruis.v(float2(dot(wp, wind) * 7.0, dot(wp, dwarsop) * 2.2)) + 0.30 * ruis.v(wp * 4.2) + 0.25 * ruis.v(wp * 19.0);
+  schuim = smoothstep(-0.10, 0.12, omslag - (rafel - 0.40) * 0.30) * smoothstep(0.30, 0.75, rafel) * lerp(0.35, 1.0, ruis.v(wp * 31.0)) * 0.7 * smoothstep(0.04, 0.09, hstp.x) * dichtbij;
+  float boeg = smoothstep(0.40, 0.62, steil + 0.30 * (0.6 * ruis.v(wp * 5.0) + 0.4 * ruis.v(wp * 14.0 + 7.0) - 0.5)) * smoothstep(0.0, 0.05, e.x) * 0.58;
+  schuim = max(schuim, boeg * smoothstep(0.26, 0.62, rafel + boeg * 0.22));
+}
 """ + SCHUIM + """// een golf die van je af helt zou de bodem spiegelen: dat geeft zwarte korrels. Kantel hem tot hij net de lucht spiegelt.
 float3 oog = normalize(%s - p);
 // van opzij zie je van ruw water vooral de kant die naar je toe helt: die spiegelt hoger in de lucht, en daarom is een vlaag donker. Ver weg
@@ -249,7 +254,8 @@ def water(assen):
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
     grond = drie("Waterkleur", (0.010, 0.024, 0.026), 1950)
-    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), "phase": getal(m, 0.3, 1300)}
+    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), 
+               "phase": knoop(m, unreal.MaterialExpressionScalarParameter, -200, 1300, parameter_name="Waterfase", default_value=0.3)}
     for pin in pinnen:
         for begin, k in waarden.items():
             if pin.lower().startswith(begin):

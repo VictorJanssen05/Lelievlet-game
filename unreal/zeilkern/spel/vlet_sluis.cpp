@@ -13,7 +13,7 @@ constexpr double PLANK_HALF = 0.28, PLANK_HOOG = 0.10;    // m: halve breedte va
 constexpr double DEUR_BOVEN[2] = {2.15, 2.5};             // m boven de plas (gereedschap/sluis/maat.py)
 constexpr double DROOGT = 0.012;                          // m/s: zo snel zakt de natte rand op de muur achter het water aan
 constexpr double ZIE = 160.0, ZIE_LEK = 70.0, HOOR = 45.0; // m
-constexpr int EERSTE = Schroefwater::BOTEN - 2;           // de laatste twee banen van het schroefwater zijn van de schuiven
+constexpr int EERSTE = Schroefwater::BOEGEN - 2;          // twee banen van het schroefwater zijn van de schuiven
 const SchroefSoort SCHUIFSTRAAL{"schuif", 0.55, 0.45, 0.6, 1000.0, 1.0, 5.0, 0.3};
 }  // namespace
 
@@ -179,6 +179,7 @@ void VletSpel::Binnen::woel_sluis(const Vector3& oog, bool spat, double dt) {
 			q.vz = weg.y * snel;
 			q.wit = q.glad = std::sqrt(hard);
 			schroef.volg(EERSTE + k, SCHUIFSTRAAL, q, dt);
+			if (spat && hard > 0.0 && Vector2(oog.x, oog.z).distance_to(p) < ZIE_LEK) spetters.borrel(k, Vector3(p.x, 0.0, p.y), weg, std::sqrt(hard), water, dt);
 		}
 		if (!spat) continue;
 		for (int kant = 0; kant < 2; kant++) {

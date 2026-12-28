@@ -39,12 +39,12 @@ from plas.waterkant import oever_ver, waterkant
 from plas.zeildoek import MAAT, zeildoek
 from plas.zwanen import zwanen
 
-VERSIE = 52      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 53      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
 # alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
-OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "waterkant": waterkant, "beschoeiing": beschoeiing, "terreingras": sprieten}
+OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "waterkant": waterkant, "beschoeiing": beschoeiing, "terreingras": sprieten, "sluisgroen": sluis.groen}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -96,7 +96,7 @@ def onderdelen(gebied, s):
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
     lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "zwanen", "water", "geluid", "gevels", "blad"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver", "harderhaven/zeilschool"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
-    return lijst + ["bomen", "sier", "straat"] + ([gebied + "/waterkant", gebied + "/beschoeiing"] if gebied else ["wieken"] + ["plant_" + n for n in soorten()] + ["waterkant", "beschoeiing", "terreingras", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
+    return lijst + ["bomen", "sier", "straat"] + ([gebied + "/waterkant", gebied + "/beschoeiing"] if gebied else ["wieken"] + ["plant_" + n for n in soorten()] + ["waterkant", "beschoeiing", "terreingras", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ([] if gebied else ["sluisgroen"]) + ["start"]
 
 
 def achterhuizen():

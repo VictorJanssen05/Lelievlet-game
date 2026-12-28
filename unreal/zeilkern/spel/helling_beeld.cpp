@@ -113,7 +113,7 @@ void VletSpel::Binnen::Helling::zet_helpers(double dt) {
 	lijven.resize(hulp.wie.size());
 	for (size_t i = 0; i < hulp.wie.size(); i++) {
 		const Helper& h = hulp.wie[i];
-		if (h.fase == Helper::THUIS) continue;
+		if (!h.helpt()) continue;
 		Lijf& l = lijf_van(i);
 		const bool helpt = h.fase == Helper::BEZIG;
 		l.volg(dt, {!helpt ? h.juicht ? LijfStand::JUICH : LijfStand::GANG : erf.vrij ? LijfStand::DUW : LijfStand::TREK, helpt ? minf(1.0, h.vaart * (erf.vrij ? 1.0 : 2.0)) : h.vaart, helpt ? touw_kracht : 0.0});

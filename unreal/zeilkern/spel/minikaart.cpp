@@ -64,10 +64,8 @@ std::vector<MeterDing> MiniKaart::beeld(double breed, int groot, const Boot& jij
 		if (std::fabs(p.x) > half || std::fabs(p.z) > half) continue;
 		d.vlak(boog(px(p.x), py(p.z), 5.5 * k, 0.0, 360.0, 12), WIT);
 		d.vlak(boog(px(p.x), py(p.z), 4.0 * k, 0.0, 360.0, 12), p.kleur);
-		if (groot < 2 || p.naam.empty()) continue;
-		const bool links = px(p.x) > x + maat * 0.7;      // anders loopt de naam van het kaartje af
-		d.tekst(px(p.x) + (links ? -14.0 : 14.0), py(p.z) - 13.0, p.naam, WIT, 22.0, links ? 1 : -1);
 	}
+	if (groot > 1) namen(d, stippen, x, y, maat);
 	// jouw boot: een pijltje met een witte rand
 	const double fx = std::sin(jij.koers), fy = -std::cos(jij.koers);
 	for (const double r : {1.45, 1.0}) {
@@ -85,6 +83,28 @@ std::vector<MeterDing> MiniKaart::beeld(double breed, int groot, const Boot& jij
 	d.tekst(x + 10, y + 6, "N", WIT, 20.0 * k);
 	if (groot == 1) hud_groot(d.uit, 0, RECHTSBOVEN, breed);      // groot is hij al, en dan moet hij boven de windroos passen
 	return d.uit;
+}
+
+void MiniKaart::namen(Doek& d, const std::vector<Stip>& stippen, double x, double y, double maat) const {
+	constexpr double LETTER = 18.0, HOOG = 24.0, NAAST = 13.0;
+	struct Bord { double x, y, b; const std::string* naam; };
+	std::vector<Bord> al;
+	for (const Stip& p : stippen) {
+		if (p.naam.empty() || std::fabs(p.x) > half || std::fabs(p.z) > half) continue;
+		const double px = x + (p.x / half + 1.0) * maat * 0.5, py = y + (p.z / half + 1.0) * maat * 0.5, b = tekst_breed(p.naam, LETTER) + 10.0;
+		Bord n{px + NAAST + b < x + maat ? px + NAAST : px - NAAST - b, clampf(py - HOOG * 0.5, y, y + maat - HOOG), b, &p.naam};
+		bool dubbel = false;
+		for (size_t i = 0; i < al.size() && !dubbel; i++) {
+			dubbel = *al[i].naam == p.naam && std::fabs(al[i].x - n.x) < 60.0 && std::fabs(al[i].y - n.y) < 60.0;
+			if (dubbel || std::fabs(al[i].y - n.y) >= HOOG || n.x + n.b < al[i].x || al[i].x + al[i].b < n.x) continue;
+			n.y = al[i].y + HOOG + 1.0;      // eronder, en dan opnieuw kijken of het daar vrij is
+			i = static_cast<size_t>(-1);
+		}
+		if (dubbel || n.y + HOOG > y + maat) continue;
+		al.push_back(n);
+		d.vak(n.x, n.y, n.b, HOOG, ACHTER, 6);
+		d.tekst(n.x + 5.0, n.y, p.naam, WIT, LETTER);
+	}
 }
 
 }  // namespace vletspel

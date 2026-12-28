@@ -6,6 +6,7 @@ die van gevels.py, dus ramen, deuren en bakstenen van het materiaal M_gevel; dak
 import glob, json, os
 import numpy as np
 import shapely
+from scipy import ndimage as nd
 from PIL import Image, ImageDraw
 from shapely.geometry import shape
 
@@ -147,6 +148,8 @@ def huis(b, g, y0, goot, nok, toeval):
 def maak(vormen, dsm, grond, zicht, cel):
     toeval = np.random.default_rng(5)
     vol = al_gebouwd()
+    breed = nd.binary_dilation(vol, iterations=2)
+    dubbel = 0
     keus = []
     for g in vormen:
         if g.area < KLEINST:
@@ -160,6 +163,10 @@ def maak(vormen, dsm, grond, zicht, cel):
         j = cel(p)
         if vol[j].mean() > 0.12:      # de muren van een huis dat er al staat lopen door deze omtrek
             continue
+        rand = shapely.get_coordinates(shapely.segmentize(g.exterior, 1.0))[:, :2]      # bij een groot gebouw vullen de muren maar een klein deel van de omtrek
+        if breed[cel(rand)].mean() > (0.4 if g.area > 300 else 0.9):      # een klein huis kan ook tussen de muren van de buren staan
+            dubbel += 1
+            continue
         h, y = dsm[j], float(np.percentile(grond[j], 20))
         laag, hoog = np.percentile(h, (25, 93))
         if hoog - y > 2.6:
@@ -167,7 +174,7 @@ def maak(vormen, dsm, grond, zicht, cel):
     midden = np.array([(g.centroid.x, g.centroid.y) for g, *_ in keus])
     ruim = np.sqrt([g.area for g, *_ in keus])
     ziet = zicht.ziet(midden, np.array([k[3] for k in keus]), ruim * 0.7 + 3.0, 0.3)
-    print(len(keus), 'huizen in het achterland,', ziet.sum(), 'te zien vanaf het water')
+    print(dubbel, 'grote gebouwen staan er al;', len(keus), 'huizen in het achterland,', ziet.sum(), 'te zien vanaf het water')
     bakken = {}
     for (g, y0, goot, nok), m, z in zip(keus, midden, ziet):
         if z:
