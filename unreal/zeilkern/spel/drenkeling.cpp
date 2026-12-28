@@ -31,13 +31,13 @@ Vector2 naast(const Vector2& p, const Vector2& boot, const Vector2& boeg) {
 }
 }
 
-void Drenkeling::stap(double dt, double t, const std::vector<Voorwerp>& spullen, const Vector2& boot, const Vector2& boeg, const std::function<double(double, double)>& water, const Lijf& model, int vloot,
+bool Drenkeling::stap(double dt, double t, const std::vector<Voorwerp>& spullen, const Vector2& boot, const Vector2& boeg, const std::function<double(double, double)>& water, const Lijf& model, int vloot,
 		std::vector<AndereLoper>& uit) {
 	const Voorwerp* v = nullptr;
 	for (const Voorwerp& q : spullen) if (q.soort == Voorwerp::DRENKELING) v = &q;
 	if (!v || boot.distance_to(Vector2(v->plek.x, v->plek.z)) > ZICHT) {
 		er = false;
-		return;
+		return false;
 	}
 	const Vector2 hier(v->plek.x, v->plek.z);
 	if (!lijf) {
@@ -76,6 +76,8 @@ void Drenkeling::stap(double dt, double t, const std::vector<Voorwerp>& spullen,
 	l.kleren.jas = ORANJE;      // van ver te zien
 	l.zegt = true;
 	uit.push_back(l);
+	hij = l;
+	return true;
 }
 
 }  // namespace vletspel

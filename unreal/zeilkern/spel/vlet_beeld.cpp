@@ -51,7 +51,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	if (sterk > 0.5 && absf(wind.z) / sterk > 0.2) loef = -signf(wind.z);
 	else if (absf(giek_nu) > 0.15) loef = -signf(giek_nu);
 	const int kant = uit.kant = loef < 0.0 ? 0 : 1;
-	uit.aan_boord = bezig() ? 3 : scouts;
+	uit.aan_boord = drenkeling.aan_boord() ? Bemanning::PLEKKEN : bezig() ? 3 : scouts;
 
 	uit.deel[RIEM] = houding(Wrikker::rust(schouw));
 	uit.deel[PUTS] = puts_rust(schouw);

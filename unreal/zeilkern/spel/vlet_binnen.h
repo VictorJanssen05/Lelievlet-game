@@ -55,7 +55,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Overboord overboord;           // als je in- of uitstapt; bij welke motorboot, -1 je eigen boot (overboord_beeld.cpp)
 	int overboord_boot = -1;
 	void begin_overboord(bool uit, int motor);
-	void teken_overboord(double dt);
+	void teken_overboord(double dt); void teken_drenkeling(double dt, const std::vector<Voorwerp>& spullen);
 	void stap_over(Overboord& o, double dt, int motor, const Houding& vletplek, bool is_schouw, Lijf* zit, const std::vector<float>& zat, Lijf& loopt, const Stand3& wal);
 	bool open_boot(int motor) const;
 	Vector2 mijn_zitplek() const;

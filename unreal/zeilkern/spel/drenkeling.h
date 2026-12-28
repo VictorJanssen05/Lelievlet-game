@@ -6,16 +6,28 @@
 
 #include "../wal/lijf.h"
 #include "beeld.h"
+#include "overboord.h"
 #include "sluiskijkers.h"
 
 namespace vletspel {
 
 class Drenkeling {
 public:
-	/// Een beeld verder. Ligt er een drenkeling bij de spullen, dan komt hij erbij in uit. boot en boeg: jouw boot; water: hoe hoog het daar staat; model: het lijf
+	/// Een beeld verder; nee als er niemand in het water ligt. Ligt er een drenkeling bij de spullen, dan komt hij erbij in uit. boot en boeg: jouw boot; water: hoe hoog het daar staat; model: het lijf
 	/// om over te nemen.
-	void stap(double dt, double t, const std::vector<Voorwerp>& spullen, const zeil::Vector2& boot, const zeil::Vector2& boeg, const std::function<double(double, double)>& water, const Lijf& model, int vloot,
+	bool stap(double dt, double t, const std::vector<Voorwerp>& spullen, const zeil::Vector2& boot, const zeil::Vector2& boeg, const std::function<double(double, double)>& water, const Lijf& model, int vloot,
 			std::vector<AndereLoper>& uit);
+
+	// daarna, als je hem hebt (drenkeling_redden.cpp)
+	bool aan_boord() const { return fase >= KLIMT; }
+
+	enum Fase { WEG, LIGT, ZWEMT, KLIMT, ZIT } fase = WEG;
+	double zwemt_t = 0.0, stil_t = 0.0;   // s dat hij zwemt, en al bij het boord ligt
+	bool bakboord = false;                // daar klimt hij erin
+	zeil::Vector2 boot_was;
+	AndereLoper hij;                      // zoals hij er het laatst bij lag
+	Overboord over;
+	std::unique_ptr<Lijf> lijf;
 
 private:
 	bool er = false;
@@ -24,7 +36,6 @@ private:
 	int keer = 0;                         // hoe vaak hij al zwaaide
 	KijktMee kijkt;
 	Zwaait zwaait;
-	std::unique_ptr<Lijf> lijf;
 };
 
 }  // namespace vletspel

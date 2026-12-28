@@ -217,8 +217,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->klus->verder(dt);
 	b->loods->verder(dt);
 	int versie = 0;
-	b->drenkeling.stap(dt, b->beeld.tijd, voorwerpen(versie), Vector2(b->vlet.pos.x, b->vlet.pos.z), Vector2(std::cos(b->vlet.yaw), -std::sin(b->vlet.yaw)),
-			[this](double x, double z) { return waterhoogte(x, z); }, b->lijf, b->boot_nr, b->loods->scouts);
+	b->teken_drenkeling(dt, voorwerpen(versie));
 	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
 	samen.na(dt);
