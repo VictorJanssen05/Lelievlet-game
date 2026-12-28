@@ -76,6 +76,9 @@ public:
 	bool iemand = false;            // er loopt iemand op het dek: zonder stuurman drijft hij dan uit in plaats van vast te liggen
 	bool sleept = false;            // er hangt een boot achter
 	Variant sleeplijn = Variant::lijst({});      // wat die lijn trekt: [[plek op de boot, kracht in N]]
+	/// De golven van andere boten onder de romp, als een schuin vlak water; reken() kent alleen die van de wind.
+	struct Golfvlak { double hoog = 0.0; Vector2 helling; };      // m bij het zwaartepunt, en m per m naar het oosten en zuiden
+	Golfvlak golf;
 	bool rechtgezet = false;        // net na omslaan weer rechtop gelegd; zet zelf terug
 
 protected:
@@ -86,6 +89,8 @@ protected:
 	virtual void waarden(Stand& s) const = 0;
 	/// Schuif hem omhoog: achter de sluis staat het water hoger, en reken() rekent met het water op 0.
 	virtual void til(double hoogte) = 0;
+	/// Van de wereld naar dat vlak (op = nee) of terug (op = ja). begin: waar de boot aan het begin van de stap was.
+	virtual void op_golf(const Golfvlak&, const Vector2& /*begin*/, bool /*op*/) {}
 	virtual double afzetten() const { return 0.0; }      // N waarmee je de boeg van de kant duwt bij het losgooien
 
 	virtual bool gas_gooit_los() const { return true; }

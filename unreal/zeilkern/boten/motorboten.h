@@ -5,6 +5,9 @@
 
 namespace boten {
 
+/// Zet een lichte boot met zijn vaart op het schuine water van een golf, of weer terug in de wereld.
+void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& begin, bool op);
+
 /// De RIB van Maasgroep 18: het gas springt terug, en de motor kan schuin (scripts/gameplay/tender_mode.gd).
 class RibBoot : public Motorboot {
 public:
@@ -26,6 +29,7 @@ protected:
 	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
 	void houd_vast(const Vector3& p, double koers) override;
 	void til(double hoogte) override { rib.pos.y += hoogte; }
+	void op_golf(const Golfvlak& g, const Vector2& begin, bool op) override { kantel_mee(rib, g, begin, op); }
 	void waarden(Stand& s) const override;
 
 private:
@@ -60,6 +64,7 @@ protected:
 	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
 	void houd_vast(const Vector3& p, double koers) override;
 	void til(double hoogte) override { boot.pos.y += hoogte; }
+	void op_golf(const Golfvlak& g, const Vector2& begin, bool op) override { kantel_mee(boot, g, begin, op); }
 	void waarden(Stand& s) const override;
 	double afzetten() const override { return 450.0; }
 
@@ -86,6 +91,7 @@ protected:
 	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
 	void houd_vast(const Vector3& p, double koers) override;
 	void til(double hoogte) override { boot.pos.y += hoogte; }
+	void op_golf(const Golfvlak& g, const Vector2& begin, bool op) override;
 	void waarden(Stand& s) const override;
 
 private:

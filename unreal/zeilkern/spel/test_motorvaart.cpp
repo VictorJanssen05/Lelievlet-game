@@ -4,7 +4,7 @@
 #include <cstdio>
 
 #include "../boten/motorboten.h"
-#include "vlet_spel.h"
+#include "golfburen.h"
 
 using namespace vletspel;
 
@@ -28,6 +28,35 @@ static double rib_tegen_een_boot() {
 		if (rib.botsingen() > 0) in.gas = 0.0;
 	}
 	return rib.botsingen() > 0 ? diepst : 99.0;
+}
+
+/// Een boot vaart met 3 m/s langs, van west naar oost; de RIB ligt er 4 m naast, of kruist zijn spoor met vol gas.
+struct Deint { double hoog, scheef; };
+static Deint rib_op_golven(const Hekgolf& patroon, double gas, bool ander) {
+	const boten::Insteek water;
+	boten::RibBoot rib(water);
+	Hekgolf hek;
+	hek.neem_patroon(patroon);
+	zeil::EnvState env;
+	env.wind_speed = 0.01;
+	env.rebuild_waves();
+	rib.leg(0.0, gas > 0.0 ? 70.0 : 4.0, 0.0);      // boeg naar het noorden
+	rib.vast = false;
+	double laag = 9.0, hoog = -9.0, scheef = 0.0;
+	for (int i = 0; i < 60 * 25; i++) {
+		const double t = i / 60.0;
+		hek.volg(-25.0 + 3.0 * t, 0.0, 3.0, 0.0, t);
+		if (ander) rib.golf = golf_onder({&hek}, rib.plek(), rib.houding(), -0.75, 0.75, 0.75);
+		boten::MotorInvoer in;
+		in.gas = t > 7.0 ? gas : 0.0;
+		in.stuur = -3.0 * std::remainder(rib.koers(), 6.283185307);
+		rib.stap(in, true, 0.0, env, nullptr, zeil::Variant::lijst({}));
+		if (t < 3.0 || (gas > 0.0 && rib.plek().z > 25.0)) continue;      // eerst op gang, en alleen in de buurt van het spoor
+		laag = std::fmin(laag, rib.plek().y);
+		hoog = std::fmax(hoog, rib.plek().y);
+		scheef = std::fmax(scheef, 57.3 * std::acos(std::fmin(1.0, rib.houding().kolom(1).y)));
+	}
+	return {hoog - laag, scheef};
 }
 
 int test_motorvaart(VletSpel& s) {
@@ -161,6 +190,10 @@ int test_motorvaart(VletSpel& s) {
 	meld(voor > 0.9 && voor < 3.0 && top > 40.0, "RIB stuit op een smalle steiger (m ervoor, km per uur)", voor, top);
 	s.zet_start(-283.0, -351.0, 73.0);
 	meld(!s.te_voet() && s.aan_stuur() < 0, "RIB opnieuw beginnen is aan boord van de vlet", 0.0, 0.0);
+	const auto stil = rib_op_golven(s.hekgolf(), 0.0, false), langs = rib_op_golven(s.hekgolf(), 0.0, true), los = rib_op_golven(s.hekgolf(), 1.0, false), door = rib_op_golven(s.hekgolf(), 1.0, true);
+	meld(langs.hoog > stil.hoog + 0.03 && langs.hoog < 0.4 && langs.scheef < 15.0, "RIB deint als er een boot langs vaart (m op en neer, graden scheef)", langs.hoog, langs.scheef);
+	meld(door.hoog > los.hoog + 0.03 && door.hoog < 1.0 && door.scheef < 35.0, "RIB met vol gas door die golven (m op en neer, graden scheef)", door.hoog, door.scheef);
+	std::printf("       zonder die boot: stil %.3f m en %.1f graden, vol gas %.3f m en %.1f graden\n", stil.hoog, stil.scheef, los.hoog, los.scheef);
 	const double diep = rib_tegen_een_boot();
 	meld(diep < 0.15, "RIB vol gas tegen een boot: hij schuift er niet in (m)", diep, 0.0);
 	return mis;

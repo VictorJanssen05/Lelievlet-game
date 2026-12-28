@@ -6,6 +6,7 @@
 
 #include "../bron/baldur_physics.h"
 #include "../bron/boat_physics.h"
+#include "motorboten.h"
 #include "sleep.h"
 
 using namespace zeil;
@@ -123,6 +124,31 @@ template <class Boot> static bool sleep_vaart(const char* naam, double yaw, cons
 	return ergst < 0.02;
 }
 
+/// Schuin en hoger water van een andere boot: hij gaat precies zo ver omhoog en staat even schuin.
+static bool golf(const char* soort, const Variant& maten) {
+	const boten::Insteek water;
+	const double HOOG = 0.1, LANGS = 0.05, DWARS = 0.08;
+	double hoog = 0.0, dwars = 0.0, langs = 0.0;
+	for (const double maal : {-1.0, 1.0}) {      // eerst op vlak water
+		const auto boot = boten::maak_motorboot(soort, water, maten);
+		EnvState env;
+		env.wind_speed = 0.01;
+		env.rebuild_waves();
+		boot->leg(0.0, 0.0, 0.0);      // boeg naar het noorden, stuurboord naar het oosten
+		for (int i = 0; i < 60 * 30; i++) {
+			if (maal > 0.0) boot->golf = {HOOG, Vector2(DWARS, -LANGS)};
+			boot->stap({}, false, 0.0, env, nullptr, Variant::lijst({}));
+			env.sim_time += 1.0 / 60.0;
+		}
+		hoog += maal * boot->plek().y;
+		dwars += maal * boot->houding().kolom(2).y;
+		langs += maal * boot->houding().kolom(0).y;
+	}
+	const bool goed = absf(hoog - HOOG) < 0.01 && absf(dwars - DWARS) < 0.01 && absf(langs - LANGS) < 0.01;
+	std::printf("%s %s op een golf van 10 cm: %.1f cm omhoog, helling %.3f opzij en %.3f langs (water %.3f en %.3f)\n", goed ? "GOED" : "FOUT", soort, hoog * 100.0, dwars, langs, DWARS, LANGS);
+	return goed;
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const std::string map = argv[1];
@@ -132,5 +158,8 @@ int main(int argc, char** argv) {
 	for (const char* s : {"baldur", "whaly", "animal"}) goed = vaar<BaldurPhysics>(s, maten, goud) && goed;
 	goed = sleep_vaart<ThorPhysics>("thor", GD_PI * 0.5, map, maten, goud) && goed;
 	goed = sleep_vaart<BaldurPhysics>("baldur", 0.0, map, maten, goud) && goed;
+	goed = golf("rib", maten) && goed;
+	goed = golf("baldur", maten) && goed;
+	goed = golf("thor", maten) && goed;
 	return goed ? 0 : 1;
 }

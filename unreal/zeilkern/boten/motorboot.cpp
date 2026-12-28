@@ -45,7 +45,11 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 		if (s.length() > 0.0) trek.append(Variant::lijst({Vector3(0.3, 0.0, 0.0), Vector3(s.x, 0.0, s.y)}));
 	}
 	if (hoog) til(-plas->peil(begin.x, begin.z, env.sim_time));
+	const bool deint = golf.hoog != 0.0 || golf.helling.length() > 0.0;
+	const Vector2 van(begin.x, begin.z);
+	if (deint) op_golf(golf, van, false);
 	reken(bemand ? in : niets, bemand, env, vast ? nullptr : plas, vast ? Variant::lijst({}) : obstakels, trek);
+	if (deint) op_golf(golf, van, true);
 	if (botsingen() > toen) klap_ms = maxf(klap_ms, klap(v));
 	if (vast) houd_vast(vast_plek, vast_koers);
 	om_t = slaat_om() || plek().y < -2.0 ? om_t + STAP : 0.0;

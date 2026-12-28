@@ -72,6 +72,16 @@ void RibBoot::houd_buiten() {
 	raakte = raakt;
 }
 
+void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& begin, bool op) {
+	const double kant = op ? 1.0 : -1.0;
+	boot.pos.y += kant * (g.hoog + g.helling.dot(Vector2(boot.pos.x, boot.pos.z) - begin));
+	const double schuin = g.helling.length();
+	if (schuin < 1e-6) return;
+	const Basis draai(Vector3(-g.helling.y, 0.0, g.helling.x) / schuin, kant * std::atan(schuin));
+	boot.basis = (draai * boot.basis).orthonormalized();
+	boot.vel = draai * boot.vel;      // wie tegen een golf op vaart, duikt erin
+}
+
 void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant&) {
 	const double g = clampf(in.gas, -1.0, 1.0), s = clampf(in.stuur, -1.0, 1.0);
 	hendel = move_toward(hendel, g, STAP * (absf(g) > absf(hendel) ? 1.6 : 2.5));
@@ -170,6 +180,14 @@ void Sleepboot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDat
 	boot.trek = trek;
 	boot.obstacles = obstakels;
 	boot.step(env, plas, STAP);
+}
+
+void Sleepboot::op_golf(const Golfvlak& g, const Vector2& begin, bool op) {
+	const Vector3 v = boot.forward(), s = boot.starboard();
+	const double kant = op ? 1.0 : -1.0;
+	boot.heave += kant * (g.hoog + g.helling.dot(Vector2(boot.pos.x, boot.pos.z) - begin));
+	boot.pitch += kant * std::atan(g.helling.dot(Vector2(v.x, v.z)));
+	boot.roll += kant * std::atan(g.helling.dot(Vector2(s.x, s.z)));
 }
 
 void Sleepboot::houd_vast(const Vector3& p, double k) {
