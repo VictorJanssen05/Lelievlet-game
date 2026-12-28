@@ -145,6 +145,7 @@ private:
 	void onthoud() { if (zonder.empty()) zonder = nu; }
 	Botten nu, van, begin;                  // begin: hoe de nieuwe beweging begon
 	double tijd = 0.0, fase = 0.0, over = 1.0;
+	double keek = 0.0, keek_om = -9.0;      // rad en s: hoever hij opzij keek, en wanneer
 	int soort = -1;
 	std::shared_ptr<const Gebaren> gebaren;
 	Gewoonte gewoonte;
