@@ -65,6 +65,7 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	uit.roer = houding({Basis(t.roer_as, s.roer * t.maat.roer_max), t.roer});
 	uit.mast = houding(mast_stand(z.plat, g.mast_x));
 	uit.stagen = z.plat <= 0.0;
+	uit.zeil[0].gereefd = z.rif > 0.001 ? z.rif / g._heel_zeil().y : 0.0;
 	uit.schouw = &t == &tuigen[1];
 	uit.aan_stuurboord = s.wind > 0.0;      // de bemanning zit aan loef
 

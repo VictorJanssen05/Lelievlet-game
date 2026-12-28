@@ -40,6 +40,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
+| Rolrif: het doek om de giek, het stuk zeil erboven en de bindsels | `spel/vlet_rif.cpp`, tekenen in `Source/VletRif.cpp`, `gereedschap/bindsels.py` | `maak_rif`, `maak_rol`, `dikte`, `een_bindsel`, `TekenRif` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
@@ -345,6 +346,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kattenstaart, margriet en boterbloem: vorm | `gereedschap/grond/bloemen.py` (`Bron/groei_paars.glb`, `groei_wit.glb`, `groei_geel.glb`); kleur: `Python/plas/groei.py` | `kattenstaart`, `weidebloem`; `BLOEM` |
 | Riet: vorm van stengels, bladeren en pluimen | `gereedschap/grond/riet.py` (`Bron/groei_riet.glb`) | `pol`, `STENGELS` |
 | Riet: kleur | `LelievletUnreal/Content/Python/plas/groei.py` | `deel_kleur`, `RIET_CODE` |
+| Boomstammen in een rij rond de eilanden van de Kralingse Plas | plekken: `gereedschap/grond/boomstammen.py`; model: `gereedschap/meubels/boomstam.py`; neerzetten: `Python/plas/boomstammen.py` | `LIJNEN`, `leg`, `hoogste`; `verweer`; `boomstammen` |
+| Lijn met witte ballen om het zwemwater | `gereedschap/grond/zwemlijn.py`; neerzetten: `Python/plas/straat.py` | `LIJNEN`, `modellen` |
+| Strand en oever van de eilanden die vlak het water in lopen | `gereedschap/grond/strand.py` | `bij_strand`, `bij_eiland`, `ondiep` |
 | Houten beschoeiing: planken, palen en dekplank, op de plas en de vaarroute | plekken en modellen: `gereedschap/grond/beschoeiing.py`; neerzetten: `Python/plas/beschoeiing.py` | `model`, `stukken`; `beschoeiing` |
 | Struiken langs de waterkant, volle wilgen en elzen tot in het water, het eiland voor de Maasgroep | `gereedschap/grond/struiken.py` | `SOORTEN`, `plekken`; `KROON`, `kronen`; `EILAND`, `eiland`; `TONG`, `lage_rand` |
 | De Bootjes die in Harderhaven afgemeerd liggen | `Python/plas/neerzetten.py` | `havenvletten`, `_bootje` |

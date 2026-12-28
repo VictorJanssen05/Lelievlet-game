@@ -104,11 +104,11 @@ def zacht(assen):
     code = begin + ("float3 gras = Gk * (1.0 + (T - 0.5) * 1.3) * lerp(0.72, 1.28, saturate(V.g * 7.0 - 0.3)) * lerp(0.85, 1.12, s.n(p * 0.23));\n"
                     "float3 k = lerp(gras, Bk * lerp(0.8, 1.2, s.n(p * 0.6)), w.g);\n"
                     "k = lerp(k, Zk, w.b);\nk = lerp(k, Sk * lerp(0.85, 1.1, s.n(p * 0.35)), w.r);\n"
-                    "return k * lerp(0.5, 1.0, smoothstep(0.05, 0.40, P.y));")      # vlak boven het water is de grond nat en donker
+                    "return k * lerp(lerp(0.5, 0.62, w.b), 1.0, smoothstep(0.02, lerp(0.40, 0.13, w.b), P.y));")      # vlak boven het water is de grond nat en donker; op het strand een smalle rand
     vast(hlsl(m, code, vaste + kl + [("T", tint, "RGB"), ("V", groot, "RGB")], F3, 0), "", MP.MP_BASE_COLOR)
     code = begin + "return normalize(lerp(lerp(lerp(Gn, Bn, w.g), Zn, w.b), Sn, w.r));"
     vast(hlsl(m, code, vaste + no, F3, 400), "", MP.MP_NORMAL)
-    vast(hlsl(m, "return lerp(0.55, 0.92, smoothstep(0.05, 0.40, P.y));", [("P", p, "")], F1, 800), "", MP.MP_ROUGHNESS)
+    vast(hlsl(m, "return lerp(0.55, 0.92, smoothstep(0.02, lerp(0.40, 0.13, M.b), P.y));", [("P", p, ""), ("M", masker, "RGB")], F1, 800), "", MP.MP_ROUGHNESS)
     return bewaar(m)
 
 
