@@ -118,15 +118,15 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 	if (!Speler || !bGeladen) return Lijst;
 	Speler->GetViewportSize(Breed, Hoog);
 	if (Hoog < 1) return Lijst;
-	const auto Bord = [&](const std::string& Naam, uint32 Kleur, const Punt& Waar, double Boven)
+	const auto Bord = [&](const std::string& Naam, uint32 Kleur, const Punt& Waar, double Boven, bool bHeel = false)
 	{
 		FVector2D Op;
 		if (Naam.empty() || !Speler->ProjectWorldLocationToScreen(Plek(Waar) + FVector(0.0, 0.0, Boven * 100.0), Op, true)) return;      // achter de camera
-		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Kleur, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
+		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Kleur, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog, bHeel ? Breed * 1080.0 / Hoog : 0.0);
 		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
 	};
 	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(B.naam, Vloot()[B.vloot].scherm, Spel->naam_plek(B), 0.0);
 	for (const auto* Lopers : { &Spel->andere_lopers(), &Spel->klussers() })
-		for (const vletspel::AndereLoper& L : *Lopers) Bord(L.naam, L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG);
+		for (const vletspel::AndereLoper& L : *Lopers) Bord(L.naam, L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG, L.zegt);
 	return Lijst;
 }

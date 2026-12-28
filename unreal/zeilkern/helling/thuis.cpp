@@ -179,7 +179,8 @@ void Hulp::leef(size_t nr, double dt) {
 	h.doet = q.zit && h.zit > 0.0 ? Helper::ZIT : zwaait ? Helper::ZWAAIT : q.v > 0.0 ? Helper::LOOPT : Helper::STAAT;
 	if (q.v <= 0.0 || zwaait || h.rust > 0.0 || std::fabs(af) > 0.6) return;
 	const double stap = q.v * dt;
-	if (ver <= stap) {      // aan het eind blijft hij even staan
+	const bool boot = ver > stap && in_de_weg(h.p, {h.p.a + (doel.a - h.p.a) / ver * stap, h.p.d + (doel.d - h.p.d) / ver * stap});      // dan gaat hij weer terug
+	if (ver <= stap || boot) {      // aan het eind blijft hij even staan
 		h.terug = !h.terug;
 		h.rust = 2.5 + 8.0 * gril.randf();
 		return;

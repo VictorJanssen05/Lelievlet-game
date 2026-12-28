@@ -35,8 +35,9 @@ std::string Server::ruim_oude(const std::string& zelfde) {
 	for (const auto& [van, k] : klanten) {
 		if (!k.binnen || k.zelfde != zelfde) continue;
 		const int oud = van;
-		const Speler* s = zoek(id_van(oud));
+		Speler* s = zoek(id_van(oud));
 		const std::string naam = s ? s->naam : "";
+		if (s) s->beheerder = false;      // hij is zo terug, dus er hoeft geen ander de baas te worden
 		lijn.verbreek(oud);
 		weg(oud);
 		return naam;

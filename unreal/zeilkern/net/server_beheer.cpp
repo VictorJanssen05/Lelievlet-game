@@ -7,6 +7,13 @@ void Server::wens(const Wens& w) {
 	if (inst.race) leider.wens(w, spelers);
 }
 
+/// Wie het spel op de server opende is weg: wie er daarna het eerst bij kwam neemt het over, anders kan niemand de wedstrijd nog starten.
+void Server::nieuwe_baas() {
+	if (inst.stop_zonder_beheerder || spelers.empty()) return;
+	spelers.front().beheerder = true;
+	zeg(spelers.front().id, inst.race ? "Jij bent nu de baas: jij start de wedstrijd." : "Jij bent nu de baas: jij kiest de wind.");
+}
+
 void Server::zet_wind(const Wind& w) {
 	inst.wind = {std::clamp(w.bft, 0.0, 8.0), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
 	allen(pak_wind(inst.wind));

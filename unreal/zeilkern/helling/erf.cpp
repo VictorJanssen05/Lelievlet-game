@@ -9,7 +9,9 @@ namespace {
 constexpr double PI = 3.14159265358979323846;
 constexpr double HALF_B = 0.95, DRAAI_V = 0.45;           // m, halve breedte van de boot op de kar; rad/s
 constexpr Stand BINNEN = {8.7, -15.7, -PI * 0.5};         // hier komt een boot op de kar als je hem ophaalt
-constexpr double DUW[6][2] = {{-3.35, -0.4}, {-3.35, 0.45}, {-1.6, 1.4}, {-1.6, -1.4}, {0.6, 1.4}, {0.6, -1.4}};      // langs de voorkant, naar rechts
+constexpr double NAAR_BOOT = 0.9;      // rad
+constexpr double ACHTER_HEM = -3.35;   // m: hier sta je als hij geparkeerd is, tussen de boot en de muur
+constexpr double DUW[6][2] = {{-3.2, -0.36}, {-3.2, 0.36}, {-1.6, 1.4}, {-1.6, -1.4}, {0.6, 1.4}, {0.6, -1.4}};      // langs de voorkant, naar rechts
 double verschil(double van, double naar) { return std::remainder(naar - van, 2.0 * PI); }
 Plek schuin(const Stand& s, double langs, double opzij) {
 	const Plek f = voorkant(s.hoek);
@@ -92,9 +94,16 @@ Erf::Klaar Erf::schuif(double dt) {
 
 Plek Erf::duwplek(int i) const { return schuin(kar, DUW[std::min(i, 5)][0], DUW[std::min(i, 5)][1]); }
 
+Plek Erf::duwkijk(int i) const {
+	const Plek f = voorkant(kar.hoek), p = duwplek(i), recht = schuin(kar, DUW[std::min(i, 5)][0], 0.0);
+	if (i < 2) return f;
+	const double ver = std::hypot(recht.a - p.a, recht.d - p.d);
+	return {f.a * std::cos(NAAR_BOOT) + (recht.a - p.a) / ver * std::sin(NAAR_BOOT), f.d * std::cos(NAAR_BOOT) + (recht.d - p.d) / ver * std::sin(NAAR_BOOT)};
+}
+
 Plek Erf::eindplek(double& hoek) const {
 	hoek = schuift() ? naar.hoek : kar.hoek;
-	return schuift() ? schuin(naar, DUW[0][0], 0.0) : duwplek(0);
+	return schuift() ? schuin(naar, ACHTER_HEM, 0.0) : duwplek(0);
 }
 
 }  // namespace helling

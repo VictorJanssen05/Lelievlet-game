@@ -204,7 +204,7 @@ int test_helling(VletSpel& s, const std::string& map) {
 	meld(s.helling().bok[helling::VRIJE_PLEK].zichtbaar && std::hypot(plek().a - 9.6, plek().d + 12.4) < 0.05, "geparkeerd op plek 2, naast de reservevlet (a, d)", plek().a, plek().d);
 	const double kar_a = t.naar_terrein(s.helling().kar.plek.x, s.helling().kar.plek.z).a;
 	meld(std::fabs(kar_a - 20.9) < 0.01 && s.motorboten()[0].zichtbaar, "de kar staat weer in de helling en de RIB ligt terug", kar_a);
-	speel(20.0, niets, [&] { return s.andere_lopers().empty(); });
+	speel(35.0, niets, [&] { return s.andere_lopers().empty(); });
 	meld(s.andere_lopers().empty(), "de helpers zijn naar huis");
 	// de scouts aan wal: wie zit, zit op de bank, wie loopt, blijft op de kade of de steiger, en ze staan nooit in een muur
 	std::vector<Punt> eerst;

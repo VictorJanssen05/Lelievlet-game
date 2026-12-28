@@ -201,7 +201,7 @@ USTRUCT()
 struct FVletSluis
 {
 	GENERATED_BODY()
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;      // per kant van een sluis acht
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;      // per kant van een sluis tien
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Stof;   // steen en hout, nat tot aan het water
 	TArray<int32> StofNr;                                            // welk peil bij die stof hoort
 	TArray<FLinearColor> Peil;                                       // van elke kant, en daarna van elke kolk

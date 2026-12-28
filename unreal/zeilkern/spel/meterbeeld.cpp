@@ -68,6 +68,7 @@ void bij_sluis(Doek& d, const Meters& m, const MeterVraag& v) {
 	if (!m.sleper.empty()) lijst.push_back({"Je hangt aan de " + m.sleper + ". Los" + houd(VASTMAKEN), GROEN});
 	else if (!m.lijnen.empty()) lijst.push_back({m.lijnen + (m.lijn_toets == 0 ? "" : std::string(": houd ") + (m.lijn_toets > 0 ? toets(v, GROOT_VIER, "RB") : toets(v, GROOT_AAN, "RT")) + " vast"), m.lijn_toets == 0 ? GROEN : GEEL});
 	else if (m.vast != 0) lijst.push_back({"Je ligt vast. Los" + houd(VASTMAKEN), GROEN});
+	else if (m.wil_tip != 0) lijst.push_back({(m.wil_tip > 0 ? "Hang je stootwillen buiten" : "Haal je stootwillen binnen") + houd(STOOTWILLEN), BLAUW});
 	else if (m.kan_vast != 0) lijst.push_back({std::string("Vastmaken: druk op ") + toets(v, VASTMAKEN, "X"), BLAUW});
 	else if (!m.brug.empty()) lijst.push_back({m.brug, GEEL});
 	const size_t van = d.uit.size();
@@ -251,8 +252,9 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD);
 	else if (m.aan_de_grond && m.vast == 0) let_op(m.zwaard > 0.5 && !v.les ? "Je ligt aan de wal. Zwaard omhoog: " + toets(v, ZWAARD_OP_NEER, "B") : "Je ligt aan de wal", GEEL);
 	if (m.water_kg > 1.0 && !m.vol) let_op(m.hoost ? std::string("Aan het hozen") : v.controller ? "Water in de boot. Hozen: houd " + pad_naam(PAD_L3) + " vast" : "Water in de boot. Hozen: druk op " + toets_naam(HOZEN), GEEL);
-	if (const std::string t = v.les || m.vol ? "" : zeiltip_tekst(m, v); !t.empty()) let_op(t, m.zeiltip == ZeilTip::HELLING ? ROOD : GEEL);
-	if (m.fok_bak && m.zeiltip != ZeilTip::IN_WIND_LINKS && m.zeiltip != ZeilTip::IN_WIND_RECHTS) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
+	const bool in_wind = m.zeiltip == ZeilTip::IN_WIND_LINKS || m.zeiltip == ZeilTip::IN_WIND_RECHTS;      // die staat er ook in een parkoers
+	if (const std::string t = (v.les && !in_wind) || m.vol ? "" : zeiltip_tekst(m, v); !t.empty()) let_op(t, m.zeiltip == ZeilTip::HELLING ? ROOD : GEEL);
+	if (m.fok_bak && !in_wind) let_op(std::string("Fok staat bak: druk op ") + toets(v, FOK_OVER, "A"), GEEL);
 	if (!m.sleper.empty()) let_op("Je hangt aan de " + m.sleper + ". " + los, GROEN);
 	else if (m.vast != 0) let_op(m.vast == 3 ? (v.controller ? "Je ligt voor anker. Ophalen: houd " + pad_naam(PAD_L3) + " vast" : "Je ligt voor anker. Ophalen: druk op " + toets_naam(VASTMAKEN)) : m.vast == 2 ? "Vast aan de paal. Los: druk op " + negen : "Je ligt vast. " + los, GROEN);
 	else if (m.kan_vast != 0 && !v.les) let_op(std::string(m.kan_vast == 2 ? "Lijn om de paal" : "Vastmaken") + ": druk op " + negen, BLAUW);

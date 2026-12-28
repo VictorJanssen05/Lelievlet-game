@@ -40,6 +40,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
+| Rolrif: het doek om de giek, het stuk zeil erboven en de bindsels | `spel/vlet_rif.cpp`, tekenen in `Source/VletRif.cpp`, `gereedschap/bindsels.py` | `maak_rif`, `maak_rol`, `dikte`, `een_bindsel`, `TekenRif` |
 | Gestreken zeilen opgedoekt, met zeilbandjes | `spel/opdoek.h`, `spel/vlet_opdoek.cpp` | `dicht`, `groot`, `fok`, `maak_banden` |
 | Schoten van het blok door de hand naar de vloer | `spel/vlet_schoot.cpp`, tekenen in `Source/VletSchoot.cpp` | `maak_schoten`, `bocht`, `VLOER`, `TekenSchoten` |
 | Waar de zeilen vastzitten: gaffel, voorstag, leuvers, bindsels om mast en giek | `spel/doekrand.h`, `spel/vlet_doek.cpp`, `gereedschap/doekrand.py`, `gereedschap/bindsels.py` | `onder_gaffel`, `voorlijk`, `rijglijn`, `maak_leuvers`, `langs_stag`, `leuver`, `marllijn`, `om_de_mast`, `om_de_giek` |
@@ -156,8 +157,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `kies_eerste`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: een spel ingaan of openen, en wat je ziet als dat niet lukt | `spel/samen_poging.cpp`; wie moet bijwerken: `net/afspraken.cpp` | `ga`, `openen`, `werk`, `mislukt`, `teken_mislukt`, `teken_geen_spel`; `versie_zin`, `andere_versie` in `net/zoeker.h` |
-| Samen zeilen: wie het spel opende stopt ermee, de vraag vooraf en wat de anderen zien | `spel/samen_stoppen.cpp`; bij de anderen `net/klant.cpp` | `stopt_voor_iedereen`, `teken_stoppen`; `verder` |
+| Samen zeilen: wie het spel opende stopt ermee, de vraag vooraf en wat de anderen zien | `spel/samen_stoppen.cpp`; bij de anderen `net/klant.cpp` | `stopt_voor_iedereen`, `weg_en_dan`, `teken_stoppen`; `verder` |
 | Samen zeilen: waar een ander is, hoe ver en welke kant op; op het kaartje | `spel/samen_waar.cpp`, `spel/vlet_minikaart.cpp` | `waar`, `waar_is`, `hier` |
+| Samen zeilen: wie de baas wordt als de vorige weggaat, en hoe lang een wedstrijd op de laatsten wacht | `net/server_beheer.cpp`, `net/wedloop.cpp`, `net/wedloop.h` | `nieuwe_baas`; `stap`; `NA_EERSTE`, `NAKOMER` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
 | Samen zeilen: boten, motorboten en sluizen van anderen, het stuur overnemen | `spel/samen_anderen.cpp` | `kijk`, `maak_boten`, `hinder`, `vraag_motor`, `volg_motorboten`, `vrije_rib`, `nieuwe_sluizen` |
 | Samen zeilen: wie er loopt, ook aan dek van een schip dat vaart, en wie er op een sluisdeur staat | `spel/samen_lopers.cpp` | `mijn_loper`, `maak_lopers`, `op_plank` |
@@ -165,6 +167,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Samen zeilen: de helling en de loods delen, wie de kar heeft | `spel/samen_kar.cpp`, op de server `net/server_spullen.cpp` (`neem_kar`) | `volg_kar`, `meld_kar`, `motor_staat` |
 | Andere mensen te voet tekenen: spelers, helpers, klussers, en hoe vaak ze een nieuwe huid krijgen | `Source/VletLopers.cpp` | `TekenLopers`, `Tempo` |
 | Een mens met skelet: maken, botten zetten, delen verbergen, terugval zonder skelet | `Source/VletMens.cpp`, inlezen `Python/plas/mensen.py` | `LeesMens`, `MaakMens`, `BeweegMens`, `ToonMensdeel`, `lees_in` |
+| Wie de kar over het erf duwt: handen tegen de boot, wie waar staat, en scouts die voor de boot opzij gaan | `spel/duwers.cpp`, `helling/erf.cpp`, `helling/hulp.cpp` | `duw_vast`, `zoek_hout`, `duwplek`, `duwkijk`, `in_de_weg`, `opzij`; test `spel/test_loods.cpp` met `spel/test_duwers.h` |
 | Gereedschap in de hand van klussende scouts en andere spelers, precies op de romp of het hout | `spel/klusser_hand.cpp`, de modellen uit `gereedschap/export/klussen.gd` | `geef_in_hand`, `romp_voor`, `hout_voor`, `zoek_hoogte`; test `spel/test_loods.cpp` |
 | Samen zeilen: de wedstrijd tegen elkaar | `spel/samen_race.cpp`, op de server `net/wedloop.cpp` | `leg_race`, `race_stap` |
 | Samen zeilen: in je eigen vlet, en hoe die van een ander eruitziet | `spel/samen_pas.cpp`, `spel/uiterlijk.h` | `in_eigen`, `kies_boot`, `passen` |
@@ -186,6 +189,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Beheerpagina: inloggen, wie erbij mag | `server/beheer_web.cpp` | `eigen_netwerk`, `log_in`, `opdracht` |
 | Welke namen niet mogen | `net/naam_filter.cpp`, woorden in `data/naamfilter/*.txt` | `oordeel`, `ongepast`, `onzin` |
 | Aftellen, stand en uitwijken van de computerboten | `wedstrijd/race.cpp`, uitwijken in `wedstrijd/uitwijken.cpp` | `stap`, `laat_wijken`, `stand` |
+| Voorsprong in een wedstrijd: de computerboten starten later | `wedstrijd/race_route.cpp`, kiezen in `spel/baan_scherm.cpp` (`VOORSPRONG`) | `stuur` |
 | Route van een computerboot: starten, boeien, opnieuw na een misser | `wedstrijd/race_route.cpp` | `stuur`, `over_een_boeg`, `punten`, `keren` |
 | Waar de wedstrijdbanen liggen | `wedstrijd/race_baan.cpp` | `race_baan`, `kruisbaan`, `rondje` |
 | Wie voorrang heeft, en of je het goed deed | `wedstrijd/voorrang.cpp` | `beslis`, `kijk` |
@@ -218,7 +222,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
-| In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
+| In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
@@ -238,6 +242,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluis: deuren en schuiven als model | `gereedschap/sluis/deuren.py` | `blad`, `schuif` |
 | Sluis: kolkmuren, touwen, ladders, bolders | `gereedschap/sluis/kolk.py` | `muren`, `touwen`, `ladders` |
 | Sluis: kades, seinen, steigers, masten, reddingsboei | `gereedschap/sluis/kade.py` | `kades`, `lampen`, `steiger` |
+| Bergsluis: de duwstang uit de witte kast die een deur open en dicht duwt | `gereedschap/sluis/bergkade.py`, `spel/vlet_sluis.cpp` | `stang`, `STANG_UIT`, `sluisdeuren` |
+| Kralingseverlaat: de witte cilinders die de deuren duwen | `gereedschap/sluis/kade.py`, `spel/vlet_sluis.cpp` | `cilinder`, `cilindervoeten`; `STANG_UIT`, `sluisdeuren` |
+| Tegels op de kades en het terras van de sluizen, geen twee even licht | `Python/plas/sluis.py` | `TEGELS`, `stof` |
+| Tuin van het sluishuis en het groene prieel naast de Langepadbrug | `gereedschap/sluis/tuin.py`, struiken in `gereedschap/sluis/heesters.py` | `tuin`, `schuur`, `vlonder`, `prieel`, `talud`; `TUIN`, `HAAG` |
+| Bergsluis: het betegelde erf om het huisje, en gras tot aan de kade | `gereedschap/sluis/bergkade.py`, `gereedschap/sluis/grondkaart.py` | `erf`, `HELLING`; `vlakken` |
 | Bergsluis: lichtmasten, leuningen, witte kasten van de deuren, bedieningshuisje | `gereedschap/sluis/bergkade.py` | `MASTEN`, `KAST`, `KOP`, `H0` |
 | Sluis: sluishuis, bedieningshuisje, kas, bloembakken | `gereedschap/sluis/huis.py`, `gereedschap/sluis/huisjes.py` | `huis`, `bedieningshuisje`, `kas` |
 | Bergsluis: kademuren ervoor en erachter, wachtplaatsen in het water, geleiding naar de deuren | `gereedschap/sluis/voorhaven.py` | `MUREN`, `WACHTPLAATSEN`, `GELEIDING`, `balken`, `hekwerk`, `botsen` |

@@ -14,10 +14,12 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "sluis"))
 from brug import oeverlijnen      # noqa: E402
 from maat import BRON, TOT, sluizen      # noqa: E402
+from tuin import PRIEEL      # noqa: E402
 
 MUUR = 1.25                    # m: tot hier is het achter de voorkant van de muur; daar liggen de dekstenen en de nis van de deur
 DIEP = -2.6                    # m
 IN_MUUR, ZAK = 0.43, 0.45      # m: zo ver achter de voorkant is de muur zeker dicht; m onder de kade
+ACHTER_PRIEEL = (51.6, -12.6, 2.2)      # langs, dwars en hoogte (m)
 STAM = 0.8                     # m: zo ver achter de kade staat een boom minstens
 STROOK, ONDER_GRAS = 2.1, 0.25      # m: zo breed is de strook gras achter de beschoeiing, en zo hoog boven het water mag de grond eronder komen
 
@@ -117,11 +119,20 @@ def bomen(sl):
                 assert tekst.count(oud) == 1, oud
                 tekst = tekst.replace(oud, nieuw)
                 tel += 1
+    kralingen = sl[0].godot()
+    for t in json.loads(tekst)["bomen"]:      # de boom op de plek van het prieel naast de Langepadbrug gaat naar de oever erachter
+        v = np.array([t[1], t[3]]) - kralingen.a
+        if max(abs(v @ kralingen.r - PRIEEL[0][0]), abs(v @ kralingen.q - PRIEEL[0][1])) < PRIEEL[1] + 1.5:
+            x, z = kralingen.a + kralingen.r * ACHTER_PRIEEL[0] + kralingen.q * ACHTER_PRIEEL[1]
+            oud, nieuw = (json.dumps(r, separators=(",", ":")) for r in (t, [t[0], round(float(x), 2), ACHTER_PRIEEL[2], round(float(z), 2)] + t[4:]))
+            assert tekst.count(oud) == 1, oud
+            tekst = tekst.replace(oud, nieuw)
+            tel += 1
     if tel:
         with open(pad + ".nieuw", "w", encoding="utf-8", newline="") as f:
             f.write(tekst)
         os.replace(pad + ".nieuw", pad)
-        print("%d bomen van de kade" % tel)
+        print("%d bomen verzet" % tel)
 
 
 def main():

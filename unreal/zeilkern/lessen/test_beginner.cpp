@@ -1,5 +1,5 @@
-// Vaart de lessen van WSA 1 en 2 als een kind dat precies doet wat de instructeur zegt, en verder naar het doel stuurt. Komt dat
-// kind niet aan het eind, dan klopt de uitleg niet.   test_beginner <map van het spel> <niveau 1-2 of les, bv. W1-05>
+// Vaart de lessen van WSA 1, 2 en 3 als een kind dat precies doet wat de instructeur zegt, en verder naar het doel stuurt. Komt dat
+// kind niet aan het eind, dan klopt de uitleg niet.   test_beginner <map van het spel> <niveau 1-3 of les, bv. W1-05>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -48,6 +48,7 @@ public:
 			inp["jib_mode"] = bak ? "bak" : "normal";
 		}
 		if (hoort("{groot_strijk}")) inp["main_hoist"] = o.soort == "hijs" ? 1.0 : 0.0;
+		if (hoort("{fok_strijk}")) inp["jib_hoist"] = 0.0;
 		if (hoort("links") || hoort("rechts")) return hoort("rechts") ? 1.0 : -1.0;
 		if (hoort("rechtdoor") || hoort("Houd deze")) return 0.0;
 		const double afvallen = s.rel < 0.0 ? -1.0 : 1.0;
@@ -120,6 +121,9 @@ static bool vaar(const std::string& spel, const Variant& l, const Variant& oorza
 	return false;
 }
 
+/// In deze lessen van WSA 3 zwijgt de instructeur met opzet: wat je moet doen, leerde je in WSA 1 en 2.
+static bool moet_je_kunnen(const std::string& id) { return id == "W3-02" || id == "W3-05" || id == "W3-06" || id == "W3-EX"; }
+
 int main(int argc, char** argv) {
 	if (argc < 3) return 2;
 	const std::string spel = argv[1], welke = argv[2];
@@ -130,9 +134,9 @@ int main(int argc, char** argv) {
 		return 2;
 	}
 	int mis = 0;
-	for (int n = 1; n <= 2; n++)
+	for (int n = 1; n <= 3; n++)
 		for (const Variant& l : lijn.lessen_van(n))
-			if (l.has("opdrachten") && (welke == std::to_string(n) || welke == tekst(l["id"]))) mis += !vaar(spel, l, lijn.oorzaken);
+			if (l.has("opdrachten") && ((welke == std::to_string(n) && !moet_je_kunnen(tekst(l["id"]))) || welke == tekst(l["id"]))) mis += !vaar(spel, l, lijn.oorzaken);
 	std::printf("Klaar, %d fout\n", mis);
 	return mis > 0;
 }

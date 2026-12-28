@@ -246,14 +246,15 @@ void Lijf::houd(double f, const std::array<double, 3> (&handen)[2], const std::v
 	oud = true;
 }
 
-double Lijf::werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links) {
+double Lijf::werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links, double f) {
 	if (scharnier.empty() || !arm[1].er) return 0.0;
 	Verzet v;
 	for (int kant = 0; kant < 2; kant++) {
 		const P3 e = enkel_in(nu, kant);
 		std::copy(e.begin(), e.end(), v.enkel[kant]);
 	}
-	v.hand[1].f = over * over * (3.0 - 2.0 * over);
+	const double hoe = f >= 0.0 ? std::fmin(1.0, f) : over;
+	v.hand[1].f = hoe * hoe * (3.0 - 2.0 * hoe);
 	v.hand[1].plek = rechts;
 	if (links && arm[0].er) v.hand[0] = {v.hand[1].f, *links};
 	nu = verzet(nu, v);

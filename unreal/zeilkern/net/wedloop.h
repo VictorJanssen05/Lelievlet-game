@@ -11,11 +11,13 @@ class WedloopLeider {
 public:
 	static constexpr double UITSLAG_S = 25.0;      // s de uitslag laten zien, dan de volgende ronde
 	static constexpr double MAX_DUUR = 1200.0;     // s na de toeter: wie dan niet binnen is, telt niet mee
+	static constexpr double NA_EERSTE = 300.0;     // s na de eerste binnenkomst: zo lang wachten we nog op de rest
 	static constexpr double NAKOMER = 60.0;        // s na de toeter: wie dan nog binnenkomt mag nog mee
 	static constexpr int BANEN = 3;                // wedstrijd::RaceSoort
 
 	Wedloop stand;
 	bool anders = true;                            // rondsturen
+	std::string zin;                               // iets om tegen iedereen te zeggen
 
 	/// Nieuwe ronde: iedereen in het startvak.
 	void opnieuw(const std::vector<Speler>& spelers);
@@ -29,7 +31,7 @@ public:
 	void stap(double t, const std::vector<Speler>& spelers);
 
 private:
-	double eind_t = 0.0;
+	double eind_t = 0.0, eerste_t = -1.0;          // eerste_t: toen de eerste binnenkwam, of -1
 	bool start_nu = false;
 	std::map<int, double> nog;                     // m tot het volgende doel
 	Wedloop::Vaarder* zoek(int id);

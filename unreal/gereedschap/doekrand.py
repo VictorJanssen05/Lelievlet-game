@@ -61,14 +61,14 @@ def leuver():
             staaf(np.vstack([boog(OOG, -0.008, 0.0065, -90, 90, 9), boog(huis, -0.008, 0.0065, 90, 270, 9)]), 0.0026, True)]
 
 
-def op_de_lijst():
+def op_de_lijst(naam):
     """Het level bouwt wat in scene.json staat."""
     pad = os.path.join(BRON, "scene.json")
     with open(pad, encoding="utf-8") as f:
         s = f.read()
-    if '"vlet_leuver"' not in s:
+    if '"%s"' % naam not in s:
         with open(pad, "w", encoding="utf-8", newline="\n") as f:
-            f.write(s.replace('"vlet_lijn":["vlet_lijn"]', '"vlet_leuver":["vlet_leuver"],"vlet_lijn":["vlet_lijn"]', 1))
+            f.write(s.replace('"vlet_lijn":["vlet_lijn"]', '"%s":["%s"],"vlet_lijn":["vlet_lijn"]' % (naam, naam), 1))
 
 
 def marllijn(naam, vak, nr, half):
@@ -107,7 +107,7 @@ if __name__ == "__main__":
         POSITION=erbij(j, d, np.concatenate(punten), "VEC3", 34962), NORMAL=erbij(j, d, np.concatenate(normalen), "VEC3", 34962),
         TEXCOORD_0=erbij(j, d, np.zeros((sum(map(len, punten)), 2)), "VEC2", 34962)), indices=erbij(j, d, np.concatenate(hoeken).reshape(-1, 1), "SCALAR", 34963))])]
     schrijf(os.path.join(BRON, "vlet_leuver.glb"), j, d)
-    op_de_lijst()
+    op_de_lijst("vlet_leuver")
     print("leuver:", sum(map(len, hoeken)) // 3, "driehoeken")
     marllijn("vlet_gaffel", "lijn_16", 0, 0.0235)
     marllijn("schouw_gaffel", "lijn_11", 1, 0.025)

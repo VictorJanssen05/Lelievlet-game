@@ -3,6 +3,7 @@
 
 #include <cstdlib>
 #include <iterator>
+#include <utility>
 
 #include "../wedstrijd/race_baan.h"
 #include "gebied.h"
@@ -45,6 +46,7 @@ void SamenKeuze::lees(const std::string& r) {
 void SamenScherm::naar(Wat w, int eerste_knop) {
 	wat = w;
 	t = 0.0;
+	if (w != STOPPEN) daarna = nullptr;
 	veld = NIETS;
 	knoppen.nieuw(eerste_knop);
 	if (w == LIJST && !zoeker.bezig()) zoeker.begin(spel.nu());
@@ -222,7 +224,10 @@ void SamenScherm::doe(int id) {
 			[[fallthrough]];
 		case TOCH_WEG:
 			spel.weg("");
-			open();
+			if (const auto dan = std::exchange(daarna, nullptr)) {
+				dicht();
+				dan();
+			} else open();
 			break;
 		case START:
 			spel.klant.wens({net::Wens::RACE_START, 0, 0.0, 0.0, 0});

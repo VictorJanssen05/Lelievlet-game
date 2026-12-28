@@ -69,12 +69,50 @@ static double aan_de_mast(VletSpel& s, size_t rij) {
 	return ergst;
 }
 
+/// Drie slagen rif: de rol ligt dicht om de giek, het zeil erboven houdt zijn ware grootte, en de bindsels zitten bij hun oog.
+template <class Kijk>
+static void met_een_rif(const std::string& spel, const Kijk& kijk) {
+	VletSpel s;
+	s.laad([&](const char* n) { return lees_los(spel, n); });
+	s.zet_boot(3);
+	kijk(!s.rif_rol().er && s.zeil(0).gereefd == 0.0, "zonder rif ligt er niets om de giek, m doek", s.rif_rol().m);
+	for (int i = 0; i < 1500; i++) {
+		Invoer in;
+		in.automaat = true;
+		in.koers_doel = 80.0;
+		in.rif_stap = i == 5 ? 3 : 0;
+		s.verder(1.0 / 60.0, in);
+	}
+	const RifRol& r = s.rif_rol();
+	double dun = 9.0, dik = 0.0, binnen = 0.0;
+	for (size_t i = 0; i < r.doek.punten.size(); i++) {
+		const Punt &p = r.doek.punten[i], &n = r.doek.normalen[i];
+		const double d = std::hypot(static_cast<double>(p.y), static_cast<double>(p.z));
+		dik = std::fmax(dik, d);
+		if (d > 0.025) dun = std::fmin(dun, d);
+		if (d > 0.025 && p.x < -0.2 && p.x > -2.0) binnen = std::fmin(binnen, n.y * p.y + n.z * p.z);
+	}
+	kijk(r.er && r.m > 0.6 && r.m < 0.8, "drie slagen rif is ongeveer 0,7 m doek", r.m);
+	kijk(dun > 0.031 && dik < 0.070 && binnen >= 0.0, "de rol ligt om de giek, dikste punt in m", dik);
+	const std::vector<float> uv = rif::uv(s.zeilvorm(0), 0, s.zeil(0).gereefd);
+	const std::vector<Punt>& p = s.zeil(0).punten;
+	const size_t rij = 19, top = p.size() - rij, onder = 2 * rij;      // de onderste rijen liggen in de rol
+	const double maat = 4.58;      // m: zo groot is het plaatje (gereedschap/zeildoek.py)
+	const double echt = std::hypot(static_cast<double>(p[top].x - p[onder].x), static_cast<double>(p[top].y - p[onder].y), static_cast<double>(p[top].z - p[onder].z));
+	const double op_doek = (uv[onder * 2 + 1] - uv[top * 2 + 1]) * maat;
+	kijk(std::fabs(echt / op_doek - 1.0) < 0.02, "het zeil boven de rol is niet uitgerekt of ingedrukt, verhouding", echt / op_doek);
+	int over = 0;
+	for (const Houding& h : r.bindsels) over += h.zichtbaar;
+	kijk(over == 7, "drie bindsels zitten in de rol en zeven erboven", over);
+}
+
 int test_doek(const std::string& spel) {
 	int mis = 0;
 	const auto kijk = [&](bool goed, const char* wat, double w) {
 		if (!goed) mis++;
 		std::printf("%s zeildoek: %s (%.3f)\n", goed ? "[GOED]" : "[FOUT]", wat, w);
 	};
+	met_een_rif(spel, kijk);
 	for (const int boot : {3, 6}) {      // een vlet en een schouw
 		VletSpel s;
 		s.laad([&](const char* n) { return lees_los(spel, n); });

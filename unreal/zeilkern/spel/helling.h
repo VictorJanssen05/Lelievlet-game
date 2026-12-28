@@ -1,6 +1,7 @@
 // De botenhelling en de botenloods in het spel: de kar, het touw, wie er helpt, en de deuren. De regels staan in helling/. Wat er met de boot gebeurt
 // staat in vlet_helling.cpp, wat de speler doet in helling_doen.cpp, wat je ziet in helling_beeld.cpp.
 #pragma once
+#include <array>
 #include <map>
 
 #include "../helling/erf.h"
@@ -120,6 +121,13 @@ private:
 	void tips();
 	// helling_beeld.cpp
 	void pak_vast(Lijf& l, int plaats, const Vector3& voeten, double koers);
+	struct Tegen { double f = 0.0; std::array<double, 3> hand[2]{}; };      // hoe ver zijn handen er zijn, en waar
+	std::map<const Lijf*, Tegen> tegen;
+	struct Hout { bool gezocht = false, er = false; Vector3 hand[2]; };      // waar de handen van iemand op deze plaats komen, in de assen van de boot
+	std::array<Hout, helling::DUWERS + 1> hout;
+	bool zocht = false;
+	void zoek_hout(int plaats, const Stand3& boot_stand);
+	void duw_vast(double dt, Lijf& l, int plaats, const Vector3& voeten, double koers, const Stand3& boot_stand);      // duwers.cpp
 	void maak_touw(const Stand3& kar_stand, double kar_d);
 	void zet_mij(double dt, const Toen& mix);
 	Lijf& lijf_van(size_t i);              // scout i, elk met zijn eigen tempo

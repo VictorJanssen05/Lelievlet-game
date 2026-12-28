@@ -227,22 +227,14 @@ void VletSpel::Binnen::SluisGast::maak(AndereBoot& uit, double t, double dt) con
 	b.maak_ander(uit, s, tuig, {{0.0, 0.0}, plat});
 	b.stuur_ander(uit, s.roer, dt);
 	uit.sleeplijn.clear();
-	if (doet != WACHT && doet != LIGT) return;
+	if (doet == LIGT) b.kolk_lijnen(uit.sleeplijn, stand(uit.boot), tuig);
+	if (doet != WACHT) return;
 	const Vector2 v(std::cos(s.yaw), -std::sin(s.yaw)), dwars = Vector2(-v.y, v.x) * muur;      // naar de wal toe
 	const Basis om = draai_y(s.yaw).inverse();
 	const Vector3 hier(s.plek.x, s.hoogte, s.plek.y);
 	for (const Vector3& oog : {tuig.boeg, tuig.hek_oog}) {
-		const Vector2 q = s.plek + v * oog.x + dwars * (doet == LIGT ? 0.98 : 1.15);
-		const Vector2 rand = doet == LIGT ? q : q + v * (oog.x > 0.0 ? -1.2 : 1.2);
-		Vector3 wal(rand.x, s.hoogte + 0.45, rand.y);
-		if (doet == LIGT) {
-			const Vector3 bolder = b.plas.route->sluizen.bolder(q - dwars * 0.3);
-			wal = Vector3(0.0, route::Sluizen::KADE[nr] + 0.02, 0.0);
-			const Vector2 r = sluis().r, voor = q + r * (Vector2(bolder.x, bolder.z) - q).dot(r);      // recht voor de bolder over de rand
-			wal.x = voor.x;
-			wal.z = voor.y;
-			maak_lijn(uit.sleeplijn, om * (wal - hier), om * (bolder - hier), 0.008);
-		}
+		const Vector2 rand = s.plek + v * (oog.x + (oog.x > 0.0 ? -1.2 : 1.2)) + dwars * 1.15;
+		const Vector3 wal(rand.x, s.hoogte + 0.45, rand.y);
 		maak_lijn(uit.sleeplijn, oog, om * (wal - hier), 0.008);
 	}
 }

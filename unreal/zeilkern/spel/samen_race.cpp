@@ -47,6 +47,9 @@ void VletSpel::Binnen::Samen::race_beeld() {
 	const bool wacht = w.fase == net::Wedloop::WACHT || w.fase == net::Wedloop::AFTELLEN;
 	const bool anders = w.soort != race_soort || b.env.wind_base_from != race_van || b.windkracht != race_bft;
 	if (w.ronde != race_ronde || (wacht && anders)) leg_race();
+	// de vorige baas ging weg en nu ben jij het: dan komt de startknop vanzelf in beeld
+	if (beheerder() && !was_baas && w.zelf_start && w.fase == net::Wedloop::WACHT && scherm.wat == SamenScherm::DICHT) scherm.open();
+	was_baas = beheerder();
 	if (!b.baan.samen) return;
 	BaanSpel::Samen& s = *b.baan.samen;
 	s.start_t = w.start_t;
@@ -54,6 +57,7 @@ void VletSpel::Binnen::Samen::race_beeld() {
 	s.wacht = beheerder() ? "Druk op Start als iedereen er is" : "Wacht op de start";
 	s.stand.clear();
 	const net::Speler* ik = klant.ik();
+	s.kijker = std::none_of(w.vaarders.begin(), w.vaarders.end(), [&](const net::Wedloop::Vaarder& v) { return v.id == klant.welkom.id; });
 	for (const net::Wedloop::Vaarder& v : w.vaarders) {
 		const net::Speler* p = klant.zoek(v.id);
 		s.stand.push_back({v.naam, p && p->boot < b.vloot->aantal ? (*b.vloot)[p->boot].scherm : kleur::DIM, v.tijd, ik && v.id == ik->id, v.gestopt});
@@ -95,9 +99,7 @@ void VletSpel::Binnen::Samen::race_stap(bool klap) {
 	if (s.fase != BaanSpel::Samen::VAREN) return;
 	if (!getoeterd && b.env.sim_time >= s.start_t) {
 		getoeterd = true;
-		const auto& mee = klant.wedloop.vaarders;
-		const bool doe_mee = std::any_of(mee.begin(), mee.end(), [&](const net::Wedloop::Vaarder& v) { return v.id == klant.welkom.id; });
-		if (!doe_mee) b.baan.zeg("let_op", "Deze wedstrijd is al bezig. Bij de volgende ronde doe je mee.");
+		if (s.kijker) b.baan.zeg("let_op", "Deze wedstrijd is al bezig. Bij de volgende ronde doe je mee.");
 		else if (b.env.sim_time - s.start_t > LAAT) b.baan.zeg("let_op", "De start is al geweest. Vaar snel over de startlijn!");
 		else b.baan.zeg("goed", "Start! Vaar over de startlijn.");
 	}

@@ -162,9 +162,33 @@ void sluis() {
 	for (int i = 0; i < ALLEN; i++) gelijk = gelijk && std::fabs(deur(i, 1).kolk - deur(EVA, 1).kolk) < 0.03 && !deur(i, 1).groen;
 	w.kijk(gelijk && deur(EVA, 1).kolk > 0.2, "twee drukken tegelijk: bij alle acht gaan dezelfde deuren dicht, het water staat op " + getal(deur(EVA, 1).kolk) + " m");
 	w.loop(26.0);
+	in(EVA).vastmaken = in(FINN).vastmaken = true;
+	int lijnen = 0;
+	w.tot(6.0, [&] {
+		lijnen = 0;
+		for (const char* wie : {"Eva", "Finn"}) if (const AndereBoot* q = w.boot(HANNA, wie)) lijnen += static_cast<int>(q->sleeplijn.size());
+		return lijnen == 8;
+	});
+	w.kijk(s(EVA).meters().vast == 1 && s(FINN).meters().vast == 1 && lijnen == 8, "Hanna ziet de lijnen van allebei om de bolders, " + std::to_string(lijnen) + " stukken");
 	const double hoog = s(EVA).boot().plek.y, naast = s(FINN).boot().plek.y;
 	const AndereBoot* b = w.boot(HANNA, "Eva");
 	w.kijk(deur(HANNA, 0).groen && hoog > 1.2 && naast > 1.2 && b && std::fabs(b->boot.plek.y - hoog) < 0.1, "de twee boten komen samen omhoog, " + getal(hoog) + " m, en Hanna ziet dat");
+}
+
+/// De Avontuur ligt vast in de kolk van de Bergsluis: de anderen zien zijn twee landvasten.
+void schip_in_sluis() {
+	route::Sluizen kaart;
+	kaart.lees(zeil::Variant::lees_json(lees_los(w.map, "route.json"))["sluizen"]);
+	const route::Sluis& sl = kaart.lijst[1];
+	const zeil::Vector2 p = sl.a + sl.r * 40.0;
+	if (s(ANNA).meters().motor_soort != "avontuur") s(ANNA).neem_motorboot(AVONTUUR);
+	w.loop(1.0);
+	s(ANNA).leg_motorboot(AVONTUUR, p.x, p.y, std::atan2(zeil::getal(sl.r.x), -zeil::getal(sl.r.y)) * 180.0 / 3.14159265);
+	w.loop(1.0);
+	in(ANNA).vastmaken = true;
+	w.loop(2.0);
+	const auto touw = [](int i) { return s(i).motorboten()[AVONTUUR].touwen.size(); };
+	w.kijk(s(ANNA).meters().landvast_vast[0] && touw(ANNA) > 20 && touw(HANNA) == touw(ANNA), "de Avontuur vast in de Bergsluis: Anna en Hanna zien evenveel touw, " + std::to_string(touw(ANNA)) + " en " + std::to_string(touw(HANNA)) + " stukjes");
 }
 
 /// Wie eerst alleen schutte en dan pas meedoet, ziet de sluis zoals de anderen.
@@ -255,6 +279,7 @@ int main(int argc, char** argv) {
 		avontuur();
 		slepen();
 		sluis();
+		schip_in_sluis();
 		laatkomer();
 		wegvallen();
 	}

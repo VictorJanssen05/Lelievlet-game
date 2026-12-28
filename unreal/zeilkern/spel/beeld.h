@@ -30,6 +30,7 @@ struct Zeil {
 	std::vector<Punt> punten, normalen;      // (nu + 1) x (nv + 1), in de assen van de boot; normaal van de bakboordkant
 	std::vector<uint32_t> kleuren;           // 0xRRGGBBAA per punt: de druk op het zeil; leeg als die uit staat
 	bool zichtbaar = true;
+	double gereefd = 0.0;                    // welk deel van de hoogte om de giek gerold zit
 };
 
 /// Iets dat in een les of parkoers op het water ligt. Een steiger ligt langs x en is lengte m lang; de rest is een model op ware grootte.
@@ -121,6 +122,11 @@ struct SluisKant {
 	double buiten = 0.0;         // m boven de plas: het water buiten deze deuren
 	double hoog = 0.0, laag = 0.0;      // het water aan de kant van de planken en aan de kant van het raamwerk
 	bool spiegel[2] = {};        // dit blad is het spiegelbeeld van het model
+	bool stangen = false;        // een stang duwt het blad open en dicht: bij de Bergsluis uit de witte kast op de kade, bij het Kralingseverlaat uit een witte cilinder
+	Punt stang[2];               // waar hij aan het blad zit
+	double stang_draai[2] = {};  // rad, van het blad naar de kast
+	bool cilinders = false;      // Kralingseverlaat: de cilinder draait mee met de stang, om zijn achterste punt
+	Punt cilinder[2];
 };
 
 /// Een lichtmast bij een sluis: waar het lampenkapje hangt en hoe het gedraaid is (rad om de lijn omhoog, zoals draai hierboven).
@@ -146,6 +152,19 @@ struct ZeilVorm {
 	std::vector<float> uv_bb, uv_sb;
 	std::vector<int32_t> driehoeken_bb, driehoeken_sb;      // volgorde zoals Godot: met de klok mee is de voorkant
 };
+
+/// Het doek dat bij een rif om de giek zit (vlet_rif.cpp). Verandert alleen als er gerold wordt.
+struct RifRol {
+	bool er = false;
+	double m = -1.0;                         // zoveel meter doek
+	Zeil doek;                               // in de assen van de giek, met de stof van de bakboordkant van het zeil
+	ZeilVorm vorm;
+	std::vector<Houding> bindsels;           // om de mast, elk van een oog naar het volgende, in de assen van de rijglijn; die van een heel zeil is dan weg
+};
+namespace rif {
+/// Welk stuk van het plaatje bij elk punt van een zeil hoort als er een deel om de giek zit. kant: 0 bakboord, 1 stuurboord.
+std::vector<float> uv(const ZeilVorm& vorm, int kant, double deel);
+}
 
 /// Plaatjes voor het water, vier getallen per punt.
 struct Golfplaatjes {

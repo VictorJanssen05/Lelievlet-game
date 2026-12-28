@@ -205,12 +205,14 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_dek();
 	bool kant_naast(const Motorplek& m) const;
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
-	bool sluisbolders(const boten::Wachtschip& w, Vector3 rand[2], Vector3 bolder[2]) const;
+	bool sluisbolders(const Vector3& p, const Vector3& voor, Vector3 rand[2], Vector3 bolder[2]) const;
 	int bolder_bij();
 	void wissel_bolder();
 	void stel_hut(Motorplek& m, double hut) const;
 	void hut_waarden(const Motorplek& m, double hut, double* w) const;
-	static void maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit);
+	void maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
+	/// Van een andere boot: de lijnen van zijn ogen over de rand van de kade om de bolders; niets buiten een kolk.
+	void kolk_lijnen(std::vector<Houding>& uit, const Stand3& boot, const Tuig& t) const;
 	void meters_avontuur();
 	bool kan_haken();
 	void sleep_los();
@@ -261,6 +263,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_zeil(Zeil& uit, SailCloth& doek, double hijs, const Stand3* giek_st, const Stand3* gaffel_st, double elev);
 	void langs_stag(std::vector<Vector3>& v, bool is_schouw) const;
 	void maak_schoten(double dt);
+	RifRol rol;
+	void maak_rif();
 	void maak_leuvers(std::vector<Houding>& uit, const std::vector<Punt>& fok) const;
 	void maak_banden(Beeld& uit) const;
 	void langs_mast(std::vector<Vector3>& v, double mx) const;
