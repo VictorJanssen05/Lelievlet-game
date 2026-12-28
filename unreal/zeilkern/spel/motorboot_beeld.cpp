@@ -1,7 +1,5 @@
 // De motorboten inlezen (motorboot_beeld.json uit gereedschap/export/motorboten.gd), hoe hun delen staan, en hun getallen voor de meters.
-#include "eigen.h"
-#include "samen.h"
-#include "uiterlijk.h"
+#include "vlet_binnen.h"
 
 #include <iterator>
 
@@ -97,17 +95,6 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 	return !motorboten.empty();
 }
 
-/// Wie er aan het stuur zit: jij, de speler die hem vaart, of iemand van de groep.
-void VletSpel::Binnen::zet_schipper(MotorBeeld& uit, int nr, double dt) {
-	const auto stand = houdingen.motor.find(uit.sleutel);
-	if (stand == houdingen.motor.end()) return;
-	if (!uit.mensen) uit.mensen = std::make_shared<Bemanning>();
-	const Houding& h = uit.boot;
-	uit.mensen->stuur_motor(dt, stand->second, lijf, uit.mensen->voel(dt, h.x.x, h.x.y, h.x.z, h.z.y), nr);
-	if (nr == aan_stuur) return uit.mensen->kleed(eigen->p.zeiler);
-	for (const Samen::Ander& a : samen->anderen) if (a.er && a.toen.motor == nr && a.uiterlijk) uit.mensen->kleed(a.uiterlijk->zeiler);
-}
-
 void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 	for (size_t i = 0; i < motorboten.size(); i++) {
 		const Motorplek& m = motorboten[i];
@@ -131,8 +118,8 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 			st[k] = d.ouder >= 0 ? st[d.ouder] * q : q;
 			uit.delen[k].stand = houding(st[k]);
 			uit.delen[k].stand.zichtbaar = d.weg < 0 || w[d.weg] < 0.999;
-			if (uit.delen[k].man && uit.bemand) zet_schipper(uit, static_cast<int>(i), dt);
 		}
+		if (uit.bemand) zet_schipper(uit, static_cast<int>(i), dt, st, w);
 	}
 }
 

@@ -80,6 +80,8 @@ public:
 	std::array<double, 3> hand() const;
 	/// Meteen na volg, bij TREK: allebei zijn handen op het touw dat aan zijn rechterkant (kant 1) of linkerkant (-1) langs hem loopt (lijf_greep.cpp).
 	Greep grijp(double kant);
+	/// Meteen na volg, bij SCHUUR en KWAST: zijn rechterhand komt op deze plek, en zijn linker als die erbij staat, en zo nodig leunt hij erheen (lijf_verzet.cpp). Geeft hoe ver hij er al is, 0..1.
+	double werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links = nullptr);
 	/// In plaats van volg: hij zit in deze houding (27 x 12, uit aan_boord.bin) en leeft daar een beetje in. Zijn handen blijven waar ze zijn (lijf_zit.cpp).
 	void zit(const std::vector<float>& houding, const Leven& doet);
 	/// Een houding tussen twee andere in (f van 0 tot 1), waarbij elk gewricht blijft kloppen: armen draaien, ze worden nooit korter.
@@ -97,6 +99,8 @@ public:
 	std::array<double, 3> gezicht() const;
 	/// Het midden van zijn hand in rust: 0 links, 1 rechts.
 	const std::array<double, 3>& handpalm(int kant) const { return arm[kant].palm; }
+	/// Het bot van zijn hand; de vier van zijn vingers komen erachter.
+	int handbot(int kant) const { return arm[kant].hand; }
 	/// Wat hij doet: LijfStand::Soort, of 10 als hij crawlt.
 	int doet() const { return soort; }
 	/// Hoe ver zijn benen in hun rondje zijn, 0..1.

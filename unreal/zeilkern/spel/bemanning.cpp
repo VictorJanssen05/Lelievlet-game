@@ -180,11 +180,15 @@ void Bemanning::volg(double dt, const AanBoord& houding, const Lijf& mal, bool s
 	}
 }
 
-void Bemanning::stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer) {
+void Bemanning::stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer, const Stuurwerk& w) {
 	zorg(mal, nummer);
 	const float* h = &stand[18 * 12];
 	for (Opvarende& o : wie) o.zichtbaar = &o == &wie[0];
-	wie[0].lijf->zit(stand, blik[0].volg(dt, g, {h[6], h[7], h[8]}, 0.0, true, static_cast<uint32_t>(nummer + 777)));
+	Leven doet = blik[0].volg(dt, g, {h[6], h[7], h[8]}, 0.0, true, static_cast<uint32_t>(nummer + 777));
+	for (int k = 0; k < 2; k++) doet.houdt[k] = w.soort == Stuurwerk::GEEN || w.soort == Stuurwerk::WIEL || k == 1;
+	doet.los = 0.3;
+	const std::vector<float>& zo = rijder.volg(dt, *wie[0].lijf, stand, w);
+	wie[0].lijf->zit(zo, doet);
 }
 
 }  // namespace vletspel

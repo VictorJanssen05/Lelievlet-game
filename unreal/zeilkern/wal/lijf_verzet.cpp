@@ -40,7 +40,7 @@ void draai_mee(double (&was)[3], P3& wil, const P3& pols, const P3& schouder, do
 		const P3 w = dwars({was[0], was[1], was[2]});
 		const P3 naast{as[1] * w[2] - as[2] * w[1], as[2] * w[0] - as[0] * w[2], as[0] * w[1] - as[1] * w[0]};
 		const double hoek = std::atan2(wil[0] * naast[0] + wil[1] * naast[1] + wil[2] * naast[2], wil[0] * w[0] + wil[1] * w[1] + wil[2] * w[2]);
-		const double stuk = std::clamp(hoek * mee, -0.25, 0.25);
+		const double stuk = std::clamp(hoek * mee, -0.14, 0.14);
 		for (size_t k = 0; k < 3; k++) wil[k] = w[k] * std::cos(stuk) + naast[k] * std::sin(stuk);
 	}
 	std::copy(wil.begin(), wil.end(), was);
@@ -120,9 +120,14 @@ std::vector<float> Lijf::verzet(const std::vector<float>& houding, const Verzet&
 		if (!q.er || h.f <= 0.0) continue;
 		const P3 s = punt(bot(q.hand - 2), q.schouder), e = punt(bot(q.hand - 2), q.elleboog), w = punt(bot(q.hand - 1), q.pols), onder = punt(bot(OUDER[7]), scharnier[7]);
 		const auto lang = [](const P3& a, const P3& b) { return std::hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
-		const double tekort = lang(h.plek, s) - (lang(s, e) + lang(e, w) + 0.06), hoog = std::fmax(0.2, lang(s, onder));
+		P3 pols_daar = h.plek;      // waar zijn pols moet komen, met de hand zoals die dat vastheeft
+		if (h.zoals) {
+			const P3 zp = punt(bot_van(*h.zoals, q.hand), q.palm), zw = punt(bot_van(*h.zoals, q.hand), q.pols);
+			for (size_t k = 0; k < 3; k++) pols_daar[k] += zw[k] - zp[k];
+		}
+		const double tekort = h.zoals ? lang(pols_daar, s) - 0.975 * (lang(s, e) + lang(e, w)) : lang(h.plek, s) - (lang(s, e) + lang(e, w) + 0.06), hoog = std::fmax(0.2, lang(s, onder));
 		if (tekort <= 0.0) continue;
-		const P3 romp{s[0] - onder[0], s[1] - onder[1], s[2] - onder[2]}, heen{h.plek[0] - s[0], h.plek[1] - s[1], h.plek[2] - s[2]};
+		const P3 romp{s[0] - onder[0], s[1] - onder[1], s[2] - onder[2]}, heen{pols_daar[0] - s[0], pols_daar[1] - s[1], pols_daar[2] - s[2]};
 		const P3 as{romp[1] * heen[2] - romp[2] * heen[1], romp[2] * heen[0] - romp[0] * heen[2], romp[0] * heen[1] - romp[1] * heen[0]};
 		const Draai d(as, std::fmin(tekort / hoog, 0.35) * h.f * (1.0 - 0.8 * std::clamp(v.buk, 0.0, 1.0)), onder);
 		for (int nr = 7; nr < botten; nr++) d.zet(bot(nr));
@@ -180,6 +185,21 @@ std::vector<float> Lijf::verzet(const std::vector<float>& houding, const Verzet&
 	Botten uit = std::move(nu);
 	nu = hiervoor;
 	return uit;
+}
+
+double Lijf::werk_op(const std::array<double, 3>& rechts, const std::array<double, 3>* links) {
+	if (scharnier.empty() || !arm[1].er) return 0.0;
+	Verzet v;
+	for (int kant = 0; kant < 2; kant++) {
+		const P3 e = enkel_in(nu, kant);
+		std::copy(e.begin(), e.end(), v.enkel[kant]);
+	}
+	v.hand[1].f = over * over * (3.0 - 2.0 * over);
+	v.hand[1].plek = rechts;
+	if (links && arm[0].er) v.hand[0] = {v.hand[1].f, *links};
+	nu = verzet(nu, v);
+	oud = true;
+	return v.hand[1].f;
 }
 
 }  // namespace vletspel

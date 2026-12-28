@@ -1,21 +1,13 @@
-// Omrekenen tussen de getallen van de zeilkern en die van beeld.h, en een plek met een stand erbij (Transform3D in Godot).
+// Omrekenen tussen de getallen van de zeilkern en die van beeld.h.
 #pragma once
-#include "../bron/gd.h"
 #include "beeld.h"
+#include "plek3.h"
 
 namespace vletspel {
-
-using namespace zeil;
 
 inline Punt punt(const Vector3& v) { return {v.x, v.y, v.z}; }
 inline Vector3 vec(const Variant& v) { return Vector3(getal(v[0]), getal(v[1]), getal(v[2])); }
 
-struct Stand3 {      // Transform3D
-	Basis basis;
-	Vector3 plek;
-	Vector3 operator*(const Vector3& p) const { return basis * p + plek; }
-	Stand3 operator*(const Stand3& o) const { return {basis * o.basis, basis * o.plek + plek}; }
-};
 inline Houding houding(const Stand3& s) { return {punt(s.basis.kolom(0)), punt(s.basis.kolom(1)), punt(s.basis.kolom(2)), punt(s.plek), true}; }
 inline Vector3 vec(const Punt& p) { return Vector3(p.x, p.y, p.z); }
 inline Stand3 stand(const Houding& h) { return {Basis(vec(h.x), vec(h.y), vec(h.z)), vec(h.plek)}; }
