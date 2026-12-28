@@ -1,5 +1,6 @@
 // Aan het stuur van elke motorboot: het stuur gaat van de ene kant naar de andere en de hendel heen en weer. Zijn handen blijven eraan, en niets schokt.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -51,6 +52,7 @@ ProefVaart proefvaart(const Variant& boot, double t, double hoogste) {
 		uit.w.hendel = true;
 		uit.w.hendel_vast = q->vast;
 		uit.w.opzij = q->opzij;
+		uit.w.draai = q->draai;
 		uit.hendel = {Basis(h.as.normalized(), h.maal * uit.gas), h.plek};
 		uit.w.knop = uit.hendel * q->knop - man;
 	}
@@ -79,7 +81,7 @@ int toets_rijder(const std::string& bron) {
 		if (basis == houding.motor.end()) continue;
 		const bool stok = naam == "rib" || naam == "whaly" || naam == "animal";
 		Bemanning m;
-		double schok = 0.0, ernaast = 0.0, geen = 0.0, voet = 0.0, zij = 0.0, veer[2] = {9.0, -9.0}, gegrepen = 0.0;
+		double schok = 0.0, ernaast = 0.0, geen = 0.0, voet = 0.0, zij = 0.0, veer[2] = {9.0, -9.0}, gegrepen = 0.0, laag = 9.0, spagaat = 0.0, erin = -9.0;
 		std::vector<float> was;
 		std::array<double, 3> enkel{};
 		Vector3 rust;
@@ -94,6 +96,14 @@ int toets_rijder(const std::string& bron) {
 			if (i == 0) enkel = e;
 			voet = std::fmax(voet, std::hypot(e[0] - enkel[0], e[1] - enkel[1], e[2] - enkel[2]));
 			const double hoog = mal.heup_in(s)[1];
+			const auto e2 = mal.enkel_in(s, 1);
+			spagaat = std::fmax(spagaat, std::hypot(e2[0] - e[0], e2[2] - e[2]));
+			laag = std::fmin(laag, mal.hoofd_in(s)[1]);
+			for (const auto& [bot, x, y] : {std::array<double, 3>{7, -0.1, 1.0}, {7, 0.1, 1.0}, {8, 0.0, 1.2}, {8, -0.12, 1.25}, {8, 0.12, 1.25}}) {      // zijn buik en borst, op 12 cm voor zijn ruggengraat
+				const float* q = &s[static_cast<size_t>(bot) * 12];
+				const Vector3 daar = Vector3(q[0] * x + q[3] * y + q[6] * 0.12 + q[9], q[1] * x + q[4] * y + q[7] * 0.12 + q[10], q[2] * x + q[5] * y + q[8] * 0.12 + q[11]) + p.man - p.stuur.plek;
+				if (!stok && std::hypot(daar.y, daar.z) < 0.36) erin = std::fmax(erin, daar.x);
+			}
 			veer[0] = std::fmin(veer[0], hoog);
 			veer[1] = std::fmax(veer[1], hoog);
 			// elke hand die vast is zit op het wiel (even ver van de as) of op dezelfde plek van de helmstok
@@ -116,8 +126,10 @@ int toets_rijder(const std::string& bron) {
 		kijk(schok < 0.12, naam + ": niets schokt, grootste stap per beeld in m", schok, 0.0);
 		kijk(ernaast < 0.03, naam + ": zijn handen zitten echt op het stuur, m ernaast", ernaast, 0.0);
 		kijk(geen < 0.05, naam + ": er is altijd een hand aan het stuur of de hendel, s zonder", geen, 0.0);
-		kijk(voet < (naam == "avontuur" ? 0.50 : 0.09), naam + ": zijn voeten blijven op hun plek, op een klein stapje na, m", voet, 0.0);
+		kijk(voet < (naam == "avontuur" ? 0.55 : 0.09), naam + ": zijn voeten blijven op hun plek, op een klein stapje na, m", voet, 0.0);
 		if (!stok) kijk(veer[1] - veer[0] > 0.03, naam + ": hij veert mee met de golven, m", veer[1] - veer[0], 0.0);
+		if (naam == "avontuur") kijk(laag > 1.28 && erin < 0.02, naam + ": hij blijft rechtop bij de gashendel en steekt niet door het wiel (hoofd laagst, buik voorbij het wiel, m)", laag, erin);
+		if (!stok) kijk(spagaat < 0.60, naam + ": hij staat nooit wijdbeens, m tussen zijn enkels", spagaat, 0.0);
 		if (!stok) kijk(gegrepen > 5.0, naam + ": hij pakt de gashendel, s", gegrepen, 0.0);
 	}
 	return fouten;

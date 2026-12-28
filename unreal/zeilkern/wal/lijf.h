@@ -41,6 +41,7 @@ struct Verzet {
 	double schuif[3] = {};              // m, zijn heupen
 	double draai = 0.0;                 // rad naar links, met zijn hele lijf
 	double buk = 0.0;                   // rad voorover, met zijn hoofd mee
+	double kop = 0.0;                   // rad naar links, alleen zijn hoofd en nek
 	double enkel[2][3] = {};            // waar zijn enkels komen
 	struct Hand {
 		double f = 0.0;                                // 0: hij ligt zoals in de houding, op zijn been of bij zijn lijf; 1: op plek

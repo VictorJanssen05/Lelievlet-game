@@ -8,12 +8,12 @@ namespace vletspel {
 namespace {
 constexpr double RUIM = 0.55, TERUG = 0.40;            // rad: zo ver gaat een hand met het wiel mee, en zo ver aan de andere kant pakt hij weer aan
 constexpr double UITERST = 0.90;                       // rad: draait het wiel te snel, dan glijdt het door zijn handen
-constexpr double OVERPAK = 0.30, NAAR_HENDEL = 0.55, STAP_OPZIJ = 1.2;   // s
+constexpr double OVERPAK = 0.30, NAAR_HENDEL = 0.55, STAP_OPZIJ = 1.4;   // s
 constexpr double GAS_NA = 0.9;                         // s dat zijn hand nog aan de hendel blijft
 constexpr double LOS_WIEL = 0.06;                      // m van het wiel af bij het overpakken
 constexpr double STAAT = 0.62;                         // m tussen heup en enkel: hoger, dan staat hij
 constexpr double KNIE = 0.035, VEER = 0.075;           // m: zover zakt hij altijd door zijn knieen, en zover veert hij mee met de golven
-const Hendel HENDELS[] = {{"baldur", "hendel", {-0.040, 0.130, 0.004}, {}, true}, {"thor", "hendel", {-0.010, 0.165, 0.0}, {}, false}, {"avontuur", "handel", {-0.050, 0.385, -0.030}, {0.20, 0.0, 0.42}, false}};
+const Hendel HENDELS[] = {{"baldur", "hendel", {-0.040, 0.130, 0.004}, {}, 0.0, true}, {"thor", "hendel", {-0.010, 0.165, 0.0}, {}, 0.0, false}, {"avontuur", "handel", {-0.050, 0.385, -0.030}, {0.20, 0.0, 0.46}, 1.0, false}};
 Vector3 naar_v(const std::array<double, 3>& p) { return Vector3(p[0], p[1], p[2]); }
 Vector3 terug(const Stand3& s, const Vector3& p) { return s.basis.transposed() * (p - s.plek); }
 }
@@ -93,21 +93,24 @@ const std::vector<float>& Rijder::volg(double dt, Lijf& lijf, const std::vector<
 		v.schuif[2] = clampf(-w.helling * 0.30, -0.07, 0.07);
 	}
 
-	// de hendel van de Avontuur zit voor het grote wiel: daar stapt hij voor opzij, voet voor voet
+	// de hendel van de Avontuur zit voor het grote wiel: daar stapt hij voor opzij, om en om met twee kleine stapjes per voet, en draait zijn schouder erheen
+	const bool stapt = w.opzij.length() > 0.0;
+	const auto stapje = [&](int nr) { return clampf(aan_hendel * 4.0 - nr, 0.0, 1.0); };      // rechts 0 en 2, links 1 en 3
+	const double lijf_mee = smoothstep(0.05, 0.95, aan_hendel);
 	for (int as = 0; as < 3; as++) {
 		const double ver = as == 0 ? w.opzij.x : as == 1 ? 0.0 : w.opzij.z;
-		v.schuif[as] += ver * smoothstep(0.1, 0.9, aan_hendel);
-		v.enkel[1][as] += ver * smoothstep(0.0, 0.45, aan_hendel);
-		v.enkel[0][as] += ver * smoothstep(0.55, 1.0, aan_hendel);
+		v.schuif[as] += ver * lijf_mee;
+		for (int k = 0; k < 2; k++) v.enkel[k][as] += ver * 0.5 * (smoothstep(0.0, 1.0, stapje(1 - k)) + smoothstep(0.0, 1.0, stapje(3 - k)));
 	}
-	const bool stapt = w.opzij.length() > 0.0;
-	if (stapt) for (int k = 0; k < 2; k++) v.enkel[k][1] += 0.06 * std::sin(GD_PI * clampf((aan_hendel - (k == 1 ? 0.0 : 0.55)) / 0.45, 0.0, 1.0));
+	if (stapt) for (int k = 0; k < 2; k++) v.enkel[k][1] += 0.05 * (std::sin(GD_PI * stapje(1 - k)) + std::sin(GD_PI * stapje(3 - k)));
+	v.draai = w.draai * lijf_mee;
+	v.kop = -0.75 * v.draai;      // hij blijft vooruit kijken
 
 	if (std::fabs(w.gas - gas_was) > 0.02 * dt) gas_t = GAS_NA * (stapt ? 2.0 : 1.0);
 	gas_was = w.gas;
 	gas_t = maxf(0.0, gas_t - dt);
-	const bool widlhendel = w.hendel && (w.hendel_vast || (gas_t > 0.0 && pak[0].t >= 1.0));
-	aan_hendel = meteen ? (w.hendel && w.hendel_vast ? 1.0 : 0.0) : clampf(aan_hendel + (widlhendel ? dt : -dt) / (stapt ? STAP_OPZIJ : NAAR_HENDEL), 0.0, 1.0);
+	const bool wil_hendel = w.hendel && (w.hendel_vast || (gas_t > 0.0 && pak[0].t >= 1.0));
+	aan_hendel = meteen ? (w.hendel && w.hendel_vast ? 1.0 : 0.0) : clampf(aan_hendel + (wil_hendel ? dt : -dt) / (stapt ? STAP_OPZIJ : NAAR_HENDEL), 0.0, 1.0);
 	if (w.soort == Stuurwerk::WIEL) {
 		pak_over(dt, w);
 		if (aan_hendel > 0.0 && pak[1].t >= 1.0) pak[1].greep += (w.hoek - pak[1].greep) * (1.0 - std::exp(-dt * 6.0));      // straks pakt hij het wiel weer gewoon vast
@@ -126,8 +129,8 @@ const std::vector<float>& Rijder::volg(double dt, Lijf& lijf, const std::vector<
 			const Hand& q = pak[k];
 			const double f = smoothstep(0.0, 1.0, q.t), hoek = q.t < 1.0 ? lerpf(q.van, q.naar, f) : w.hoek - q.greep;
 			const Basis rond(w.as.normalized(), hoek + ruil[k] * (k == 0 ? 1.0 - smoothstep(0.0, 1.0, aan_hendel) : 1.0));      // stapt hij opzij, dan schuift zijn linkerhand over het wiel mee
-			const Vector3 naadrmij = terug(w.rust, Vector3(op.x < 0.0 ? w.rust.plek.x - 1.0 : w.rust.plek.x, w.rust.plek.y, w.rust.plek.z));
-			doel = w.nu * (rond * op + naadrmij.normalized() * (LOS_WIEL * std::sin(GD_PI * q.t) * (q.t < 1.0 ? 1.0 : 0.0)));
+			const Vector3 naar_mij = terug(w.rust, Vector3(op.x < 0.0 ? w.rust.plek.x - 1.0 : w.rust.plek.x, w.rust.plek.y, w.rust.plek.z));
+			doel = w.nu * (rond * op + naar_mij.normalized() * (LOS_WIEL * std::sin(GD_PI * q.t) * (q.t < 1.0 ? 1.0 : 0.0)));
 			om = w.nu.basis * rond * w.rust.basis.transposed();
 			h.knik = 0.6;
 		} else doel = w.nu * op;

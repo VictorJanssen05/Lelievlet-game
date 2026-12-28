@@ -18,13 +18,14 @@ struct Stuurwerk {
 	bool hendel_vast = false;              // zijn rechterhand is daar altijd; anders alleen als hij gas geeft of mindert
 	Vector3 knop;                          // van de hendel, zoals die staat
 	Vector3 opzij;                         // m die hij opzij stapt om erbij te kunnen
+	double draai = 0.0;                    // rad naar links, met zijn rechterschouder naar de hendel toe
 	double gas = 0.0;                      // -1..1
 	double hoog = 0.0;                     // m, de boot op en neer
 	double helling = 0.0;                  // rad naar stuurboord
 };
 
 /// De gashendel van een motorboot: welk deel van motorboot_beeld.json het is, en waar je hand erop ligt in zijn eigen assen.
-struct Hendel { const char* boot; const char* deel; Vector3 knop, opzij; bool vast; };      // opzij: m die hij ervoor opzij stapt; vast: zijn rechterhand is daar altijd
+struct Hendel { const char* boot; const char* deel; Vector3 knop, opzij; double draai; bool vast; };      // opzij en draai: m en rad die hij ervoor opzij stapt; vast: zijn rechterhand is daar altijd
 const Hendel* hendel_van(const std::string& boot);      // nullptr: gas geven doe je met de helmstok
 
 class Rijder {
