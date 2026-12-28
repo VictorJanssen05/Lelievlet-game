@@ -12,7 +12,7 @@ using namespace planten;
 const char* const GROEI_NAAM[GROEI_SOORTEN] = {
 	"riet", "gras", "paars", "geel", "wit", "lelie",
 	"adelaarsvaren", "wijfjesvaren", "fluitenkruid", "boskortsteel", "kropaar", "kattenstaart", "margriet", "lis", "hazelaar", "vlier",
-	"gazon", "madelief", "weide", "kort"
+	"gazon", "madelief", "weide", "kort", "kort_b", "kort_c"
 };
 
 namespace {
@@ -178,8 +178,14 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 			if (laag == WEI) {
 				const int lang = eigen ? eigen->gras[p] : gras[p];
 				if (lang == 0) continue;
+				if (lang <= GEMAAID) {      // los van het raster en in drie soorten door elkaar, anders zie je rijen
+					const double px = x + t.tussen(-0.4, 0.4), pz = z + t.tussen(-0.4, 0.4);
+					const double h = lang * 0.02 * (1.0 + 0.35 * vlekken(px, pz, 0.09, 33) + 0.6 * vlekken(px, pz, 0.45, 34)) * t.tussen(0.85, 1.15);
+					zet(static_cast<GroeiSoort>(KORT + static_cast<int>(t.r() * 3.0)), px, pz, t.tussen(0.95, 1.25), std::max(h, 0.06), t.r() * TAU_);
+					continue;
+				}
 				const double hoog = lang * 0.02 * (1.0 + 0.9 * vlekken(x, z, 0.09, 33) + 0.8 * vlekken(x, z, 0.45, 34)) * t.tussen(0.7, 1.3);      // plekken en pollen met langer en korter gras
-				zet(lang > GEMAAID ? WEIDE : KORT, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
+				zet(WEIDE, x + t.tussen(-0.2, 0.2), z + t.tussen(-0.2, 0.2), t.tussen(0.95, 1.15), std::max(hoog, 0.06), t.r() * TAU_);
 				continue;
 			}
 			const int w = wat[p];
@@ -203,7 +209,7 @@ void Groei::vak(GroeiLaag laag, int i, int j, Vakplanten& uit) const {
 			if (laag == GRASVELD) {
 				if ((w & 48) == 0) continue;
 				const bool bloemen = (w & 48) == 16 && vlekken(x + 69.0, z, 0.078, 21) > 0.22;
-				zet(bloemen ? MADELIEF : GAZON, x, z, 1.02, t.tussen(0.8, 1.2), static_cast<int>(t.r() * 4.0) * TAU_ * 0.25);
+				zet(bloemen ? MADELIEF : GAZON, x + t.tussen(-0.35, 0.35), z + t.tussen(-0.35, 0.35), t.tussen(0.95, 1.15), t.tussen(0.8, 1.2), t.r() * TAU_);
 				continue;
 			}
 			const int kruid = (w >> 2) & 3;

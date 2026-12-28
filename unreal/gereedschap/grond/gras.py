@@ -1,4 +1,4 @@
-"""Maakt Bron/graskaart.bin (hoe hoog het gras is, per m2) en Bron/groei_weide.glb en groei_kort.glb (een pol van 1 m2 met losse sprieten; kort is waar gemaaid wordt).
+"""Maakt Bron/graskaart.bin (hoe hoog het gras is, per m2) en Bron/groei_weide.glb en groei_kort*.glb (een pol van 1 m2 met losse sprieten; kort is waar gemaaid wordt) en groei_gazon.glb (vlak om je heen).
 
     OMGEVING_CACHE=<map> python3 unreal/gereedschap/grond/gras.py
 Dit is het gras dat je vanaf de boot ziet, tot VER m van het water. Gemaaid op de velden, hoger langs de waterkant, onder bomen en tegen struiken:
@@ -28,7 +28,10 @@ N = 2400
 VER, VER_BOS, DUN = 40.0, 14.0, 18.0      # m van het water
 GEMAAID, BOOM, KANT, STRUIK, BOS = 0.16, 0.28, 0.42, 0.38, 0.48      # m
 SPRIETEN = 170
-KORT = 420      # sprieten per pol gemaaid gras, elk een driehoek
+KORT = 900      # sprieten per pol gemaaid gras, elk een driehoek
+DICHT = 1700      # hetzelfde, vlak om je heen (groei_gazon.glb)
+KORTE = ('kort', 'kort_b', 'kort_c')      # drie verschillende pollen door elkaar
+GAZON = 0.12      # m
 RUIG = 0.40      # m: op de landtong bij de Maasgroep wordt niet gemaaid (foto van Victor)
 
 
@@ -68,7 +71,7 @@ def kaart():
     x, z = m[:, 0].reshape(N, N), m[:, 1].reshape(N, N)
     tong = (x > TONG[0]) & (x < TONG[1]) & (z > TONG[2]) & (z < TONG[3])
     h = np.where((h > 0) & tong, np.where(s < 2.5, RUIG * 1.35, RUIG), h)
-    h[(s > DUN) & (np.random.default_rng(5).random((N, N)) < 0.5)] = 0      # verder naar achteren zie je de grond toch bijna niet
+    h[(s > DUN) & (np.add.outer(np.arange(N), np.arange(N)) % 2 == 0)] = 0      # verder naar achteren om en om: zo zijn er geen gaten
     h[bos & (s < VER_BOS)] = BOS
     h[dicht | (s < 0.05) | bij(steiger, m, 1.0) | shapely.intersects_xy(NAT.buffer(0.7), m[:, 0], m[:, 1]).reshape(N, N)] = 0
     return h
@@ -108,18 +111,23 @@ def pol():
     return np.array(V), np.array(W), np.array(U), np.array(F)
 
 
-def kort():
-    """Gemaaid gras: dichte, smalle sprieten die bijna recht staan. Het spel maakt een pol lager maar niet smaller, dus de lange sprieten van pol() liggen dan plat."""
-    r = np.random.default_rng(4)
-    voet, a, n = r.uniform(-0.56, 0.56, (KORT, 2)), r.uniform(0, 2 * np.pi, (2, KORT)), KORT
+def kort(zaad, KORT=KORT):
+    """Gemaaid gras: korte sprieten die bijna recht staan, in plukjes. Een pol loopt naar buiten uit en valt over zijn buren heen, dus er is geen rand of rij te zien."""
+    r = np.random.default_rng(zaad)
+    pluk = r.normal(0, 0.42, (KORT // 9, 2))
+    voet = np.concatenate([pluk[r.integers(0, len(pluk), KORT // 2)] + r.normal(0, 0.07, (KORT // 2, 2)), r.normal(0, 0.52, (KORT - KORT // 2, 2))])
+    voet *= np.minimum(1.0, 1.25 / np.maximum(np.hypot(*voet.T), 0.01))[:, None]
+    n = len(voet)
+    a = r.uniform(0, 2 * np.pi, (2, n))
     dwars, weg = (np.column_stack([np.cos(q), np.sin(q)]) for q in a)
-    lang, breed, buig = r.uniform(0.55, 1.0, n), r.uniform(0.004, 0.008, n), r.uniform(0.01, 0.06, n)
+    lang = r.beta(2.2, 2.0, n) * 0.75 + 0.25
+    breed, buig = r.uniform(0.004, 0.009, n), np.abs(r.normal(0, 0.035, n)) + 0.005
     V = np.zeros((n, 3, 3))
     for k, p in enumerate((voet - dwars * breed[:, None], voet + dwars * breed[:, None], voet + weg * buig[:, None])):
         V[:, k, 0], V[:, k, 2] = p.T
     V[:, 2, 1] = lang
     W = np.repeat(np.column_stack([weg[:, 0] * 0.25, np.ones(n), weg[:, 1] * 0.25]), 3, axis=0)
-    U = np.column_stack([V[:, :, 1].ravel(), np.zeros(3 * n)])
+    U = np.column_stack([V[:, :, 1].ravel(), np.repeat(r.random(n), 3)])      # uv.y: elke spriet een eigen kleur
     return V.reshape(-1, 3), W / np.linalg.norm(W, axis=1, keepdims=True), U, np.arange(3 * n).reshape(-1, 3)
 
 
@@ -129,7 +137,10 @@ def main():
         n = f.write(pak(np.round(h * 50).astype(np.uint8)))
     print('m2 per hoogte', {round(float(q), 2): int((h == q).sum()) for q in np.unique(h)}, n // 1024, 'kB')
     print(glb.schrijf(os.path.join(BRON, 'groei_weide.glb'), 'groei_weide', [('gras', *pol())]) // 1024, 'kB pol')
-    print(glb.schrijf(os.path.join(BRON, 'groei_kort.glb'), 'groei_kort', [('gras', *kort())]) // 1024, 'kB kort')
+    for i, naam in enumerate(KORTE):
+        print(glb.schrijf(os.path.join(BRON, 'groei_%s.glb' % naam), 'groei_' + naam, [('gras', *kort(4 + i))]) // 1024, 'kB', naam)
+    v, n, uv, f = kort(9, DICHT)      # dit model komt in de plaats van dat van export.gd; het is al zo laag als in het echt
+    print(glb.schrijf(os.path.join(BRON, 'groei_gazon.glb'), 'groei_gazon', [('gras', v * [1, GAZON, 1], n, uv, f)]) // 1024, 'kB gazon')
 
 
 if __name__ == '__main__':

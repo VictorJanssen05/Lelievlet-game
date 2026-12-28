@@ -4,6 +4,7 @@ Hout en beton krijgen dezelfde stoffen als de sluizen (sluis.py), met een natte 
 """
 import json
 import os
+import random
 
 import unreal
 
@@ -98,9 +99,10 @@ def _los(soort, rij, assen, terrein):
 
 
 def sprieten(assen):
-    """Gemaaid gras op het terrein. Het eigen onderdeel "terreingras", na plant_kort: het model en het materiaal komen daarvandaan."""
+    """Gemaaid gras op het terrein. Het eigen onderdeel "terreingras", na plant_kort (te vol: een op de drie plekken is genoeg): het model en het materiaal komen daarvandaan."""
     with open(os.path.join(BRON, "haventerrein.json"), encoding="utf-8") as f:
         rijen = json.load(f)["gras"]
+    rijen = random.Random(4).sample(rijen, len(rijen) // 3)
     model = bewaar_als(eal.load_asset(MAP + "/vlet/groei_kort"), "haventerrein_gras")
     model.set_material(0, vast_materiaal("kort", bij="haventerrein", kaart=0.0))
     nanite(model, True, True)

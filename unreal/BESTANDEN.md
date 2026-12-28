@@ -280,7 +280,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `bos.py`: `Bron/bos.json`, bomen en struiken verder dan 90 m van het water die je vanaf de plas ziet
 - `soortkaart.py`: wat er op de grond ligt langs de vaarroute en in Harderhaven (`Gebied`), voor de drie hieronder; na `export.gd` opnieuw draaien
 - `kaartgrond.py`: `Bron/kaartgrond/`, de kaarten voor het materiaal; `groen_buiten.py`: gras en struiken daar; `route_rand.py`: `Bron/route_rand.glb`, het land tot aan de beschoeiing
-- `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb` en `groei_kort.glb` (gemaaid), het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
+- `gras.py`: `Bron/graskaart.bin` en `Bron/groei_weide.glb` en `groei_kort*.glb` (gemaaid, drie soorten) en `groei_gazon.glb` (vlak om je heen; na `export.gd` opnieuw draaien), het gras tot 260 m van de camera; draai `masker.py` na `struiken.py` en `bos.py`
 - `achterland_ophalen.py`: haalt hoogtes (AHN) en huizen (BGT) tot 1 km van de vaarroute op; `achterland.py`: `Bron/bos_route.json` en `route_ver.glb` (na `export.gd` opnieuw draaien), met `achterhuizen.py` ook `Bron/route_huizen_*.glb`; na `gevels.py` draaien
 - `../meubels/boomstam.py`: `Bron/boomstam_<nr>.glb`, een ingescande stam van Poly Haven (CC0)
 - `../meubels/polyhaven.py`: `Bron/straat_bank.glb` en `straat_picknick.glb` van Poly Haven (CC0)
