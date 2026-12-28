@@ -1,7 +1,7 @@
 """Maakt het model van de Avontuur (alle Bron/avontuur_*.glb behalve wiel, handel, schroef, naalden, touw en man) naar Victors 3D-scan.
 
     python3 unreal/gereedschap/avontuur/maak_avontuur.py [andere map om alleen de modellen in te zetten]
-Draai dit na export.gd, vlaggen.py, avontuur_maat.py en avontuur_mast.py; daarna rompmeten.py en rompatlas.py. Nodig: numpy, scipy, shapely, matplotlib, mapbox_earcut.
+Draai dit na export.gd, vlaggen.py, avontuur_maat.py en avontuur_mast.py; daarna onderwater.py, rompmeten.py en rompatlas.py. Nodig: numpy, scipy, shapely, matplotlib, mapbox_earcut.
 Elk vlak is nieuw gemaakt; uit de scan komen alleen maten (vorm.json, meten.py). Zet ook de plek van de delen, bolders en het oog goed,
 en maakt zeilkern/wal/avontuurvorm.h (boord, reling en dek, voor avontuurdek.cpp) en zeilkern/boten/avontuurdek_meting.json (hoogtes van het model, voor test_avontuur.cpp).
 """

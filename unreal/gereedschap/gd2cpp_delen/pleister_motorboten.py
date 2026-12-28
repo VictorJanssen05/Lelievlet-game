@@ -42,7 +42,29 @@ def thor(s, pleister, zonder):
     ], "thor_physics.gd")
 
 
+# Wat per schip en per plek anders is. Zonder deze pleister vaart hij precies als in Godot; boten/vaarwater.cpp vult het in.
+WACHTSCHIP_EIGEN = '''var massa := MASS                    # kg
+var schroef_d := PROP_D              # m
+var keerkoppeling := GEAR
+var scheef_langs := false            # het moment van scheef varen hoort bij de vaart vooruit: wie alleen opzij drijft, draait er niet van
+var tegen_water := 1.0               # zoveel keer harder stroomt het water langs de romp in ondiep of smal water
+var ondiep_y := 1.0                  # dwarskracht door scheef varen
+var ondiep_n := 1.0                  # idem, draaien
+var ondiep_r := 1.0                  # weerstand tegen draaien
+var ondiep_dwars := 1.0              # weerstand tegen opzij schuiven
+var ondiep_mee := 1.0                # water dat opzij meebeweegt
+var inzakken := 0.0                  # m dat hij dieper ligt door zijn vaart
+var rol_veer := 1.4                  # 1/s2
+var rol_demp := 0.9                  # 1/s
+var rol_kracht := 1.0 / 2.6e6        # rad per N opzij
+var rol_bocht := 0.05                # rad per m/s2 in de bocht
+'''
+
+
 def wachtschip(s, pleister, zonder):
+    s = re.sub(r"\bMASS\b(?! :=)", "massa", s)
+    s = re.sub(r"\bPROP_D\b(?! :=)", "schroef_d", s)
+    s = re.sub(r"\bGEAR\b(?! :=)", "keerkoppeling", s)
     s = zonder(s, "## Actuele x-positie van het draaipunt", "func reset_state(")
     s = zonder(s, "func get_transform()", "## Kompaskoers in graden")
     s = zonder(s, "## Punten langs de rand van de romp", "## Capsule van de romp")
@@ -50,7 +72,7 @@ def wachtschip(s, pleister, zonder):
     return pleister(s, [
         ("var golf: GolfSporen.Voeler = null   # golven van andere boten\n", "", 1),
         ("var vorm: Dictionary = {}            # 3D-gescande romp-, roer-, schroef- en windvanggegevens (AvontuurVorm)\n",
-         "var vorm: Dictionary = {}            # gemeten aan het 3D-model: motorboten.json (avontuur)\nvar omtrek: Array = []               # punten langs de rand van de romp\n", 1),
+         "var vorm: Dictionary = {}            # gemeten aan het 3D-model: motorboten.json (avontuur)\nvar omtrek: Array = []               # punten langs de rand van de romp\n" + WACHTSCHIP_EIGEN, 1),
         ("func _init() -> void:\n	vorm = AvontuurVorm.haal()\n",
          "## Zijn deel van motorboten.json.\nfunc zet(maten: Dictionary) -> void:\n	vorm = maten[\"vorm\"]\n	omtrek.clear()\n	for p: Array in vorm[\"hull_pts\"]:\n		omtrek.append(Vector2(float(p[0]), float(p[1])))\n", 1),
         ("	for st: Vector4 in strips:\n		var sx := st.x\n", "	for st: Array in strips:\n		var sx := float(st[0])\n", 1),
@@ -67,6 +89,17 @@ def wachtschip(s, pleister, zonder):
         ("## Deinen, rollen en stampen alleen", "## Hoogte van het water a m voor en b m rechts van het midden.\nfunc _op_water(env: EnvState, a: float, b: float) -> float:\n"
          "	var p := pos + forward() * a + starboard() * b\n	return env.water_height(p.x, p.z, env.sim_time)\n\n\n## Deinen, rollen en stampen alleen", 1),
         (", \"mat\": \"staal\"}     # zwemmers: AvontuurLopen.mag houdt ze buiten de romp", "}", 1),
+        ("+ ROUGH + cr) * u * absf(u)", "+ ROUGH + cr) * u * absf(u) * tegen_water * tegen_water", 1),
+        ("	var q1 := 0.5 * RHO * lwl * lwl * U\n", "	var q1 := 0.5 * RHO * lwl * lwl\n	var ua := absf(u) if scheef_langs else U\n	var us := u if scheef_langs else U\n", 1),
+        ("(yv * v + yr * r * lwl)", "(yv * ondiep_y * v * ua + yr * ondiep_r * r * lwl * us)", 1),
+        ("(nv * v + nr * r * lwl)", "(nv * ondiep_n * v * us + nr * ondiep_r * r * lwl * ua)", 1),
+        ("* vl * absf(vl)", "* vl * absf(vl) * ondiep_dwars", 1),
+        ("	var my: float = vorm[\"my\"]\n", "	var my: float = float(vorm[\"my\"]) * ondiep_mee\n", 1),
+        ("	var myr: float = vorm[\"myr\"]\n", "	var myr: float = float(vorm[\"myr\"]) * ondiep_mee\n", 1),
+        ("	var jz: float = vorm[\"jz\"]\n", "	var jz: float = float(vorm[\"jz\"]) * ondiep_mee\n", 1),
+        ("(hv + ha + hs + hp) * 0.25, minf", "(hv + ha + hs + hp) * 0.25 - inzakken, minf", 1),
+        ("side_f / 2.6e6 - u * r * 0.05", "side_f * rol_kracht - u * r * rol_bocht", 1),
+        ("(roll_t - roll) * 1.4 - _roll_v * 0.9", "(roll_t - roll) * rol_veer - _roll_v * rol_demp", 1),
     ], "wachtschip_physics.gd")
 
 

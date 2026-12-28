@@ -29,6 +29,7 @@ static Variant dicht_op_elkaar(const Variant& ruw) {
 
 Wachtschip::Wachtschip(const Variant& maten) : lijn_maten(maten["lijnen"]) {
 	boot.zet(maten);
+	Vaarwater::schip(boot);
 	boot.omtrek = dicht_op_elkaar(boot.omtrek);
 	for (const Variant& v : boot.omtrek) ver = maxf(ver, Vector2(v).length());
 }
@@ -102,6 +103,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	const double hendel = boot.lever;
 	if (vast && absf(hendel) > WachtschipPhysics::NEUTRAL) boot.lever = 0.0;
 	boot.last_impact = 0.0;
+	water.werk(boot, plas, env.sim_time, STAP);
 	boot.step(env, plas, STAP);
 	boot.lever = hendel;
 	meters();
@@ -135,7 +137,7 @@ void Wachtschip::meters() {
 void Wachtschip::waarden(Stand& s) const {
 	s.w[W_ROER] = boot.rudder;
 	s.w[W_HUT] = hut;
-	s.w[W_SCHROEF] = boot.rpm / 60.0 / WachtschipPhysics::GEAR * static_cast<double>(boot.gear) * GD_TAU * WachtschipPhysics::PROP_HAND;
+	s.w[W_SCHROEF] = boot.rpm / 60.0 / boot.keerkoppeling * static_cast<double>(boot.gear) * GD_TAU * WachtschipPhysics::PROP_HAND;
 	s.w[W_HENDEL] = boot.lever;
 	s.w[W_TOEREN] = boot.rpm;
 	s.w[W_KOERS] = -boot.yaw;
