@@ -15,6 +15,18 @@ namespace vletredding
 		return bAan;
 	}
 
+	/// Voor het logboek: hoe het gaat.
+	inline FString Stand(const vletspel::VletSpel& Spel)
+	{
+		const vletspel::Punt Hier = Spel.boot().plek;
+		double Ver = -1.0;
+		int Versie = 0;
+		for (const vletspel::Voorwerp& V : Spel.voorwerpen(Versie))
+			if (V.soort == vletspel::Voorwerp::DRENKELING) Ver = FMath::Sqrt(FMath::Square(V.plek.x - Hier.x) + FMath::Square(V.plek.z - Hier.z));
+		return FString::Printf(TEXT("les %d, scherm %d, boot %.1f %.1f, %.1f kn, drenkeling op %.1f m"), Spel.in_les() ? 1 : 0, Spel.scherm_open() ? 1 : 0, Hier.x, Hier.z,
+			Spel.meters().vaart_kn, Ver);
+	}
+
 	/// Elk beeld een keer. Geeft de naam van de foto van dit moment, "" als alles klaar is, en anders niets. Richting: waar de camera staat, aan de loefkant voor de boot.
 	inline const TCHAR* Foto(double Dt, vletspel::VletSpel& Spel, double& Richting)
 	{
