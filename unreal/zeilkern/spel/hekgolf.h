@@ -11,7 +11,8 @@ namespace vletspel {
 class Hekgolf {
 public:
 	static constexpr int N = 288;                 // punten per zijde
-	static constexpr int BLOK = 16;               // punten per zijde van een blok; blokken mogen tegelijk gerekend worden
+	static constexpr int BLOK = 32;               // punten per zijde van een blok; blokken mogen tegelijk gerekend worden
+	static constexpr int TEGEL = 3;               // binnen een blok kiest elk vakje van 3 x 3 punten zelf welke stukken baan meetellen
 	static constexpr int BLOKKEN = (N / BLOK) * (N / BLOK);
 	static constexpr double TEXEL = 0.25;         // m
 
@@ -55,6 +56,7 @@ private:
 		std::vector<Punt2> baan;
 		std::vector<Stuk> stuk;
 		double tijd = 0.0, ox = 0.0, oz = 0.0;
+		int64_t nummer = PUNTEN * 12;             // van het nieuwste punt van de baan; telt door
 	};
 	static constexpr int PUNTEN = 99;
 	bool weg = true;
@@ -67,7 +69,12 @@ private:
 
 	static double spoor(const Moment& m, const int* welke, int n, double x, double z);
 	static int zoek(const Moment& m, double x, double z, double straal, int* welke);
-	static double som(const Moment& m, const int* welke, int n, double x, double z);
+	/// De stukken baan in de buurt van een punt, per getal achter elkaar: begin, richting, 1 / lengte in het kwadraat, en welk stuk het is.
+	struct Dichtbij { double ax[PUNTEN + 1], az[PUNTEN + 1], ex[PUNTEN + 1], ez[PUNTEN + 1], per[PUNTEN + 1]; int welke[PUNTEN + 1], n = 0; };
+	static void leg_klaar(const Moment& m, const int* welke, int n, Dichtbij& k);
+	static double meet(const Dichtbij& k, double x, double z, double* d, double* f);
+	static void kies(const Moment& m, const Dichtbij& k, double x, double z, double straal, Dichtbij& uit_);
+	static double som(const Moment& m, const Dichtbij& k, double x, double z);
 };
 
 }  // namespace vletspel

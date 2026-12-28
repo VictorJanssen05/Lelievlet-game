@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Math/Float16Color.h"
 #include "Tasks/Task.h"
 #include <memory>
 #include "VletEigen.h"
@@ -72,6 +73,16 @@ struct FLoper
 
 namespace vletspel { struct Uiterlijk; }
 
+/// Het doek dat bij een rif om de giek zit, met de losse bindsels erboven (VletRif.cpp).
+USTRUCT()
+struct FRifDoek
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Doek;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bindsels;
+	double Getekend = -1.0;            // m doek
+};
+
 /// De losse delen van een computerboot of de boot van een andere speler (VletAnderen.cpp, VletUiterlijk.cpp).
 USTRUCT()
 struct FAndereVlet
@@ -86,6 +97,7 @@ struct FAndereVlet
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stoot;      // stootwillen: buitenboord, binnenboord
 	UPROPERTY() FVletVerf Verf;                                      // als hij in zijn eigen vlet vaart
 	UPROPERTY() FVletSchade Schade;
+	UPROPERTY() FRifDoek Rif;
 	std::shared_ptr<vletspel::Uiterlijk> Van;                        // van wie dit het laatst was
 	int32 Vloot = -1;      // welke van Spel->vloot() hij nu is
 	bool bSchouw = false;
@@ -121,6 +133,8 @@ struct FVletEffecten
 	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
 	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
 	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
+	using FHekVel = TSharedPtr<TArray<FFloat16Color>, ESPMode::ThreadSafe>;
+	FHekVel HekVellen[3], HekVel;              // het plaatje zelf: steeds een vel dat de tekendraad niet meer leest; HekVel is het vel van nu
 };
 
 /// Een model met een skelet, van iedereen in het spel of van een zwaan, en waar zijn botten in rust staan (VletMens.cpp). Leeg: de huid gaat elk beeld opnieuw naar de videokaart.

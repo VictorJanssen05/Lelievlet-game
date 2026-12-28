@@ -11,6 +11,8 @@ namespace {
 
 constexpr double STAP_M = 0.6, SPRONG = 8.0;      // m tussen twee punten van de baan; verder dan SPRONG is de boot verplaatst
 constexpr double VEEG = 4.0, OPZIJ = 19.5;
+constexpr double DUN[3] = {4.0, 9.0, 14.0};       // m opzij van de baan: vanaf hier een op de twee, drie en vier stukken
+constexpr double RECHT = 0.9925, GELIJK = 0.08;      // cosinus van 7 graden; deel van de vaart
 
 double glad(double a, double b, double x) {
 	const double t = std::clamp((x - a) / (b - a), 0.0, 1.0);
@@ -74,6 +76,7 @@ void Hekgolf::volg(double x, double z, double vx, double vz, double t) {
 		}
 		if (std::hypot(punten[0].x - x, punten[0].z - z) >= STAP_M) {
 			punten.insert(punten.begin(), {x, z, rx, rz, v, t});
+			nu.nummer++;
 			if (punten.size() > PUNTEN) punten.pop_back();
 		}
 	}
@@ -127,25 +130,77 @@ int Hekgolf::zoek(const Moment& m, double x, double z, double straal, int* welke
 	return uit_n;
 }
 
-double Hekgolf::som(const Moment& m, const int* welke, int n, double x, double z) {
-	// eerst alle afstanden, zonder keuzes in de lus: dan rekent de processor er meer tegelijk
-	double d[PUNTEN + 1], fr[PUNTEN + 1], dicht = 1e12;
-	for (int j = 0; j < n; j++) d[j] = afstand(x, z, m.baan[welke[j]].x, m.baan[welke[j]].z, m.baan[welke[j] + 1].x, m.baan[welke[j] + 1].z, fr[j]);
-	for (int j = 0; j < n; j++) dicht = std::min(dicht, d[j]);
+/// Legt de stukken baan achter elkaar klaar: een som loopt er voor elk punt helemaal langs.
+void Hekgolf::leg_klaar(const Moment& m, const int* welke, int n, Dichtbij& k) {
+	k.n = n;
+	for (int j = 0; j < n; j++) {
+		const Punt2 &a = m.baan[welke[j]], &b = m.baan[welke[j] + 1];
+		k.ax[j] = a.x; k.az[j] = a.z;
+		k.ex[j] = b.x - a.x; k.ez[j] = b.z - a.z;
+		k.per[j] = 1.0 / std::max(k.ex[j] * k.ex[j] + k.ez[j] * k.ez[j], 1e-6);
+		k.welke[j] = welke[j];
+	}
+}
+
+/// Hoe ver het punt van elk stuk baan ligt; geeft de kleinste afstand. Zonder keuzes in de lus: dan rekent de processor er meer tegelijk.
+double Hekgolf::meet(const Dichtbij& k, double x, double z, double* d, double* f) {
+	const int n = k.n;
+	for (int j = 0; j < n; j++) {
+		const double qx = x - k.ax[j], qz = z - k.az[j];
+		double g = (qx * k.ex[j] + qz * k.ez[j]) * k.per[j];
+		g = g < 0.0 ? 0.0 : g;
+		g = g > 1.0 ? 1.0 : g;
+		const double dx = qx - k.ex[j] * g, dz = qz - k.ez[j] * g;
+		f[j] = g;
+		d[j] = std::sqrt(dx * dx + dz * dz);
+	}
+	double dicht = 1e12;
+	for (int j = 0; j < n; j++) dicht = d[j] < dicht ? d[j] : dicht;
+	return dicht;
+}
+
+/// Van deze stukken alleen die nog meetellen binnen straal van het punt; dezelfde marge als in zoek(). Ver opzij van de baan telt een heel eind
+/// baan bijna even zwaar mee. Voer de boot daar rechtuit met dezelfde vaart, dan is een op de twee, drie of vier stukken genoeg: steeds dezelfde
+/// (nummer), anders trilt het water. In een bocht of bij het versnellen tellen ze allemaal.
+void Hekgolf::kies(const Moment& m, const Dichtbij& k, double x, double z, double straal, Dichtbij& uit_) {
+	double d[PUNTEN + 1], f[PUNTEN + 1];
+	int goed[PUNTEN + 1], n = 0;
+	const double dicht = meet(k, x, z, d, f);
+	for (int j = 0; j < k.n && dicht <= OPZIJ + straal; j++) if (d[j] < dicht + 2.0 * straal + 1.2) goed[n++] = j;
+	int64_t om = dicht < DUN[0] ? 1 : dicht < DUN[1] ? 2 : dicht < DUN[2] ? 3 : 4;
+	for (int i = 0; i < n && om > 1; i++) {
+		const Punt2 &a = m.baan[k.welke[goed[0]]], &b = m.baan[k.welke[goed[i]] + 1];
+		if (a.rx * b.rx + a.rz * b.rz < RECHT || std::fabs(a.v - b.v) > GELIJK * a.v) om = 1;
+	}
+	uit_.n = 0;
+	for (int i = 0; i < n; i++) {
+		const int j = goed[i], w = k.welke[j];
+		if (w > 0 && (m.nummer - w) % om != 0) continue;
+		uit_.ax[uit_.n] = k.ax[j]; uit_.az[uit_.n] = k.az[j];
+		uit_.ex[uit_.n] = k.ex[j]; uit_.ez[uit_.n] = k.ez[j];
+		uit_.per[uit_.n] = k.per[j];
+		uit_.welke[uit_.n++] = w;
+	}
+}
+
+double Hekgolf::som(const Moment& m, const Dichtbij& k, double x, double z) {
+	double d[PUNTEN + 1], fr[PUNTEN + 1];
+	const double dicht = meet(k, x, z, d, fr);
 	if (dicht >= OPZIJ) return 0.0;
 	double h = 0.0, w_som = 1e-6;
-	for (int j = 0; j < n; j++) {
+	for (int j = 0; j < k.n; j++) {
 		if (d[j] > dicht + 1.15) continue;
-		const Punt2 &a = m.baan[welke[j]], &b = m.baan[welke[j] + 1];
-		const double f = fr[j], ex = b.x - a.x, ez = b.z - a.z;
-		const double w = std::exp(-VEEG * (d[j] - dicht)) * m.stuk[welke[j]].lang;
+		const Punt2 &a = m.baan[k.welke[j]], &b = m.baan[k.welke[j] + 1];
+		const Stuk& s = m.stuk[k.welke[j]];
+		const double f = fr[j], w = std::exp(-VEEG * (d[j] - dicht)) * s.lang;
+		w_som += w;
+		const double sterk = meng(s.sterk0, s.sterk1, f);
+		if (sterk <= 0.0) continue;
 		double qx = meng(a.rx, b.rx, f), qz = meng(a.rz, b.rz, f);
 		const double l = std::max(std::sqrt(qx * qx + qz * qz), 1e-9);
 		qx /= l; qz /= l;
-		const double vaart = meng(a.v, b.v, f), ux = x - a.x - ex * f, uz = z - a.z - ez * f;
-		const Stuk& s = m.stuk[welke[j]];
-		h += w * m.patroon->hoogte(meng(s.sterk0, s.sterk1, f), meng(s.laag0, s.laag1, f), vaart, ux * qx + uz * qz - vaart * (m.tijd - meng(a.t, b.t, f)), std::fabs(qx * uz - qz * ux));
-		w_som += w;
+		const double vaart = meng(a.v, b.v, f), ux = x - a.x - k.ex[j] * f, uz = z - a.z - k.ez[j] * f;
+		h += w * m.patroon->hoogte(sterk, meng(s.laag0, s.laag1, f), vaart, ux * qx + uz * qz - vaart * (m.tijd - meng(a.t, b.t, f)), std::fabs(qx * uz - qz * ux));
 	}
 	return h / w_som;
 }
@@ -166,7 +221,9 @@ double Hekgolf::spoor(const Moment& m, const int* welke, int n, double x, double
 
 double Hekgolf::hoogte(double x, double z) const {
 	int welke[PUNTEN + 1];
-	return som(nu, welke, zoek(nu, x, z, 0.0, welke), x, z);
+	Dichtbij k;
+	leg_klaar(nu, welke, zoek(nu, x, z, 0.0, welke), k);
+	return som(nu, k, x, z);
 }
 
 bool Hekgolf::begin() {
@@ -206,10 +263,20 @@ void Hekgolf::blok(int nr) {
 			golft = golft || m.stuk[welke[j]].sterk0 > 0.0 || m.stuk[welke[j]].sterk1 > 0.0;
 			if (m.tijd - a.t <= 15.0 && std::max(a.v, b.v) > 0.3 && afstand(mx, mz, a.x, a.z, b.x, b.z, f) < straal + 1.7) jong[n_jong++] = welke[j];
 		}
-		for (int j = 0; j < R && golft; j++) {
-			for (int i = 0; i < R; i++) {
-				const double sterk = breed[i] * hoog[j];
-				if (sterk > 0.0) h[j * R + i] += sterk * som(m, welke, n, ox + (bi + i - 1) * TEXEL, oz + (bj + j - 1) * TEXEL);
+		// per tegel van TEGEL punten nog eens kiezen: dan blijven van de tientallen stukken baan er een paar over
+		Dichtbij alle, hier;
+		if (golft) leg_klaar(m, welke, n, alle);
+		for (int tj = 0; tj < R && golft; tj += TEGEL) {
+			for (int ti = 0; ti < R; ti += TEGEL) {
+				const double half_ = (TEGEL - 1) * 0.5;
+				kies(m, alle, ox + (bi + ti - 1 + half_) * TEXEL, oz + (bj + tj - 1 + half_) * TEXEL, half_ * TEXEL * 1.4143, hier);
+				if (hier.n == 0) continue;
+				for (int j = tj; j < std::min(tj + TEGEL, R); j++) {
+					for (int i = ti; i < std::min(ti + TEGEL, R); i++) {
+						const double sterk = breed[i] * hoog[j];
+						if (sterk > 0.0) h[j * R + i] += sterk * som(m, hier, ox + (bi + i - 1) * TEXEL, oz + (bj + j - 1) * TEXEL);
+					}
+				}
 			}
 		}
 		for (int j = 0; j < BLOK && n_jong > 0; j++) {
