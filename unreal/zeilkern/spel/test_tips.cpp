@@ -150,7 +150,7 @@ int test_tips(VletSpel& s) {
 	m.zeiltip = ZeilTip::IN_WIND_LINKS;
 	const bool eerst = staat_er("Je ligt stil in de wind. Fok bak: F, en stuur naar links: A");
 	m.fok_bak = true;
-	meld(eerst && staat_er("Je ligt stil in de wind. Stuur naar links: A") && !staat_er("Fok staat bak: druk op F"), "in beeld als je in de wind ligt", eerst, 1.0);
+	meld(eerst && staat_er("Je ligt stil in de wind. Stuur naar links: A") && !staat_er("De fok staat aan de verkeerde kant. Fok over: F"), "in beeld als je in de wind ligt", eerst, 1.0);
 	m.fok_bak = false;
 	m.zeiltip = ZeilTip::KLEM;
 	const bool strijk = staat_er("Je ligt klem. Strijk de zeilen om af te duwen: 7 en 8");

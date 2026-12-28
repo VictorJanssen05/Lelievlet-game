@@ -70,7 +70,7 @@ struct Invoer {
 	bool oefenen = false;        // bij een ponton een oefening kiezen (vlet_ponton.cpp)
 	bool kaart = false;          // het kaartje groot, uit of weer klein
 	bool scouts = false;         // een scout erbij aan boord, na vier weer twee
-	bool sluis = false;          // de knop van de sluis (vlet_route.cpp)
+	bool sluis = false, roepen = false; int roep = 0;      // de knop van de sluis (vlet_route.cpp); samen zeilen: blader door de zinnen, of roep er meteen een, vanaf 1 (roepen.h)
 	std::vector<Zet> zet;        // met de muis verzet; het roer blijft daar staan tot je weer zelf stuurt
 	bool automaat = false;       // de proefvaart stuurt zelf naar koers_doel
 	double koers_doel = 0.0;     // graden
@@ -125,7 +125,7 @@ struct Meters {      // voor het scherm
 	bool sluis_knop = false; int wil_tip = 0;     // je kunt hier nu op de knop drukken; stootwillen: 1 hang ze buiten, -1 haal ze binnen
 	double sluis_water = 0.0, sluis_deur = 0.0;      // hoe hard je het water door de schuiven en de draaiende deuren hoort, 0..1
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
-	int scouts = 3;              // aan boord, met de stuurman erbij
+	int scouts = 3; bool samen = false; int roept = -1;      // aan boord, met de stuurman erbij; je vaart met anderen; de zin die je nu kiest (roepen.h)
 	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 	std::string tip;             // wat er hier te doen is, leeg = niets

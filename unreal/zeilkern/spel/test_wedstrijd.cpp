@@ -106,6 +106,23 @@ int test_wedstrijd(VletSpel& s) {
 	s.begin_parkoers("T1-01", false);
 	vaar(6);
 	kijk(!tip(), "opnieuw begonnen: geen tip");
+	// bij een steiger staat er op tijd wat je moet doen; de boot vaart er recht op af
+	const auto zegt = [&](const std::string& zin, bool strijk) {
+		for (int i = 0; i < 60 * 200; i++) {
+			Invoer in;
+			in.automaat = s.doel(doel);
+			in.hijs_groot = strijk && i == 0;
+			in.koers_doel = zeil::fposmod(zeil::rad_to_deg(std::atan2(doel.x - s.boot().plek.x, s.boot().plek.z - doel.z)), 360.0);
+			s.verder(1.0 / 60.0, in);
+			if (i % 30 == 0 && staat_er(zin)) return true;
+		}
+		return false;
+	};
+	s.begin_parkoers("T2-02", false);
+	kijk(zegt("Strijk het grootzeil: ", false), "lager wal: grootzeil neer");
+	kijk(zegt("Strijk ook de fok: ", true), "en daarna de fok");
+	s.begin_parkoers("T1-01", false);
+	vaar(6);
 	const Houding daar = s.boot();
 	const double vaart = s.meters().vaart_ms;
 	s.pauzeer_les();

@@ -17,7 +17,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wat een toets met de boot doet | `spel/vlet_bestuur.cpp` | `bestuur` |
 | Uitleg over het zeilen: wat er aan en uit kan | `spel/uitleg.h` | `Toon`, `Merk`, `Meting` |
 | Krachtpijlen (toets X) en zeilpunten (K) | `spel/vlet_uitleg.cpp` | `maak_pijlen`, `maak_punten`, `wissel_uitleg` |
-| Druk op het zeil (P), wolletjes, luchtstroom (O) | `spel/vlet_lucht.cpp` | `maak_druk`, `maak_wol`, `maak_stroom` |
+| Druk op het zeil (P), wolletjes, luchtstroom (O) | `spel/vlet_lucht.cpp` | `maak_druk`, `maak_wol`, `naast_doek`, `maak_stroom` |
 | Welke meetgegevens er zijn | `spel/vlet_meting.cpp` | `maak_meting` |
 | Hoe meetgegevens (T) en grafieken (G) eruitzien | `spel/meetpaneel.cpp` | `lijst`, `polair`, `zeildruk`, `stabiel` |
 | Hoe pijlen, punten en stroomlijnen eruitzien | `spel/uitleg_beeld.cpp` | `uitlegbeeld`, `drukkleuren` |
@@ -27,7 +27,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Welke kaarten en startplekken er zijn | `spel/gebied.h` | `GEBIEDEN`, `STARTPLEKKEN`, `gebied_pad` |
 | Naar de andere kaart (Harderhaven) gaan | `Source/VletGebied.cpp` | `Reis`, `KiesPlek`, `LeesGebied` |
 | Tijd van de dag, zon, maan en belichting | `Source/VletDag.cpp` | `Dagdelen`, `ZetDag`, `ZonBreed`, `SchaduwContrast`, `LichtContrast` |
-| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkendek`, `drijf` |
+| Waar de zon op elk uur staat, en hoeveel wolken er bij welke wind horen | `spel/hemel.cpp` | `zonstand`, `wolkkleur`, `wolkendek`, `drijf` |
 | Lantaarns die 's avonds echt licht geven op pad en water | `Source/VletLantaarns.cpp` | `MaakLantaarns`, `KiesLantaarns`, `TekenLantaarns` |
 | Wolken: materiaal, schaduw op het water, drijven met de wind | `Python/plas/wolken.py`, `Source/VletWolken.cpp` | `CODE`, `LICHT`, `SCHADUW`; `TekenWolken` |
 | Gras, riet en blad waaien met de echte wind mee, met vlagen | `Python/plas/materialen.py`, `Source/VletWaaien.cpp`, `spel/hemel.cpp` | `VLAAG`, `windknoop`; `MaakPlantenwind`; `waai` |
@@ -155,12 +155,15 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Zelf een parkoers maken in Unreal: bestanden, muis en controller, foto's (`-bouwfoto`) | `Source/VletBouw.cpp` | `Lees`, `Bewaar`, `Invoer`, `Foto` |
 | De kaart van de plas onder het parkoers | `gereedschap/plaskaart.py` | `vloeiend`, `teken` |
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
+| Parkoers: bij een steiger of drenkeling op tijd zeggen dat de zeilen los of neer moeten | `spel/baan_raad.cpp` | `aanwijzing` |
+| Waar de pijl bij een parkoers heen wijst: om de boei heen, door het poortje | `wedstrijd/stuurautomaat.cpp` | `wijs`; test `spel/test_wijzer.cpp` |
 | Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
 | Schermen van een wedstrijd: aftellen, stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_aftellen`, `race_balk`, `race_uitslag` |
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `kies_eerste`, `teken_lijst`, `teken_spel` |
 | Samen zeilen: een spel ingaan of openen, en wat je ziet als dat niet lukt | `spel/samen_poging.cpp`; wie moet bijwerken: `net/afspraken.cpp` | `ga`, `openen`, `werk`, `mislukt`, `teken_mislukt`, `teken_geen_spel`; `versie_zin`, `andere_versie` in `net/zoeker.h` |
 | Samen zeilen: wie het spel opende stopt ermee, de vraag vooraf en wat de anderen zien | `spel/samen_stoppen.cpp`; bij de anderen `net/klant.cpp` | `stopt_voor_iedereen`, `weg_en_dan`, `teken_stoppen`; `verder` |
+| Samen zeilen: roepen naar de anderen: de zinnen, de lijst in beeld, wat er bij zijn naam komt | `spel/roepen.h`, `spel/roepen.cpp`, doorgeven in `spel/samen_roepen.cpp` en `net/server_spullen.cpp` | `ROEPEN_LIJST`, `volg`, `roep_lijst`, `roep`; test `spel/test_samen_roepen.cpp` |
 | Samen zeilen: waar een ander is, hoe ver en welke kant op; op het kaartje | `spel/samen_waar.cpp`, `spel/vlet_minikaart.cpp` | `waar`, `waar_is`, `hier` |
 | Samen zeilen: wie de baas wordt als de vorige weggaat, en hoe lang een wedstrijd op de laatsten wacht | `net/server_beheer.cpp`, `net/wedloop.cpp`, `net/wedloop.h` | `nieuwe_baas`; `stap`; `NA_EERSTE`, `NAKOMER` |
 | Samen zeilen: meedoen, weggaan, klok, wind, waar je begint | `spel/vlet_samen.cpp` | `verbind`, `weg`, `tik`, `ligplek` |
@@ -312,6 +315,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB die op volle vaart een steiger of boot raakt | `boten/motorboten.cpp` | `houd_buiten` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `WOLKEN`, `bomen` |
+| Bomen langs de vaarroute op de kant in plaats van in het water | `gereedschap/grond/bomen_droog.py` | `droog` |
+| Nalopen of er iets zweeft, in een vijver staat of door een brug steekt, en dat herstellen | `gereedschap/grond/nalopen.py` | `loop`, `naar_de_kant` |
+| Huizen die boven de grond zweven een plint geven | `gereedschap/grond/plint.py` | `loop`, `randen` |
 | Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |

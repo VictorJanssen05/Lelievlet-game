@@ -14,6 +14,8 @@ public:
 	Variant stuur(const Poort* doel, const Vector2& plek, BoatPhysics& phys, const EnvState& env, double dt);
 	/// Schoot (0 strak, 1 los) bij een windhoek in graden.
 	static double schoot(double windhoek);
+	/// Waar een speler heen moet sturen, als richting. Naar het midden wijzen gaat van dichtbij mis: dan draait de pijl rond, en de boot erachteraan.
+	static Vector2 wijs(const Poort& p, const Vector2& plek);
 	bool zoals_godot = false;      // een poortje tegen de wind in dan ook op goed geluk, om de tijden naast Godot te leggen
 	int wendingen = 0, gijpen = 0;
 

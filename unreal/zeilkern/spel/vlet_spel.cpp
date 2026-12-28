@@ -107,6 +107,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	Binnen::Samen& samen = *b->samen;
 	Invoer in = speler;
 	samen.voor(dt);
+	samen.roep(dt, in);
 	b->klus->neem_invoer(in);
 	if (samen.doet_mee() && in.windkracht != 0) {      // de wind is van iedereen
 		if (!samen.race()) samen.kies_wind(b->windkracht + in.windkracht, rad_to_deg(b->env.wind_base_from));

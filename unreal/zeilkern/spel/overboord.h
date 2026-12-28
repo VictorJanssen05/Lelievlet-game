@@ -47,6 +47,7 @@ private:
 	double draai_om = 0.0, zit_was = 0.0, wal_was = 0.0;      // rad naar links: waar hij heen kijkt als hij oversteekt, zit en staat
 	Voetplek begin_voet[2];
 	std::vector<Stap> stappen;
+	Stand houding_was;             // van het vorige beeld, zonder plek en kant
 	Vector3 nul_was;               // de boot dobbert, de wal niet
 	void plan(const Lijf& lijf, const Stand& z, const Stand& w, const Stand3& boot, const Bootrand& rand);
 	Vector3 op_kaart(const Voetplek& v, const Stand3& boot) const { return v.boot ? boot * v.p : v.p; }

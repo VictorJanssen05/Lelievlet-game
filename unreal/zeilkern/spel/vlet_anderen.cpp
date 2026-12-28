@@ -67,6 +67,8 @@ void VletSpel::Binnen::maak_ander(AndereBoot& uit, const BootStand& s, const Tui
 	uit.stagen = z.plat <= 0.0;
 	uit.zeil[0].gereefd = z.rif > 0.001 ? z.rif / g._heel_zeil().y : 0.0;
 	uit.schouw = &t == &tuigen[1];
+	if (z.rif > 0.001 && !uit.rol) uit.rol = std::make_shared<RifRol>();
+	if (uit.rol) maak_rif(*uit.rol, g, t.vorm[0], uit.schouw);
 	uit.aan_stuurboord = s.wind > 0.0;      // de bemanning zit aan loef
 
 	std::vector<Vector3> groot, fok;

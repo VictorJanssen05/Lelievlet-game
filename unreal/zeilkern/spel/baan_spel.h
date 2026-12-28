@@ -86,6 +86,7 @@ public:
 	void verder(double dt);
 	/// Waar de speler nu heen moet; nee als hij klaar is.
 	bool doel(zeil::Vector2& waar) const;
+	std::string aanwijzing() const;            // bij een steiger of drenkeling: wat je nu moet doen (baan_raad.cpp); leeg = niets
 	zeil::Vector2 plek() const { return zeil::Vector2(phys.pos.x, phys.pos.z); }
 	double koers() const { return phys.get_compass_heading(); }      // rad
 

@@ -14,6 +14,9 @@ constexpr double HARDER = 1.6, DRAAI = 20.0;          // wolken gaan harder dan 
 constexpr double GROEI = 0.7;                         // m/s
 constexpr double STEVIG = 3.0;                         // s tot de planten bij een nieuwe windkracht passen
 constexpr double VLAAG_MEE = 0.8;                      // deel van de windsnelheid waarmee een vlaag over het gras loopt
+constexpr double ROOD = 5.0, WIT = 9.0;                // graden: onder ROOD houden de wolken hun warme kleur, vanaf WIT zijn ze bijna wit
+constexpr double BOVEN = 0.88;                         // deel van de lucht dat boven de wolken zit
+constexpr double VERSTROOID[] = {0.046, 0.109, 0.265}, OOG[] = {0.21, 0.72, 0.07};      // rood, groen, blauw: wat de lucht recht omhoog verstrooit, en hoe licht je oog het ziet
 struct Weer { double bft; Wolkendek dek; };
 // van mooi weer met een paar wolkjes tot een lucht vol buienwolken, met steeds nog blauw ertussen
 constexpr Weer WEER[] = {
@@ -35,6 +38,19 @@ ZonStand zonstand(double uur) {
 	const double op = std::sin(f) * std::sin(scheef) + std::cos(f) * std::cos(scheef) * std::cos(h);
 	const double kant = std::atan2(-std::cos(scheef) * std::sin(h), std::sin(scheef) * std::cos(f) - std::cos(scheef) * std::sin(f) * std::cos(h)) / RAD;
 	return {std::asin(op) / RAD, kant < 0.0 ? kant + 360.0 : kant};
+}
+
+Wolkkleur wolkkleur(double zonhoogte, double wit) {
+	const double t = std::clamp((zonhoogte - ROOD) / (WIT - ROOD), 0.0, 1.0), deel = wit * t * t * (3.0 - 2.0 * t);
+	const double weg = BOVEN / std::sin(std::max(zonhoogte, ROOD) * RAD);      // door zoveel keer de dikte van de lucht komt het licht
+	double k[3], was = 0.0, wordt = 0.0;
+	for (int i = 0; i < 3; i++) {
+		const double zon = std::exp(-weg * VERSTROOID[i]);
+		k[i] = std::exp(deel * weg * VERSTROOID[i]);
+		was += OOG[i] * zon;
+		wordt += OOG[i] * zon * k[i];
+	}
+	return {k[0] * was / wordt, k[1] * was / wordt, k[2] * was / wordt};
 }
 
 Wolkendek wolkendek(double bft) {

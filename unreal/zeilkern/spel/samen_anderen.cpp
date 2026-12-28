@@ -52,6 +52,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		a.boot_nr = static_cast<int>(n);
 		AndereBoot& u = uit[n++];
 		u.vloot = vloot_nr(*s);
+		u.roept = a.roept;
 		u.naam = a.toen.te_voet ? "" : s->naam;      // dan staat zijn naam boven hemzelf
 		u.bemand = !q.onbemand && !a.toen.droog;
 		u.scouts = a.toen.droog ? 1 : q.scouts;      // op het droge zit er niemand in

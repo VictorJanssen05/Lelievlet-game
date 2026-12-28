@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "pad.h"
+#include "roepen.h"
 #include "voorkeuren.h"
 
 namespace vletspel {
@@ -133,6 +134,12 @@ WielBlad varen(const Meters& m, const std::string& camera) {
 	return b;
 }
 
+WielBlad roepen() {
+	WielBlad b{"Roepen", {}};
+	for (int i = 0; i < ROEP_ZINNEN; i++) b.knoppen.push_back(knop(ROEPEN_LIJST[i].icoon, ROEPEN_LIJST[i].zin, stap(&Invoer::roep, i + 1)));
+	return b;
+}
+
 }  // namespace
 
 std::vector<WielBlad> wiel_bladen(const Meters& m, const std::string& camera) {
@@ -141,6 +148,7 @@ std::vector<WielBlad> wiel_bladen(const Meters& m, const std::string& camera) {
 	else if (m.motor_soort == "avontuur") b = {motorboot(m), landvasten(m), varen(m, camera)};
 	else if (!m.motorboot.empty()) b = {motorboot(m), varen(m, camera)};
 	else b = {zeilen(m), trimmen(m), varen(m, camera), uitleg(m)};
+	if (m.samen) b.push_back(roepen());
 	if (m.sluis_knop && !m.in_les) b[0].knoppen.insert(b[0].knoppen.begin(), knop("sluis", "Sluis", tik(&Invoer::sluis), "laten werken"));      // alleen bij de sluis, en dan bovenaan
 	return b;
 }

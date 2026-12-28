@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/Pawn.h"
+#include "PixelFormat.h"
 #include "VletBouw.h"
 #include "VletDelen.h"
 #include "VletEigen.h"
@@ -76,7 +77,7 @@ private:
 	UStaticMesh* LaadModel(const FString& Naam);
 	UStaticMeshComponent* MaakModel(const TCHAR* Naam, bool bSchaduw = true);
 	void TekenLijnen(TArray<TObjectPtr<UStaticMeshComponent>>& Stukken, const std::vector<vletspel::Houding>& Touw, USceneComponent* Aan);
-	UTexture2D* MaakPlaatje(int32 Breedte, int32 Hoogte);
+	UTexture2D* MaakPlaatje(int32 Breedte, int32 Hoogte, EPixelFormat Soort = PF_A32B32G32R32F);
 	static void VulPlaatje(UTexture2D* Plaatje, const std::vector<float>& Getallen);
 	vletspel::Invoer LeesInvoer(float DeltaSeconds);
 	void MaakZeilen();
@@ -143,7 +144,7 @@ private:
 	void MaakWater();
 	void LegOever();
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
-	void TekenWol(); void KleurZeilen(); void TekenSchoten(); void TekenRif();
+	void TekenWol(); void KleurZeilen(); void TekenSchoten(); void TekenRif(FRifDoek& F, const vletspel::RifRol* Rol, UStaticMeshComponent* Giek, UStaticMeshComponent* Lijn, const UProceduralMeshComponent* Zeil);
 	void UitlegFotos(float DeltaSeconds);
 	void NatteStof(UStaticMeshComponent* Deel, int32 Nr); void TekenSluis(); void TekenSluisLicht(); void TekenSluisRamen();
 	void TekenPontons(); void MaakToplicht(UStaticMeshComponent* Ponton, const vletspel::Punt& Plaats); void TekenToplichten();
@@ -183,7 +184,7 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Lijnen;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leuvers; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Bindsels; UPROPERTY() TObjectPtr<UProceduralMeshComponent> RifDoek; double RifGetekend = -1.0;      // haakjes van de fok aan de voorstag; bij een rif de lijn om de mast en het doek om de giek (VletRif.cpp)
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leuvers; UPROPERTY() FRifDoek Rif;      // haakjes van de fok aan de voorstag; bij een rif de lijn om de mast en het doek om de giek (VletRif.cpp)
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> NaamDeel;               // de letters op de boeg
 	UPROPERTY() TArray<FBootVerf> Verven;                                // per boot van de club
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Zeilen;      // per zeil de bakboord- en de stuurboordkant
@@ -277,7 +278,6 @@ private:
 	bool bLessen = false, bLesMuis = false;      // het vorige beeld: in de lessen
 	FVector2D MuisWas = FVector2D::ZeroVector;
 	bool bLesFoto = false;             // -lesfoto: laat lessen voordoen en maakt er foto's van
-
 	bool bPadFoto = false;             // -padfoto: het actiewiel en de knoppenkaart
 	vletspel::PadStand PadNep;         // wat hij dan indrukt
 	bool bUitlegFoto = false;          // -uitlegfoto: krachtpijlen, zeilpunten, druk, stroming, meetgegevens en grafieken

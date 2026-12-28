@@ -244,7 +244,9 @@ def water(assen):
     schuim = kanaal(400, a=True)
     vast(hlsl(m, masker, boot, unreal.CustomMaterialOutputType.CMOT_FLOAT1, 600), "", MP.MP_OPACITY_MASK)
     vast(hlsl(m, kleur_code(plek_code(assen), RUIS), schroef, float3, 700), "", MP.MP_BASE_COLOR)      # van het schuim
-    ruw = knoop(m, unreal.MaterialExpressionLinearInterpolate, -200, 800, const_a=0.05, const_b=0.7)
+    # wind maakt ook rimpeltjes die te klein zijn om te tekenen; zonder die spiegelt een wolk in harde vlekken met een rand
+    ruw = knoop(m, unreal.MaterialExpressionLinearInterpolate, -200, 800, const_b=0.7)
+    mel.connect_material_expressions(knoop(m, unreal.MaterialExpressionScalarParameter, -400, 800, parameter_name="Waterruw", default_value=0.22), "", ruw, "A")
     mel.connect_material_expressions(schuim, "", ruw, "Alpha")
     vast(ruw, "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.255, 900), "", MP.MP_SPECULAR)
@@ -254,9 +256,11 @@ def water(assen):
     uit = knoop(m, unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0, 1100)
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
-    grond = drie("Waterkleur", (0.010, 0.024, 0.026), 1950)
-    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.34, 1200), 
-               "phase": knoop(m, unreal.MaterialExpressionScalarParameter, -200, 1300, parameter_name="Waterfase", default_value=0.3)}
+    # plaswater slikt vooral blauw en rood licht en is daardoor groen; slikt het blauw het minst, dan is het water in de schaduw zwembadblauw
+    # fase 0.7: zonlicht gaat vooral rechtdoor, zodat water in de zon niet veel groener is dan in de schaduw
+    grond = drie("Waterkleur", (0.031, 0.044, 0.050), 1950)
+    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.70, 1200),
+               "phase": knoop(m, unreal.MaterialExpressionScalarParameter, -200, 1300, parameter_name="Waterfase", default_value=0.7)}
     for pin in pinnen:
         for begin, k in waarden.items():
             if pin.lower().startswith(begin):
