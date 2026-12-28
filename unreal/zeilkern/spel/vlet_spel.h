@@ -24,6 +24,7 @@
 #include "stuurman.h"
 #include "uitleg.h"
 #include "vlaggen.h"
+#include "wegwijzer.h"
 
 namespace boten { struct Vloot; }
 
@@ -75,13 +76,12 @@ struct Invoer {
 	double koers_doel = 0.0;     // graden
 };
 
-/// Voor het scherm.
 /// Waar je op moet letten tijdens het zeilen; wanneer dat zo is, bepaalt zeil_tips.h.
 /// Wat er misgaat in een RIB; wanneer, bepaalt rib_gevoel.h.
 enum class RibLetOp { NIETS, GAAT_OM, LUCHT, WIEBELT, STAMPT, TE_STEIL };
 enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF, KLEM, IN_WIND_LINKS, IN_WIND_RECHTS, TE_LOS, TE_STRAK };
 
-struct Meters {
+struct Meters {      // voor het scherm
 	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord
 	double wind_uit = 0.0;       // graden: de streek waar de wind vandaan komt, zonder vlagen
 	double wind_van = 0.0, windkracht = 0.0, wind_hoek = 0.0, wind_schijn = 0.0;      // hoeken t.o.v. de boeg, + = stuurboord
@@ -103,7 +103,7 @@ struct Meters {
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
-	bool motor_vast = false, planeert = false, slaat_om = false;
+	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	RibLetOp rib_let_op = RibLetOp::NIETS;
 	double sprint_s = 0.0, sprint_beste = 0.0;      // van 0 naar 40 km per uur; beste is pas gevuld als je er bent
@@ -129,7 +129,7 @@ struct Meters {
 	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
 	std::string bericht;         // net veranderd, leeg = niets nieuws
 	std::string tip;             // wat er hier te doen is, leeg = niets
-	std::vector<KnopTip> knoppen;      // en met welke toets
+	std::vector<KnopTip> knoppen; std::vector<Wegwijs> wegen;      // en met welke toets; aan wal: waar je heen kunt
 };
 
 /// Windstreek bij graden vanaf het noorden: "westen", "zuidwesten".

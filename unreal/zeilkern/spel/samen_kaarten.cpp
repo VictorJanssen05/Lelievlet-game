@@ -8,7 +8,7 @@ using namespace kleur;
 
 namespace {
 constexpr double KOLOM = 614.0, X = 36.0, B = KOLOM - 72.0;
-constexpr size_t PER_BLAD = 5;
+constexpr size_t PER_BLAD = 5, PAST = 36;      // PAST: zoveel letters gaan er op een regel
 const char* const KEUS_NAAM[] = {"Waar", "Wat", "Kaart", "Windkracht", "Wind", "Baan", "Aftellen", "Starten"};
 const char* const ROOS[8] = {"noord", "noordoost", "oost", "zuidoost", "zuid", "zuidwest", "west", "noordwest"};
 
@@ -88,7 +88,8 @@ void SamenScherm::teken_spel() {
 		doek.vak(X, y, B, 46, KNOP, 12.0);
 		doek.vak(X + 16, y + 13, 20, 20, spel.kleur_van(s.boot), 10.0);
 		doek.tekst(X + 50, y + 8, s.naam, s.id == k.welkom.id ? GEEL : WIT, 26);
-		doek.tekst(X + B - 16, y + 10, spel.boot_van(s), DIM, 22, 1);
+		const std::string boot = spel.boot_van(s), waar_ = spel.waar_is(s), alles = waar_.empty() ? boot : boot + ", " + waar_;
+		doek.tekst(X + B - 16, y + 10, waar_.empty() || s.naam.size() + alles.size() <= PAST ? alles : waar_, DIM, 22, 1);
 		y += 52.0;
 	}
 	y += 8.0;

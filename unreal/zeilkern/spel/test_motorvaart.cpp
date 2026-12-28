@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "motor_tips.h"
 #include "../boten/motorboten.h"
 #include "golfburen.h"
 
@@ -164,6 +165,20 @@ int test_motorvaart(VletSpel& s) {
 		tik(wissel);
 		meld(s.te_voet() && s.meters().op_dek == (naam == "Thor"), (naam + " uitstappen (hoogte)").c_str(), s.loper().y, 0.0);
 	};
+	{      // de tips: klem met gas vooruit, even stil bij het optrekken niet, en het planeren flikkert niet
+		MotorTips k;
+		const auto tel = [&](double gas, double vaart, double sec) { for (int i = 0; i < sec * 60; i++) k.stap(gas, vaart, false, true, false, 1.0 / 60.0); return k.klem(); };
+		const int kort = tel(1.0, 0.3, 3.0), klem = tel(1.0, 0.3, 4.0), los = tel(-1.0, 0.3, 1.0), vaart = tel(1.0, 5.0, 8.0);
+		meld(kort == 0 && klem == 1 && los == 0 && vaart == 0, "de tip als je klem zit (na 3 en 7 s)", kort, klem);
+		int wissels = 0;
+		bool was_plan = k.planeert();
+		for (int i = 0; i < 600; i++) {
+			k.stap(1.0, 6.0, i / 6 % 2 == 0, true, false, 1.0 / 60.0);
+			wissels += k.planeert() != was_plan;
+			was_plan = k.planeert();
+		}
+		meld(wissels == 0, "planeren in beeld flikkert niet (wissels)", wissels, 0.0);
+	}
 	rondje(1, {{-575.0, -44.0}}, 30.0, 50.0);
 	rondje(2, {{-572.5, -57.9}, {-558.26, -51.44}}, 9.0, 16.0);      // over de steiger, langs de Avontuur
 	s.zet_start(-283.0, -351.0, 73.0);

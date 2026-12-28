@@ -151,6 +151,10 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	else if (m.motor_soort == "avontuur" && m.kan_vast != 0 && !m.sluis.empty()) d.pil(mx, 36.0, "Vastmaken: druk op " + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_haken) d.pil(mx, 36.0, std::string("Je boot slepen: druk op ") + toets(v, VASTMAKEN, "B"), BLAUW, 32);
 	else if (m.kan_uit) d.pil(mx, 36.0, std::string(m.op_schip ? "Stuur loslaten: druk op " : "Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT, 32);
+	if (m.motor_klem != 0) {
+		d.pil(mx, y, std::string("Je zit klem. Vaar ") + (m.motor_klem > 0 ? "achteruit: " + toets(v, GAS_ACHTERUIT, "LT") : "vooruit: " + toets(v, GAS_VOORUIT, "RT")), GEEL, 32);
+		y += 72.0;
+	}
 	for (const std::string& t : {m.slaat_om ? "" : rib_tekst(m, v), sprint_tekst(m)}) {
 		if (t.empty()) continue;
 		d.pil(mx, y, t, t[0] == '0' ? GROEN : ROOD, 32);
@@ -164,11 +168,32 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	return d.uit;
 }
 
+/// Waar je aan wal heen kunt: een pijltje de goede kant op, de naam en hoeveel meter.
+void wegwijzers(Doek& d, const Meters& m) {
+	if (m.wegen.empty()) return;
+	constexpr double RIJ = 42.0, PIJL = 13.0;
+	double breed = 0.0, y = 28.0;
+	for (const Wegwijs& w : m.wegen) breed = std::fmax(breed, tekst_breed(w.naam, 26.0));
+	d.vak(28, y, breed + 190.0, RIJ * static_cast<double>(m.wegen.size()) + 20.0, ACHTER);
+	y += 10.0;
+	for (const Wegwijs& w : m.wegen) {
+		const double x = 60.0, my = y + RIJ * 0.5, c = std::cos(w.hoek), s = std::sin(w.hoek);
+		const auto punt = [&](double voor, double rechts) { return std::pair<float, float>(static_cast<float>(x + s * voor + c * rechts), static_cast<float>(my - c * voor + s * rechts)); };
+		const auto top = punt(PIJL, 0.0), r = punt(-PIJL * 0.8, PIJL * 0.75), in = punt(-PIJL * 0.35, 0.0), l = punt(-PIJL * 0.8, -PIJL * 0.75);
+		d.vlak({top.first, top.second, r.first, r.second, in.first, in.second, l.first, l.second}, GEEL);
+		d.tekst(88, y + 4.0, w.naam, WIT, 26);
+		d.tekst(28.0 + breed + 172.0, y + 4.0, std::to_string(static_cast<int>(std::lround(w.ver))) + " m", DIM, 26, 1);
+		y += RIJ;
+	}
+}
+
 /// Aan wal: geen meters, wel wat je hier kunt doen.
 std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	Doek d;
 	const double mx = v.breed * 0.5;
-	const size_t van = 0;
+	wegwijzers(d, m);
+	hud_groot(d.uit, 0, LINKSBOVEN, v.breed);
+	const size_t van = d.uit.size();
 	double y = 36.0;
 	if (m.bij_wiel) d.pil(mx, y, "Stuur pakken: druk op " + toets(v, IN_UIT, "X"), GROEN, 32);
 	else if (!m.kan_motorboot.empty()) d.pil(mx, y, "In de " + m.kan_motorboot + " stappen: druk op " + toets(v, IN_UIT, "X"), GROEN, 32);
