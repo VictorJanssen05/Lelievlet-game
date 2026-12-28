@@ -8,6 +8,7 @@
 #include "../wal/lijf.h"
 #include "overstap.h"
 #include "rijder.h"
+#include "stuurhand.h"
 #include "stuurman.h"
 
 namespace vletspel {
@@ -73,6 +74,7 @@ private:
 	Overstap overstap[PLEKKEN];
 	Rijder rijder;
 	int nu_kant = 0;
+	Stuurhand stuurhand;
 	Blik blik[PLEKKEN];
 	int gekleed = -1;
 	double koers = 0.0, draait = 0.0;

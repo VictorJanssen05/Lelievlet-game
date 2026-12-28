@@ -104,6 +104,7 @@ private:
 	void stap_erf(double dt);
 	void draag(double dt);
 	void zet_boot(double k);
+	double kar_op(const helling::Stand& s) const;      // m boven het water: waar de wielen van de losse kar op staan
 	void werk_los();
 	void ruim_rib();
 	bool bij_helling(const helling::Plek& p) const { return std::fabs(p.a - helling::SLIP_A) < 4.5 && p.d < 16.0 && p.d > -8.5; }

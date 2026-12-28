@@ -26,10 +26,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Hekgolf hek;
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
 	Schroefwater schroef;
-	Spetters spetters;
-	Deining deining;
-	Vlaggen vlaggen; Zwanen zwanen;
-	Rompen rompen;
+	Spetters spetters; Deining deining; Vlaggen vlaggen; Zwanen zwanen; Rompen rompen;
 	struct Schip { std::string soort; Houding boot; };
 	std::vector<Schip> schepen;    // die altijd in de haven liggen
 	std::vector<Houding> liggers;
@@ -51,6 +48,9 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
 	Bemanning mensen;              // in je eigen boot
+	Wrikker wrikker;               // jij, met de zeilen neer (wrik_beeld.cpp)
+	Hozer hozer; Zwaardhand zwaardhand; Stootwillen stootwillen;      // wie er hoost, het zwaard bedient, en de stootwillen ophangt (hoos_beeld.cpp, zwaard_beeld.cpp, stootwil_beeld.cpp)
+	void teken_wrikken(double dt); void teken_hozen(double dt); void teken_zwaardhand(double dt); void teken_stootwillen(double dt); int middelste() const; void wrik_ander(AndereBoot& uit, double dt);
 	Overboord overboord;           // als je in- of uitstapt; bij welke motorboot, -1 je eigen boot (overboord_beeld.cpp)
 	int overboord_boot = -1;
 	void begin_overboord(bool uit, int motor);

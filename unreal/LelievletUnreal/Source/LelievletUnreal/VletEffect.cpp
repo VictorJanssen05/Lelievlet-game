@@ -214,6 +214,7 @@ void AVletPawn::EffectFotos(float DeltaSeconds)
 	WalIn.stootwillen = Nu(24.0);
 	if (T < 9.0) Kijk(75.0, 0.25, 6.0);
 	else if (T < 26.0) Kijk(35.0, 0.22, 5.0);      // schuin voor de boeg, daar spat het op
+	if (Nu(28.0)) Foto(TEXT("effect_0_stootwillen_ophangen"));
 	if (Nu(30.0)) Foto(TEXT("effect_1_stootwillen"));
 	if (Nu(42.0)) Foto(TEXT("effect_2_spetters"));
 	if (Nu(47.0)) Foto(TEXT("effect_3_spetters"));

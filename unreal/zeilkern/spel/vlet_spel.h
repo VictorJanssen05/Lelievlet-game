@@ -30,7 +30,7 @@ namespace boten { struct Vloot; }
 
 namespace vletspel {
 
-enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, STOOT_BUITEN, STOOT_BINNEN, MAST, STAGEN, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
+enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MAST, STAGEN, RIEM, PUTS, STOOTWIL, DELEN = STOOTWIL + 4, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
 extern const char* const DEEL_NAAM[DELEN];
 
 /// Een schuif die de speler met de muis verzet (bedien_paneel.h): meteen op deze waarde.
@@ -150,8 +150,8 @@ public:
 	int boot_nr() const;
 	bool schouw() const;
 	std::string model(Deel d) const;            // naam van het model, leeg als deze boot dat deel niet heeft
-	/// Windkracht in Beaufort, 0 tot 8.
-	void zet_windkracht(double bft);
+	void zet_windkracht(double bft);            // Beaufort, 0 tot 8
+	void giet(double kg);                       // zoveel water in de boot, voor tests en foto's
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
 	void verder(double dt, const Invoer& in);
 
@@ -270,9 +270,9 @@ public:
 	const eigen::Profiel& profiel(int* versie = nullptr) const;
 	std::string profiel_tekst() const;          // om te bewaren
 	bool zet_profiel(const std::string& tekst); // nee: de tekst is beschadigd
+	bool kleed_nieuweling(int toeval);          // jouw zeiler, als je zelf nog niets koos
 	void open_mijn_vlet(bool erin = true);      // vlet_scherm.cpp; erin: ga meteen in die boot zitten, dan zie je hem
-	void open_zeiler();                         // zeiler_scherm.cpp
-	bool eigen_open() const;                    // een van die twee is open
+	void open_zeiler(); bool eigen_open() const;      // zeiler_scherm.cpp; een van die twee is open
 	bool in_eigen_vlet() const;
 	EigenBeeld eigen_beeld() const;             // naam, nummer en beslag zoals ze nu op je vlet horen, en waar de camera naar kijkt
 

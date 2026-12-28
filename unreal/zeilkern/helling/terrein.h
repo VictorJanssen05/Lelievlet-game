@@ -20,7 +20,7 @@ constexpr double KADE = 0.70;                             // m boven het water
 constexpr double SLIP_A = 20.9, SLIP_EIND = -0.4, SLIP_STEIL = 0.16, SLIP_SPOOR = 0.75;
 constexpr double GEUL_A0 = 18.5, GEUL_A1 = 22.5, GEUL_D0 = -14.0;      // het haventje met de helling
 constexpr double MAST_D = -20.35;                         // de vlaggenmast, midden tussen de rails
-constexpr double LOODS_A0 = 2.3, LOODS_A1 = 13.3, LOODS_D0 = -20.7, LOODS_D1 = -11.0, DEUR_D0 = -17.6, DEUR_D1 = -13.8;
+constexpr double LOODS_A0 = 2.3, LOODS_A1 = 13.3, LOODS_D0 = -20.7, LOODS_D1 = -11.0, DEUR_D0 = -17.6, DEUR_D1 = -13.8, LOODS_VLOER = 0.05;
 constexpr int PLEKKEN = 3;
 extern const Stand LOODS_PLEK[PLEKKEN];                   // van achter naar voren
 
@@ -52,6 +52,9 @@ public:
 	bool vloer(const Plek& p) const;
 	/// Het water van de helling: hier houdt de grove oever van de kaart een boot niet tegen.
 	bool geul(double x, double z) const;
+	/// m boven het water waar je op loopt, en voor Loopkaart::hoger hoeveel de vloer van de loods boven de tegels ligt.
+	double hoogte(const Plek& p) const;
+	double hoger(double x, double z) const { return hoogte(naar_terrein(x, z)) - KADE; }
 	/// Voor Loopkaart::anders: 1 muur, 0 geen muur, -1 zoals op de kaart.
 	int muur(double x, double z) const;
 };

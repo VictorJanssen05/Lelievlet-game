@@ -70,6 +70,7 @@ void AVletPawn::LeesEigen()
 	if (bStuk && !bGevonden) IFileManager::Get().Copy(*(ProfielPad() + TEXT(".stuk")), *ProfielPad());      // nooit zomaar weggooien
 	Spel->profiel(&Eigen.Versie);
 	Eigen.Bewaard = Spel->profiel_tekst();
+	if (!MetFotos()) Spel->kleed_nieuweling(FMath::RandHelper(1000));      // telt als een verandering, dus wordt zo bewaard
 	KeuzeLijst[0].Standen = BootNamen();
 }
 
