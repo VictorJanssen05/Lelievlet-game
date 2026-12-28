@@ -28,6 +28,7 @@ class URectLightComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
 class USkeletalMesh;
+class USpotLightComponent;
 class USoundAttenuation;
 class USoundWave;
 class UStaticMesh;
@@ -219,4 +220,17 @@ struct FVletWolken
 	double Onder = 0.0, Dik = 0.0;                                   // m, zoals de laag nu staat
 	double Zelf = -1.0;                                              // -bedekking= op de opdrachtregel
 	bool bVast = false, bKlaar = false;                              // bVast: -belichting= gaat voor; bKlaar: past al een keer bij het weer
+};
+
+/// De lantaarns langs het water die dicht genoeg bij staan om echt licht te geven (VletLantaarns.cpp).
+USTRUCT()
+struct FVletLantaarns
+{
+	GENERATED_BODY()
+	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Lampen;
+	TArray<bool> Doof;                                               // gaat uit, want er staan er andere dichterbij
+	TArray<int32> Bij;                                               // welke lantaarn elke lamp nu is, of -1
+	TArray<float> Fel;                                               // 0..1, komt en gaat geleidelijk
+	TArray<FVector> Koppen;                                          // waar het licht van elke lantaarn vandaan komt
+	double Wacht = 0.0;                                              // s tot er weer gekeken wordt welke het dichtst bij staan
 };
