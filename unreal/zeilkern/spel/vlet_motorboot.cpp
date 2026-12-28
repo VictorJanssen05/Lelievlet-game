@@ -11,6 +11,7 @@ namespace vletspel {
 namespace {
 constexpr double INSTAP = 1.9, HOOG = 2.6, UIT_V = 1.0;           // m vanaf de romp, hoogteverschil, en m/s waarbij je er nog uit kunt
 constexpr double VLET_HALF = 2.2, VLET_R = 0.9;                   // m: de vlet als langwerpige vorm
+constexpr double MOTOR = 0.55;                                    // m naast het midden
 constexpr double RUIM = 12.0, STUK = 3.0;                         // m: zo ver zoeken we steigers, en zo ver mag hij varen voor we opnieuw zoeken
 constexpr double DICHTBIJ = 25.0;                                 // m: dichterbij kunnen boten elkaar raken
 }
@@ -57,26 +58,35 @@ int VletSpel::Binnen::kan_motorboot() const {
 
 void VletSpel::Binnen::in_motorboot_stappen(int nr) {
 	if (!samen->vraag_motor(nr)) return;
+	const bool vanaf_wal = te_voet && motorboten[nr].tot(loper.x, loper.z) < INSTAP;
 	te_voet = false;
 	aan_stuur = nr;
+	if (vanaf_wal) begin_overboord(false, nr);
 	motorboten[nr].weg = false;
 	meters.bericht = "Je vaart de " + motorboten[nr].naam;
 }
 
-/// De dichtstbijzijnde droge plek naast de boot.
+/// De droge plek naast de boot die het dichtst bij het stuur is.
 bool VletSpel::Binnen::uit_motorboot(double& x, double& z) const {
 	const Motorplek& m = motorboten[aan_stuur];
 	if (m.boot->vaart() > UIT_V) return false;
 	const Vorm v = m.vorm();
+	const Vector2 ik = mijn_zitplek();
+	double beste = 1e9;
 	for (const double r : {0.5, 1.0, 1.6, 2.1}) {
 		for (const double langs : {0.5, 0.25, 0.75, 0.0, 1.0}) {
 			const Vector2 c = v.a + (v.b - v.a) * langs;
 			for (int a = 0; a < 24; a++) {
-				x = c.x + std::cos(a * GD_TAU / 24.0) * (v.r + r);
-				z = c.y + std::sin(a * GD_TAU / 24.0) * (v.r + r);
-				if (kaart.droog(x, z) && m.tot(x, z) > 0.2) return true;
+				const Vector2 p(c.x + std::cos(a * GD_TAU / 24.0) * (v.r + r), c.y + std::sin(a * GD_TAU / 24.0) * (v.r + r));
+				const Vector3 q = m.boot->houding().transposed() * (Vector3(p.x, 0.0, p.y) - Vector3(m.boot->plek().x, 0.0, m.boot->plek().z));
+				const double ver = p.distance_to(ik) + (q.x < m.achter && absf(q.z) < MOTOR ? 1.0 : 0.0);      // liever niet over de buitenboordmotor heen
+				if (ver >= beste || !kaart.droog(p.x, p.y) || m.tot(p.x, p.y) <= 0.2) continue;
+				beste = ver;
+				x = p.x;
+				z = p.y;
 			}
 		}
+		if (beste < 1e9) return true;
 	}
 	return false;
 }
@@ -90,10 +100,12 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 		return;
 	}
 	const Vector3 p = m.boot->plek();
+	const int was = aan_stuur;
 	aan_stuur = -1;
 	te_voet = true;
 	loper.zet(kaart, x, z, std::atan2(x - p.x, -(z - p.z)), 0.0);
 	lijf.volg(0.0, loper.stand());
+	begin_overboord(true, was);
 	meters.bericht = "De " + m.naam + " ligt vast";
 }
 

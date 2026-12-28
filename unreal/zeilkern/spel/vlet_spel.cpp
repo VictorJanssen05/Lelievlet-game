@@ -195,6 +195,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0), dt);
+	b->teken_overboord(dt);
 	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
 	const zeil::RibPhysics* const rib = b->aan_stuur >= 0 && b->motorboten[b->aan_stuur].sleutel == "rib" ? b->motorboten[b->aan_stuur].boot->romp() : nullptr;
 	if (rib) b->rib_gevoel.stap(*rib, b->motorboten[b->aan_stuur].boot->gas(), dt);
@@ -215,7 +216,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->loods->verder(dt);
 	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
-	samen.na();
+	samen.na(dt);
 }
 
 Houding VletSpel::boot() const { return b->beeld.boot; }

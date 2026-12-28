@@ -121,7 +121,7 @@ int test_wal(VletSpel& s, const std::string& spel) {
 	tik(wissel);
 	const Punt op = s.loper();
 	meld(kon && s.te_voet() && std::fabs(op.y - 0.69) < 0.03, "op de steiger stappen (hoogte)", op.y, 0.0);
-	for (int i = 0; i < 60; i++) tik(niets);
+	for (int i = 0; i < 240; i++) tik(niets);      // eerst helemaal over het boord
 	double laag = 9.0, hoog = -9.0;
 	for (size_t i = 1; i < s.lijf().punten().size(); i += 3) {
 		laag = std::fmin(laag, s.lijf().punten()[i]);
