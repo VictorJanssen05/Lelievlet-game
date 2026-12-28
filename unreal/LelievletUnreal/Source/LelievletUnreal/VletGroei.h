@@ -43,6 +43,8 @@ public:
 	void Begin(const vletspel::Groei& InKern, int32 Gebied);      // Gebied: welke van vletspel::GEBIEDEN
 	/// Elk beeld: haalt weg wat te ver is en zet er een vak bij. Kwaliteit 0 laag, 1 midden, 2 hoog.
 	void Volg(const FVector& Oog, int32 Kwaliteit);
+	/// Geeft de verf van alle soorten, voor de wind (VletWaaien.cpp).
+	void GeefVerf(TArray<TObjectPtr<UMaterialInstanceDynamic>>& Uit) const { for (const FGroeiSoort& S : Soorten) Uit.Append(S.Verf); }
 	/// Wacht op het vak dat nog uitgerekend wordt: daarna mag de kern weg.
 	void Klaar();
 	virtual void EndPlay(const EEndPlayReason::Type Reden) override;

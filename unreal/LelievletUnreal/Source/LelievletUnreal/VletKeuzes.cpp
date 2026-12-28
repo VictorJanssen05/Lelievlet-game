@@ -31,7 +31,7 @@ void AVletPawn::MaakKeuzes()
 		{ TEXT("Boot"), TEXT("zeilboot"), BootNamen() },
 		{ TEXT("Plek"), TEXT("anker"), PlekNamen() },
 		{ TEXT("Wind"), TEXT("wind"), { TEXT("Weinig (2)"), TEXT("Gewoon (3)"), TEXT("Flink (4)"), TEXT("Hard (5)"), TEXT("Heel hard (6)") } },
-		{ TEXT("Tijd"), TEXT("zon"), { TEXT("Overdag"), TEXT("Avondzon"), TEXT("Schemering"), TEXT("Donker") } },
+		{ TEXT("Tijd"), TEXT("zon"), { TEXT("Overdag"), TEXT("Avondzon"), TEXT("Schemering"), TEXT("Donker"), TEXT("Zonsopkomst"), TEXT("Ochtend") } },
 		{ TEXT("Beeld"), TEXT("camera"), { TEXT("Snel"), TEXT("Gewoon"), TEXT("Mooi") } },
 	};
 }
@@ -46,7 +46,7 @@ int32 AVletPawn::KeuzeStand(int32 Nr) const
 	case BOOT: return bGeladen && Spel->samen() ? Spel->boot_nr() : BootNr;
 	case PLEK: return PlekNr;
 	case WIND: return bGeladen ? FMath::Clamp(FMath::RoundToInt32(Spel->meters().windkracht) - LICHTSTE_WIND, 0, Keuzes()[WIND].Standen.Num() - 1) : 0;
-	case TIJD: return Dag;
+	case TIJD: return DagKeuze;
 	default: return BeeldNr;
 	}
 }
@@ -96,7 +96,7 @@ void AVletPawn::LeesKeuzes()
 	if (!bPlekVast) Lees(PLEK, PlekNr);
 	if (PlekNr >= Keuzes()[PLEK].Standen.Num()) PlekNr = 0;      // dat level zit er niet in
 	Lees(WIND, BeginWind);
-	Lees(TIJD, Dag);
+	Lees(TIJD, DagKeuze);
 	Lees(BEELD, BeeldNr);
 	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bMotorFoto && !bRouteFoto && Gebied == 0 && PlekNr != 2)) PlekNr = 1;
 	bHaven = PlekNr == 1;

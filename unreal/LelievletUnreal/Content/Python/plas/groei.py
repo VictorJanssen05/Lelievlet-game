@@ -8,7 +8,7 @@ from .basis import MAP, MP, PROJECT, eal, mel, zeg
 from .inlezen import KLAAR, bewaar_als, mesh, nanite, plaatje
 from .kaartgrond import TINT, kaart
 from .kaartgrond import plaat as kaartplaat
-from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
+from .materialen import VLAAG, bewaar, getal, hlsl, kleur, knoop, vast, ververs_materiaal, windknoop
 from .ondergrond import RUIS, instellen, plek
 
 STRUIKEN = ("hazelaar", "vlier")      # dezelfde modellen als in het bos (neerzetten.py)
@@ -45,17 +45,14 @@ def planten(naam, assen):
     zeg("plant staat klaar: " + naam)
 
 
-VLAAG = "float vlaag = 0.5 + 0.5 * sin(T * 1.1 - dot(p, wind) * 0.35 + sin(p.x * 0.21) * 1.7);\n"
-
-
 def buig_code(hoog, zwaai, assen):
     """Buigen in de wind, en bij de rand van het zicht in de grond zakken in plaats van opeens verdwijnen. H = hoogte in de plant, 0 tot 1."""
-    return ("float2 p = P.xy * 0.01, wind = float2(0.86, 0.51);\n"
+    return ("float2 p = P.xy * 0.01;\n"
             "float weg = smoothstep(Ver * 0.78, Ver, distance(P.xy, C.xy) * 0.01);\n"
             + VLAAG +
             "float tril = 0.25 * sin(T * 4.2 + p.x * 5.0 + p.y * 3.0);\n"
-            "float duw = (0.35 + vlaag + tril) * %.3f * H * H;\n"
-            "float3 d = float3(wind.x * duw, -0.3 * duw - weg * H * %.2f, wind.y * duw);\n"
+            "float duw = (0.35 + vlaag + tril) * %.3f * W.z * H * H;\n"
+            "float3 d = float3(W.x * duw, -0.3 * duw - weg * H * %.2f, W.y * duw);\n"
             "return %s;" % (zwaai, hoog * 1.4, assen.hlsl_naar_unreal("d")))
 
 
@@ -70,13 +67,13 @@ RIET_CODE = ("float3 oud = float3(0.235, 0.190, 0.085);\n"
              "return halm * lerp(0.45, 1.0, smoothstep(0.0, 0.55, H));")
 
 # Gras: onderaan de kleur van de grond (zelfde sommen als zacht() in ondergrond.py), naar de punt lichter, en golven als er een vlaag overheen trekt.
-GRAS_CODE = (RUIS + "float2 p = P.xy * 0.01, wind = float2(0.86, 0.51);\n" + VLAAG +
+GRAS_CODE = (RUIS + "float2 p = P.xy * 0.01;\n" + VLAAG +
              "float3 tint = 1.0 + (Tint - 0.5) * 1.3;\n"
              "if (Kaart > 1.5) tint = pow(max(Tint, 0.05) * 2.0, 1.6);\n"                       # Harderhaven en de vaarroute: zoals in kaartgrond.py
              "if (S.x < -1200.0) tint = pow(max(Route, 0.05) * 2.0, 1.6);\n"
              "float3 grond = %s * tint * lerp(0.85, 1.12, s.n(S.xz * 0.23));\n"
              "float3 k = lerp(K, K / float3(%.3f, %.3f, %.3f) * grond, saturate(Kaart)) * lerp(0.80, 1.25, R) * lerp((float3)1.0, float3(1.30, 1.08, 0.85), frac(R * 7.31) * 0.6);\n"      # hier en daar een gele pol
-             "return k * lerp(float3(0.62, 0.66, 0.60), float3(1.95, 1.75, 1.40), saturate(H * 1.6)) * lerp(0.92, 1.12, vlaag * H);")
+             "return k * lerp(float3(0.62, 0.66, 0.60), float3(1.95, 1.75, 1.40), saturate(H * 1.6)) * lerp(0.92, 1.0 + 0.12 * W.z, vlaag * H);")
 
 
 def gras_kleur(m, soort, k, toeval, h, assen):
@@ -88,7 +85,7 @@ def gras_kleur(m, soort, k, toeval, h, assen):
     ruv = hlsl(m, "return (S.xz - float2(%.1f, %.1f)) / float2(%.1f, %.1f);" % (x0, z0, breed, hoog), [("S", s, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT2, 1600)
     route = kaart(m, "Route", kaartplaat("route_tint", ".jpg"), ruv, 1600)
     invoer = [("K", k[0], k[1]), ("R", toeval, ""), ("H", h, ""), ("Tint", tint, "RGB"), ("Route", route, "RGB"), ("S", s, ""), ("P", knoop(m, unreal.MaterialExpressionWorldPosition, -1200, 1700), ""),
-              ("T", knoop(m, unreal.MaterialExpressionTime, -1200, 1800), ""),
+              ("W", windknoop(m, 1800), "RGBA"),
               ("Kaart", knoop(m, unreal.MaterialExpressionScalarParameter, -1200, 1900, parameter_name="Kaart", default_value=0.0), "")]
     return hlsl(m, GRAS_CODE % ((GROND,) + GRAS[soort]), invoer, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
 
@@ -100,7 +97,7 @@ def riet_kleur(m, uv, toeval, h):
 
 
 def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
-    m = nieuw_materiaal(naam)
+    m = ververs_materiaal(naam)      # de waterkant en het haventerrein gebruiken het ook
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property("two_sided", True)
     m.set_editor_property("used_with_nanite", True)
@@ -132,6 +129,6 @@ def _materiaal(naam, plaat, masker, hoog, zwaai, assen):
     cam = knoop(m, unreal.MaterialExpressionCameraPositionWS, -1200, 1100)
     tijd = knoop(m, unreal.MaterialExpressionTime, -1200, 1200)
     ver = knoop(m, unreal.MaterialExpressionScalarParameter, -1200, 1300, parameter_name="Ver", default_value=100.0)
-    vast(hlsl(m, buig_code(hoog, zwaai, assen), [("P", plek, ""), ("C", cam, ""), ("T", tijd, ""), ("H", h, ""), ("Ver", ver, "")],
+    vast(hlsl(m, buig_code(hoog, zwaai, assen), [("P", plek, ""), ("C", cam, ""), ("T", tijd, ""), ("H", h, ""), ("Ver", ver, ""), ("W", windknoop(m, 1400), "RGBA")],
               unreal.CustomMaterialOutputType.CMOT_FLOAT3, 1000), "", MP.MP_WORLD_POSITION_OFFSET)
     return bewaar(m)

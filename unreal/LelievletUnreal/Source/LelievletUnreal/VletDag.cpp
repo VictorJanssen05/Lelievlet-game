@@ -17,19 +17,23 @@ namespace
 	{
 		const TCHAR* Naam;
 		const TCHAR* Tekst;
-		double Hoogte;           // graden boven de horizon (scripts/render/daylight.gd)
+		int32 Soort;             // Dag: 0 overdag, 1 avondzon, 2 schemering, 3 donker; vanaf 2 branden de lampen
+		double Uur;              // op de klok, half juli: daaruit volgt waar de zon staat (zeilkern/spel/hemel.cpp)
 		float Sterkte;           // van de zon of de maan
 		FLinearColor Kleur;      // laag bij de horizon kleurt de lucht van Unreal de zon zelf al
 		float Hemellicht;
 		float Belichting;        // stops
 	};
+	// Zelfde volgorde als de regel Tijd in VletKeuzes.cpp. De eerste vier staan vast in bewaarde instellingen, nieuwe horen dus achteraan.
 	const FDagdeel Dagdelen[] = {
-		{ TEXT("overdag"), TEXT("Overdag"), 40.0, 9.0f, FLinearColor::White, 1.6f, -0.45f },
-		{ TEXT("avondzon"), TEXT("Avondzon"), 10.0, 9.0f, FLinearColor::White, 1.6f, 0.5f },
-		{ TEXT("schemering"), TEXT("Schemering"), 2.5, 6.0f, FLinearColor::White, 1.6f, 2.1f },
-		{ TEXT("donker"), TEXT("Donker"), 23.0, 0.12f, FLinearColor(0.61f, 0.76f, 1.0f), 1.6f, 3.2f },
+		{ TEXT("overdag"), TEXT("Overdag"), 0, 17.2, 9.0f, FLinearColor::White, 1.6f, -0.45f },
+		{ TEXT("avondzon"), TEXT("Avondzon"), 1, 20.55, 9.0f, FLinearColor::White, 1.6f, 0.5f },
+		{ TEXT("schemering"), TEXT("Schemering"), 2, 21.48, 6.0f, FLinearColor::White, 1.6f, 2.1f },
+		{ TEXT("donker"), TEXT("Donker"), 3, -1.0, 0.12f, FLinearColor(0.61f, 0.76f, 1.0f), 1.6f, 3.2f },
+		{ TEXT("zonsopkomst"), TEXT("Zonsopkomst"), 0, 6.35, 8.0f, FLinearColor::White, 1.6f, 1.4f },
+		{ TEXT("ochtend"), TEXT("Ochtend"), 0, 8.5, 9.0f, FLinearColor::White, 1.6f, -0.1f },
 	};
-	constexpr double ZonRichting = 218.0;      // graden op het kompas, zuidwest
+	const vletspel::ZonStand MAAN{ 23.0, 218.0 };
 	constexpr float ZonBreed = 1.3f;           // graden: hoe groter, hoe zachter de rand van een schaduw (de echte zon is 0,5)
 	constexpr float Weerkaatst = 2.2f;         // licht dat via water, gras en blad in de schaduw komt
 	constexpr float LichtContrast = 0.65f;     // lager dan 1 tempert felle plekken: de lucht bij de horizon, witte zeilen, de zon op het water
@@ -44,11 +48,11 @@ void AVletPawn::BeginDag()
 	FString Naam;
 	if (FParse::Value(FCommandLine::Get(), TEXT("-tijd="), Naam))
 	{
-		for (int32 I = 0; I < UE_ARRAY_COUNT(Dagdelen); I++) if (Naam.ToLower() == Dagdelen[I].Naam) { Dag = I; ProefMap = Dagdelen[I].Naam; }
+		for (int32 I = 0; I < UE_ARRAY_COUNT(Dagdelen); I++) if (Naam.ToLower() == Dagdelen[I].Naam) { DagKeuze = I; ProefMap = Dagdelen[I].Naam; }
 	}
-	ZetDag(Dag);
+	ZetDag(DagKeuze);
 	// om uit te proberen zonder opnieuw te bouwen
-	FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
+	Wolken.bVast = FParse::Value(FCommandLine::Get(), TEXT("-belichting="), Camera->PostProcessSettings.AutoExposureBias);
 	FParse::Value(FCommandLine::Get(), TEXT("-hemeldoor="), Camera->PostProcessSettings.LumenSkylightLeaking);
 	FParse::Value(FCommandLine::Get(), TEXT("-kleurdoor="), Camera->PostProcessSettings.LumenDiffuseColorBoost);
 	FParse::Value(FCommandLine::Get(), TEXT("-schaduwcontrast="), Camera->PostProcessSettings.LocalExposureShadowContrastScale);
@@ -59,9 +63,13 @@ void AVletPawn::BeginDag()
 
 void AVletPawn::ZetDag(int32 Nr)
 {
-	Dag = Nr % UE_ARRAY_COUNT(Dagdelen);
-	const FDagdeel& D = Dagdelen[Dag];
-	const double A = FMath::DegreesToRadians(ZonRichting), H = FMath::DegreesToRadians(D.Hoogte);
+	DagKeuze = Nr % UE_ARRAY_COUNT(Dagdelen);
+	const FDagdeel& D = Dagdelen[DagKeuze];
+	Dag = D.Soort;
+	double Uur = D.Uur;
+	FParse::Value(FCommandLine::Get(), TEXT("-uur="), Uur);      // om uit te proberen: elk ander uur, bijvoorbeeld 19.5
+	const vletspel::ZonStand Zonnetje = Uur < 0.0 ? MAAN : vletspel::zonstand(Uur);
+	const double A = FMath::DegreesToRadians(Zonnetje.kant), H = FMath::DegreesToRadians(Zonnetje.hoogte);
 	const Punt NaarZon{ FMath::Sin(A) * FMath::Cos(H), FMath::Sin(H), -FMath::Cos(A) * FMath::Cos(H) };
 	for (TActorIterator<ADirectionalLight> Zon(GetWorld()); Zon; ++Zon)
 	{
@@ -72,7 +80,7 @@ void AVletPawn::ZetDag(int32 Nr)
 		if (UDirectionalLightComponent* Licht = Cast<UDirectionalLightComponent>(Zon->GetLightComponent())) Licht->SetLightSourceAngle(ZonBreed);
 	}
 	for (TActorIterator<ASkyLight> Hemel(GetWorld()); Hemel; ++Hemel) Hemel->GetLightComponent()->SetIntensity(D.Hemellicht);
-	Camera->PostProcessSettings.AutoExposureBias = D.Belichting;
+	Camera->PostProcessSettings.AutoExposureBias = D.Belichting + Wolken.Dek.stops;
 	Camera->PostProcessSettings.bOverride_LocalExposureShadowContrastScale = true;
 	Camera->PostProcessSettings.LocalExposureShadowContrastScale = SchaduwContrast;
 	Camera->PostProcessSettings.bOverride_LocalExposureHighlightContrastScale = true;
@@ -87,7 +95,7 @@ void AVletPawn::ZetDag(int32 Nr)
 
 void AVletPawn::VolgendDagdeel()
 {
-	ZetDag(Dag + 1);
-	BerichtTekst = Dagdelen[Dag].Tekst;
+	ZetDag(DagKeuze + 1);
+	BerichtTekst = Dagdelen[DagKeuze].Tekst;
 	BerichtTijd = 2.5;
 }
