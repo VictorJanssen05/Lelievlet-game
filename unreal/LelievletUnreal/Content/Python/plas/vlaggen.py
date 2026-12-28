@@ -11,7 +11,7 @@ from .inlezen import KLAAR, plaatje, slots
 from .materialen import bewaar, getal, hlsl, kleur, knoop, nieuw_materiaal, vast
 from .zeildoek import doekbeweging
 
-VLAGGEN = {"nederland": 1.7, "scouting": 1.5, "blauwwit": 1.8}      # m, de lengte
+VLAGGEN = {"nederland": 1.7, "scouting": 1.5}      # m, de lengte
 WEEFSEL = 0.266      # m: zo groot is de foto van het weefsel
 
 
