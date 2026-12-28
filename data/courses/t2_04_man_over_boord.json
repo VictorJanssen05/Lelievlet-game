@@ -1,9 +1,9 @@
 {
 	"id": "T2-04",
-	"name": "Man-over-boord reddingsactie",
+	"name": "Man over boord",
 	"tier": 2,
 	"order": 4,
-	"description": "Na het poortje valt er iemand overboord! Houd de drenkeling in het oog, keer terug (afvallen, oploeven, overstag), en kom aan de wind bij de oranje pop aan. Kill de zeilen en schiet uit zodat je met minder dan 0,4 m/s naast hem stilvalt, drenkeling aan de loefzijde. Daarna terug naar de finish.",
+	"description": "Na het poortje valt er iemand in het water! Blijf naar hem kijken en keer om. Kom langzaam naar hem toe en laat de schoten los, zodat je stil naast hem ligt. Je hebt hem dan aan de kant waar de wind vandaan komt. Vaar daarna naar de finish.",
 	"anchor": "start",
 	"wind": {"from_deg": 225, "bft": 4, "seed": 2204},
 	"start": {"brg": 0, "dist": 0, "heading_deg": 135},

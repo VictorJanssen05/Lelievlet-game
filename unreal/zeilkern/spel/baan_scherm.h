@@ -19,11 +19,15 @@ public:
 	void open_bouwen(const std::string& van);             // verder waar je was, of een kopie van dit parkoers
 	bool typt() const { return wat == BOUWEN && bouw.typt(); }
 	void pauze() { naar(PAUZE, VAREN); }
+	/// De uitleg van een parkoers; nee als het er niet is.
+	bool open(const std::string& id);
+	std::function<std::string(const std::string&, int)> les_eerst;      // parkoers en groep: welke les hierbij helpt (oefenweg.cpp)
+	std::string naar_les;                                  // de speler wil eerst deze les; VletSpel::scherm opent hem
 	const std::vector<MeterDing>& beeld(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);
 
 private:
 	static constexpr int PER_BLAD = 6;                     // eigen parkoersen onder elkaar
-	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, BOUW, AANPASSEN, WEGGOOIEN, MEER, VRIJ, GROEP = 100, BAAN = 300 };
+	enum Knop { TERUG = 0, VAREN, KIJK, OPNIEUW, VOLGENDE, KIEZEN, UITLEG_KNOP, BOTEN, BOUW, AANPASSEN, WEGGOOIEN, MEER, VRIJ, EERST_LES, GROEP = 100, BAAN = 300 };
 	Knoppen knoppen;
 	Doek doek;
 	int nr = 0, groep = 1, eerste = 0;
@@ -34,7 +38,7 @@ private:
 	void doe(int id);
 	void kies(int i);
 	const wedstrijd::Baan& baan() const { return spel.samen || spel.proef ? spel.baan() : spel.banen[static_cast<size_t>(nr)]; }
-	bool kan_voordoen() const { return groep == 1; }      // aanleggen gaat de computer niet elke keer goed af
+	bool kan_voordoen() const { return groep == 1 || groep == 2; }      // dat dit elke keer lukt, kijkt test.sh na
 	int hierna() const;
 	void open_eigen();
 	void gooi_weg();

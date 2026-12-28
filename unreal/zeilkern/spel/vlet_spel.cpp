@@ -13,6 +13,15 @@ namespace vletspel {
 static constexpr double TOETER_S = 1.2;      // zo lang klinkt de toeter bij de start van een wedstrijd
 static constexpr int MAX_STAPPEN = 4;      // op een trage computer gaat het spel langzamer in plaats van te haperen
 
+ZeilKoers VletSpel::Binnen::zeil_koers() {
+	ZeilKoers k;
+	k.er = !bezig() && !ponton.bezig() && meters.grootzeil_op;
+	k.rel = rad_to_deg(wrapf(vlet.get_compass_heading() - vlet.wind_van, -GD_PI, GD_PI));
+	k.schoot = meters.grootschoot;
+	k.ruimte = klemmen.hier.is_empty();
+	return k;
+}
+
 void VletSpel::Binnen::lees_meters() {
 	const auto graden = [](double r) { return rad_to_deg(wrapf(r, -GD_PI, GD_PI)); };
 	const double koers = vlet.get_compass_heading();
@@ -190,7 +199,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->rib_gevoel.vul(b->meters);
 	b->vrij->vul(b->meters);
 	b->kaart_verder(in.kaart);
-	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt, !b->bezig());
+	b->tips.stap(b->vlet, zeilt, b->env.gust_at(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time), dt, !b->bezig(), b->zeil_koers());
 	b->lees_meters();
 	b->helling->maak_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->eigen->verder(dt);

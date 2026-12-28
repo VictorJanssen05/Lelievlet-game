@@ -33,6 +33,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Gras, riet en blad waaien met de echte wind mee, met vlagen | `Python/plas/materialen.py`, `Source/VletWaaien.cpp`, `spel/hemel.cpp` | `VLAAG`, `windknoop`; `MaakPlantenwind`; `waai` |
 | Wolken: de kaart waar ze uit groeien, en proefbeelden zonder Unreal | `gereedschap/lucht/wolkenkaart.py`, `gereedschap/lucht/proefbeeld.py` | |
 | Wat je in het startmenu kiest, onthouden, pauze | `Source/VletKeuzes.cpp` | `MaakKeuzes`, `ZetKeuze`, `OpenMenu` |
+| Tekst naast Zeillessen en Parkoersen ("Begin hier", hoeveel er gehaald is) | `spel/oefenweg.cpp`, in beeld `Source/VletMenu.cpp` | `lessen_stand`, `banen_stand`, `Stand` |
 | Hoe het startmenu eruitziet en bedient | `Source/VletMenu.cpp` | `Construct`, `OnKeyDown` |
 | Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
 | Meters, waarschuwingen en uitleg in beeld | `spel/meterbeeld.cpp`, `spel/windroos.cpp` | `meterbeeld`, `snelheid`, `windroos`, `streken` |
@@ -138,6 +139,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Een les in het echte spel varen, boeien en steiger klaarleggen | `spel/les_spel.cpp`, `spel/vlet_lessen.cpp` | `klaarzetten`, `leg_spullen`, `koppel_les` |
 | Lessen en parkoersen in Unreal: toetsen, muis, boeien neerzetten, bewaren | `Source/VletLessen.cpp` | `WerkLessenBij`, `LeesScherm`, `TekenSpullen` |
 | Parkoersen in het echte spel: wind, start, boeien neerleggen, stoppen, beste tijd | `spel/baan_spel.cpp`, `spel/baan_tijden.cpp` | `klaarzetten`, `leg_spullen`, `laat_gaan`, `bewaar` |
+| Welke les bij een parkoers hoort, en welk parkoers na een les komt | `spel/oefenweg.cpp`, gekoppeld in `spel/vlet_lessen.cpp` | `les_voor`, `baan_na`, `scherm` |
 | Schermen van de parkoersen: lijst, uitleg, uitslag, pauze | `spel/baan_scherm.cpp` | `doe`, `teken_lijst`, `teken_uitslag` |
 | Zelf een parkoers maken: wat elke knop doet, klikken en slepen, naam typen | `spel/bouw_scherm.cpp` | `doe`, `klik`, `op_kaart`, `typ` |
 | Zelf een parkoers maken: de kaart, schuiven en zoomen | `spel/bouw_kaart.cpp` | `teken_kaart`, `teken_punt`, `zoom` |
@@ -268,12 +270,13 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Een parkoers inlezen en nakijken | `wedstrijd/baan.cpp`, inhoud in `data/courses/*.json` | `lees` |
 | Spelregels van een parkoers: start, poortjes, ronden, straf, sterren | `wedstrijd/baanloop.cpp` | `volg`, `kruist`, `rond`, `sterren` |
 | Hoe netjes je aanlegt of iemand oppikt | `wedstrijd/aanlegkeuring.cpp` | `aanleg`, `drenkeling`, `sterren` |
-| Computer die een parkoers voordoet | `wedstrijd/stuurautomaat.cpp`, `wedstrijd/stuurautomaat_aanleg.cpp` | `stuur`, `aanleg`, `vaar_uit` (aanloop naar een steiger), `kies` in `wedstrijd/aanlegmanier.cpp` |
+| Computer die een poortje tegen de wind in haalt | `wedstrijd/stuurautomaat_poort.cpp`, test `wedstrijd/test_kruisen.cpp` | `tegen_de_wind`, `door_poort` |
+| Computer die een parkoers voordoet | `wedstrijd/stuurautomaat.cpp`, `wedstrijd/stuurautomaat_aanleg.cpp` | `stuur`, `aanleg`, `vaar_uit` (aanloop naar een steiger), `Aanlegmanier` (hoger wal) en `Drijfmanier` (lager wal bij harde wind) in `wedstrijd/aanlegmanier.cpp` |
 | Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |
-| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen) | `spel/zeil_tips.cpp` | `stap`, `zeiltip_tekst`, `zeilstand_tekst` |
-| Kaartje van de plas met de vlagen (Tab) | `spel/minikaart.cpp`, wie erop staan `spel/vlet_minikaart.cpp`, plaatjes `gereedschap/plaskaart.py` | `beeld`, `ververs`, `kaart_verder`, `teken` |
+| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen; bij vrij zeilen ook stil in de wind en een schoot die verkeerd staat) | `spel/zeil_tips.cpp`, `spel/vlet_spel.cpp` (`zeil_koers`: wat de tips van de boot weten) | `stap`, `kijk`, `zeiltip_tekst`, `zeilstand_tekst` |
+| Kaartje van de plas met de vlagen (Tab) | `spel/minikaart.cpp`, wie erop staan, en de namen op het grote, `spel/vlet_minikaart.cpp`, plaatjes `gereedschap/plaskaart.py` | `beeld`, `namen`, `ververs`, `kaart_verder`, `teken` |
 | Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |
 | Grotere tekst en meters tijdens het varen | `spel/hud_maat.cpp` | `hud_maat`, `hud_groot` |
 | Turbo voor de RIB | `spel/vlet_motorboot.cpp`, natuurkunde in `zeilkern/bron/rib_physics.cpp` | `vaar_motorboot` |

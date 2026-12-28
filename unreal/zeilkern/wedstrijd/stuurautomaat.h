@@ -14,6 +14,7 @@ public:
 	Variant stuur(const Poort* doel, const Vector2& plek, BoatPhysics& phys, const EnvState& env, double dt);
 	/// Schoot (0 strak, 1 los) bij een windhoek in graden.
 	static double schoot(double windhoek);
+	bool zoals_godot = false;      // een poortje tegen de wind in dan ook op goed geluk, om de tijden naast Godot te leggen
 	int wendingen = 0, gijpen = 0;
 
 private:
@@ -37,11 +38,19 @@ private:
 	double boeg_kant = 0.0, slag_t = 0.0, wend_t = 0.0, fout_som = 0.0, vorige_kant = 0.0, vaart = 0.0, verlijert = 0.0, stil_t = 0.0, wind_ms = 5.0, koers_nu = 0.0;
 	bool wendt = false, laatste = false;
 	Plan plan;
-	std::vector<Vector2> boeien;      // van het laatste poortje
+	struct Lijn {      // de laatste rechte lijn door een poortje tegen de wind in
+		Vector2 midden;
+		double kant = 0.0;      // 1 = de wind van bakboord
+		bool recht = false;
+	} lijn;
+	std::vector<Vector2> boeien, vorige;      // van het laatste poortje, en van dat ervoor
 
 	double koers_naar(const Poort& p, const Vector2& plek, double koers, double wind, double dt);
-	double langs_boeien(const Vector2& plek, double wil) const;
+	static double langs_boeien(const std::vector<Vector2>& boeien, const Vector2& plek, double wil);
 	static Vector2 mik(const Poort& p, const Vector2& plek);
+	// stuurautomaat_poort.cpp
+	static bool tegen_de_wind(const Poort& p, double wind);
+	double door_poort(const Poort& p, const Vector2& plek, double koers, double wind, double dt);
 	// stuurautomaat_aanleg.cpp
 	void maak_plan(const Poort& p, const Vector2& plek, double wind);
 	void nog_eens(const Poort& p, const Vector2& plek, double wind);      // mislukt: een drenkeling eerst weer een eind uitvaren

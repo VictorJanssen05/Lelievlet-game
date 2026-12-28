@@ -35,6 +35,9 @@ void AVletPawn::MaakSpullen()
 	DoelPijl->SetVisibility(false);
 }
 
+/// Wat er in het startmenu achter Zeillessen en Parkoersen staat.
+FString AVletPawn::MenuStand(bool bParkoersen) const { return UTF8_TO_TCHAR(Spel->menu_stand(bParkoersen).c_str()); }
+
 void AVletPawn::OpenLessen()
 {
 	if (!bMenu) return;

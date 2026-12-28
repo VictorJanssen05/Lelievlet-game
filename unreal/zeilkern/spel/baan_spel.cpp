@@ -12,8 +12,8 @@ using namespace zeil;
 using namespace wedstrijd;
 
 static constexpr double WIND = 10.5;      // m/s, windkracht 5: op elk parkoers dezelfde wind (NetWereld.RACE_WINDSTAND)
-static const struct { const char *bestand, *plaatje; } LIJST[] = {{"t1_01_eerste_rak.json", "route"}, {"t1_02_slalom.json", "zigzag"}, {"t1_03_opkruisen.json", "boei"}, {"t1_04_gijpen.json", "gijp"},
-		{"t2_01_hoger_wal.json", "steiger"}, {"t2_02_lager_wal.json", "steiger"}, {"t2_03_afvaren_lager_wal.json", "zeilboot"}, {"t2_04_man_over_boord.json", "bocht"}};
+static const struct { const char *bestand, *plaatje; } LIJST[] = {{"t1_01_eerste_rak.json", "route"}, {"t1_02_slalom.json", "bocht"}, {"t1_03_opkruisen.json", "zigzag"}, {"t1_04_gijpen.json", "gijp"},
+		{"t2_01_hoger_wal.json", "steiger"}, {"t2_02_lager_wal.json", "steiger"}, {"t2_03_afvaren_lager_wal.json", "zeilboot"}, {"t2_04_man_over_boord.json", "boei"}};
 
 std::string BaanSpel::laad(const std::function<std::string(const char*)>& lees) {
 	for (const auto& [bestand, plaatje] : LIJST) {

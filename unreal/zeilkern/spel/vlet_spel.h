@@ -79,7 +79,7 @@ struct Invoer {
 /// Waar je op moet letten tijdens het zeilen; wanneer dat zo is, bepaalt zeil_tips.h.
 /// Wat er misgaat in een RIB; wanneer, bepaalt rib_gevoel.h.
 enum class RibLetOp { NIETS, GAAT_OM, LUCHT, WIEBELT, STAMPT, TE_STEIL };
-enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF, KLEM };
+enum class ZeilTip { GEEN, GIEK, HELLING, BOEG_DIEP, SPIEGEL_DIEP, DRIJFT_AF, KLEM, IN_WIND_LINKS, IN_WIND_RECHTS, TE_LOS, TE_STRAK };
 
 struct Meters {
 	double vaart_kn = 0.0, koers = 0.0, helling = 0.0;      // graden, helling + = stuurboord
@@ -211,7 +211,7 @@ public:
 	const std::vector<Houding>& liggers() const;      // waar de afgemeerde vletten nu liggen; volgorde van haven_vletten in scene.json
 
 	// de zeillessen: les_spel.cpp vaart ze, les_scherm.cpp tekent ze
-	void open_lessen();
+	void open_lessen(); std::string menu_stand(bool parkoersen) const;      // hoe ver je bent (oefenweg.cpp)
 	void open_oefenen();                        // kies een oefening bij het ponton waar je bij vaart (vlet_ponton.cpp)
 	bool oefent() const;
 	bool begin_oefening(int ponton, const std::string& id, bool voordoen);      // meteen, zonder scherm
@@ -238,7 +238,7 @@ public:
 	/// Meteen een vaarles in, zonder scherm: voor de tests en de foto's.
 	bool begin_les(const std::string& id, bool voordoen);
 	bool begin_parkoers(const std::string& id, bool voordoen);
-	void laat_voordoen();                       // de stuurautomaat vaart je baan of wedstrijd verder (voor tests en foto's)
+	void laat_voordoen();                       // de stuurautomaat vaart je les, baan of wedstrijd verder (voor tests en foto's)
 	void pauzeer_les();
 	/// Waar de gele pijl boven het water hoort, of nee.
 	bool doel(Punt& waar) const;

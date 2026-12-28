@@ -10,13 +10,14 @@ namespace vletspel {
 
 class MiniKaart {
 public:
-	struct Stip { double x, z; uint32_t kleur; };
+	struct Stip { double x, z; uint32_t kleur; std::string naam = {}; };      // naam: staat er op het grote kaartje bij
 	struct Boot { double x = 0.0, z = 0.0, koers = 0.0; };      // koers in rad, 0 = noord
 
 	/// Na het laden van een vaargebied. naam: van het plaatje in Bron/menu; half: m van het midden tot de rand van dat plaatje.
 	void begin(const zeil::Plas& plas, const std::string& naam, double half);
 	/// Elk beeld: een paar rijen van de vlagen. Na een halve seconde is alles nieuw.
 	void ververs(zeil::EnvState& env);
+	double rand() const { return half; }      // m van het midden
 	/// groot: 1 klein, 2 groot; leeg als de boot van de kaart af is, zoals op weg naar de Coolhaven.
 	std::vector<MeterDing> beeld(double breed, int groot, const Boot& jij, const std::vector<Stip>& stippen, const zeil::Vector2& wind) const;
 
@@ -29,6 +30,8 @@ private:
 	std::vector<char> nat = std::vector<char>(FIJN * FIJN);
 	std::vector<float> vlaag = std::vector<float>(N * N);      // -1 stil .. 1 hard
 	double midden(int i, int van) const { return ((i + 0.5) / van * 2.0 - 1.0) * half; }
+	/// De namen bij de stippen, zonder dat ze over elkaar staan; dezelfde naam vlak ernaast staat er een keer.
+	void namen(Doek& d, const std::vector<Stip>& stippen, double x, double y, double maat) const;
 	/// De vlaag in een fijn vak, vloeiend tussen de vier vakken eromheen, in stappen: -STAPPEN .. STAPPEN.
 	int stap(int i, int j) const;
 };

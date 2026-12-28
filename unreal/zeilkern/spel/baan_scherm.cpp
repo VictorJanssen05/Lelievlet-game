@@ -75,14 +75,19 @@ void BaanScherm::kies(int i) {
 	naar(UITLEG, VAREN);
 }
 
-bool BaanScherm::begin(const std::string& id, bool voordoen) {
+bool BaanScherm::open(const std::string& id) {
 	for (size_t i = 0; i < spel.banen.size(); i++) {
 		if (spel.banen[i].id != id) continue;
 		kies(static_cast<int>(i));
-		doe(voordoen ? KIJK : VAREN);
 		return true;
 	}
 	return false;
+}
+
+bool BaanScherm::begin(const std::string& id, bool voordoen) {
+	if (!open(id)) return false;
+	doe(voordoen ? KIJK : VAREN);
+	return true;
 }
 
 const std::vector<MeterDing>& BaanScherm::beeld(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z) {
@@ -163,6 +168,7 @@ void BaanScherm::doe(int id) {
 		case WEGGOOIEN: if (nog_een_keer) gooi_weg(); break;
 		case MEER: eerste += PER_BLAD; break;      // teken_lijst begint weer vooraan als dat te ver is
 		case UITLEG_KNOP: naar(UITLEG, VAREN); break;
+		case EERST_LES: naar_les = les_eerst(baan().id, baan().groep); break;
 		case VRIJ:
 			spel.laat_gaan();
 			naar(VAART, -1);
@@ -234,6 +240,7 @@ void BaanScherm::teken_uitleg() {
 	if (baan().groep == 3) race_uitleg(x + 580, y + 552);
 	else tijden(x + 580, y + 552);
 	knoppen.knop(doek, TERUG, x + 40, onder, 200, 84, "Terug", "terug");
+	if (!spel.proef && les_eerst && !les_eerst(baan().id, baan().groep).empty()) knoppen.knop(doek, EERST_LES, x + 580, y + 456, 330, 74, "Eerst de les", "roer");
 	if (groep == 1 && !spel.proef) knoppen.knop(doek, AANPASSEN, x + 260, onder, 240, 84, "Namaken", "route");
 	if (baan().groep == 3) knoppen.knop(doek, BOTEN, x + b - 720, onder, 330, 84, "Tegen " + std::to_string(spel.tegenstanders) + (spel.tegenstanders == 1 ? " boot" : " boten"), "voorrang");
 	if (groep == EIGEN_GROEP && !spel.proef) knoppen.knop(doek, AANPASSEN, x + b - 720, onder, 330, 84, "Veranderen", "route");
