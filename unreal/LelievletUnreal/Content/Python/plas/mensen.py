@@ -53,14 +53,13 @@ def lod_instelling():
 
 
 def maak_lichter(s, m):
-    """Het beste model alleen dichtbij: de bemanning van een andere boot heeft een fractie van de driehoeken nodig. Lukt onze instelling niet, dan blijven de lichtere versies zoals Unreal ze maakt."""
+    """Het beste model alleen dichtbij: de bemanning van een andere boot heeft een fractie van de driehoeken nodig. De instelling moet er al zijn als
+    Unreal de versies erbij maakt: anders halveert het elke keer (0,5, 0,25, 0,125) en blijft dat zo, ook als de instelling daarna komt (gezien in VERSIE 51 en 52)."""
+    probeer("instelling van de lichtere mensen", lambda: m.set_editor_property("lod_settings", lod_instelling()))
     if not s.regenerate_lod(m, len(LICHTER)):
         raise RuntimeError("geen lichtere versies")
-    m.set_editor_property("lod_settings", lod_instelling())
-    if not s.regenerate_lod(m, len(LICHTER)):
-        raise RuntimeError("lichtere versies niet opnieuw gemaakt")
     n = [s.get_num_verts(m, i) for i in range(s.get_lod_count(m))]
-    if len(n) != len(LICHTER) or n[1] > 0.6 * n[0] or n[-1] > 0.2 * n[0]:
+    if len(n) != len(LICHTER) or n[1] > 0.27 * n[0] or n[-1] > 0.08 * n[0]:      # gehalveerd is het 0,31 en 0,105
         zeg("LET OP mens: de lichtere versies volgen LICHTER niet, punten %s" % n)
 
 
