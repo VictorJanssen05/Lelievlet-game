@@ -1,17 +1,26 @@
 // Hoe hard wind, water en een klap klinken (scripts/audio/sailing_audio.gd). Het afspelen gebeurt in VletGeluid.cpp.
 #pragma once
+#include <string>
 
 namespace vletspel {
 
-/// Welke opnames bij deze boot horen: een buitenboordmotor (twee lussen), de diesel van de Thor, of de Bedford van de Avontuur (weer twee).
-enum class Klank { BUITENBOORD, DIESEL, SCHIP };
+/// Welke opnames bij deze boot horen: de tweetakt van de RIB (twee lussen), de diesel van de Thor, de DAF van de Avontuur (weer twee),
+/// of de viertakt van Baldur, Whaly en Animal (ook twee).
+enum class Klank { BUITENBOORD, DIESEL, SCHIP, VIERTAKT };
+constexpr int KLANKEN = 4;
+/// Welke motor hoort bij de boot met deze sleutel?
+Klank motorklank(const std::string& sleutel);
+
+/// Hoe hard de lus van stationair en die van op toeren klinken, en zoveel sneller afgespeeld. De diesel heeft alleen laag.
+struct MotorMix { double laag = 0.0, hoog = 0.0, toon_laag = 1.0, toon_hoog = 1.0; };
+MotorMix motormix(double toeren, double gas, Klank klank);
 
 class Geluid {
 public:
 	double wind = 0.0, water = 0.0;      // sterkte van de twee lussen nu, 0..1
 	double tik = 0.0, dreun = 0.0;       // dit beeld af te spelen: doffe tik op de romp en zware klap; 0 = niets
 
-	double motor_laag = 0.0, motor_hoog = 0.0;                // sterkte van de twee lussen van een buitenboordmotor of de Bedford
+	double motor_laag = 0.0, motor_hoog = 0.0;                // sterkte van de twee lussen van een buitenboordmotor of de DAF
 	double diesel = 0.0, toon_diesel = 1.0;                   // en van de Thor, die maar een lus heeft
 	double toon_laag = 1.0, toon_hoog = 1.0;                  // zoveel sneller afspelen
 

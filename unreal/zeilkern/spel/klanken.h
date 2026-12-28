@@ -4,12 +4,14 @@
 #include <cstdint>
 #include <vector>
 
+#include "geluid.h"
 #include "vogels.h"
 
 namespace vletspel {
 
-/// Opnames die doorlopen. De laatste drie zijn de motoren van boten waar je zelf niet in vaart.
-enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_HIJS, L_WRIK, L_SLUIS_WATER, L_SLUIS_DEUR, L_SLUIS_LEK, L_BUITENBOORD, L_DIESEL, L_SCHIP, LUSSEN };
+/// Opnames die doorlopen. Vanaf L_BUITENBOORD zijn het de motoren van boten waar je zelf niet in vaart.
+enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_HIJS, L_WRIK, L_SLUIS_WATER, L_SLUIS_DEUR, L_SLUIS_LEK, L_BRUG,
+	L_BUITENBOORD, L_BUITENBOORD_HOOG, L_DIESEL, L_SCHIP, L_SCHIP_HOOG, L_VIERTAKT, L_VIERTAKT_HOOG, LUSSEN };
 extern const char* const LUS_OPNAME[LUSSEN];
 /// Bij welke schuif van de instellingen een geluid hoort.
 enum KlankGroep { K_NATUUR, K_MOTOR, K_EFFECT };
@@ -62,7 +64,13 @@ struct KlankStand {
 	double klap = 0.0;                     // m/s van een botsing in dit beeld
 	SluisKlank sluis;
 	std::vector<Dier> dieren;              // de vogels die er echt zwemmen (zwanen.h)
-	struct Motor { double toeren = 0.0, ver = 0.0; Punt plek; } motor[3];      // de luidste andere boot met een buitenboordmotor, kleine diesel, scheepsdiesel
+	struct Motor { double toeren = 0.0, gas = 0.0, ver = 0.0; Punt plek; } motor[KLANKEN];      // per soort motor (geluid.h) de luidste boot van een ander
+	/// In dit beeld gestart of afgeslagen. eigen: die waar je zelf aan het stuur zit.
+	struct Startsein { Klank klank; bool aan, eigen; Punt plek; };
+	std::vector<Startsein> gestart;
+	double brug = 0.0;                     // 0..1: hoe dicht je bij een brug bent waar auto's over rijden, 1 is eronder
+	Punt brug_plek;
+	double hol = 0.0;                      // 0..1: zoveel steen of beton om je heen: onder een brug, diep in de kolk
 };
 
 class Klanken {
@@ -72,6 +80,9 @@ public:
 	/// Opnieuw begonnen of ergens anders heen: geen klap van de sprong.
 	void vergeet();
 	const LusKlank& lus(int nr) const { return lussen[nr]; }
+	double aanloop() const { return start; }      // 0..1: zo hard klinkt je eigen motor al, de startmotor gaat eerst
+	double galm() const { return hol; }           // 0..1
+	bool dof() const { return binnen; }           // je zit binnen: alles van buiten klinkt dof
 	const std::vector<EenKlank>& los() const { return eens; }      // alleen van dit beeld
 
 private:
@@ -83,9 +94,12 @@ private:
 	double rust_golf = 0.0, rust_giek = 0.0, kraak = 4.0;
 	double rust_wil = 0.0, hoos = 0.6, deur = 0.0;
 	int was_vast = 0;
+	double start = 1.0, start_t = 99.0, start_van = 0.0, start_tot = 0.0, hol = 0.0;
+	bool binnen = false;
 	uint32_t zaad = 77;
 	double r();
 	void aan_boord(const KlankStand& s, double dt);
+	void motoren(const KlankStand& s, double dt);
 	void eenmalig(const KlankStand& s, double dt);
 	void roep(const char* naam, int aantal, KlankGroep groep, double sterkte, const Punt& plek);
 };

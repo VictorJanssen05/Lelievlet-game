@@ -159,7 +159,7 @@ private:
 	void EffectFotos(float DeltaSeconds);
 	void NatuurFotos(float DeltaSeconds);
 	void BeginDag(); void ZetDag(int32 Nr); void VolgendDagdeel();
-	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds); void MaakKlanken(); void SpeelKlanken(float DeltaSeconds);      // VletKlanken.cpp
+	void MaakGeluid(); void SpeelGeluid(float DeltaSeconds); void MaakKlanken(); void Ruimte(float Galm, bool bDof); void SpeelKlanken(float DeltaSeconds);      // VletKlanken.cpp
 	void ZetCamera(float DeltaSeconds);
 	void Proefvaart(float DeltaSeconds, vletspel::Invoer& In);
 	void Foto(const TCHAR* Naam);

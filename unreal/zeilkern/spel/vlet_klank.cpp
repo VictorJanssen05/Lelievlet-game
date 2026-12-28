@@ -10,6 +10,7 @@ namespace vletspel {
 namespace {
 constexpr double BOOMVAK = 20.0;      // m
 constexpr double RONDKIJK = 0.25;     // s tussen twee keer rondkijken: zo snel verandert het niet
+constexpr double LOOPT[KLANKEN] = {1.0, 450.0, 380.0, 1.0};      // toeren: daaronder loopt de motor niet (geluid.h, Klank)
 constexpr int64_t RIJ = 100000;
 int64_t boomvak(double x, double z) { return static_cast<int64_t>(std::floor(x / BOOMVAK)) * RIJ + static_cast<int64_t>(std::floor(z / BOOMVAK)); }
 
@@ -118,16 +119,8 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 	s.vliegt = aan_stuur >= 0 ? motorboten[aan_stuur].boot->vliegt_s() : 0.0;
 	s.zwemt = te_voet && loper.zwemt;
 	s.loop = te_voet ? loper.vaart : 0.0;
-	for (KlankStand::Motor& m : s.motor) m = {};
-	for (int k = 0; k < static_cast<int>(motorboten.size()); k++) {
-		const Motorplek& m = motorboten[k];
-		const double toeren = k == aan_stuur || m.weg || !motor_beeld[k].zichtbaar ? 0.0 : m.boot->toeren();
-		if (toeren < 1.0) continue;
-		const Punt& p = motor_beeld[k].boot.plek;
-		KlankStand::Motor& luidst = s.motor[m.hut ? 2 : m.sleutel == "thor" ? 1 : 0];
-		const double ver = std::hypot(p.x - oor.x, p.y - oor.y, p.z - oor.z);
-		if (luidst.toeren < 1.0 || ver < luidst.ver) luidst = {toeren, ver, {p.x, p.y + 0.5, p.z}};
-	}
+	luister_motoren(s);
+	luister_hol(s);
 	klanken.verder(s, [this](VogelPlek w, double x, double z) {
 		const double oever = plas.land_sdf(x, z);
 		if (w == V_RIET) return groei.riet(x, z);
@@ -135,6 +128,48 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 		if (w == V_WATER) return oever > 1.0 && oever < 25.0;
 		return oever > -60.0;      // meeuwen en ganzen blijven bij het water
 	}, dt);
+}
+
+/// Welke motoren er om je heen draaien, en welke er net startten of afsloegen.
+void VletSpel::Binnen::luister_motoren(KlankStand& s) {
+	for (KlankStand::Motor& m : s.motor) m = {};
+	s.gestart.clear();
+	const bool nieuw = motor_liep.size() != motorboten.size();
+	motor_liep.resize(motorboten.size(), false);
+	for (int k = 0; k < static_cast<int>(motorboten.size()); k++) {
+		const Motorplek& m = motorboten[k];
+		const Punt p{motor_beeld[k].boot.plek.x, motor_beeld[k].boot.plek.y + 0.5, motor_beeld[k].boot.plek.z};
+		const Klank klank = motorklank(m.sleutel);
+		double toeren = m.weg || !motor_beeld[k].zichtbaar ? 0.0 : m.boot->toeren();
+		if (toeren < LOOPT[static_cast<int>(klank)]) toeren = 0.0;      // uitgezet: het vliegwiel draait nog na, maar dat zit in de opname van het afslaan
+		const double ver = std::hypot(p.x - s.oor.x, p.y - s.oor.y, p.z - s.oor.z);
+		if (!nieuw && (toeren > 1.0) != motor_liep[k] && ver < 150.0 && !m.weg) s.gestart.push_back({klank, toeren > 1.0, k == aan_stuur, p});
+		motor_liep[k] = toeren > 1.0;
+		KlankStand::Motor& luidst = s.motor[static_cast<int>(klank)];
+		if (k == aan_stuur || toeren < 1.0 || (luidst.toeren > 1.0 && ver >= luidst.ver)) continue;
+		luidst = {toeren, std::fabs(m.boot->stand(1.0).w[boten::W_HENDEL]), ver, p};
+	}
+}
+
+/// Steen en beton om je heen: een brug boven je hoofd, of de muren van de kolk als het water laag staat.
+void VletSpel::Binnen::luister_hol(KlankStand& s) {
+	s.brug = s.hol = 0.0;
+	if (!plas.route || !plas.op_route(s.oor.x)) return;
+	const Vector2 hier(s.oor.x, s.oor.z);
+	double ver = 0.0;
+	if (const route::Brug* brug = plas.route->bruggen.bij(hier, 40.0, ver)) {
+		double vlak = 0.0;      // m2; over een smal bruggetje rijden geen auto's
+		for (int64_t i = 0, n = brug->vlak.size(); i < n; i++) {
+			const Vector2 p = brug->vlak[i], q = brug->vlak[(i + 1) % n];
+			vlak += (p.x * q.y - p.y * q.x) * 0.5;
+		}
+		const double breed = smoothstep(60.0, 300.0, std::fabs(vlak)), laag = s.oor.y < brug->boven ? 1.0 : 0.0;
+		s.brug = breed * (1.0 - smoothstep(0.0, 40.0, ver));
+		s.brug_plek = {brug->midden.x, brug->boven, brug->midden.y};
+		s.hol = laag * (0.35 + 0.65 * breed) * (1.0 - smoothstep(0.0, 4.0, ver));
+	}
+	const int nr = plas.route->sluizen.kolk(hier);
+	if (nr >= 0) s.hol = maxf(s.hol, 0.8 * smoothstep(1.0, 3.0, route::Sluizen::KADE[nr] - plas.route->sluizen.kolk_peil(nr, env.sim_time)) * (1.0 - smoothstep(-0.5, 2.5, s.oor.y - route::Sluizen::KADE[nr])));
 }
 
 const Klanken& VletSpel::klanken(const Punt& oor, int dag) {

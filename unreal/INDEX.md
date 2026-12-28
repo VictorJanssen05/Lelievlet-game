@@ -108,6 +108,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Kozijnen, deuren en goten van de huizen | `Python/plas/sier.py`, `gereedschap/export/sier.gd` | `sier`, `MODELLEN` |
 | Foto's van de oever (`-natuurfoto`) | `Source/VletNatuur.cpp` | `NatuurFotos` |
 | Geluid afspelen | `Source/VletGeluid.cpp` | `MaakGeluid`, `SpeelGeluid` |
+| Motoren: welke opname bij welke boot, starten en afslaan, op afstand | `spel/geluid.cpp`, `spel/klanken.cpp`, `spel/vlet_klank.cpp` | `motormix`, `motorklank`, `motoren`, `luister_motoren` |
+| Galm en verkeer onder een brug, dof in een kajuit | `spel/vlet_klank.cpp`, `Source/VletKlanken.cpp` | `luister_hol`, `Ruimte` |
 | Riet, vogels, oever, jachthaven, zeilen, gijp, golfklappen, hijsen, wrikken, hozen en aanleggen: hoe hard je ze hoort | `spel/klanken.cpp` | `verder`, `aan_boord`, `eenmalig` |
 | Wat er om je heen geluid maakt: riet, bomen, masten, motoren van anderen | `spel/vlet_klank.cpp` | `kijk_rond`, `luister` |
 | Welke vogel waar en wanneer roept | `spel/vogels.cpp` | `VOGELS`, `zoek` |
