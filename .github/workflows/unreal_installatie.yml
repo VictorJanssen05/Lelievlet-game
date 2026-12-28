@@ -40,4 +40,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Van GitHub installeren
         shell: powershell
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: ./unreal/installatie/windows/proef_download.ps1
