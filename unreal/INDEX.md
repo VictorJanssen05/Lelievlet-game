@@ -459,6 +459,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bodem en bomen uit Godot halen | `gereedschap/export/natuur.gd` | `grond`, `bomen` |
 | Zeilkracht, romp, wind, golven (natuurkunde) | de Godot-code, zie onder "Berekening" | |
 | Foto's maken en fps meten | `Source/VletProefvaart.cpp`, van de lessen `Source/VletLessen.cpp` | `Proefvaart`, `LesFotos` |
+| Foto's van juichen en van de drenkeling die aan boord klimt (`-reddingfoto`) | `Source/VletRedding.h` | `Foto` |
 | Onderdelen uitzetten om te meten (`-zonder=`), dure schaduwen | `Source/VletMeten.cpp` | `Zonder`, `ZonderNu`, `SchaduwLijst` |
 | Meten wat elke instelling en elk onderdeel kost, in een rit (`-fpsproef`) | `Source/VletFpsProef.cpp` | `Proeven`, `FpsProef`, `FpsWeg` |
 
