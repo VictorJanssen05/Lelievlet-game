@@ -12,14 +12,12 @@ ROER = -11.77                  # x van de roerkoning
 
 
 def roer():
-    """Het grote roer: een dicht, strak blad met alleen het hijsoog bovenin, geel verstevigd; onder water loopt het door tot de hak. Oorsprong: de roerkoning."""
+    """Het grote roer: een helemaal dicht, strak blad (Victor: geen gat, ook niet het hijsoog van de scan), geel verstevigd; onder water loopt het door tot de hak. Oorsprong: de roerkoning."""
     b = Bak()
     rand = np.array([(-0.735, -0.81), (-0.745, -0.40), (-0.745, 0.10), (-0.725, 0.50), (-0.690, 0.90), (-0.650, 1.25), (-0.600, 1.50), (-0.510, 1.71), (-0.390, 1.84), (-0.250, 1.90)])
     t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(rand, axis=0), axis=1))]
     achter = CubicSpline(t, rand)(np.linspace(0, t[-1], 40))
     blad = Polygon([(0.03, 1.90), (0.03, -0.81), *achter]).buffer(0)
-    oog = Polygon([(-0.33 + 0.045 * np.cos(a), 1.70 + 0.045 * np.sin(a)) for a in np.arange(20) * np.pi / 10])
-    blad = blad.difference(oog)
     geel = Polygon([(0.2, 1.235), (-0.66, 1.165), (-0.72, 1.16), (-0.70, 1.04), (-0.62, 0.90), (-0.50, 0.79), (-0.36, 0.72), (-0.20, 0.685), (0.2, 0.66)])
     onder = box(-1, -2, 1, 0.13)
     for stof, vlak in (("geel", blad.intersection(geel)), ("onderwater", blad.intersection(onder)), ("rood", blad.difference(geel).difference(onder))):
