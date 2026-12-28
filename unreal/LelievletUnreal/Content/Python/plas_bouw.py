@@ -26,7 +26,7 @@ from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
 from plas.keur import zonder_nanite
 from plas.materialen import lijnen_dikker
-from plas.neerzetten import bomen, bos_route, havenvletten, licht, struiken_route, wieken, zet, zet_model
+from plas.neerzetten import blad, bomen, bos_route, havenvletten, licht, struiken_route, wieken, zet, zet_model
 from plas.ondergrond import ondergrond
 from plas.sier import sier
 from plas.steigers import lessteiger, steigers
@@ -94,7 +94,7 @@ def onderdelen(gebied, s):
         return [os.path.join(gebied, n).replace(os.sep, "/") for d in s["bestanden"] if d.startswith(voor) for n in s["bestanden"][d]]
 
     lijst = alles(*ZEILBOOT, *MOTORBOOT, "les_", "loods_", "ponton_")
-    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "zwanen", "water", "geluid", "gevels"]
+    lijst += ["bootjes"] if gebied else ["zeildoek", "eigen", "zwanen", "water", "geluid", "gevels", "blad"]
     lijst += ["licht"] + alles("stad_") + [n for n in alles("haven") if "haven_vlet_" not in n] + [(gebied + "/" if gebied else "") + "steigers"] + alles("jachtboten") + sorted({q[0] for q in s["haven_vletten"]}) + (alles("grond") + ["harderhaven/grond_ver", "harderhaven/zeilschool"] if gebied else ["haventerrein", "ondergrond", "grond_ver"])
     return lijst + ["bomen", "sier", "straat"] + ([gebied + "/waterkant", gebied + "/beschoeiing"] if gebied else ["wieken"] + ["plant_" + n for n in soorten()] + ["waterkant", "beschoeiing", "terreingras", "kaartgrond", "struiken_route", "bos_route", "route_rand", "route_bruggen"] + achterhuizen()) + alles("route_", "sluis_") + ["start"]
 
@@ -143,8 +143,8 @@ def stap(n, s, assen):
     elif n == "start":
         p = s["start"]["plek"]
         zet(unreal.PlayerStart, assen.punt([p[0], 2.0, p[2]]), naam="Start")
-    elif n == "bomen":
-        bomen(s, assen)
+    elif n in ("blad", "bomen"):
+        (blad if n == "blad" else bomen)(s, assen)
     elif s["gebied"] and naam == "waterkant":
         oever_ver(s["gebied"], assen, "Oever ver ")
         waterkant(assen, s["gebied"], "Oever ")
