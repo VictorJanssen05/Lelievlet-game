@@ -4,6 +4,9 @@
 
 namespace vletspel {
 
+static constexpr int BOCHT = 6;           // stukjes van een landvast
+static constexpr double ZAK = 0.5;        // m die hij hooguit doorhangt
+
 void VletSpel::Binnen::maak_lijn(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double r) {
 	const Vector3 d = b - a;
 	const double lang = d.length();
@@ -67,12 +70,20 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	maak_lijn(uit.lijnen, f.jib_lead_pt, hand[kant][1], 0.005);
 	uit.lijnen.back().zichtbaar &= heeft_hand[kant][1] && fok_op;
 
-	// de landvasten, altijd vier lijnen: Unreal maakt ze een keer aan
+	// de landvasten, altijd evenveel stukjes. Een lijn die langer is dan nodig hangt door
 	const Basis terug = vlet.get_boat_basis().inverse();
 	for (size_t i = 0; i < 2; i++) {
 		const bool er = i < landvasten.size(), om_bolder = er && landvasten[i].vlak > 0.0;      // in de sluis over de rand van de kade naar een bolder
 		const Vector3 wal = er ? terug * (landvasten[i].wal - vlet.pos) : Vector3();
-		maak_lijn(uit.lijnen, er ? landvasten[i].oog : Vector3(), wal, 0.008);
+		const Vector3 oog = er ? landvasten[i].oog : Vector3(), omlaag = terug * Vector3(0.0, -1.0, 0.0);
+		const double d = oog.distance_to(wal), zak = er ? minf(ZAK, std::sqrt(0.375 * d * maxf(landvasten[i].lang - d, 0.0))) : 0.0;
+		Vector3 vorige = oog;
+		for (int k = 1; k <= BOCHT; k++) {
+			const double deel = static_cast<double>(k) / BOCHT;
+			const Vector3 p = oog.lerp(wal, deel) + omlaag * (4.0 * zak * deel * (1.0 - deel));
+			maak_lijn(uit.lijnen, vorige, p, 0.008);
+			vorige = p;
+		}
 		maak_lijn(uit.lijnen, om_bolder ? wal : Vector3(), om_bolder ? terug * (landvasten[i].bolder - vlet.pos) : Vector3(), 0.008);
 	}
 

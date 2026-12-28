@@ -100,6 +100,7 @@ const std::vector<SluisKant>& VletSpel::sluisdeuren() const {
 		SluisKant& u = uit[i];
 		u.sluis = nr;
 		u.groen = open >= 1.0;
+		u.klaar = !u.groen && kant == naar && open > 0.0;
 		u.kolk = s.kolk_peil(nr, t);
 		u.nat = maxf(u.kolk, was - DROOGT * (t - s.stand[nr].toen));
 		u.schuif = s.schuif_open(nr, kant, t);

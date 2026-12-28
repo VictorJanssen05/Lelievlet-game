@@ -59,12 +59,15 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	vlet.kies_fok_kant(invoer);
 
 	const bool gestreken = getal(invoer["main_hoist"]) < 0.5 && getal(invoer["jib_hoist"]) < 0.5;
-	invoer["wrik"] = gestreken ? clampf(-in.grootschoot + in.groot_trigger - in.fok_trigger, -1.0, 1.0) : 0.0;
+	const bool in_kolk = !landvasten.empty() && landvasten[0].vlak > 0.0;      // de toetsen van de grootschoot zijn dan voor de landvasten
+	const double groot = in_kolk ? 0.0 : in.grootschoot, groot_trigger = in_kolk ? 0.0 : in.groot_trigger;
+	lijn_haal = in_kolk ? clampf(in.grootschoot - in.groot_trigger, -1.0, 1.0) : 0.0;
+	invoer["wrik"] = gestreken && !in_kolk ? clampf(-groot + groot_trigger - in.fok_trigger, -1.0, 1.0) : 0.0;
 	invoer["wrikstand"] = gestreken;
 	const double vlot = schoot.factor(vlet.boom, env.wind_from - vlet.get_compass_heading(), dt);
 	double s = invoer["sheet"];
-	if (in.grootschoot != 0.0) s = SchootLoop::trek(s, dt * 0.3 * in.grootschoot * (in.grootschoot > 0.0 ? vlot : 1.0));
-	if (in.groot_trigger > 0.0) s = SchootLoop::trek(s, -dt * 0.45 * in.groot_trigger);
+	if (groot != 0.0) s = SchootLoop::trek(s, dt * 0.3 * groot * (groot > 0.0 ? vlot : 1.0));
+	if (groot_trigger > 0.0) s = SchootLoop::trek(s, -dt * 0.45 * groot_trigger);
 	invoer["sheet"] = s;
 	s = invoer["jib_sheet"];
 	if (in.fokkenschoot != 0.0) s = SchootLoop::trek(s, dt * 0.3 * in.fokkenschoot);
