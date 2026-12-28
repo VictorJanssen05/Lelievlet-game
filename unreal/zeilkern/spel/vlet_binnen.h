@@ -184,6 +184,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Zog { Vector3 was; double vaart = 0.0; bool er = false; } zog[Schroefwater::ZEILERS];
 	void volg_schroef(int nr, double dt);
 	void volg_kielzog(int nr, const Houding& boot, double half_lang, double half_breed, double dt);
+	void volg_boeg(int nr, double dt);
 	void zet_vlaggen(double dt);
 	void zet_zwanen(const Punt& oog, double dt);
 	int kan_motorboot() const;

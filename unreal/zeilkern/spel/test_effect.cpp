@@ -118,6 +118,21 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 	meld(wit > 15.0 && wit < 400.0, "de RIB laat wit water achter (m2 wit, m2 glad)", wit, glad);
 	meld(kolk > 3.0, "en kolken (m2)", kolk);
 	meld(druppels > 20 && druppels <= 1060, "spetters onder de RIB", druppels);
+	{      // schuim opzij van de romp, aan allebei de kanten, en voor de boot niets
+		const Houding b = s.vaartuig();
+		const Schroefwater& w = s.schroefwater();
+		double kant[2] = {}, voor = 0.0;
+		for (int j = 0; j < Schroefwater::N; j++) {
+			for (int i = 0; i < Schroefwater::N; i++) {
+				const double wit = w.kaart()[(static_cast<size_t>(j) * Schroefwater::N + i) * 4] / 255.0 * Schroefwater::TEXEL * Schroefwater::TEXEL;
+				const double dx = w.hoek_x() + (i + 0.5) * Schroefwater::TEXEL - b.plek.x, dz = w.hoek_z() + (j + 0.5) * Schroefwater::TEXEL - b.plek.z;
+				const double langs = dx * b.x.x + dz * b.x.z, dwars = dx * b.z.x + dz * b.z.z;
+				if (langs > 2.2) voor += langs < 6.0 && std::fabs(dwars) < 3.0 ? wit : 0.0;      // verderop ligt nog zijn eigen bocht
+				else if (langs > -6.0 && std::fabs(dwars) > 0.75) kant[dwars > 0.0] += wit;
+			}
+		}
+		meld(std::fmin(kant[0], kant[1]) > 0.4 && std::fmax(kant[0], kant[1]) < 12.0 && voor < 0.1, "de RIB gooit aan twee kanten schuim op (m2 wit, minste en meeste)", std::fmin(kant[0], kant[1]), std::fmax(kant[0], kant[1]));
+	}
 	meld(ergst < 60.0, "tekenen van de kaart op een kern (ms gemiddeld, ergst)", duur / keer, ergst);
 	if (!plaat.empty()) {
 		FILE* f = std::fopen(plaat.c_str(), "wb");
