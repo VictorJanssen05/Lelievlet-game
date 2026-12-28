@@ -20,7 +20,7 @@ constexpr double PAS_OP = 5.0;                            // m die je weg bent v
 constexpr int HUID[2][2] = {{0, 3}, {2, 1}}, HAAR[2][2] = {{1, 4}, {0, 5}}, JAS[2][2] = {{2, 8}, {4, 1}}, BROEK[2][2] = {{6, 7}, {7, 6}};
 }
 
-void KijktMee::stap(double dt, double t, double koers, const Vector2& naar, Lijf& lijf) {
+void KijktMee::stap(double dt, double t, double koers, const Vector2& naar, Lijf& lijf, double hoger) {
 	let_t -= dt;
 	if (let_t <= 0.0) {
 		let_op = !let_op;
@@ -33,7 +33,7 @@ void KijktMee::stap(double dt, double t, double koers, const Vector2& naar, Lijf
 		x += v * minf(dt, 0.05);
 	};
 	veer(kop, kop_v, ziet ? clampf(opzij, -1.15, 1.15) : 0.0);
-	veer(op, op_v, ziet ? clampf(-1.6 / maxf(2.0, naar.length()), -0.45, 0.0) : 0.0);
+	veer(op, op_v, ziet ? clampf(hoger / maxf(2.0, naar.length()), -0.45, 0.45) : 0.0);
 	lijf.kijk(kop, op);
 }
 

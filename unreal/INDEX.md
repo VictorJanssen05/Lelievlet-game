@@ -68,6 +68,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Handen aan helmstok en schoot tijdens het overstappen | `spel/overstap_handen.cpp` | `pak_stok`, `stuurhanden`, `fokhanden` |
 | Zeilen hijsen, strijken en reven: fokkenmaat bij de mast, hand over hand aan de val of aan de giek; de vallen langs de mast | `spel/overstap_hijs.cpp`, de lijnen in `spel/vlet_boot.cpp` | `kijk_zeil`, `ga_staan`, `trek_val`, `aan_giek`; test `spel/test_hijs.cpp`, `spel/test_reven.cpp` |
 | Wrikken in beeld: de riem door het wrikgat, de stuurman die staat; ook bij andere boten | `spel/wrikker.cpp`, wanneer in `spel/wrik_beeld.cpp`; de riem uit de romp: `gereedschap/wrikriem.py` (na export.gd) | `volg`, `sta`, `teken_wrikken`, `wrik_ander`; test `spel/test_wrikken.cpp` |
+| Roeien: twee man op de voorste doft, elk een riem; de krachten staan in `scripts/core/boat_physics.gd` (`ROEI_`) | `spel/roeier.cpp`, wanneer in `spel/roei_beeld.cpp`, de toetsen in `spel/vlet_roeien.cpp`; de dollen: `gereedschap/dol.py` | `Roeier::volg`, `teken_roeien`, `roei_ander`, `wissel_roeien`, `trek_riemen`; test `spel/test_roeien.cpp` |
 | Een vuist om een touw of riem | `spel/vuist.cpp` | `draai_vuist` |
 | Iemand die zit verplaatsen: heupen, voeten, handen, ellebogen | `wal/lijf_verzet.cpp`, rekenwerk in `wal/lijf_reken.h` | `verzet`, `werk_op`, `draai_mee`, `palm_in`, `Draai` |
 | Mensen lichter tekenen op afstand | `Python/plas/mensen.py` | `LICHTER`, `maak_lichter` |
@@ -237,6 +238,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Lichtmasten bij de sluizen: waar ze staan | `spel/vlet_sluis.cpp` | `sluismasten` |
 | Licht achter de ramen van het sluishuis en het bedieningshuisje | `spel/sluisramen.cpp`, `Source/VletSluisRamen.cpp` | `sluisramen`, `TekenSluisRamen` |
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
+| Wie er overboord ligt: water trappelen, naar je kijken, zwaaien | `spel/drenkeling.cpp` | `Drenkeling::stap`; test `spel/test_drenkeling.cpp` |
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |

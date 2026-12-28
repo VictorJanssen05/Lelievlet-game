@@ -26,6 +26,14 @@ echo "Alle lessen en examens zijn te halen."
 # WSA 1, 2 en 3 als een kind dat alleen doet wat de instructeur zegt
 printf '%s\n' 1 2 3 | xargs -P 3 -I{} sh -c '"$1/test_beginner" "$2" {} > "$1/beginner_{}.txt" || { cat "$1/beginner_{}.txt"; exit 1; }' sh "$map" "$spel"
 echo "Wie doet wat de instructeur zegt, haalt de lessen van WSA 1, 2 en 3."
+# en in het echte spel, met drie scouts en de golven van de plas: elke vaarles laten voordoen
+python3 -c 'import glob, json, sys
+for f in sorted(glob.glob(sys.argv[1] + "/data/leerlijn/wsa*.json")):
+    def zoek(x):
+        if isinstance(x, dict) and "opdrachten" in x: print(x["id"])
+        for y in x.values() if isinstance(x, dict) else x if isinstance(x, list) else (): zoek(y)
+    zoek(json.load(open(f, encoding="utf-8")))' "$spel" | xargs -P 4 -I{} sh -c '"$1/test_spel" "$2" "$1" voordoen {} > "$1/voordoen_{}.txt" || { cat "$1/voordoen_{}.txt"; exit 1; }' sh "$map" "$spel"
+echo "Elke les laat zich in het spel voordoen."
 # de parkoersen met de golven van de Godot-test: de tijden moeten op de tiende seconde gelijk zijn
 for f in "$spel"/data/courses/t*.json; do basename "$f" .json; done | xargs -P 4 -I{} sh -c '"$1/test_parkoers" "$2" {} godot > "$1/baan_{}.txt" || true' sh "$map" "$spel"
 for r in "T1-01: 3:22,6" "T1-02: 4:43,8" "T1-03: 6:48,6" "T1-04: 4:33,7" "T2-03: 0:38,9"; do grep -qh "PASS. $r" "$map"/baan_t*.txt || { echo "FOUT: parkoers $r klopt niet meer met Godot"; exit 1; }; done
@@ -51,8 +59,10 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" sluislijnen
 "$map/test_spel" "$spel" "$map" overboord
 "$map/test_spel" "$spel" "$map" wrikken
+"$map/test_spel" "$spel" "$map" roeien
 "$map/test_spel" "$spel" "$map" hozen
 "$map/test_spel" "$spel" "$map" walscouts
+"$map/test_spel" "$spel" "$map" drenkeling
 "$map/test_route" "$spel"
 [ ! -f "$map/namen_godot.txt" ] || "$map/test_namen" "$spel" "$map"
 { "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }; "$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }; for m in vrij race ponton; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done; "$map/test_samen_begin" "$spel" > "$map/samen_begin.txt" || { grep FOUT "$map/samen_begin.txt"; exit 1; }; "$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }; "$map/test_samen_overstap" "$spel" > "$map/samen_overstap.txt" || { grep FOUT "$map/samen_overstap.txt"; exit 1; }; "$map/test_samen_roepen" "$spel" > "$map/samen_roepen.txt" || { grep FOUT "$map/samen_roepen.txt"; exit 1; }; "$map/test_samen_loods" "$spel" > "$map/samen_loods.txt" || { grep FOUT "$map/samen_loods.txt"; exit 1; }; for m in race ponton; do "$map/test_samen_halfweg" "$spel" $m > "$map/halfweg_$m.txt" || { grep FOUT "$map/halfweg_$m.txt"; exit 1; }; done; for m in vrij race; do "$map/test_samen_velen" "$spel" $m > "$map/velen_$m.txt" || { grep FOUT "$map/velen_$m.txt"; exit 1; }; "$map/test_samen_wifi" "$spel" $m > "$map/wifi_$m.txt" || { grep FOUT "$map/wifi_$m.txt"; exit 1; }; done; sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"; }

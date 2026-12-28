@@ -80,6 +80,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_hijs.cpp`: de fokkenmaat hijst en strijkt in de vlet en de schouw; hij staat op de vloer, houdt de val vast en gaat weer zitten
 - `spel/test_reven.cpp`: de fokkenmaat rolt het zeil om de giek en eraf; zijn hand gaat met het doek mee, en daarna zit hij weer
 - `spel/wrikker.h`, `spel/wrikker.cpp`, `spel/wrik_beeld.cpp`: staand wrikken met de riem door het wrikgat; `test_wrikken.cpp` meet het na in de vlet en de schouw
+- `spel/roeier.h`, `spel/roeier.cpp`, `spel/roei_beeld.cpp`, `spel/vlet_roeien.cpp`: twee man roeien op de voorste doft, de stuurman stuurt of wrikt mee; `test_roeien.cpp` meet het na met drie en vier man
 - `spel/hozer.h`, `spel/hozer.cpp`, `spel/hoos_beeld.cpp`: hozen met de puts; `test_hozen.cpp` meet het na in de vlet en de schouw, met drie en vier man
 - `spel/zwaardhand.h`, `spel/zwaardhand.cpp`, `spel/zwaard_beeld.cpp`: de hand aan de hendel van het zwaard; `test_zwaardhand.cpp` meet het na (draait mee met `hozen`)
 - `spel/stootwillen.h`, `spel/stootwillen.cpp`, `spel/stootwil_beeld.cpp`: stootwillen over het boord tillen; `spel/reiker.h`, `spel/reiker.cpp`: iemand die vanaf zijn bank ergens bij reikt; `test_stootwillen.cpp` meet het na (draait mee met `hozen`)
@@ -104,6 +105,8 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `test_avontuursluis.cpp`: een rustige schipper vaart de Avontuur door het Kralingseverlaat, heen en terug, en met harde wind eruit
 - `sluisramen.cpp`: welke ramen bij het Kralingseverlaat 's avonds verlicht zijn; maten uit `gereedschap/sluis/huis.py`
 - `sluiswacht.h`, `sluiswacht.cpp`: de sluiswachter bij elke sluis; `test_sluis.cpp` kijkt of hij bij de deuren staat
+- `drenkeling.h`, `drenkeling.cpp`, `drenkeling_redden.cpp`: de mens die in een les of parkoers overboord ligt; `test_drenkeling.cpp`; `_redden`: hoe hij aan boord klimt en als vierde gaat zitten
+- `test_voordoen.cpp`: "Doe het voor" bij elke vaarles in het echte spel
 - `sluiskijkers.h`, `sluiskijkers.cpp`: wandelaars die bij de sluizen blijven kijken, en hoe zij en de sluiswachter kijken en zwaaien; `test_sluiskijkers.cpp`
 - `hemel.h`, `hemel.cpp`: stand van de zon en het weer in de lucht; `test_hemel.cpp` kijkt dat na
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_vlagen.cpp` kijkt naar de windvlagen op het water; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
@@ -249,6 +252,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `schoot.py`: haalt de vaste bochten touw uit de romp van de vlet; ook na een export draaien
 - `spullen.py`: legt een landvast en een puts in de kuip van de vlet en de schouw, en de tweede riem in de schouw; na `schoot.py` draaien
 - `vallen.py`: belegt de vallen op de kikkers aan de mast van de vlet en de schouw, en geeft de afgemeerde vletten hun stagen, vallen, schoot, riemen, puts en landvast; na `spullen.py` draaien
+- `dol.py`: maakt de losse dol van de vlet (`vlet_dol.glb`), die alleen in het boord staat als er geroeid wordt
 - `bindsels.py`: de lijn door de ogen van het grootzeil, om mast en giek
 - `doekrand.py`: het model van een fokkenleuver, en de marllijn strak om de gaffel; daarna draaien
 - `bootfoto.py`: foto's van hout en weefsel voor de boten naar `Bron/boot/`, van polyhaven.com (CC0)

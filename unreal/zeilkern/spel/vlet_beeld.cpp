@@ -25,7 +25,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const SailCloth& g = vlet.main_cloth;
 	const double zwaai = clampf(vlet.main_hoist, 0.0, 1.0);      // gestreken ligt de giek midscheeps
 	const Stand3 romp;
-	const Stand3 st_giek{draai_y(g.boom_angle * zwaai - wrikker.giek_opzij()), giek};
+	const Stand3 st_giek{draai_y(g.boom_angle * zwaai - roeier.giek_opzij(wrikker.giek_opzij())), giek};
 	const double klauw = gaffel_y - g.rif_m;
 	const Vector3 klauw_plek(0.0, lerpf(0.12, klauw, vlet.main_hoist), 0.0);
 	const double elev = lerpf(0.04, gaffel_hoek + lerpf(-0.18, 0.14, vlet.piekeval), vlet.main_hoist);
@@ -37,7 +37,7 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	uit.deel[ROMP] = houding(romp);
 	uit.deel[GIEK] = houding(st_giek);
 	uit.deel[GAFFEL] = houding(st_gaffel);
-	uit.deel[RIJGLIJN] = doekrand::rijglijn(schouw, giek, (g.boom_angle + g.gaff_twist_rad * 0.5) * zwaai - wrikker.giek_opzij(), maxf(0.03, klauw_plek.y / klauw));      // gereefd: zie vlet_rif.cpp
+	uit.deel[RIJGLIJN] = doekrand::rijglijn(schouw, giek, (g.boom_angle + g.gaff_twist_rad * 0.5) * zwaai - roeier.giek_opzij(wrikker.giek_opzij()), maxf(0.03, klauw_plek.y / klauw));      // gereefd: zie vlet_rif.cpp
 	if (zoals_godot) uit.deel[RIJGLIJN] = houding(st_giek * Stand3{Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, maxf(0.03, klauw_plek.y / klauw), 0.0), Vector3(0.0, 0.0, 1.0)), Vector3()});
 	uit.deel[ROER] = houding({Basis(roer_as, vlet.rudder * vlet.rudder_max_angle_rad), roer});
 
@@ -50,8 +50,9 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	const double sterk = std::sqrt(wind.x * wind.x + wind.z * wind.z), giek_nu = g.boom_angle * zwaai;
 	if (sterk > 0.5 && absf(wind.z) / sterk > 0.2) loef = -signf(wind.z);
 	else if (absf(giek_nu) > 0.15) loef = -signf(giek_nu);
+	if (ja(invoer["roeistand"]) || roeier.bezig()) loef = 1.0;      // de stuurman aan stuurboord, daar zit het wrikgat; de vierde aan bakboord
 	const int kant = uit.kant = loef < 0.0 ? 0 : 1;
-	uit.aan_boord = bezig() ? 3 : scouts;
+	uit.aan_boord = drenkeling.aan_boord() ? Bemanning::PLEKKEN : bezig() ? 3 : scouts;
 
 	uit.deel[RIEM] = houding(Wrikker::rust(schouw));
 	uit.deel[PUTS] = puts_rust(schouw);
@@ -123,6 +124,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman
 	teken_wrikken(dt);
+	teken_roeien(dt);
 	teken_stootwillen(dt);
 	teken_hozen(dt);
 	teken_zwaardhand(dt);

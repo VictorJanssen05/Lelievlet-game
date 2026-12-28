@@ -13,8 +13,8 @@ namespace vletspel {
 struct KijktMee {
 	double kop = 0.0, kop_v = 0.0, op = 0.0, op_v = 0.0, let_t = 0.0;      // hoe zijn hoofd staat, en s tot hij even ergens anders kijkt
 	bool let_op = true;
-	/// naar: van hem naar jou (m op de kaart).
-	void stap(double dt, double t, double koers, const zeil::Vector2& naar, Lijf& lijf);
+	/// naar: van hem naar jou (m op de kaart); hoger: hoeveel m jij hoger bent.
+	void stap(double dt, double t, double koers, const zeil::Vector2& naar, Lijf& lijf, double hoger = -1.6);
 };
 
 /// Een keer zwaaien, na Lijf::volg.

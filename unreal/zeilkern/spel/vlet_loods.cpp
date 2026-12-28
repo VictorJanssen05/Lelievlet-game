@@ -53,6 +53,7 @@ void VletSpel::Binnen::Loods::neem_over(const eigen::Profiel& p) {
 }
 
 void VletSpel::Binnen::Loods::verder(double dt) {
+	scouts.clear();
 	if (!b.helling->er) return;
 	if (schade.verder(dt) > 0 && schade.bewaar(staat)) b.eigen->veranderd();      // de verf is droog: die plek is weg
 	if (tweede.plek >= 0 && tweede.plek == b.helling->erf.plek) tweede.plek = tweede.plek == RESERVE_PLEK ? VRIJE_PLEK : RESERVE_PLEK;      // net tegelijk neergezet

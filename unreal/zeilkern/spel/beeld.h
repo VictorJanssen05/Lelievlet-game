@@ -14,6 +14,7 @@
 namespace vletspel {
 
 class Wrikker;
+class Roeier;
 
 /// Plek en stand van een onderdeel: de drie assen (met schaal erin) en het nulpunt.
 struct Houding {
@@ -72,6 +73,10 @@ struct AndereBoot {
 	double wrik = 0.0, plat = 0.0;             // plat: 1 als de mast ligt, dan bukt hij
 	Houding riem;                              // de wrikriem
 	std::shared_ptr<Wrikker> wrikker;
+	bool roeit = false;                        // er roeien er twee; wrik zegt welke kant op
+	double roei_tijd = 0.0;
+	Houding roeiriem[2], dol[2];               // bakboord en stuurboord
+	std::shared_ptr<Roeier> roeier;
 	bool stil = false;                         // hij ligt afgemeerd: de zeilen veranderen niet
 };
 
