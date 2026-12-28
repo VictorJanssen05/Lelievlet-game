@@ -121,6 +121,7 @@ void VletSpel::Binnen::stuur_ander(AndereBoot& uit, double roer, double dt) {
 
 void VletSpel::Binnen::maak_anderen(double t, double dt) {
 	if (samen->aan()) return samen->maak_boten(anderen, dt);
+	for (AndereBoot& a : anderen) a.uiterlijk.reset();
 	if (film) {
 		anderen.resize(film->zeilers.size());
 		for (size_t i = 0; i < anderen.size(); i++) {
