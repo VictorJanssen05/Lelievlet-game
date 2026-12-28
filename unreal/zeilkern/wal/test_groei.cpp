@@ -71,7 +71,7 @@ int test_groei(const VletSpel& s, const std::string& plaat) {
 				for (int i = x / 40 - r; i <= x / 40 + r; i++) {
 					if (!g.iets(WEI, i, j) || Groei::afstand(WEI, i, j, x, z) > VER[WEI]) continue;
 					g.vak(WEI, i, j, uit);
-					n += static_cast<double>(uit[planten::WEIDE].size());
+					for (int s = planten::WEIDE; s < GROEI_SOORTEN; s++) n += static_cast<double>(uit[s].size());
 				}
 			}
 			wei = std::fmax(wei, n);
@@ -83,8 +83,8 @@ int test_groei(const VletSpel& s, const std::string& plaat) {
 	for (int q = -25; q < 82; q++) {
 		for (int p = -149; p < -30; p++) {
 			g.vak(WEI, p, q, uit);
-			strook += static_cast<double>(uit[planten::WEIDE].size());
-			for (const Plant& w : uit[planten::WEIDE]) { onder = std::fmin(onder, w.y); boven = std::fmax(boven, w.y); }
+			for (int s = planten::WEIDE; s < GROEI_SOORTEN; s++) strook += static_cast<double>(uit[s].size());
+			for (int s = planten::WEIDE; s < GROEI_SOORTEN; s++) for (const Plant& w : uit[s]) { onder = std::fmin(onder, w.y); boven = std::fmax(boven, w.y); }
 		}
 	}
 	meld(strook > 50000.0 && onder > -5.0 && boven < 14.0, "pollen gras langs de vaarroute, laagste en hoogste (m)", onder, boven);

@@ -111,6 +111,8 @@ public:
 	std::array<double, 3> gezicht() const;
 	/// Het midden van zijn hand in rust: 0 links, 1 rechts.
 	const std::array<double, 3>& handpalm(int kant) const { return arm[kant].palm; }
+	/// Zijn polsgewricht in rust.
+	const std::array<double, 3>& pols(int kant) const { return arm[kant].pols; }
 	/// Het bot van zijn hand; de vier van zijn vingers komen erachter.
 	int handbot(int kant) const { return arm[kant].hand; }
 	/// Wat hij doet: LijfStand::Soort, of 10 als hij crawlt.

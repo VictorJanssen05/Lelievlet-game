@@ -9,6 +9,7 @@ void AVletPawn::RouteFotos(float DeltaSeconds)
 	struct FPunt { double X, Z, Koers, Graden, Hoogte, Afstand; const TCHAR* Naam; };      // graden: van welke kant de camera kijkt, 180 is van achteren
 	static const FPunt Punten[] = {
 		{ -791.0, 143.8, 294.0, 180.0, 0.30, 14.0, TEXT("route_1_voor_de_sluis") }, { -828.0, 127.3, 294.0, 150.0, 0.55, 14.0, TEXT("route_2_in_de_kolk") },
+		{ -820.8, 129.1, 294.3, 8.0, 0.16, 9.0, TEXT("route_2_kijkers_op_de_brug") },
 		{ -870.0, 118.0, 278.0, 15.0, 0.55, 14.0, TEXT("route_3_achter_de_sluis") }, { -1200.0, -283.0, 323.0, 180.0, 0.25, 14.0, TEXT("route_4_boezem") },
 		{ -2800.0, -563.0, 259.0, 170.0, 0.25, 14.0, TEXT("route_5_schiekanaal") }, { -3440.0, -408.0, 235.0, 180.0, 0.35, 16.0, TEXT("route_6_bergsluis") },
 		{ -3482.4, -391.3, 239.5, 150.0, 0.40, 14.0, TEXT("route_6_bergsluis_wachtplaats_boezem") }, { -3591.4, -322.5, 59.5, 210.0, 0.40, 14.0, TEXT("route_6_bergsluis_wachtplaats_schie") },

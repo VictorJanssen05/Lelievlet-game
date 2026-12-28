@@ -9,7 +9,7 @@ namespace vletspel {
 using namespace zeil;
 
 namespace {
-constexpr double ZICHT = 90.0, ROEP = 14.0;               // m tot de sluis waarop je hem ziet, en tot hemzelf waarop hij iets zegt
+constexpr double ZICHT = 90.0, ZWAAI = 30.0, ROEP = 14.0;  // m tot de sluis waarop je hem ziet, en tot hemzelf waarop hij zwaait en iets zegt
 constexpr double LOOP = 1.5, DRAF = 3.0, DRAAI = 5.0;     // m/s, rad/s
 constexpr double NAAST = 0.45, BIJ_DEUR = 1.6;            // m van de rand van de kade, en van de deur
 constexpr double OPZIJ = 3.6;                             // m van de deur als hij klaar is: dichterbij hangt wat hij zegt voor het sein
@@ -43,25 +43,20 @@ void SluisWacht::stap(double dt, const route::Sluizen& s, const Vector2& ik, dou
 		w.koers += clampf(af, -DRAAI * dt, DRAAI * dt);
 		const Vector2 p = sl.a + sl.r * w.langs + sl.q * (sl.half + NAAST), naar = ik - p;
 		w.lijf->volg(dt, {LijfStand::GANG, absf(w.vaart), 0.0, naar.length() < ROEP && absf(w.vaart) < 0.15});
-		w.let_t -= dt;
-		if (w.let_t <= 0.0) {      // hij houdt jou in de gaten, en soms de deuren of het water
-			w.let_op = !w.let_op;
-			w.let_t = w.let_op ? 4.0 + std::fmod(t * 7.3, 5.0) : 1.0 + std::fmod(t * 5.1, 2.0);
+		// hij zwaait een keer als je dichterbij komt en een keer als de deuren open zijn; moet hij lopen, dan laat hij zijn arm zakken
+		const bool staat = absf(w.vaart) < 0.15, dichtbij = naar.length() < ZWAAI;
+		const int zegt = !dichtbij ? 0 : bezig > 0.0 ? 2 : werk ? 3 : 1;
+		if (staat || zegt == 0) {
+			if (zegt != w.zei && (zegt == 1 || zegt == 3)) w.zwaait.begin();
+			w.zei = zegt;
 		}
-		const double opzij_kop = std::remainder(w.koers - std::atan2(naar.x, -getal(naar.y)), GD_TAU);
-		const bool ziet = w.let_op && absf(opzij_kop) < 1.9;
-		const auto veer = [&](double& x, double& v, double wil_x) {
-			v += (16.0 * (wil_x - x) - 8.0 * v) * minf(dt, 0.05);
-			x += v * minf(dt, 0.05);
-		};
-		veer(w.kop, w.kop_v, ziet ? clampf(opzij_kop, -1.15, 1.15) : 0.0);
-		veer(w.op, w.op_v, ziet ? clampf(-1.6 / maxf(2.0, naar.length()), -0.45, 0.0) : 0.0);
-		w.lijf->kijk(w.kop, w.op);
+		w.zwaait.stap(dt, staat && zegt != 2, static_cast<uint32_t>(nr), *w.lijf);
+		w.kijkt.stap(dt, t, w.koers, naar, *w.lijf);      // hij houdt jou in de gaten, en soms de deuren of het water
 		AndereLoper l;
 		l.plek = {p.x, route::Sluizen::KADE[nr], p.y};
 		l.koers = w.koers;
 		l.lijf = w.lijf.get();
-		if (p.distance_to(ik) < ROEP) l.naam = bezig > 0.0 ? "Hou je lijnen in de gaten" : werk ? "Goede vaart!" : "Hoi! Wil je schutten?";
+		if (naar.length() < ROEP) l.naam = zegt == 2 ? "Hou je lijnen in de gaten" : zegt == 3 ? "Goede vaart!" : "Hoi! Wil je schutten?";
 		l.vloot = vloot;
 		l.zegt = true;
 		l.kleren.huid = HUID[nr];
