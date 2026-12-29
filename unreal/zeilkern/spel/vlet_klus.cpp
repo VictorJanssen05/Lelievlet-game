@@ -92,6 +92,8 @@ bool VletSpel::Binnen::Klus::pak_op() {
 
 void VletSpel::Binnen::Klus::stop() {
 	if (!bezig()) return;
+	leiding_doet();
+	hulp.t = 0.0;
 	bewaar();
 	if (BootSchade* s = schade()) s->wijs_aan(nullptr);
 	b.eigen->schade.ruim_op();
@@ -110,9 +112,13 @@ void VletSpel::Binnen::Klus::stop() {
 void VletSpel::Binnen::Klus::neem_invoer(Invoer& i) {
 	in = {};
 	if (!bezig()) return;
-	in = {i.gebruiken, i.in_uit, i.klus_draai, i.klus_werk, i.klus_kies, i.klus_volgende};
+	in = {i.gebruiken, i.in_uit, i.klus_draai, i.klus_hulp, i.klus_werk, i.klus_kies, i.klus_volgende};
 	kijk_y -= i.kijk_x;
 	kijk_p = clampf(kijk_p - i.kijk_y, -1.35, 1.2);
+	if (hulp.t > 0.0) {      // de leiding is bezig: even wachten
+		in = {};
+		i.lopen = {};
+	}
 	Invoer uit;      // alle andere toetsen doen nu niets
 	uit.lopen = i.lopen;
 	const double l = maxf(1.0, std::hypot(i.lopen.vooruit, i.lopen.opzij));
@@ -148,7 +154,7 @@ void VletSpel::Binnen::Klus::verder(double dt) {
 	}
 	oog = Vector3(b.loper.x, b.loper.y + OOG - b.loper.zak(), b.loper.z);
 	kijk = Vector3(-std::cos(kijk_y) * std::cos(kijk_p), std::sin(kijk_p), std::sin(kijk_y) * std::cos(kijk_p));
-	kies_waar();
+	if (hulp.t <= 0.0) kies_waar();
 	zoek();
 	toetsen();
 	const bool druk = in.werk;
@@ -170,6 +176,7 @@ void VletSpel::Binnen::Klus::verder(double dt) {
 void VletSpel::Binnen::Klus::maak_beeld(double dt, bool werkt) {
 	tip_t -= dt;
 	donker = maxf(0.0, donker - dt * 2.5);
+	week_verder(dt);
 	handen.maak(beeld);
 	for (int i = 0; i < SPULLEN; i++) beeld.spul[i].zichtbaar = !heb[i];
 	beeld.kijkt = spul;

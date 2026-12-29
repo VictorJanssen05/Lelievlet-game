@@ -8,6 +8,16 @@
 
 namespace vletspel {
 
+/// De leiding die de rest van een soort schade doet (klus_hulp.cpp).
+struct KlusHulp {
+	enum Soort { LAKWERK, DEUKEN, SOORTEN };
+	bool zelf[2 + eigen::HOUTSTUKKEN][SOORTEN] = {};      // je hebt er zelf al een gedaan
+	int laatst = LAKWERK, soort = LAKWERK;
+	double t = 0.0;                        // s dat de week nog duurt
+	bool klaar = false;
+	std::string gedaan;
+};
+
 struct VletSpel::Binnen::Klus {
 	explicit Klus(Binnen& binnen) : b(binnen) {}
 
@@ -45,8 +55,9 @@ private:
 	std::string tekst;                     // de laatste tip
 	int slag = 0;
 	// de toetsen van dit beeld
-	struct { bool pak = false, stop = false, draai = false, werk = false; int kies = -1, volgende = 0; } in;
+	struct { bool pak = false, stop = false, draai = false, hulp = false, werk = false; int kies = -1, volgende = 0; } in;
 	bool werkte = false;
+	KlusHulp hulp;
 	Vector3 oog, kijk;
 	eigen::BootSchade::Raak raak;          // de plek onder het vizier
 	eigen::Romp::Raak gaaf;                // of goede verf
@@ -91,6 +102,17 @@ private:
 	bool doe_deuk(double dt);
 	bool doe_gaaf(double dt);
 	void zet_stand();
+	// klus_hulp.cpp
+	int te_doen(int soort);                // hoeveel er van die soort nog zijn
+	bool* zelf_gedaan();
+	void zelf_klaar(int soort);
+	int aanbod();
+	std::string aanbod_tekst();            // leeg = de leiding heeft nu niets te doen
+	std::string over_tekst();              // wat er nog te repareren is; leeg = niets
+	void roep_leiding();
+	void leiding_doet();
+	void week_verder(double dt);
+	void week_stand(KlusStand& s);
 };
 
 }  // namespace vletspel
