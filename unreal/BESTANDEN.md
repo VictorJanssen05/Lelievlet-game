@@ -96,7 +96,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/overboord.h`, `spel/overboord.cpp`, `spel/overboord_beeld.cpp`, `spel/samen_overstap.cpp`: in en uit een open boot stappen, voet voor voet; `test_overboord.cpp` meet het na bij elke boot
 - `spel/test_rijder.cpp`, `spel/test_rijder.h`: een proefvaart aan het stuur van elke motorboot; zijn handen blijven eraan en niets schokt
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, hun gereedschap raakt wat ze schuren of verven, en een oude schram op de reservevlet schuren
-- `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`: slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
+- `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`, `spel/samen_sleep.cpp` (samen zeilen, met `spel/test_samen_sleep.cpp`): slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
 - `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp`, `spel/steiger_begin.cpp`: de boten aan de steiger van Maasgroep 18, en daar beginnen; `spel/test_ligplaatsen.cpp` speelt het na, `spel/test_samen_steiger.cpp` met twee spelers
 - `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
@@ -183,7 +183,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 Ieder rekent zijn eigen boot uit, net als alleen; de server geeft door waar iedereen is. Kent geen beeld en geen boten.
 
 - `pakje.h` (getallen in bytes), `afspraken.h`, `afspraken.cpp`, `nette_naam.cpp` (namen en teksten van spelers opschonen), `verbinding.h`, `verbinding.cpp` (het enige bestand dat ENet kent), `enet_alles.cpp`
-- `server.h`, `server.cpp`, `server_beheer.cpp`, `server_spullen.cpp`, `server_pas.cpp`, `pas.h`, `pas.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `klant_zicht.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
+- `server.h`, `server.cpp`, `server_beheer.cpp`, `server_spullen.cpp`, `server_boten.cpp`, `afspraken_boten.cpp`, `server_pas.cpp`, `pas.h`, `pas.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `klant_zicht.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
 - `naam_filter.h`, `naam_filter.cpp` (zoeken), `naam_woorden.cpp` (inlezen): vertaald uit `scripts/accounts/naam_filter.gd`
 - `test_net.cpp`: server en spelers met een slecht net ertussen (`slecht_net.h`); `test_pas.cpp`: de eigen vletten en hun namen; `test_namen.cpp`: het namenfilter naast dat van Godot
 - `enet/`: ENet 1.3.17, niet zelf geschreven en niet wijzigen

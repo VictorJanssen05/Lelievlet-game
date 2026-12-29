@@ -46,7 +46,7 @@ bool VletSpel::Binnen::sluisbolders(const Vector3& p, const Vector3& voor, Vecto
 void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) {
 	Vector3 rand[2], bolder[2];
 	if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && sluisbolders(w.plek(), w.houding().kolom(0), rand, bolder)) meters.bericht = w.vast_in_sluis(rand, bolder);
-	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || !motorboten[aan_stuur].sleep.links.empty())) meters.bericht = slepen->wissel(aan_stuur, false);
+	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || !slepen->leeg(aan_stuur))) meters.bericht = slepen->wissel(aan_stuur, false);
 	else if (in.vastmaken) meters.bericht = w.wissel_alles(ligging(motorboten[aan_stuur]));
 	if (in.landvast > 0) meters.bericht = w.wissel_lijn(in.landvast - 1, ligging(motorboten[aan_stuur]));
 	if (in.stuurhut) meters.bericht = w.wissel_hut();

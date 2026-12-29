@@ -71,7 +71,7 @@ struct Proef {
 			for (Speler& q : p) {
 				if (q.stil) continue;
 				q.s->verder(1.0 / 60.0, q.in);
-				q.in.in_uit = q.in.sluis = q.in.vastmaken = q.in.hijs_groot = q.in.hijs_fok = q.in.roep_motorboot = q.in.stuurhut = q.in.gebruiken = false;
+				q.in.in_uit = q.in.sluis = q.in.vastmaken = q.in.hijs_groot = q.in.hijs_fok = q.in.roep_motorboot = q.in.stuurhut = q.in.gebruiken = q.in.slepen = false;
 			}
 			if (klaar()) return true;
 		}

@@ -5,14 +5,22 @@
 
 #include "race_spel.h"
 #include "vlet_binnen.h"
+#include "../net/afspraken.h"
 
 namespace vletspel {
 
 struct VletSpel::Binnen::Slepen {
 	explicit Slepen(Binnen& binnen) : b(binnen) {}
 
-	/// Nummers van de boten in boten::Sleep: jouw zeilboot, dan de motorboten, de vletten die rondvaren (Vrij) en die aan de steiger liggen (Ligplaatsen).
-	enum { EIGEN = 0, MOTOR = 1, VRIJ = 100, LIGGER = 200, ACHTER = 1000 };      // ACHTER erbij: aan zijn achterkant, voor een schip dat lang genoeg is om te kiezen (de Avontuur)
+	/// Nummers van de boten in boten::Sleep: jouw zeilboot, dan de motorboten, de vletten die rondvaren (Vrij) die aan de steiger liggen (Ligplaatsen), en
+	/// bij samen zeilen de zeilboot van een ander: die haakt zelf aan, dus hij staat nooit in de lijst.
+	enum { EIGEN = 0, MOTOR = 1, VRIJ = 100, LIGGER = 200, SPELER = 300, ACHTER = 1000 };      // ACHTER erbij: aan zijn achterkant, voor een schip dat lang genoeg is om te kiezen (de Avontuur)
+	/// Van dit nummer naar het Vaartuig van de server en terug; -1: een zeilboot met iemand erin.
+	static int slot_van(int id) {
+		id %= ACHTER;
+		return id >= MOTOR && id < VRIJ ? id - MOTOR : id >= LIGGER && id < SPELER ? net::MOTORBOTEN + id - LIGGER : -1;
+	}
+	static int id_van(int slot) { return slot < net::MOTORBOTEN ? MOTOR + slot : LIGGER + slot - net::MOTORBOTEN; }
 	/// De motorboot waar deze achter hangt, of -1.
 	int achter_wie(int id) const;
 	std::string naam(int id) const;        // "de Thor"
@@ -42,6 +50,14 @@ struct VletSpel::Binnen::Slepen {
 	/// Waar de lijn aan de boot of de sleper ervoor vastzit, op de kaart.
 	Vector3 haakpunt(int motor, size_t nr, double t) const;
 
+	// samen zeilen (samen_sleep.cpp)
+	void neem_over(int motor, const std::vector<net::Vaartuig>& server);
+	void alleen_eigen();                   // alles los behalve jouw zeilboot, zonder het de server te zeggen
+	bool drijft(int ligger) const { return zwervers.count(ligger) > 0; }
+	net::MotorStaat ligger_staat(int nr) const;
+	void zeg_trek(std::vector<net::Staat::Trek>& uit) const;
+	bool leeg(int motor) const;            // er hangt niets achter, ook geen zeilboot van een ander
+
 	// de sleepboot van de computer (sleep_hulp.cpp)
 	struct Hulp {
 		enum Doet { WEG, KOMT, SLEEPT, GAAT } doet = WEG;
@@ -67,6 +83,12 @@ private:
 	unsigned andersom = 0;                 // een bit per motorboot: hangt met zijn achterkant aan de lijn
 	bool aan_achter(int id) const { return id >= ACHTER || (id >= MOTOR && id < VRIJ && (andersom >> id & 1u) != 0 && achter_wie(id) >= 0); }
 	std::map<int, Zwerver> zwervers;       // nummer in Ligplaatsen
+	struct Schaduw { Vector2 p, v, f; };      // waar het oog van zijn lijn zou zijn, m/s, en N in de lijn
+	std::map<int, Schaduw> schaduw;
+	void zet_schaduw(int id, boten::Sleepling& s, const Vector3& v);
+	void duw_schaduw(int id, const Vector3& f);
+	void trek_lijn(int motor);
+	void kort_in(int motor, size_t aantal);      // de rest is los; zeg het de server
 	bool haal(int id, boten::Sleepling& s, Vector3& vaart) const;
 	Stand3 stand_op(int id, double t) const;
 	bool mag(int motor, int id) const;
