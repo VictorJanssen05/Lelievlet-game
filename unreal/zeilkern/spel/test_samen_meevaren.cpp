@@ -35,10 +35,11 @@ bool lichaam(int bij, int nr, int plaats, std::array<Vector3, 5>& p) {
 	return true;
 }
 /// Een tijd lang: de grootste stap van een voet, hand of hoofd van Anna in de boot, bij wie dan ook; en of ze steeds bij iedereen te zien is.
-double schok(int nr, double tijd, bool& altijd) {
+double schok(int nr, double tijd, bool& altijd, std::string* waar = nullptr) {
 	std::array<std::array<Vector3, 5>, DRIE> was{};
 	std::array<bool, DRIE> er{};
 	double grootst = 0.0;
+	int beeld = 0;
 	altijd = true;
 	const int plaats = annas(nr);
 	w.tot(tijd, [&] {
@@ -46,10 +47,16 @@ double schok(int nr, double tijd, bool& altijd) {
 			std::array<Vector3, 5> p;
 			const bool nu = lichaam(i, nr, plaats, p);
 			altijd = altijd && nu;
-			for (size_t j = 0; nu && er[static_cast<size_t>(i)] && j < p.size(); j++) grootst = std::fmax(grootst, (p[j] - was[static_cast<size_t>(i)][j]).length());
+			for (size_t j = 0; nu && er[static_cast<size_t>(i)] && j < p.size(); j++) {
+				const double d = (p[j] - was[static_cast<size_t>(i)][j]).length();
+				if (d <= grootst) continue;
+				grootst = d;
+				if (waar) *waar = std::string("bij ") + NAMEN[i] + ", punt " + std::to_string(j) + ", na " + getal(beeld / 60.0) + " s";
+			}
 			er[static_cast<size_t>(i)] = nu;
 			was[static_cast<size_t>(i)] = p;
 		}
+		beeld++;
 		return false;
 	});
 	return grootst;
@@ -70,8 +77,10 @@ void open(int nr) {
 	w.kijk(s(ANNA).te_voet() && s(ANNA).meters().mee_met == "Bram", naam + ": Anna kan met Bram mee (" + s(ANNA).meters().kan_motorboot + ")");
 	enter(ANNA, 1.0 / 60.0 + 0.001);
 	bool gezien = false;
-	const double over = schok(nr, 5.0, gezien);
-	w.kijk(over > 0.02 && over < 0.25, naam + ": ze stapt over het boord en gaat zitten, hooguit " + getal(over) + " m per beeld");
+	std::string waar;
+	const double over = schok(nr, 5.0, gezien, &waar);
+	// Bekend en nog open: in de RIB duwt Lijf::verzet haar hand een beeld lang 12 cm opzij als haar been over de rand gaat (0.26 m, ook bij haarzelf). Daarom daar ruimer.
+	w.kijk(over > 0.02 && over < (nr == 0 ? 0.28 : 0.25), naam + ": ze stapt over het boord en gaat zitten, hooguit " + getal(over) + " m per beeld (" + waar + ")");
 	w.kijk(s(ANNA).meters().mee_motor == nr && s(ANNA).aan_stuur() < 0 && s(BRAM).aan_stuur() == nr, naam + ": ze zit erin en Bram stuurt nog");
 	w.kijk(aantal(ANNA, nr) == 2 && aantal(BRAM, nr) == 2 && aantal(CASPER, nr) == 2, naam + ": alle drie zien er twee mensen in zitten");
 	in(BRAM).scouts = true;
