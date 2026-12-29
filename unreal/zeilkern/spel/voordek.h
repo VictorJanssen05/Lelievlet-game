@@ -9,6 +9,15 @@ struct VletSpel::Binnen::Voordek {
 	explicit Voordek(Binnen& b_) : b(b_) {}
 	struct Doel { Vector3 wal, bolder; double straal = 0.0; bool er = false, sluis = false; };      // wal: waar de lus komt, bij een sluis de rand van de kade
 
+	/// Van de palen binnen reik m van ik (op de kaart) die waar hij het meest naar kijkt, of zonder kijk de dichtste. uit: de vorige keus, en de nieuwe.
+	void vind(const Motorplek& m, const Vector3& ik, double reik, const double* kijk, Doel& uit) const;
+	/// Welke lijn van dit eind (0 voorop, 1 achterop) past bij deze paal: landvast of spring.
+	int past(const Motorplek& m, int waar, const Vector3& wal) const;
+	static bool los(const Motorplek& m, int nr);
+	static const char* naam(int nr);
+	/// De tros van zijn bolder door twee handen (r rechts, l links), in de assen van het schip.
+	void bos(const Motorplek& m, const Stand3& st, int nr, const Vector3* paal, const Vector3& r, const Vector3& l, const Vector3& opzij, const Vector3& dwars, std::vector<Houding>& uit) const;
+
 	/// Een beeld te voet, na het lopen: heeft hij de tros nog, en welke paal ligt voor de hand.
 	void stap(double dt, double kijk, bool gooit = false);      // gooit: nu, dan blijft het de lijn die in beeld staat
 	bool vastmaken();                         // die knop: tros pakken, om de paal leggen, wegleggen of losgooien. Nee: hier is niets met trossen te doen
@@ -25,7 +34,6 @@ struct VletSpel::Binnen::Voordek {
 	Vector3 hand(int kant) const;             // op de kaart
 
 private:
-	void bos(const Motorplek& m, const Stand3& st, int nr, const Vector3* paal, const Vector3& r, const Vector3& l, const Vector3& opzij, const Vector3& dwars, std::vector<Houding>& uit) const;
 	void meld_los();                          // een tros liep helemaal uit
 	Binnen& b;
 	int lijn = -1, motor = -1;                // welke van Trossen::lijnen hij vastheeft, en van welk schip
@@ -34,8 +42,6 @@ private:
 	Doel doel;
 	Motorplek* schip() const;                 // de Avontuur waar hij op staat, als hij daar met de lijnen mag werken
 	int eind(const Motorplek& m, double ruim = 0.0) const;      // 0 voorop, 1 achterop, -1 ertussenin of binnen
-	bool los(const Motorplek& m, int nr) const;
-	void zoek(const Motorplek& m, double kijk);
 	void kies_lijn(const Motorplek& m, int waar);
 };
 

@@ -6,6 +6,7 @@
 #include <ctime>
 
 #include "klus.h"
+#include "ole.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -61,6 +62,7 @@ void VletSpel::Binnen::Loods::verder(double dt) {
 	zet_scouts(dt);
 	b.helling->zet_thuis(dt, scouts);
 	b.zet_buurman(dt, scouts);
+	b.ole->toon(scouts);
 	if (b.plas.route) {
 		b.sluiswacht.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, b.boot_nr, scouts);
 		b.sluiskijkers.stap(dt, b.plas.route->sluizen, b.mijn_plek(), b.env.sim_time, b.lijf, scouts);
