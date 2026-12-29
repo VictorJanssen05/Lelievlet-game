@@ -101,6 +101,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	}
 	hut = move_toward(hut, hut_doel, STAP / HUT_TIJD);
 	boot.hut_f = hut;
+	trossen.vlieg(STAP);
 	boot.lijn_kracht = vast || trossen.aantal_vast() == 0 ? Vector3() : trossen.kracht(boot, trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(3.0), STAP);
 	for (const Variant& l : trek) {      // sleeplijnen
 		const Vector3 p = l[0], f = l[1];
@@ -198,6 +199,14 @@ std::string Wachtschip::wissel_lijn(int i, const Ligging& waar) {
 	trossen.richt_los(waar);
 	if (waar.kant == 0.0 || !waar.er[i]) return naam + ": te ver van de kant";
 	return trossen.zet(i, true, boot) ? naam + " vast" : naam + ": te ver weg, of nog te veel vaart";
+}
+
+std::string Wachtschip::leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder) {
+	if (i < 0 || i >= static_cast<int>(trossen.lijnen.size())) return "";
+	trossen.leg_om(i, wal, straal, sluis, bolder, boot);
+	std::string naam = trossen.lijnen[static_cast<size_t>(i)].naam;
+	naam[0] = static_cast<char>(naam[0] - 'a' + 'A');
+	return naam + (sluis ? " om de bolder" : " om de paal");
 }
 
 std::string Wachtschip::wissel_hut() {

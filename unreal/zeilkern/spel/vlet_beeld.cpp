@@ -76,11 +76,13 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 		const bool er = i < landvasten.size(), om_bolder = er && landvasten[i].vlak > 0.0;      // in de sluis over de rand van de kade naar een bolder
 		const Vector3 wal = er ? terug * ((om_bolder ? plas.route->sluizen.over_rand(landvasten[i].bolder) : landvasten[i].wal) - vlet.pos) : Vector3();
 		const Vector3 oog = er ? landvasten[i].oog : Vector3(), omlaag = terug * Vector3(0.0, -1.0, 0.0);
-		const double d = oog.distance_to(wal), zak = er ? minf(ZAK, std::sqrt(0.375 * d * maxf(landvasten[i].lang - d, 0.0))) : 0.0;
+		const bool haakt = er && landvasten[i].om.haakt() > 0;      // achter een andere paal
+		const std::vector<Vector3> om_paal = haakt ? landvasten[i].om.punten(vlet.get_boat_basis() * oog + vlet.pos, landvasten[i].wal, BOCHT) : std::vector<Vector3>();
+		const double d = oog.distance_to(wal), zak = er && !haakt ? minf(ZAK, std::sqrt(0.375 * d * maxf(landvasten[i].lang - d, 0.0))) : 0.0;
 		Vector3 vorige = oog;
 		for (int k = 1; k <= BOCHT; k++) {
 			const double deel = static_cast<double>(k) / BOCHT;
-			const Vector3 p = oog.lerp(wal, deel) + omlaag * (4.0 * zak * deel * (1.0 - deel));
+			const Vector3 p = (haakt ? terug * (om_paal[static_cast<size_t>(k)] - vlet.pos) : oog.lerp(wal, deel)) + omlaag * (4.0 * zak * deel * (1.0 - deel));
 			maak_lijn(uit.lijnen, vorige, p, 0.008);
 			vorige = p;
 		}

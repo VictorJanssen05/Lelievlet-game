@@ -1,6 +1,7 @@
 // Het anker van de Avontuur in het spel: de knoppen, te voet bij de lier, de ketting in beeld, en wat je ervan hoort. De natuurkunde staat in boten/anker.cpp.
 #include "samen.h"
 #include "slepen.h"
+#include "voordek.h"
 
 namespace vletspel {
 
@@ -27,7 +28,7 @@ void VletSpel::Binnen::doe_anker(boten::Wachtschip& w, int wat) {
 
 /// Sta je op het voordek bij de ankerlier? Het schip, of niets.
 VletSpel::Binnen::Motorplek* VletSpel::Binnen::bij_lier() {
-	Motorplek* const m = te_voet ? schip() : nullptr;
+	Motorplek* const m = te_voet && !voordek->heeft() ? schip() : nullptr;      // met een tros in de hand doet die knop iets anders
 	return m && m->hut && m->dek->aan_boord && m->wacht() && std::hypot(m->dek->lok.x - LIER[0], m->dek->lok.z - LIER[1]) < BIJ_LIER ? m : nullptr;
 }
 

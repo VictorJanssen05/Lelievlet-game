@@ -31,6 +31,8 @@ public:
 	/// In een sluis: de koplijn en het achterlandvast elk over de rand van de kade om een bolder.
 	std::string vast_in_sluis(const Vector3 rand[2], const Vector3 bolder[2]);
 	std::string wissel_lijn(int i, const Ligging& waar);      // een landvast los of vast; geeft terug wat er gebeurde
+	/// Vanaf het dek lijn i om een paal, ook als het schip vaart (Trossen::leg_om).
+	std::string leg_om(int i, const Vector3& wal, double straal, bool sluis = false, const Vector3& bolder = Vector3());
 	std::string wissel_hut();                // de stuurhut omhoog of omlaag
 	bool op_zijn_plek(double ruim) const;    // ligt hij binnen zoveel m van zijn ligplaats?
 

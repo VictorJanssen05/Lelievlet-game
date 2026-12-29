@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "../bron/gd.h"
+#include "omleiding.h"
 
 namespace boten {
 
@@ -16,7 +17,7 @@ struct Sleepling {
 
 class Sleep {
 public:
-	struct Link { int id; double lang, d, f; };                      // lengte en vorige afstand (m), kracht (N)
+	struct Link { int id; double lang, d, f; Omleiding om{}; };      // lengte en vorige afstand (m), kracht (N), en de palen waar hij omheen ligt
 	struct Kracht { Vector3 boeg, hek; };                            // op een boot in de sleep, N, in de assen van de kaart
 
 	// per sleper anders; dit zijn die van de Thor
@@ -25,6 +26,7 @@ public:
 	double ea = 2.7e5;                      // N, rekstijfheid
 	double slip = 0.0;                      // N: harder trekt de voorste lijn niet, dan slippen de slagen om de beting (0 = nooit)
 	int hoogstens = 8;
+	const Palen* palen = nullptr;           // waar de lijnen achter kunnen blijven haken
 
 	std::vector<Link> links;                // op volgorde achter de sleper
 

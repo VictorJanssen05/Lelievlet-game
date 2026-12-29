@@ -38,15 +38,24 @@ void VletSpel::Binnen::Motorplek::sleepmaten(const Variant& maat) {
 }
 
 /// Een sleeplijn in stukjes, in de assen van de boot waar hij aan vastzit. lang en kracht: van de lijn zelf, of 0 als we die niet weten.
-/// Slap hangt hij door, en dan drijft hij op het water.
-void VletSpel::Binnen::span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht) {
+/// Slap hangt hij door, en dan drijft hij op het water. om: de palen waar hij achter haakt, van de sleper naar de boot erachter; de boot
+/// waarin we tekenen kan ook die erachter zijn: andersom.
+void VletSpel::Binnen::span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht, const boten::Omleiding* om, bool andersom) {
 	const Basis terug = boot.basis.inverse();
 	const Vector3 a = boot * oog;
-	const double d = a.distance_to(haakpunt), zak = minf(ZAK, maxf(std::sqrt(maxf(0.0, 0.375 * d * (lang - d))), GEWICHT * d * d / (8.0 * maxf(kracht, 60.0))));
+	std::vector<Vector3> langs;
+	int n = STUKJES;
+	double d = a.distance_to(haakpunt);
+	if (om && om->haakt() > 0) {
+		if (!andersom) n += om->extra();      // jouw eigen lijn heeft altijd evenveel stukjes, want die ligt in beeld tussen twee stappen in
+		langs = andersom ? om->andersom(a, haakpunt, n) : om->punten(a, haakpunt, n);
+		d = lang;      // hij staat strak om de paal, of hangt daar nog los
+	}
+	const double zak = minf(ZAK, maxf(std::sqrt(maxf(0.0, 0.375 * d * (lang - d))), GEWICHT * d * d / (8.0 * maxf(kracht, 60.0))));
 	Vector3 vorige = oog;
-	for (int i = 1; i <= STUKJES; i++) {
-		const double t = static_cast<double>(i) / STUKJES;
-		Vector3 p = a.lerp(haakpunt, t) - Vector3(0.0, 4.0 * zak * t * (1.0 - t), 0.0);
+	for (int i = 1; i <= n; i++) {
+		const double t = static_cast<double>(i) / n;
+		Vector3 p = (langs.empty() ? a.lerp(haakpunt, t) : langs[static_cast<size_t>(i)]) - Vector3(0.0, 4.0 * zak * t * (1.0 - t), 0.0);
 		p.y = maxf(p.y, plas.water_y(env, p.x, p.z, env.sim_time) + STRAAL);
 		const Vector3 q = terug * (p - boot.plek);
 		maak_lijn(uit, vorige, q, STRAAL);
@@ -63,7 +72,7 @@ void VletSpel::Binnen::maak_sleeplijn(std::vector<Houding>& uit) {
 	}
 	const boten::Sleep::Link& l = slepen->lijnen(sleper).links[static_cast<size_t>(nr)];
 	const Stand3 ik{vlet.get_boat_basis(), vlet.pos};
-	span_lijn(uit, ik, boeg, slepen->haakpunt(sleper, static_cast<size_t>(nr), 1.0), l.lang, l.f);
+	span_lijn(uit, ik, boeg, slepen->haakpunt(sleper, static_cast<size_t>(nr), 1.0), l.lang, l.f, &l.om, true);
 }
 
 void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std::vector<Houding>& uit) const {
@@ -80,7 +89,7 @@ void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std:
 		if (const Motorplek* w = l.id >= MOTOR && l.id < VRIJ ? &b.motorboten[static_cast<size_t>(l.id - MOTOR)] : nullptr; w && w->hanepoot.z > 0.0 && aan_achter(l.id)) {
 			for (const double kant : {-1.0, 1.0}) maak_lijn(uit, terug * (stand_op(l.id, t) * Vector3(w->hanepoot.x, w->hanepoot.y, w->hanepoot.z * kant) - st.plek), terug * (oog - st.plek), STRAAL);
 		}
-		if (l.id != EIGEN) b.span_lijn(uit, st, hier, oog, l.lang, l.f);      // die van jouw boot hoort bij die boot
+		if (l.id != EIGEN) b.span_lijn(uit, st, hier, oog, l.lang, l.f, &l.om);      // die van jouw boot hoort bij die boot
 	}
 }
 
@@ -95,7 +104,7 @@ void VletSpel::Binnen::Slepen::teken_zelf(int id, const Stand3& st, double t, st
 		const Vector3& h = b.motorboten[static_cast<size_t>(id - MOTOR)].hanepoot;
 		for (const double kant : {-1.0, 1.0}) maak_lijn(uit, Vector3(h.x, h.y, h.z * kant), s.boeg, STRAAL);
 	}
-	b.span_lijn(uit, st, s.boeg, haakpunt(sleper, nr, minf(t, 0.999)), l.lang, l.f);
+	b.span_lijn(uit, st, s.boeg, haakpunt(sleper, nr, minf(t, 0.999)), l.lang, l.f, &l.om, true);
 }
 
 void VletSpel::Binnen::meters_sleep() {
