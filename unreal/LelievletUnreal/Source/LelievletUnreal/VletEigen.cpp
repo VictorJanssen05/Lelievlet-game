@@ -158,7 +158,7 @@ bool AVletPawn::KijkEigen(float DeltaSeconds)
 		if (!Speler->IsInputKeyDown(EKeys::LeftMouseButton)) Eigen.bSleept = false;
 		FVector2D Draai = Eigen.bSleept ? (Muis - Eigen.Muis) * 0.006 : FVector2D::ZeroVector;
 		Eigen.Muis = Muis;
-		const FVector2D Stick(Speler->GetInputAnalogKeyState(EKeys::Gamepad_RightX), -Speler->GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+		const FVector2D Stick(Speler->GetInputAnalogKeyState(EKeys::Gamepad_RightX), Speler->GetInputAnalogKeyState(EKeys::Gamepad_RightY));      // omlaag is plus; Unreal heeft deze as al omgedraaid
 		if (Stick.Size() > 0.2) Draai += Stick * DeltaSeconds * 1.8;
 		Eigen.Hoek -= Draai.X;
 		Eigen.Hoogte = FMath::Clamp(Eigen.Hoogte + Draai.Y, -0.03, 1.2);
