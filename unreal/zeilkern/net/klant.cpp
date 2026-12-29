@@ -19,7 +19,6 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	welkom = {};
 	spelers.clear();
 	vaartuigen.clear();
-	lijnen.clear();
 	ankers.clear();
 	landvasten.clear();
 	sluizen.clear();
@@ -155,9 +154,6 @@ void Klant::bericht(const Bytes& b, double nu) {
 		}
 		case ROEP_VAN:
 			if (int id = 0, nr = 0; lees_roep(b, id, nr) && geroepen.size() < 20) geroepen.push_back({id, nr});
-			break;
-		case LIJN_VAN:
-			if (int id = 0, nr = 0; lees_lijn(b, id, nr) && lijnen.size() < 20) lijnen.push_back({id, nr});
 			break;
 		case ANKER_VAN:
 			if (int id = 0, nr = 0; lees_anker(b, id, nr) && ankers.size() < 20) ankers.push_back(nr);
