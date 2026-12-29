@@ -85,7 +85,7 @@ void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std:
 }
 
 void VletSpel::Binnen::meters_sleep() {
-	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = "";
+	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = "";
 	meters.sleep_n = 0.0;
 	meters.kan_haken = false;
 	meters.hulp = slepen->hulp_tip();
@@ -94,20 +94,23 @@ void VletSpel::Binnen::meters_sleep() {
 	const int op = dek && dek->dek->aan_boord ? static_cast<int>(dek - motorboten.data()) : aan_stuur;
 	if (op >= 0) {
 		const Motorplek& m = motorboten[op];
-		const int hier = m.sleep.links.empty() ? slepen->zoek(op, false) : -1, nog = slepen->zoek(op, true);
+		const int voor = slepen->achter_wie(Slepen::MOTOR + op);
+		const bool leeg = m.sleep.links.empty();
+		const Slepen::Keus hier = leeg && voor < 0 ? slepen->kies(op, false) : Slepen::Keus(), nog = slepen->kies(op, true);
+		if (voor >= 0) meters.gesleept = motorboten[voor].naam;
 		meters.sleep_wie = slepen->sleept(op);
-		if (nog >= 0) meters.haak_wie = slepen->kant(nog);
+		if (nog.id >= 0) (nog.motor == op ? meters.haak_wie : meters.hang_wie) = nog.motor == op ? slepen->kant(nog.id) : motorboten[nog.motor].naam;
 		if (!m.sleep.links.empty()) meters.sleper = m.naam, meters.sleep_n = m.sleep.links[0].f;      // ook te voet aan dek
 		if (aan_stuur >= 0) {
-			meters.kan_haken = hier >= 0 && !m.boot->vast;
+			meters.kan_haken = hier.id >= 0 && !m.boot->vast;
 			if (const boten::Wachtschip* w = m.boot->wachtschip(); w && (w->trossen.aantal_vast() > 0 || ligging(m).kant != 0.0)) meters.kan_haken = false;      // langs de kant gaan de landvasten voor
-		} else meters.dek_sleep = !m.sleep.links.empty() ? "Sleep losgooien" : hier >= 0 ? "Sleep vastmaken" : "";
+		} else meters.dek_sleep = !leeg ? "Sleep losgooien" : voor >= 0 ? "Lijn losgooien" : hier.id < 0 ? "" : hier.motor == op ? "Sleep vastmaken" : "Achter de " + motorboten[hier.motor].naam + " hangen";
 	} else if (sleper >= 0) {
 		const Motorplek& m = motorboten[sleper];
 		meters.sleper = m.naam;
 		meters.sleep_n = m.sleep.links[static_cast<size_t>(m.sleep.plek(Slepen::EIGEN))].f;
 	} else if (!te_voet && vast == 0 && slepen->hulp.doet != Slepen::Hulp::KOMT) {
-		const int bij = slepen->zoek_sleper();
+		const int bij = slepen->zoek_sleper(Slepen::EIGEN, false);
 		meters.kan_haken = bij >= 0;
 		if (bij >= 0) meters.haak_wie = motorboten[bij].naam;
 	}

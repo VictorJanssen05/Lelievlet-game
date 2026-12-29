@@ -20,12 +20,17 @@ struct VletSpel::Binnen::Slepen {
 	std::string sleept(int motor) const;   // namen van alles wat erachter hangt; leeg = niets
 	/// De boot die deze motorboot nu aan zijn sleep kan hangen, of -1. ook_liggers: ook boten die op hun eigen plek vastliggen.
 	int zoek(int motor, bool ook_liggers) const;
-	/// Zit je in je zeilboot: de motorboot vlakbij waar je achter kunt gaan hangen, of -1.
-	int zoek_sleper() const;
+	/// De motorboot vlakbij waar deze boot, jouw zeilboot of een motorboot, achter kan gaan hangen, of -1.
+	int zoek_sleper(int id, bool ook_liggers) const;
+	/// Wat er vanuit deze motorboot vastgemaakt kan worden: een boot erachter, of hijzelf achter een ander. Wat het dichtst bij elkaar ligt; -1 = niets.
+	struct Keus { int motor = -1, id = -1; };
+	Keus kies(int motor, bool ook_liggers) const;
 	/// Wat de speler doet; geven terug wat er gebeurde.
 	std::string wissel(int motor, bool ook_liggers);      // los, of anders vast
 	std::string haak(int motor, int id);
 	std::string los(int motor);
+	std::string niets() const;             // er is niets om aan vast te maken
+	std::string los_van(int motor);        // van de boot die hem sleept
 	void laat_los(int id);                 // deze, en alles wat erachter hangt
 	bool drijft(int ligger) const { return zwervers.count(ligger) > 0; }      // een boot van de steiger
 	void alles_los();
@@ -72,6 +77,7 @@ private:
 	bool haal(int id, boten::Sleepling& s, Vector3& vaart) const;
 	Stand3 stand_op(int id, double t) const;
 	bool mag(int motor, int id) const;
+	double af(int motor, int id) const;    // m van het haakpunt achter deze motorboot tot het oog van die boot
 	bool ligt_thuis(int id) const;
 	void maak_los(int id);                 // de landvasten van een boot die aan de sleep gaat
 	void stap_zwervers();
