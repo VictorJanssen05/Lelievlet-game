@@ -1,6 +1,7 @@
 // De motorboten waar je in kunt stappen (RIB, Baldur, Thor, Avontuur): instappen vanaf de wal, varen, oproepen en weer uitstappen.
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
 #include "botser.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "meevaren.h"
 #include "samen.h"
@@ -36,6 +37,7 @@ double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
 /// Terug op zijn ligplaats.
 void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 	const int nr = static_cast<int>(&m - motorboten.data());
+	langszij->los(Slepen::MOTOR + nr);
 	slepen->los(Slepen::MOTOR + nr);
 	slepen->laat_los(Slepen::MOTOR + nr);
 	if (slepen->stuurt(nr)) slepen->hulp.doet = Slepen::Hulp::WEG;

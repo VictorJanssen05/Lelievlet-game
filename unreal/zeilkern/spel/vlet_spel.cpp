@@ -4,6 +4,7 @@
 #include "golfburen.h"
 #include "helling.h"
 #include "klus.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "meevaren.h"
@@ -182,7 +183,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		b->stappen++;
 		b->zoek_vormen();
 		b->trek_lijnen();
-		b->slepen->trek();
+		b->slepen->trek(), b->langszij->trek();
 		const int64_t botsingen = b->vlet.impact_count;
 		if (baan) b->baan.voor(STAP);
 		b->golfburen->til();
@@ -247,7 +248,12 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
 	samen.na(dt);
+	for (const auto* wie : {&klussers(), &andere_lopers()})
+		for (const AndereLoper& l : *wie) if (l.zegt) b->wolken.zeg(l.lijf, {l.plek.x, l.plek.y + Wolken::HOOFD, l.plek.z}, l.naam, l.hoorbaar);
+	b->wolken.verder(dt, b->mijn_plek());
 }
+
+const std::vector<Wolk>& VletSpel::wolken() const { return b->wolken.nu(); }
 
 Houding VletSpel::boot() const { return b->beeld.boot; }
 Houding VletSpel::deel(Deel d) const { return b->beeld.deel[d]; }

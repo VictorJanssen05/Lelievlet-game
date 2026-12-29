@@ -1,6 +1,7 @@
 // De Avontuur in het spel (scripts/gameplay/wachtschip_mode.gd): landvasten los en vast, de stuurhut die omlaag kan, wat er aan boord beweegt
 // en de touwen in beeld. Varen zelf: boten/wachtschip.cpp. Rondlopen: vlet_dek.cpp en wal/avontuurdek.cpp.
 #include "samen.h"
+#include "langszij.h"
 #include "slepen.h"
 #include "voordek.h"
 
@@ -48,7 +49,7 @@ bool VletSpel::Binnen::sluisbolders(const Vector3& p, const Vector3& voor, Vecto
 void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) {
 	Vector3 rand[2], bolder[2];
 	if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && sluisbolders(w.plek(), w.houding().kolom(0), rand, bolder)) meters.bericht = w.vast_in_sluis(rand, bolder);
-	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || !slepen->leeg(Slepen::MOTOR + aan_stuur) || slepen->achter_wie(Slepen::MOTOR + aan_stuur) >= 0)) meters.bericht = slepen->wissel(aan_stuur, false);
+	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || langszij->vast(Slepen::MOTOR + aan_stuur) || !slepen->leeg(Slepen::MOTOR + aan_stuur) || slepen->achter_wie(Slepen::MOTOR + aan_stuur) >= 0)) meters.bericht = slepen->wissel(aan_stuur, false);
 	else if (in.vastmaken) meters.bericht = w.wissel_alles(ligging(motorboten[aan_stuur]));
 	if (in.landvast > 0) meters.bericht = w.wissel_lijn(in.landvast - 1, ligging(motorboten[aan_stuur]));
 	if (in.stuurhut) meters.bericht = w.wissel_hut();

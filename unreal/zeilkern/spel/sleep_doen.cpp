@@ -1,4 +1,5 @@
 // Wat de speler met de sleeplijn doet: de knop en het keuzewiel (slepen.h).
+#include "langszij.h"
 #include "slepen.h"
 
 namespace vletspel {
@@ -29,6 +30,11 @@ void VletSpel::Binnen::Slepen::bedien() {
 /// Uit het keuzewiel van je zeilboot: 1 wat er het dichtst bij ligt aan een lijn, ook als het vastligt; 2 de sleep los, de laatste eerst.
 void VletSpel::Binnen::Slepen::wiel(int wat) {
 	std::string& zeg = b.meters.bericht;
+	if (wat == 3) {      // langszij vast of los
+		const int ik = b.aan_stuur >= 0 ? MOTOR + b.aan_stuur : EIGEN;
+		if (!b.te_voet) zeg = b.langszij->vast(ik) || ik == EIGEN ? b.langszij->los(ik) : b.langszij->maak_vast(b.aan_stuur, b.langszij->zoek(b.aan_stuur));
+		return;
+	}
 	if (b.te_voet || b.aan_stuur >= 0) return;
 	if (wat == 1) {
 		const Keus k = kies(EIGEN, true);

@@ -36,6 +36,12 @@ std::string kant(double w, const char* min_naam, const char* plus_naam) {
 /// Uit de boot: aan de kant stap je op de wal, daarbuiten spring je in het water.
 WielKnop eruit(bool kant) { return knop("uitstappen", "Uitstappen", tik(&Invoer::in_uit), kant ? "op de kant" : "in het water"); }
 
+/// De Baldur maakt met drie lijnen langszij een ander schip vast; allebei kunnen ze losgooien.
+void langszij(const Meters& m, WielBlad& b) {
+	if (!m.langszij.empty()) b.knoppen.push_back(knop("los", "Langszij losgooien", stap(&Invoer::sleep, 3), "van " + m.langszij, true));
+	else if (!m.kan_langs.empty()) b.knoppen.push_back(knop("vast", "Langszij vastmaken", stap(&Invoer::sleep, 3), "aan " + m.kan_langs));
+}
+
 WielBlad zeilen(const Meters& m) {
 	WielBlad b{"Zeilen", {}};
 	auto& k = b.knoppen;
@@ -46,6 +52,7 @@ WielBlad zeilen(const Meters& m) {
 		else k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "vaart los"));
 	}
 	if (!m.in_les) k.push_back(eruit(m.kan_uit));
+	if (!m.in_les) langszij(m, b);
 	if (!m.in_les && !(m.sleper.size() > 0 && !m.hulp_er)) k.push_back(m.kan_haken ? knop("sleep_vast", "Laat je slepen", tik(&Invoer::slepen), "achter de " + m.haak_wie) : knop(m.hulp_er ? "sleep_los" : "sleep_vast", m.hulp_er ? "Sleepboot wegsturen" : "Sleepboot roepen", tik(&Invoer::slepen), m.hulp_er ? "" : "hij sleept je", m.hulp_er));
 	if (!m.in_les && !m.sleep_wie.empty()) k.push_back(knop("sleep_los", "Sleep losgooien", stap(&Invoer::sleep, 2), m.sleep_wie, true));
 	if (!m.in_les && !m.mee_wie.empty()) k.push_back(knop("sleep_vast", m.sleep_wie.empty() ? "Lijn vastmaken" : "Nog een boot erbij", stap(&Invoer::sleep, 1), m.mee_wie));
@@ -122,6 +129,7 @@ WielBlad motorboot(const Meters& m) {
 	const bool avontuur = m.motor_soort == "avontuur";
 	WielBlad b{m.motorboot, {knop("neutraal", "Gas in het midden", [](Invoer& in, PadUit&) { in.motortrim = -1.0; })}};
 	if (m.kan_roeien) b.knoppen.push_back(knop(m.roeit ? "roeien_stop" : "roeien", m.roeit ? "Stoppen met roeien" : "Roeien", tik(&Invoer::roeien), m.roeit ? "motor in het water" : "motor omhoog", m.roeit));
+	langszij(m, b);
 	slepen(m, b);
 	mensen(m, b);
 	if (avontuur) {

@@ -1,6 +1,7 @@
 // De sleepboot van de computer (slepen.h): vaart langzaam voor je boeg langs, neemt je lijn aan en sleept je rustig een rondje over het water.
 // Jij stuurt achter hem aan. Gooi je los, dan vaart hij weg en ligt hij daarna weer op zijn plek.
 #include "helling.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -24,7 +25,7 @@ double kompas(const Vector2& van, const Vector2& naar) { return std::atan2(naar.
 int VletSpel::Binnen::Slepen::vrije_hulp() const {
 	for (const char* wie : LIEFST) for (size_t i = 0; i < b.motorboten.size(); i++) {
 		const Motorplek& m = b.motorboten[i];
-		if (m.sleutel == wie && !m.volgt && !m.door && !m.boot->iemand && static_cast<int>(i) != b.aan_stuur && m.sleep.links.empty() && achter_wie(MOTOR + static_cast<int>(i)) < 0) return static_cast<int>(i);
+		if (m.sleutel == wie && !m.volgt && !m.door && !m.boot->iemand && static_cast<int>(i) != b.aan_stuur && m.sleep.links.empty() && achter_wie(MOTOR + static_cast<int>(i)) < 0 && !b.langszij->vast(MOTOR + static_cast<int>(i))) return static_cast<int>(i);
 	}
 	return -1;
 }
