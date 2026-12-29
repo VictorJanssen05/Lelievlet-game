@@ -45,8 +45,7 @@ struct Invoer {
 	double stick = 0.0;          // controller, na de stuurkromme
 	bool roer_midden = false;
 	double roer_naar = NAN;      // alleen de Avontuur: breng het roer naar deze stand (de sluisschipper)
-	double grootschoot = 0.0;    // toetsen: -1 aantrekken .. 1 vieren
-	double fokkenschoot = 0.0;
+	double fokkenschoot = 0.0, grootschoot = 0.0;    // toetsen: -1 aantrekken .. 1 vieren
 	double groot_trigger = 0.0;  // 0..1 aantrekken met de controller
 	double fok_trigger = 0.0;
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
