@@ -106,6 +106,8 @@ struct Staat {
 	std::vector<std::pair<int, MotorStaat>> mee;      // wat hij verder uitrekent: Vaartuig, en hoe die ligt
 	struct Trek { int nr = 0; double x = 0.0, z = 0.0; };
 	std::vector<Trek> trek;      // N op de kaart: zo hard trekt zijn sleeplijn aan Vaartuig nr, dat een ander uitrekent
+	struct Duw { int nr = 0; double x = 0.0, z = 0.0, draai = 0.0; };
+	std::vector<Duw> duw;        // zijn motorboot ligt langszij Vaartuig nr, dat een ander uitrekent: N op de kaart, en Nm naar stuurboord
 	bool droog = false, kaal = false;      // zijn boot staat op de kar of in de loods; en mast, zeilen en roer zijn eraf
 	int loods = -1;              // op deze plek in de botenloods, of -1
 	bool heeft_kar = false;
@@ -161,10 +163,10 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST, RAAK } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST, RAAK, LANGS } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
 	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); ANKER: motorboot nr; LIJN: Vaartuig nr aan een lijn, a = achter welk Vaartuig (-1 los), b = 1 aan zijn achterkant; LIGT: Vaartuig nr ligt stil
-	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien; RAAK: ik duw de lege boot nr weg en reken hem uit tot hij stilligt
+	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien; RAAK: ik duw de lege boot nr weg en reken hem uit tot hij stilligt; LANGS: motorboot a (-1 los) ligt langszij Vaartuig nr
 	int ronde = 0;               // bij VOORTGANG en LIJN
 };
 
@@ -191,6 +193,7 @@ struct Vaartuig {
 	MotorStaat staat;
 	int achter = -1;                 // het Vaartuig er direct voor, waar hij aan een lijn achter hangt; elk heeft er hooguit een achter zich
 	bool andersom = false;           // met zijn achterkant aan de lijn
+	int langs = -1;                  // deze motorboot ligt langszij hem vast
 };
 
 /// Van een sluis: welke kant opengaat en wanneer er op de knop gedrukt is; de rest volgt daaruit (route/sluizen.h).
@@ -208,6 +211,8 @@ struct Kar {
 
 void pak(Schrijver& s, const Staat& v);
 bool lees(Lezer& l, Staat& v);
+void pak_duw(Schrijver& s, const Staat& v);      // afspraken_boten.cpp
+void lees_duw(Lezer& l, Staat& v);
 void pak(Schrijver& s, const MotorStaat& v);
 void lees(Lezer& l, MotorStaat& v);
 void pak(Schrijver& s, const AnkerStaat& v);

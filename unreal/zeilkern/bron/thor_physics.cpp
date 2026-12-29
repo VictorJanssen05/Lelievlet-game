@@ -260,6 +260,11 @@ void ThorPhysics::_stap(EnvState& env, LakeData* lake, double dt) {
 		n_hull += f * x;
 	}
 
+	if (eigen_zij) {
+		y_hull = zij_water.y;
+		n_hull = zij_water.z;
+	}
+
 	f_rudder = _roer();
 	double x_rud = -absf(f_rudder * std::sin(rudder)) * 0.7 * (u >= 0.0 ? 1.0 : -1.0);
 	double y_rud = -1.15 * f_rudder * std::cos(rudder);
@@ -287,6 +292,14 @@ void ThorPhysics::_stap(EnvState& env, LakeData* lake, double dt) {
 	// wind van voren grijpt voorlijk aan, van achteren achterlijk (Blendermann)
 	double x_w = WIND_X_CE - 0.18 * (absf(std::atan2(vwy, -vwx)) - GD_PI * 0.5) * LOA;
 
+	double n_w = y_w * x_w;
+	double x_wind = 0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx;
+	if (eigen_zij) {
+		y_w = zij_wind.y;
+		n_w = zij_wind.z;
+		x_wind = zij_wind.x + zij_water.x;
+	}
+
 	Variant bots = SchipBotsing::krachten(pos, f3, s3, Vector3(u, v, r), _omtrek, obstacles, lake, 8.0e4, 9.0e3);
 	if (ja(bots["raak"]) && !_touch) {
 		impact_count += 1;
@@ -313,9 +326,9 @@ void ThorPhysics::_stap(EnvState& env, LakeData* lake, double dt) {
 		_m_stamp_lijn += -kx * (p.y - KG) + k.y * p.x;
 	}
 
-	double fx = x_t + (1.0 - THRUST_DED) * thrust - r_hull + x_rud + 0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx + getal(bots["x"]) + _golf_x;
+	double fx = x_t + (1.0 - THRUST_DED) * thrust - r_hull + x_rud + x_wind + getal(bots["x"]) + _golf_x;
 	double fy = y_t + y_hull + y_rud + y_walk + y_w + getal(bots["y"]) + _golf_y;
-	double nz = n_t + n_hull + n_rud + y_walk * PROP_X + y_w * x_w + getal(bots["n"]) + _golf_n;
+	double nz = n_t + n_hull + n_rud + y_walk * PROP_X + n_w + getal(bots["n"]) + _golf_n;
 	double mx = MASS * 1.06;
 	double my = MASS + _dwars_m;
 	double iz = MASS * std::pow(0.25 * LOA, 2.0) + _dwars_i;

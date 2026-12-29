@@ -157,6 +157,7 @@ void BaldurPhysics::_substep(EnvState& env, LakeData* lake, double dt) {
 	double vlak = Vector2(vel.x, vel.z).length();
 	double hard = smoothstep(ROMP_VAN, ROMP_TOT, vlak);  // 0 onder de rompsnelheid, 1 erboven
 	double kalm = (1.0 - lang_demp) * (1.0 - hard) * vel.dot(basis.kolom(0));
+	double kalm_dwars = dwars_vrij * (1.0 - hard) * vel.dot(basis.kolom(2));
 	double schuin = vel.dot(basis.kolom(2)) / maxf(vel.length(), 2.0);  // > 0: hij glijdt naar stuurboord weg
 	for (int64_t i = 0; i < _pts.size(); i++) {
 		double a = _area[i];
@@ -186,7 +187,7 @@ void BaldurPhysics::_substep(EnvState& env, LakeData* lake, double dt) {
 		} else {
 			stuw = minf(0.5 * RHO * a * c_zuig * -vn * vl, ZUIG_MAX * RHO * G * a * d + 60.0 * a);
 		}
-		f += n * (stuw - C_DEMP * a * (vn - kalm * basis.kolom(0).dot(n))) * deel;
+		f += n * (stuw - C_DEMP * a * (vn - kalm * basis.kolom(0).dot(n) - kalm_dwars * basis.kolom(2).dot(n))) * deel;
 		if (_nrm[i].y <= -0.7) {  // kiel, kimmen en vinnen snijden in het water: grip in de bocht
 			double dw = vp.dot(basis.kolom(2));
 			f -= basis.kolom(2) * (0.5 * RHO * a * c_grip * dw * (absf(dw) + 0.35 * vl) * deel);

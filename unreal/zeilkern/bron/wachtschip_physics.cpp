@@ -143,7 +143,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double cf = 0.075 / std::pow(std::log(re) / std::log(10.0) - 2.0, 2.0);
 	double fn = absf(u) / std::sqrt(9.81 * lwl);
 	double cr = CR * (1.0 + std::pow(fn / 0.30, 4.0));
-	double x_hull = -0.5 * RHO * wet_s * (cf * (1.0 + FORM_K) + ROUGH + cr) * u * absf(u) * tegen_water * tegen_water;
+	double x_hull = -0.5 * RHO * wet_s * (cf * (1.0 + FORM_K) + ROUGH + cr) * u * absf(u) * tegen_water * tegen_water + zij_water.x;
 	// Clarke (1983) lineaire afgeleiden op de gescande 3D-romp + verschuiving naar echt lateraal drukpunt x_clr (loefbijter!)
 	double t_eff = a_lat_uw / maxf(lwl, 1.0);
 	double tl = t_eff / lwl;
@@ -157,8 +157,8 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double us = scheef_langs ? u : U;
 	double y_lin = q1 * (yv * ondiep_y * v * ua + yr * ondiep_r * r * lwl * us);
 	double n_lin = q1 * lwl * (nv * ondiep_n * v * us + nr * draai_deel * ondiep_r * r * lwl * ua) + y_lin * x_clr;
-	double y_hull = y_lin;
-	double n_hull = n_lin;
+	double y_hull = eigen_zij ? zij_water.y : y_lin;
+	double n_hull = eigen_zij ? zij_water.z : n_lin;
 	// Dwarsstroom langs de 3D-gescande stroken (ronde romp + diepe loefbijter voor + achterscheg achter)
 	Variant strips = vorm["strips"];
 	for (Variant st : strips) {
@@ -209,9 +209,9 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double vw_y0 = w2.x * s3.x + w2.y * s3.z - v;
 	double vw = std::sqrt(vw_x * vw_x + vw_y0 * vw_y0);
 	double a_front = lerpf(getal(vorm["wind_a_front_up"]), getal(vorm["wind_a_front_dn"]), clampf(hut_f, 0.0, 1.0));
-	double x_w = 0.5 * RHO_A * a_front * 0.7 * vw * vw_x;
-	double y_w = 0.0;
-	double n_w = 0.0;
+	double x_w = 0.5 * RHO_A * a_front * 0.7 * vw * vw_x * (eigen_zij ? 0.0 : 1.0) + zij_wind.x;
+	double y_w = zij_wind.y;
+	double n_w = zij_wind.z;
 	double hf = clampf(hut_f, 0.0, 1.0);
 	Variant w_strips = vorm["wind_strips"];
 	for (Variant ws : w_strips) {

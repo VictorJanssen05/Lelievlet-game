@@ -12,7 +12,7 @@
 #include "../eigen/boot_schade.h"
 #include "../wal/groei.h"
 #include "../wal/loper.h"
-#include "beeld.h"
+#include "wolken.h"
 #include "effect.h"
 #include "hekgolf.h"
 #include "helling_beeld.h"
@@ -55,7 +55,7 @@ struct Invoer {
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
 	bool gebruiken = false, gebruiken_houd = false;      // te voet: een deur, het touw, de kar of de frituurpan; houd: die knop is ingedrukt
-	int sleep = 0; bool slepen = false;         // sleep, uit het keuzewiel van je zeilboot: 1 een boot aan een lijn, 2 de sleep los; slepen: nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
+	int sleep = 0; bool slepen = false;         // sleep, uit het keuzewiel van je zeilboot: 1 een boot aan een lijn, 2 de sleep los, en overal 3 langszij vast of los; slepen: nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
 	bool klus_werk = false, klus_draai = false, klus_hulp = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien; de leiding inschakelen
@@ -116,7 +116,7 @@ struct Meters {      // voor het scherm
 	bool stuurhut_laag = false, krabt = false, ketting_op = false; int anker = 0; double ketting = 0.0; std::string lier;      // anker: boten::Anker::Fase, met zoveel m ketting buiten; op: meer is er niet; lier: wat je op het voordek met het anker kunt doen
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
-	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie, mee_wie; bool kan_mee = false;      // mee_wie: wat er in je zeilboot aan een lijn kan, en kan_mee: vastmaken doet dat nu; gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
+	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie, mee_wie, langszij, kan_langs; bool kan_mee = false;      // langszij: wat er met drie lijnen naast je vastligt, kan_langs: wat dat kan; mee_wie: wat er in je zeilboot aan een lijn kan, en kan_mee: vastmaken doet dat nu; gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
 	std::string hulp; bool hulp_er = false;          // een zin over de sleepboot van de computer; hij is er
 	double sleep_n = 0.0; bool oefent = false;      // N in de sleeplijn; bij een ponton van de zeilschool
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
@@ -251,7 +251,7 @@ public:
 	std::string samen_zet_open();               // zonder scherm: zet een spel open zoals de keuze is en ga erin (voor foto's); leeg als het lukt
 	void sluit_scherm();                        // het scherm van samen zeilen dicht, je blijft meedoen
 	bool samen() const;                         // je vaart nu met anderen: het menu zet het spel dan niet stil
-	const std::vector<AndereLoper>& andere_lopers() const;
+	const std::vector<AndereLoper>& andere_lopers() const; const std::vector<Wolk>& wolken() const;      // en de spraakwolken van dit beeld (wolken.h)
 	std::string samen_keuze() const;            // naam en keuzes om te bewaren, als een regel tekst
 	void zet_samen_keuze(const std::string& regel);
 	void ook_server(const std::string& adres, const std::string& naam);      // een server op internet om ook naar te kijken

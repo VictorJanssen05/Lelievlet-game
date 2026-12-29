@@ -62,7 +62,7 @@ def main():
     pad = os.path.join(BRON, "motorboten.json")
     with open(pad, encoding="utf-8") as f:
         tekst = f.read()
-    regels = [r for r in tekst.strip()[1:-1].split(",\n") if not r.startswith('"rib":')]      # een regel per boot
+    regels = tekst.strip()[1:-1].split(",\n")      # een regel per boot
     for naam, (delen, lengte, hoogte, breed) in BOTEN.items():
         b = breedtes(vlakken(naam, delen), lengte, hoogte)
         Image.fromarray(np.round(np.clip(b / breed, 0.0, 1.0) * 255.0).astype(np.uint8).T).save(os.path.join(BRON, naam + "_rompbreedte.png"))
