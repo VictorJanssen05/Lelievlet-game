@@ -459,6 +459,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Beginnen op een plek uit het menu, in je zeilboot of een motorboot | `spel/startplek.cpp`, plekken in `spel/gebied.h`; menu: `Source/VletKeuzes.cpp`, `Source/VletGebied.cpp`; test `spel/test_startplek.cpp` | `begin_op`, `KiesBoot`, `MotorNu`, `KiesPlek`, `BeginPlek` |
 | Beginnen op de steiger, en van daar in een andere boot stappen | `spel/steiger_begin.cpp` | `leg_klaar`, `naar_steiger`, `stap_in`, `neem` |
 | Die boten tekenen, de camera bij het begin, en foto's ervan (`-steigerfoto`) | `Source/VletSteiger.cpp` | `TekenLigplaatsen`, `KijkSteiger`, `SteigerFotos` |
+| Over de buitentrap naar het balkon van het hoofdgebouw lopen: vloer, reling, bocht van de trap | `helling/balkon.cpp`, `helling/balkon.h` | `vloer`, `mag`, `loop`, `langs` |
+| Bamischijven: pakken bij de frituurpan, opladen, gooien, je arm, plons, tip, samen zeilen | `spel/frituur.cpp`, `spel/frituur.h`; de server in `net/server_spullen.cpp` | `bedien`, `beweeg`, `maak_wereld`, `tips`, `oude_worpen`; tests `spel/test_frituur.cpp`, met vier spelers `spel/test_samen_frituur.cpp` |
+| Hoe een bamischijf vliegt, waar hij op valt en hoe lang de vlek blijft | `spel/bamibaan.cpp`, `spel/bamibaan.h` | `snelheid`, `raak`, `ligt` |
+| Schijven en vlekken tekenen, en foto's ervan (`-bamifoto`) | `Source/VletFrituur.cpp`, `Source/VletFrituur.h` | `TekenBami`, `BamiFotos` |
+| De buitentrap, het balkon, de frituurpan en de bamischijf maken; hoe hoog alles daar is (opnieuw draaien als de haven of een boot verandert) | `gereedschap/balkon/maak_balkon.py`, `gereedschap/balkon/bami.py`, `gereedschap/balkon/hoogtes.py` | |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |
 | Helling en loods: om muren en boten heen lopen | `helling/weg.cpp` | `rooster`, `pad` |
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |

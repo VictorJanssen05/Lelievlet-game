@@ -54,7 +54,7 @@ struct Invoer {
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
-	bool gebruiken = false;      // te voet: een deur, het touw of de kar
+	bool gebruiken = false, gebruiken_houd = false;      // te voet: een deur, het touw, de kar of de frituurpan; houd: die knop is ingedrukt
 	int sleep = 0; bool slepen = false;         // sleep, uit het keuzewiel van je zeilboot: 1 een boot aan een lijn, 2 de sleep los; slepen: nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
@@ -208,7 +208,7 @@ public:
 	/// Elk beeld na verder(): wat je om je heen hoort (klanken.h). oor: de camera; dag: 0 overdag, 1 avondzon, 2 schemering, 3 donker.
 	const Klanken& klanken(const Punt& oor, int dag);
 	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)
-	const EffectBeeld& effect() const;
+	const EffectBeeld& effect() const; const FrituurBeeld& frituur() const; int bami_geworpen() const;
 	const std::vector<VlagBeeld>& vlaggen() const; const std::vector<ZwaanBeeld>& zwanen() const;      // van dit beeld, op de kaart (vlaggen.h, zwanen.h)
 	const std::vector<Houding>& liggers() const;      // waar de afgemeerde vletten nu liggen; volgorde van haven_vletten in scene.json
 

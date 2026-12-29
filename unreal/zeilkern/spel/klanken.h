@@ -10,7 +10,7 @@
 namespace vletspel {
 
 /// Opnames die doorlopen. Vanaf L_BUITENBOORD zijn het de motoren van boten waar je zelf niet in vaart.
-enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_HIJS, L_WRIK, L_SLUIS_WATER, L_SLUIS_DEUR, L_SLUIS_LEK, L_BRUG, L_KINDEREN, L_WEG, L_ANKER_UIT, L_ANKER_OP, L_ANDER_VAART, L_ANDER_KLAPPER,
+enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_HIJS, L_WRIK, L_SLUIS_WATER, L_SLUIS_DEUR, L_SLUIS_LEK, L_BRUG, L_KINDEREN, L_WEG, L_ANKER_UIT, L_ANKER_OP, L_FRITUUR, L_ANDER_VAART, L_ANDER_KLAPPER,
 	L_BUITENBOORD, L_BUITENBOORD_HOOG, L_DIESEL, L_SCHIP, L_SCHIP_HOOG, L_VIERTAKT, L_VIERTAKT_HOOG, LUSSEN };
 extern const char* const LUS_OPNAME[LUSSEN];
 /// Bij welke schuif van de instellingen een geluid hoort.
@@ -78,6 +78,8 @@ struct KlankStand {
 	Punt weg_plek;
 	double brug = 0.0;                     // 0..1: hoe dicht je bij een brug bent waar auto's over rijden, 1 is eronder
 	Punt brug_plek;
+	double frituur = 0.0; Punt frituur_plek;      // 1: de frituurpan op het balkon staat aan
+	struct Bami { Punt plek; bool water; }; std::vector<Bami> bami;      // hier komt er in dit beeld een bamischijf neer
 	double hol = 0.0;                      // 0..1: zoveel steen of beton om je heen: onder een brug, diep in de kolk
 };
 

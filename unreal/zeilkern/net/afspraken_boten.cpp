@@ -100,6 +100,25 @@ bool lees_tros(const Bytes& b, Tros& t) {
 	return l.goed && l.op();
 }
 
+Bytes pak_worp(Bericht soort, const Worp& w) {
+	Schrijver s;
+	s.u8(soort).u8(w.wie);
+	for (const double g : w.p) s.f32(g);
+	for (const double g : w.v) s.f32(g);
+	return s.f32(w.wind[0]).f32(w.wind[1]).f32(w.oud).b;
+}
+
+bool lees_worp(const Bytes& b, Worp& w) {
+	Lezer l(b);
+	l.u8();
+	w.wie = l.u8();
+	for (double& g : w.p) g = l.f32();
+	for (double& g : w.v) g = l.f32();
+	for (double& g : w.wind) g = l.f32();
+	w.oud = l.f32();
+	return l.goed && l.op() && std::hypot(w.v[0], w.v[1], w.v[2]) <= WORP_HARD && std::hypot(w.wind[0], w.wind[1]) <= WORP_HARD && std::fabs(w.p[1]) < 50.0 && w.oud >= 0.0 && w.oud <= WORP_BLIJFT;
+}
+
 void pak(Schrijver& s, const AnkerStaat& v) {
 	if (s.u8(v.fase | v.grond << 4); v.fase == 0) return;
 	s.f32(v.ketting).f32(v.doel).f32(v.x).f32(v.z).f32(v.bodem).f32(v.lier).f32(v.krabt);

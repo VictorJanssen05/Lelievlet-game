@@ -13,7 +13,7 @@ constexpr double ERF = 80.0;          // m: verder van de helling komt de botenk
 constexpr double HARDST = 60000.0;   // N in een sleeplijn
 constexpr double SNEL = 60.0;        // m/s: harder gaat geen boot
 
-constexpr int SOORTEN = vletspel::LijfStand::LAATSTE, SPULLEN = eigen::SPULLEN;
+constexpr int SOORTEN = vletspel::LijfStand::LAATSTE, SPULLEN = SPUL_BAMI + 1; static_assert(SPUL_BAMI == eigen::SPULLEN);
 
 Schrijver begin(Bericht soort) {
 	Schrijver s;

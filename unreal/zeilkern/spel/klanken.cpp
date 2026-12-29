@@ -6,9 +6,9 @@
 
 namespace vletspel {
 
-const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "brug", "kinderen", "weg", "anker_uit", "anker_op", "vaart", "zeil_klapper",
+const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "brug", "kinderen", "weg", "anker_uit", "anker_op", "frituur", "vaart", "zeil_klapper",
 	"rib_laag", "rib_hoog", "diesel_klein", "diesel_groot_laag", "diesel_groot_hoog", "viertakt_laag", "viertakt_hoog"};
-const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}, {"stootwil", 4}, {"hoos", 2}, {"anker", 1}, {"sluis_klap", 1},
+const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}, {"stootwil", 4}, {"hoos", 2}, {"anker", 1}, {"sluis_klap", 1}, {"bami_klets", 3},
 	{"start_buitenboord", 1}, {"start_diesel", 1}, {"start_schip", 1}, {"uit_buitenboord", 1}, {"uit_diesel", 1}, {"uit_schip", 1}};
 
 namespace {
@@ -31,7 +31,7 @@ constexpr double BOOT_OOR = 10.0;                         // m: zo ver van de bo
 }  // namespace
 
 KlankGroep lus_groep(int lus) {
-	return lus >= L_BUITENBOORD ? K_MOTOR : lus == L_SCHOOT || lus == L_ZWEM || lus == L_HIJS || lus == L_WRIK || lus == L_ANKER_UIT || lus == L_ANKER_OP || lus == L_SLUIS_DEUR ? K_EFFECT : K_NATUUR;
+	return lus >= L_BUITENBOORD ? K_MOTOR : lus == L_SCHOOT || lus == L_ZWEM || lus == L_HIJS || lus == L_WRIK || lus == L_ANKER_UIT || lus == L_ANKER_OP || lus == L_FRITUUR || lus == L_SLUIS_DEUR ? K_EFFECT : K_NATUUR;
 }
 
 double Klanken::r() {
@@ -131,6 +131,13 @@ void Klanken::verder(const KlankStand& s, const Vogels::Waar& waar, double dt) {
 	daar(L_WEG, 0.6 * (s.dag == 3 ? 0.5 : 1.0) * s.weg * (1.0 - 0.4 * ruist), s.weg_plek, 0.8, 1.0);
 	daar(L_ANDER_VAART, 0.7 * s.ander_vaart.hard, s.ander_vaart.plek, 1.0, 1.05);
 	daar(L_ANDER_KLAPPER, 0.8 * s.ander_klapper.hard, s.ander_klapper.plek, 1.0, 0.95);
+	const double bij_pan = s.frituur > 0.0 ? meter(s.oor, s.frituur_plek) : 1e9;
+	daar(L_FRITUUR, 0.7 * s.frituur * (1.0 - glad_deel(12.0, 30.0, bij_pan)) * std::min(1.0, 2.0 * afstand_deel(bij_pan, 3.0)), s.frituur_plek, std::clamp((bij_pan - 0.5) / 4.0, 0.0, 0.9), 1.0);
+	for (const KlankStand::Bami& k : s.bami) {
+		const double hoor = std::min(1.0, 2.0 * afstand_deel(meter(s.oor, k.plek), 12.0));
+		if (k.water) roep("plons", 3, K_EFFECT, 0.45 * hoor, k.plek);
+		else roep("bami_klets", 3, K_EFFECT, 0.6 * hoor, k.plek);
+	}
 	hol += (s.hol - hol) * (eerste ? 1.0 : std::min(1.0, dt * 3.0));
 	binnen = s.binnen;
 	// boten van anderen, of je eigen motorboot terwijl jij op het dek loopt
