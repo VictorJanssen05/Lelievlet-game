@@ -11,14 +11,14 @@ constexpr double ZAK = 2.5;                          // m die een slappe lijn ho
 /// Van de modellen gemeten: waar een lijn aan de boeg vastzit. En wie geen beting in motorboten.json heeft, sleept aan zijn achterste bolders
 /// (de Avontuur) of aan allebei de tubes (de RIB): een hanepoot, twee korte lijnen die achter de boot samenkomen. Daar trekt de sleeplijn, en
 /// zo blijft de RIB recht varen. slip: harder houdt de slag om de bolder, of de hand, het niet; een aanname.
-struct Maat { const char* sleutel; Vector3 oog; Vector3 beting; double hek_x, ea, slip; int hoogstens; Vector3 hanepoot; double kg; };
+struct Maat { const char* sleutel; Vector3 oog; Vector3 beting; double hek_x, ea, slip; int hoogstens; Vector3 hanepoot; };
 const Maat MATEN[] = {
-	{"rib", {1.55, 0.45, 0.0}, {-1.70, 0.35, 0.0}, -1.34, 2.0e4, 500.0, 2, {-0.90, 0.40, 0.55}, 300.0},
-	{"baldur", {2.25, 0.50, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}, 550.0},
-	{"thor", {3.90, 0.95, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}, 3480.0},
-	{"whaly", {2.85, 0.50, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}, 550.0},
-	{"animal", {3.75, 0.55, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}, 900.0},
-	{"avontuur", {11.50, 1.93, 0.0}, {-12.60, 1.25, 0.0}, -11.80, 2.7e5, 5000.0, 8, {-10.20, 1.344, 1.45}, 45000.0},
+	{"rib", {1.55, 0.45, 0.0}, {-1.70, 0.35, 0.0}, -1.34, 2.0e4, 500.0, 2, {-0.90, 0.40, 0.55}},
+	{"baldur", {2.25, 0.50, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}},
+	{"thor", {3.90, 0.95, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}},
+	{"whaly", {2.85, 0.50, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}},
+	{"animal", {3.75, 0.55, 0.0}, {}, 0.0, 0.0, 0.0, 0, {}},
+	{"avontuur", {11.50, 1.93, 0.0}, {-12.60, 1.25, 0.0}, -11.80, 2.7e5, 5000.0, 8, {-10.20, 1.344, 1.45}},
 };
 }
 
@@ -27,7 +27,6 @@ void VletSpel::Binnen::Motorplek::sleepmaten(const Variant& maat) {
 		if (sleutel != m.sleutel) continue;
 		oog_voor = m.oog;
 		hanepoot = m.hanepoot;
-		kg = m.kg;
 		sleep.beting = m.beting;
 		sleep.hek_x = m.hek_x;
 		sleep.ea = m.ea;
@@ -86,7 +85,7 @@ void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std:
 }
 
 void VletSpel::Binnen::meters_sleep() {
-	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = "";
+	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = "";
 	meters.sleep_n = 0.0;
 	meters.kan_haken = false;
 	meters.hulp = slepen->hulp_tip();
@@ -95,16 +94,14 @@ void VletSpel::Binnen::meters_sleep() {
 	const int op = dek && dek->dek->aan_boord ? static_cast<int>(dek - motorboten.data()) : aan_stuur;
 	if (op >= 0) {
 		const Motorplek& m = motorboten[op];
-		const int hier = slepen->leeg(op) ? slepen->zoek(op, false) : -1, nog = slepen->zoek(op, true), voor = slepen->achter_wie(Slepen::MOTOR + op);
-		const bool leeg = slepen->leeg(op);
-		if (voor >= 0) meters.gesleept = motorboten[voor].naam;
+		const int hier = m.sleep.links.empty() ? slepen->zoek(op, false) : -1, nog = slepen->zoek(op, true);
 		meters.sleep_wie = slepen->sleept(op);
 		if (nog >= 0) meters.haak_wie = slepen->kant(nog);
-		if (!leeg) meters.sleper = m.naam, meters.sleep_n = m.sleep.links.empty() ? 0.0 : m.sleep.links[0].f;      // ook te voet aan dek
+		if (!m.sleep.links.empty()) meters.sleper = m.naam, meters.sleep_n = m.sleep.links[0].f;      // ook te voet aan dek
 		if (aan_stuur >= 0) {
 			meters.kan_haken = hier >= 0 && !m.boot->vast;
 			if (const boten::Wachtschip* w = m.boot->wachtschip(); w && (w->trossen.aantal_vast() > 0 || ligging(m).kant != 0.0)) meters.kan_haken = false;      // langs de kant gaan de landvasten voor
-		} else meters.dek_sleep = !leeg ? "Sleep losgooien" : hier >= 0 ? "Sleep vastmaken" : "";
+		} else meters.dek_sleep = !m.sleep.links.empty() ? "Sleep losgooien" : hier >= 0 ? "Sleep vastmaken" : "";
 	} else if (sleper >= 0) {
 		const Motorplek& m = motorboten[sleper];
 		meters.sleper = m.naam;
