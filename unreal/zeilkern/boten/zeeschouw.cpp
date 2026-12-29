@@ -9,7 +9,7 @@ namespace {
 constexpr double RHO = 1000.0, LUCHT = 1.225, NU = 1.14e-6, G = 9.81, DT = Motorboot::STAP;
 constexpr double VORM_K = 0.22, RUW = 0.0008;                      // meer wrijving dan een vlakke plaat, en aangroei
 constexpr double VOL = 1.2;                                        // golfweerstand keer zo veel als bij de Thor: ze is voller (lengte / inhoud^(1/3) = 3,8 tegen 4,2)
-constexpr double CD_DWARS = 1.2, X_VR = 0.4;      // zie ThorPhysics
+constexpr double X_VR = 0.4;                                       // zie ThorPhysics
 constexpr double RECHT = 0.5, RECHT_ONDER = 0.9;                   // de scheg richt de schroefstraal; de rest van het blad steekt eronder uit en staat bijna vrij
 constexpr double ACHTERUIT = 0.65, SCHEEF_ACHTER = 0.10, SCHEEF_VOOR = 0.03, STIL_A = 0.05;      // stuwkracht achteruit, schroefeffect, rem van een stille schroef in m2
 constexpr double ROER_CN = 1.05, STRAAL = 0.6, ROER_SNEL = 0.55;   // overtrokken blad, versnelling van de schroefstraal bij het roer, rad/s waarmee je de helmstok verzet
@@ -34,10 +34,10 @@ Zeeschouw::Zeeschouw(const Variant& m) {
 	roer_a = g("roer", "a"), roer_x = g("roer", "x"), roer_y = g("roer", "y"), roer_in = g("roer", "in_straal");
 	const double slank = std::pow(g("roer", "hoog"), 2.0) / roer_a;
 	roer_cl = 6.13 * slank / (slank + 2.25);
-	schroef_x = g("schroef", "x"), schroef_y = g("schroef", "y"), scheg_x = getal(m["scheg_x"]), boeg_x = getal(m["boeg_x"]);
+	schroef_x = g("schroef", "x"), schroef_y = g("schroef", "y");
 	wind_zij = g("wind", "zij"), wind_voor = g("wind", "voor"), wind_x = g("wind", "x"), wind_y = g("wind", "y");
 	const double dx = getal(m["om"]), zwaar = getal(m["zwaartepunt"]);
-	double vol = 0.0, kb = 0.0, wl = 0.0, hiel = 9.0, kop = 9.0;
+	double vol = 0.0, kb = 0.0, wl = 0.0;
 	for (const Variant& q : m["spanten"]) {
 		const Span s{getal(q[0]), getal(q[1]), getal(q[2]), getal(q[3]), getal(q[4])};
 		spanten.push_back(s);
@@ -45,11 +45,10 @@ Zeeschouw::Zeeschouw(const Variant& m) {
 		dwars_m += mee * 0.85 * dx;
 		dwars_i += mee * 0.85 * dx * s.x * s.x;
 		vol += s.opp * dx, kb += s.opp * s.druk * dx, wl += std::pow(s.breed, 3.0) / 12.0 * dx;
-		if (absf(s.x - scheg_x) < hiel) hiel = absf(s.x - scheg_x), mee_hiel = mee;
-		if (absf(s.x - boeg_x) < kop) kop = absf(s.x - boeg_x), mee_boeg = mee;
 	}
 	gm = (kb + wl) / vol - zwaar;
 	kg_y = zwaar;
+	zijvlak.lees(m["zijvlak"]);
 	maak_vakken(dx);
 	omtrek = SchipBotsing::omtrek(lang, getal(m["breed"]), 1.6, 0.5, getal(m["midden"]));
 	std::vector<Vector2> p;
@@ -144,19 +143,10 @@ double Zeeschouw::op_roer() const {
 	return uit;
 }
 
-/// Wat het water opzij tegen de romp duwt: het meebewegende water dat achter de scheg loslaat, het Munk-moment en de dwarsstroom.
+/// Wat het water tegen de romp duwt: de weerstand vooruit, en opzij de romp en de scheg.
 Zeeschouw::Zij Zeeschouw::langs_de_romp() const {
-	const double x_los = u >= 0.0 ? scheg_x : boeg_x, dx = spanten.size() > 1 ? spanten[1].x - spanten[0].x : 0.0;
-	Zij f;
-	f.x = -weerstand(u) * signf(u);
-	f.y = -absf(u) * (u >= 0.0 ? mee_hiel : mee_boeg) * (v + r * x_los);
-	f.n = f.y * x_los;
-	for (const Span& s : spanten) {
-		const double vl = v + r * s.x, d = -0.5 * RHO * s.diep * dx * CD_DWARS * vl * absf(vl);
-		f.y += d;
-		f.n += d * s.x - u * RHO * GD_PI * 0.5 * s.diep * s.diep * dx * vl;
-	}
-	return f;
+	const Zijvlak::Kracht k = zijvlak.water(u, v, r, {});
+	return {k.x - weerstand(u) * signf(u), k.y, k.n};
 }
 
 void Zeeschouw::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {

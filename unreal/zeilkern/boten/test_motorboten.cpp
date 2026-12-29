@@ -235,6 +235,31 @@ static bool klapt_door(const Variant& maten) {
 	return goed;
 }
 
+/// Los en met de motor uit drijft hij met de wind mee, dwars met een paar procent van de wind (een open boot van 4 m: gemeten 2,5 tot 4 procent).
+static bool waait_weg(const char* soort, const Variant& maten) {
+	const boten::Insteek water;
+	EnvState env;
+	env.wind_speed = 4.4;
+	env.gust_enabled = false;
+	env.rebuild_waves();
+	const Vector2 wind = env.wind_vec_at(0.0, 0.0, 0.0);
+	const auto boot = boten::maak_motorboot(soort, water, maten);
+	boot->leg(0.0, 0.0, std::atan2(wind.x, -wind.y) + GD_PI * 0.5);
+	boot->vast = false;
+	boot->drijft = true;
+	Vector3 van;
+	for (int i = 0; i < 60 * 60; i++) {
+		if (i == 60 * 30) van = boot->plek();
+		boot->stap({}, false, 0.0, env, nullptr);
+		env.sim_time += 1.0 / 60.0;
+	}
+	const Vector3 weg = (boot->plek() - van) / 30.0;
+	const double deel = (weg.x * wind.x + weg.z * wind.y) / env.wind_speed * 100.0;
+	const bool goed = deel > 2.0 && deel < 9.0;
+	std::printf("%s %s waait weg met %.1f procent van de wind\n", goed ? "GOED" : "FOUT", soort, deel);
+	return goed;
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const std::string map = argv[1];
@@ -249,6 +274,6 @@ int main(int argc, char** argv) {
 	goed = golf("rib", maten) && goed;
 	goed = golf("baldur", maten) && goed;
 	goed = golf("thor", maten) && goed;
-	for (const char* b : {"rib", "baldur", "whaly", "animal", "jeugd", "thor"}) goed = strook(b, maten) && goed;
+	for (const char* b : {"rib", "baldur", "whaly", "animal", "jeugd", "thor"}) goed = waait_weg(b, maten) && strook(b, maten) && goed;
 	return goed ? 0 : 1;
 }

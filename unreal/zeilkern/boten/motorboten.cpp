@@ -58,10 +58,22 @@ static void geef(RibPhysics& b, const Lichaam& l) {
 	b.omega.y -= l.d_draait;
 }
 
+/// De wind tegen romp, motor en stuurman van een lichte boot: zijn berekening kent alleen de lucht van zijn eigen vaart.
+static void waai(RibPhysics& b, const Zijvlak& z, EnvState& env) {
+	if (!z.er()) return;
+	const Vector3 voor = Vector3(b.basis.kolom(0).x, 0.0, b.basis.kolom(0).z).normalized(), zij(-voor.z, 0.0, voor.x);
+	const Vector2 w = Zijvlak::waait(env, b.pos, voor, zij);
+	const double u = b.vel.dot(voor), v = b.vel.dot(zij), r = -b.omega.y;
+	const Zijvlak::Kracht k = z.wind(w.x, w.y, u, v, r, 0.0), eigen = z.wind(0.0, 0.0, u, v, r, 0.0);
+	b.vel += (voor * (k.x - eigen.x) + zij * (k.y - eigen.y)) / b.massa() * Motorboot::STAP;
+	b.omega.y -= (k.n - eigen.n) / b.inertia_body.y * Motorboot::STAP;
+}
+
 static double kompas(const Basis& b) { return std::atan2(b.kolom(0).x, -b.kolom(0).z); }
 
 // ---------------------------------------------------------------- de RIB
-RibBoot::RibBoot(const Insteek& water) : insteek(water) {
+RibBoot::RibBoot(const Insteek& water, const Variant& maten) : insteek(water) {
+	if (maten.has("zijvlak")) zijvlak.lees(maten["zijvlak"]);
 	constexpr double ACHTER = -0.56, VOOR = 0.91, INDUK = 0.05;      // m, de romp van het model langs de boot, en zo ver geven de tubes mee
 	rand = {{Vector2(ACHTER, 0.0), Vector2(VOOR, 0.0)}, RibPhysics::BEAM * 0.5 - INDUK};
 }
@@ -111,6 +123,7 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 		rib.vel += f / rib.massa() * STAP;
 		rib.omega += rib._inv_inertia_world() * (rib.basis * Vector3(l[0])).cross(f) * STAP;
 	}
+	if (!vast) waai(rib, zijvlak, env);
 	rib.step(env, plas, STAP);
 	houd_van_de_wal(rib, plas, was);
 	if (bemand) toerental();
@@ -132,6 +145,8 @@ void RibBoot::waarden(Stand& s) const {
 // ---------------------------------------------------------------- Baldur, Whaly en Animal
 OpenBoot::OpenBoot(const Insteek& water, const Variant& maten) : insteek(water) {
 	boot.zet(maten);
+	if (maten.has("zijvlak")) zijvlak.lees(maten["zijvlak"]);
+	boot.dwars_vrij = 1.0;
 	boot.reset_state(0.0, 0.0, GD_PI * 0.5, 0.0);      // boeg naar het oosten: dan is de kaart zijn eigen assenstelsel
 	const Variant romp = boot.capsule();
 	rand = {{romp["a"], romp["b"]}, getal(romp["r"])};
@@ -159,6 +174,7 @@ void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData
 	boot.trek = trek;
 	boot.sleept = sleept;
 	const Vector3 was = boot.vel;
+	if (!vast) waai(boot, zijvlak, env);
 	boot.step(env, plas, STAP);
 	houd_van_de_wal(boot, plas, was);
 }
@@ -180,6 +196,8 @@ void OpenBoot::waarden(Stand& s) const {
 // ---------------------------------------------------------------- Thor
 Sleepboot::Sleepboot(const Variant& maten) {
 	boot.zet(maten);
+	zijvlak.lees(maten["zijvlak"]);
+	boot.eigen_zij = true;
 	std::vector<Vector2> p;
 	for (const Variant& v : boot._omtrek) p.push_back(v);
 	rand = bolle_rand(p);
@@ -225,6 +243,11 @@ void Sleepboot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDat
 		boot.stop_engine();
 	}
 	boot.trek = trek;
+	const Zijvlak::Kracht k = zijvlak.water(boot.u, boot.v, boot.r, {});
+	const Vector2 w = Zijvlak::waait(env, boot.pos, boot.forward(), boot.starboard());
+	const Zijvlak::Kracht l = zijvlak.wind(w.x, w.y, boot.u, boot.v, boot.r, 0.0);
+	boot.zij_water = Vector3(k.x, k.y, k.n);
+	boot.zij_wind = Vector3(l.x, l.y, l.n);
 	boot.step(env, plas, STAP);
 }
 
@@ -251,7 +274,7 @@ void Sleepboot::waarden(Stand& s) const {
 }
 
 std::unique_ptr<Motorboot> maak_motorboot(const std::string& soort, const Insteek& water, const Variant& motorboten) {
-	if (soort == "rib") return std::make_unique<RibBoot>(water);
+	if (soort == "rib") return std::make_unique<RibBoot>(water, motorboten["rib"]);
 	if (!motorboten.has(soort.c_str())) return nullptr;
 	if (soort == "thor") return std::make_unique<Sleepboot>(motorboten[soort.c_str()]);
 	if (soort == "aphrodite") return std::make_unique<Zeeschouw>(motorboten[soort.c_str()]);

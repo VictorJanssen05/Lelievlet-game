@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "motorboot.h"
+#include "zijvlak.h"
 
 namespace boten {
 
@@ -54,13 +55,14 @@ private:
 	static constexpr int VAKKEN = 7;
 
 	// uit het model
+	Zijvlak zijvlak;                                                   // het water opzij tegen romp en scheg; de wind meet varen.py fijner, met het want erbij
 	std::vector<Span> spanten;
 	std::array<Vak, VAKKEN> vakken{};
 	double kg = 0.0, lang = 0.0, lwl = 0.0, bwl = 0.0, nat = 0.0;      // kg, m over alles, m op het water, m2 natte romp
 	double roer_a = 0.0, roer_x = 0.0, roer_y = 0.0, roer_in = 0.0, roer_cl = 0.0;      // m2, m, m, deel in de schroefstraal, lift per sin(hoek)
-	double schroef_x = 0.0, schroef_y = 0.0, scheg_x = 0.0, boeg_x = 0.0;
+	double schroef_x = 0.0, schroef_y = 0.0;
 	double wind_zij = 0.0, wind_voor = 0.0, wind_x = 0.0, wind_y = 0.0;
-	double kg_y = 0.0, gm = 0.0, awp = 0.0, dwars_m = 0.0, dwars_i = 0.0, mee_hiel = 0.0, mee_boeg = 0.0, k_stamp = 0.0, k_rol = 0.0;
+	double kg_y = 0.0, gm = 0.0, awp = 0.0, dwars_m = 0.0, dwars_i = 0.0, k_stamp = 0.0, k_rol = 0.0;
 	Variant omtrek;
 
 	// hoe ze vaart

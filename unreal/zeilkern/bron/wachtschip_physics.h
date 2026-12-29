@@ -129,6 +129,9 @@ public:
 	double straal_y = 0.0;
 	double traag = 0.25;  // deel van zijn lengte: hoe ver zijn gewicht naar voren en achteren zit
 	double roer_opzij = 1.0;  // zoveel keer schuift het roer hem opzij; meer legt zijn draaipunt naar voren
+	bool eigen_zij = false;  // dwarskrachten van water en wind komen uit boten/zijvlak.cpp
+	Vector3 zij_water = Vector3::ZERO;  // N vooruit, N naar stuurboord, N.m
+	Vector3 zij_wind = Vector3::ZERO;
 	double glij_romp = CD_CROSS;  // weerstand van de romp recht opzij
 	double glij_scheg = CD_FIN;  // hetzelfde voor scheg en loefbijter
 	double draai_deel = 1.0;  // zoveel van de weerstand tegen draaien

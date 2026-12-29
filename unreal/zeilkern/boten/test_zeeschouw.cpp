@@ -107,7 +107,8 @@ int main(int argc, char** argv) {
 	drijf.boot.leg(0.0, 0.0, GD_PI * 0.5);
 	drijf.boot.vast = false;
 	drijf.vaar(120.0, 0.0, 0.0);
-	kijk(drijf.boot.vaart() / 8.0 > 0.02 && drijf.boot.vaart() / 8.0 < 0.09, "ze drijft weg met 8 m/s wind, deel van de wind, en koers", drijf.boot.vaart() / 8.0, rad_to_deg(drijf.boot.koers()));
+	// haar scheg zit achter, dus de wind drukt de boeg weg en ze gaat er schuin voor uit lopen: harder dan een schip dat dwars blijft liggen
+	kijk(drijf.boot.vaart() / 8.0 > 0.02 && drijf.boot.vaart() / 8.0 < 0.16, "ze drijft weg met 8 m/s wind, deel van de wind, en koers", drijf.boot.vaart() / 8.0, rad_to_deg(drijf.boot.koers()));
 	double rol = 0.0, op = 0.0;
 	Vaart golf(m, 10.0);
 	golf.vaar(60.0, 0.8, 0.0, [&] { rol = maxf(rol, absf(golf.helling())), op = maxf(op, absf(golf.boot.plek().y)); return false; });
