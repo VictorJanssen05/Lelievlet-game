@@ -6,7 +6,7 @@ extends SceneTree
 const MATEN := "res://unreal/LelievletUnreal/Bron/motorboten.json"
 const METING := "res://unreal/zeilkern/boten/motorboten_meting.json"
 const VELDEN := ["massa_kg", "lang", "breed", "statisch", "vermogen", "schroef_eta", "kantel_vrij", "staart", "lucht", "c_zuig", "c_wrijf", "c_schuin", "c_grip",
-	"c_zij", "poot", "rem_los", "uitloop", "lang_demp", "golf_lang", "golf_deel", "stil", "vinnen"]
+	"c_zij", "poot", "rem_los", "uitloop", "lang_demp", "klap", "golf_lang", "golf_deel", "stil", "vinnen"]
 const Avontuur := preload("meet_avontuur.gd")
 
 
@@ -114,6 +114,7 @@ func _vaar(b) -> Array:
 	b.start_engine()
 	b.obstacles = [{"a": Vector2(-7.0, -30.0), "b": Vector2(-5.0, -30.0), "r": 0.3}]
 	var thor := b is ThorPhysics
+	if not thor: b.klap = 0.0      # doorklappen vergroot elke afronding: dat toetst klapt_door in test_motorboten.cpp apart
 	var lake := Wal.new()
 	var rijen := []
 	for i in 60 * 60:
