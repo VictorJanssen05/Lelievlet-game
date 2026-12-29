@@ -198,7 +198,7 @@ Een programma op zich, zonder Unreal; Unreal bouwt deze map niet. Gebruikt `net/
 - `server_main.cpp`, `keuzes.h`, `keuzes.cpp` (server.txt)
 - `beheer_daden.h`, `beheer_daden.cpp`, `beheer_stand.cpp`, `beheer_lezen.h` (velden uit een opdracht), `beheer_web.h`, `beheer_web.cpp`
 - `pagina/`: de webpagina zelf (html, js, css)
-- `server.sh` (bouwen, ook voor Windows), `test.sh`, `test_beheer.cpp` (met `kijken` erachter blijft hij staan voor een browser)
+- `server.sh` (bouwen, ook voor Windows), `test.sh`, `test_beheer.cpp` (met `kijken` erachter blijft hij staan voor een browser), `test_verbind.cpp` (proef tegen een server die al draait, niet in `test.sh`)
 - `derden/`: cpp-httplib en JSON for Modern C++, niet zelf geschreven en niet wijzigen
 
 ## De botenhelling en de botenloods: `zeilkern/helling/`
@@ -419,5 +419,5 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `starter/test_bijwerken.cpp`, `test.sh`: test zonder Windows
 - `test_gegevens.sh` met `zet_gegevens_klaar.py` en `test_gegevens.cpp`: zit alles wat het spel zelf leest in de losse versie
 - `mee/`: `LEESMIJ.txt` (uitleg voor spelers) en `BRONNEN.txt` (makers en licenties), gaan met het spel mee; `downloadpagina.md`, de tekst op GitHub
-- `windows/`: `installatie_maken.bat`, `uitbrengen.bat` (online zetten), `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`; `naam_weg.ps1` haalt de gebruikersnaam van de pc uit het programma; `proef_download.ps1` installeert wat er echt online staat
+- `windows/`: `installatie_maken.bat`, `uitbrengen.bat` (online zetten), `server_pakken.ps1` (de server die zichzelf op stam bijwerkt), `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`; `naam_weg.ps1` haalt de gebruikersnaam van de pc uit het programma; `proef_download.ps1` installeert wat er echt online staat
 - `mac/`: `installatie_maken.sh` en de proef `proef.sh`
