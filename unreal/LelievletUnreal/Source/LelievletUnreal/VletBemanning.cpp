@@ -13,8 +13,8 @@ namespace
 	constexpr double SCHADUW_TOT = 3500.0, SCHADUW_UIT = 4500.0;      // cm: de schaduw van een mens op een andere boot zie je alleen van dichtbij
 }
 
-/// Boot: waar zij aan vastzitten. bIk: de eerste ben jij en je kijkt door zijn ogen, dan is zijn hoofd weg. Leeg: er zit niemand.
-void AVletPawn::TekenBemanning(TArray<FLoper>& Wie, const std::vector<vletspel::Opvarende>* Mensen, USceneComponent* Boot, bool bIk)
+/// Boot: waar zij aan vastzitten. bIk: de eerste ben jij en je kijkt door zijn ogen, dan is zijn hoofd weg. Weg: deze laat je helemaal weg. Leeg: er zit niemand.
+void AVletPawn::TekenBemanning(TArray<FLoper>& Wie, const std::vector<vletspel::Opvarende>* Mensen, USceneComponent* Boot, bool bIk, int32 Weg)
 {
 	const int32 Aantal = Mensen && !Zonder(TEXT("mensen")) ? static_cast<int32>(Mensen->size()) : 0;
 	const double Ver = Boot == Wortel ? 0.0 : FVector::Dist(Camera->GetComponentLocation(), Boot->GetComponentLocation());
@@ -22,7 +22,7 @@ void AVletPawn::TekenBemanning(TArray<FLoper>& Wie, const std::vector<vletspel::
 	for (int32 I = 0; I < Wie.Num(); I++)
 	{
 		FLoper& W = Wie[I];
-		const bool bEr = I < Aantal && (*Mensen)[I].zichtbaar;
+		const bool bEr = I < Aantal && I != Weg && (*Mensen)[I].zichtbaar;
 		if (W.Mens && W.Mens->GetVisibleFlag() != bEr) W.Mens->SetVisibility(bEr);
 		if (!bEr)
 		{

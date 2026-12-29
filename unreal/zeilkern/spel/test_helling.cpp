@@ -153,7 +153,7 @@ int test_helling(VletSpel& s, const std::string& map) {
 	const helling::Plek rib_plek = t.naar_terrein(rib.x, rib.z);
 	meld(!s.motorboten()[0].zichtbaar || std::hypot(rib_plek.a - 20.9, rib_plek.d + 4.0) > 8.0, "de RIB ligt opzij als je aan komt varen", rib_plek.a, rib_plek.d);
 	const std::string tip = s.meters().tip;
-	meld(tip.find("zwaard") != std::string::npos, tip.c_str());
+	meld(tip.find("gele paaltjes") != std::string::npos, tip.c_str());
 	Invoer begin;
 	begin.zwaard = begin.hijs_groot = begin.hijs_fok = true;
 	s.verder(1.0 / 60.0, begin);

@@ -35,20 +35,11 @@ bool VletSpel::Binnen::Loods::bij_boot() const {
 }
 
 void VletSpel::Binnen::Loods::stap_in() {
-	const Helling& h = *b.helling;
-	if (h.erf.plek < 0 && (h.kar.vast || h.erf.vrij)) {
-		b.meters.bericht = "Je andere boot staat nog op de kar";
-		return;
-	}
-	if (h.erf.plek < 0 && b.vast != 1 && b.vast != 2) {
-		b.meters.bericht = "Maak eerst je andere boot vast";
-		return;
-	}
 	wissel();
 	b.te_voet = false;
 	b.invoer["sheet"] = 0.55;
 	b.invoer["jib_sheet"] = 0.5;
-	b.meters.bericht = "Aan boord van de " + naam(b.boot_nr) + ". Gooi eerst los";
+	b.meters.bericht = "Aan boord van de " + naam(b.boot_nr);
 }
 
 void VletSpel::Binnen::Loods::wissel() {
@@ -58,9 +49,10 @@ void VletSpel::Binnen::Loods::wissel() {
 	tweede = {};
 	tweede.nr = b.boot_nr;
 	tweede.club = b.als_club;
-	tweede.plek = h.erf.plek;
+	tweede.plek = h.erf.plek < 0 && h.kar.vast ? (b.boot_nr == boten::RESERVE ? RESERVE_PLEK : VRIJE_PLEK) : h.erf.plek;      // van de kar zetten de scouts hem binnen
 	tweede.boeg_achter = h.kar.boeg_land;
 	h.erf.plek = -1;
+	h.los();
 	if (tweede.plek < 0) {
 		tweede.p = Vector2(v.pos.x, v.pos.z);
 		tweede.yaw = v.yaw;

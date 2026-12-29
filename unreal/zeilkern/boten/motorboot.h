@@ -77,6 +77,7 @@ public:
 	bool sleept = false;            // er hangt een boot achter
 	bool drijft = false;            // hij hangt zelf aan een sleeplijn of drijft nog uit: dan gaat hij niet vanzelf vastliggen als er niemand in zit
 	Variant sleeplijn = Variant::lijst({});      // wat de lijnen trekken: [[plek op de boot, kracht in N]]
+	Variant lading = Variant::lijst({});         // wie er meevaart drukt hem omlaag: net zo opgeschreven
 	/// De golven van andere boten onder de romp, als een schuin vlak water; reken() kent alleen die van de wind.
 	struct Golfvlak { double hoog = 0.0; Vector2 helling; };      // m bij het zwaartepunt, en m per m naar het oosten en zuiden
 	Golfvlak golf;
