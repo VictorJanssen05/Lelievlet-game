@@ -7,14 +7,16 @@
 #include "botser.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "voordek.h"
 #include "meevaren.h"
+#include "palen.h"
 #include "slepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
 
 namespace vletspel {
 
-VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), ligplaatsen(new Ligplaatsen(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)), gast(new SluisGast(*this)), golfburen(new Golfburen(*this)), botser(new Botser(*this)), mee(new Meevaren(*this)), slepen(new Slepen(*this)) {}
+VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), ligplaatsen(new Ligplaatsen(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)), gast(new SluisGast(*this)), golfburen(new Golfburen(*this)), botser(new Botser(*this)), mee(new Meevaren(*this)), slepen(new Slepen(*this)), voordek(new Voordek(*this)) {}
 VletSpel::Binnen::~Binnen() { samen.reset(); }
 
 VletSpel::VletSpel(bool zoals_godot) : b(new Binnen) { b->zoals_godot = zoals_godot; }
@@ -76,6 +78,12 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (motormaten.has("aphrodite")) {
 		const Variant& a = motormaten["aphrodite"];
 		if (gebied == 0) b->vlaggen.erbij({Vlaggen::APHRODITE, 0, "nederland", punt(vec(a["vlag"][0])), punt(vec(a["vlag"][1])), a["vlag_lang"]});
+	}
+	if (gebied == 0) for (const Paalplek& p : PALEN) b->palen.erbij(p.x, p.z, p.r, p.top);
+	for (const Binnen::Vorm& v : b->vormen) if (!v.boot) b->palen.erbij(v.a, v.b, v.r);
+	for (Binnen::Motorplek& m : b->motorboten) {
+		m.sleep.palen = &b->palen;
+		if (boten::Wachtschip* w = m.wacht()) w->trossen.palen = &b->palen;
 	}
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";

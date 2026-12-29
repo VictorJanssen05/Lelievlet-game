@@ -145,6 +145,7 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 		for (size_t i = 0; i < s.schroefwater().kaart().size(); i += 4) std::fwrite(&s.schroefwater().kaart()[i], 1, 3, f);
 		std::fclose(f);
 	}
+	tik(niets);      // eerst het gas los, anders vaart de RIB leeg door
 	tik(rib);      // terug in de vlet: na een kwart minuut is het water weer gewoon
 	for (int i = 0; i < 60 * 17; i++) tik(niets);
 	meld(!s.schroefwater().aan() && dekking(0) + dekking(1) == 0.0, "daarna trekt het weg");
