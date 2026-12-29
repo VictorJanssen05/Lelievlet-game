@@ -150,6 +150,7 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.vaart_kn = meters.vaart_ms * 1.943844;
 	meters.koers = fposmod(rad_to_deg(b.koers()), 360.0);
 	meters.gas = b.gas();
+	meters.neutraal = absf(meters.gas) < b.neutraal();
 	meters.motor_roer = clampf(b.stand(1.0).w[boten::W_ROER] / b.roer_vol(), -1.0, 1.0);
 	meters.motortrim = b.stand(1.0).w[boten::W_TRIM];
 	meters.motor_vast = b.vast;

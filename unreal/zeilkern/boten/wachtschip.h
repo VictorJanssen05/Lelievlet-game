@@ -20,6 +20,8 @@ public:
 	Massa massa() const override;
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.rpm; }
+	double roer_vol() const override { return boot.roer_max; }
+	double neutraal() const override { return WachtschipPhysics::NEUTRAL; }
 	int64_t botsingen() const override { return boot.impact_count; }
 	double klap(double) const override { return boot.last_impact; }      // recht op de muur; zacht erlangs schuiven is geen botsing
 	Wachtschip* wachtschip() override { return this; }

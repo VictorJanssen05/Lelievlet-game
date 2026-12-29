@@ -57,6 +57,7 @@ public:
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.running ? boot.rpm : 0.0; }
 	double roer_vol() const override { return BaldurPhysics::ROER_MAX; }
+	double neutraal() const override { return BaldurPhysics::NEUTRAL; }
 	int64_t botsingen() const override { return boot.impact_count; }
 	bool planeert() const override { return boot.planing; }
 	bool slaat_om() const override { return boot.basis.kolom(1).y < 0.1; }
@@ -92,6 +93,7 @@ public:
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.rpm; }
 	double roer_vol() const override { return ThorPhysics::RUDDER_MAX; }
+	double neutraal() const override { return ThorPhysics::NEUTRAL; }
 	int64_t botsingen() const override { return boot.impact_count; }
 
 protected:
