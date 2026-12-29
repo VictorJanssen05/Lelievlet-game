@@ -30,7 +30,7 @@ int test_buurman(VletSpel& s) {
 		s.verder(1.0 / 60.0, strijk);
 	};
 	const auto jos = [&]() -> const AndereLoper* {
-		for (const AndereLoper& l : s.klussers()) if (l.vast == "vlet_stootwil") return &l;
+		for (const AndereLoper& l : s.klussers()) if (l.vast == "stootwil") return &l;
 		return nullptr;
 	};
 	double stap = 0.0, draai = 0.0, wilstap = 0.0, laagst = 9.0, hoogst = 0.0, hard = 0.0, traag = 0.0;

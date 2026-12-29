@@ -46,8 +46,11 @@ UStaticMesh* AVletPawn::LaadModel(const FString& Naam)
 	UStaticMesh* Model = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Plas/vlet/%s.%s"), *Naam, *Naam));
 	if (!Model)
 	{
-		FoutTekst = FString::Printf(TEXT("Model '%s' ontbreekt. Open het project eerst een keer in de Unreal Editor, dan wordt de plas gebouwd."), *Naam);
-		UE_LOG(LogVlet, Error, TEXT("%s"), *FoutTekst);
+		const FString Tekst = FString::Printf(TEXT("Model '%s' ontbreekt. Open het project eerst een keer in de Unreal Editor, dan wordt de plas gebouwd."), *Naam);
+		UE_LOG(LogVlet, Error, TEXT("%s"), *Tekst);
+#if !UE_BUILD_SHIPPING
+		FoutTekst = Tekst;      // spelers hebben niets aan deze regel in beeld
+#endif
 	}
 	return Model;
 }

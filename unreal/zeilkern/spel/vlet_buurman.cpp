@@ -43,7 +43,7 @@ void VletSpel::Binnen::zet_buurman(double dt, std::vector<AndereLoper>& uit) {
 	l.kleren.haar = GRIJS;
 	l.kleren.jas = 6;      // donkerblauw
 	l.kleren.broek = 6;
-	l.vast = "vlet_stootwil";
+	l.vast = "stootwil";
 	l.hand = houding(stootwil);
 	uit.push_back(l);
 }
