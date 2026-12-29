@@ -70,6 +70,8 @@ void proef(const std::string& map, int k, double opzij, double voor, bool anders
 	kijk(l.helling < 20.0, wat + ": en niemand slaat om (graden)", l.helling, 20.0);
 	// remmen en achteruit
 	p.in.gas = -1.0;
+	for (int i = 0; k == RIB && i < 600 && s.meters().gas > -0.2; i++) p.stap();      // naast de lichte RIB klapt hij met veel gas achteruit door, net als alleen: dan rustig aan
+	if (k == RIB) p.in.gas = 0.0;
 	l = vaar(p, k, k == AVONTUUR ? 60.0 : 25.0);
 	l = vaar(p, k, 10.0);
 	const double terug = l.weg;
