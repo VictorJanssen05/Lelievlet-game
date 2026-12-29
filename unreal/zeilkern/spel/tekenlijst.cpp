@@ -39,6 +39,7 @@ double Doek::blok(double x, double y, double breed, const std::string& t, uint32
 }
 
 double tekst_breed(const std::string& t, double maat) {
+	if (meet_tekst) if (const double gemeten = meet_tekst(t, maat); gemeten >= 0.0) return gemeten;
 	double som = 0.0;
 	for (size_t i = 0; i < t.size(); i++) {
 		unsigned c = static_cast<unsigned char>(t[i]);

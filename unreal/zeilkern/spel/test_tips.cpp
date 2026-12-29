@@ -172,6 +172,22 @@ int test_tips(VletSpel& s) {
 		if (d.soort == MeterDing::LIJN && d.punten.size() == 10 && d.punten[1] < 100.0f) lijnen++;
 	}
 	meld(!woord && vakken == 2 && lijnen == 1, "het vierkantje is getekend, in een klein vak", vakken, lijnen);
+	{      // meet Unreal zijn letters breder dan de tabel, dan groeit het vakje mee
+		const auto rand = [&] {
+			const auto l = meterbeeld(m, v);
+			double vak = 0.0, tekst = 0.0;
+			for (const MeterDing& d : l) {
+				if (d.soort == MeterDing::VAK && d.punten[3] == 50.0f) vak = d.punten[0] + d.punten[2];
+				if (d.tekst == "Aanleggen") tekst = d.punten[0] + tekst_breed(d.tekst, d.maat);
+			}
+			return vak - tekst;
+		};
+		const double tabel = rand();
+		meet_tekst = [](const std::string& t, double maat) { return static_cast<double>(t.size()) * maat; };
+		const double breder = rand();
+		meet_tekst = nullptr;
+		meld(tabel > 12.0 && std::fabs(tabel - breder) < 0.1, "evenveel ruimte rechts in het vakje, ook bij bredere letters", tabel, breder);
+	}
 	zet_pad_soort("");
 	v.controller = false;
 	m.kan_vast = 0;
