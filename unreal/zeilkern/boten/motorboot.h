@@ -75,7 +75,8 @@ public:
 	double klap_ms = 0.0;           // de hardste botsing sinds iemand hem op 0 zette
 	bool iemand = false;            // er loopt iemand op het dek: zonder stuurman drijft hij dan uit in plaats van vast te liggen
 	bool sleept = false;            // er hangt een boot achter
-	Variant sleeplijn = Variant::lijst({});      // wat die lijn trekt: [[plek op de boot, kracht in N]]
+	bool drijft = false;            // hij hangt zelf aan een sleeplijn of drijft nog uit: dan gaat hij niet vanzelf vastliggen als er niemand in zit
+	Variant sleeplijn = Variant::lijst({});      // wat de lijnen trekken: [[plek op de boot, kracht in N]]
 	/// De golven van andere boten onder de romp, als een schuin vlak water; reken() kent alleen die van de wind.
 	struct Golfvlak { double hoog = 0.0; Vector2 helling; };      // m bij het zwaartepunt, en m per m naar het oosten en zuiden
 	Golfvlak golf;

@@ -6,7 +6,7 @@ extends SceneTree
 const MATEN := "res://unreal/LelievletUnreal/Bron/motorboten.json"
 const METING := "res://unreal/zeilkern/boten/motorboten_meting.json"
 const VELDEN := ["massa_kg", "lang", "breed", "statisch", "vermogen", "schroef_eta", "kantel_vrij", "staart", "lucht", "c_zuig", "c_wrijf", "c_schuin", "c_grip",
-	"c_zij", "poot", "golf_lang", "golf_deel", "stil", "vinnen"]
+	"c_zij", "poot", "rem_los", "uitloop", "golf_lang", "golf_deel", "stil", "vinnen"]
 const Avontuur := preload("meet_avontuur.gd")
 
 

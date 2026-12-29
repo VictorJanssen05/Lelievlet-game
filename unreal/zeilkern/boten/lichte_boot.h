@@ -37,12 +37,18 @@ public:
 	double schijn = 0.0, schijn_hoek = GD_PI * 0.5;      // m/s en rad, 0 = van voren, + = van stuurboord
 	double groot_kracht = 160.0, fok_kracht = 0.0, invalshoek = 0.3;
 	double rekenstap = 1.0 / 30.0;             // s
+	bool gestreken = false;                    // de zeilen zijn neer: ze vangen geen wind
+	double romp_kg = 950.0;                    // zonder bemanning
+	int mensen = 3;                            // 0 tot 3
+	/// Een kracht van buiten in de volgende stap() (N, oost en zuid): een sleeplijn of een steiger. voor: m voor het midden waar hij aangrijpt.
+	void duw(const Vector2& kracht, double voor);
 
 private:
 	struct Stand { double s[8]; };             // x y psi phi u v p r
 	struct Druk;                               // alle krachten bij één stand
 	struct Wind { double x, y; };
-	double rest = 0.0, bemanning = 0.0, afduw_n = 0.0;
+	double rest = 0.0, bemanning = 0.0, afduw_n = 0.0, duw_n = 0.0;
+	Vector2 duw_f;                             // naar voren en naar stuurboord
 	int bak_kant = 0;
 	bool gevaren = false;
 	void een_stap(double roer, double groot_max, double fok_max, double zwaard, const Wind& w, const Vector2& wal, const std::vector<Buur>& buren, double dt);

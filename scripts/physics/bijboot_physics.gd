@@ -30,6 +30,8 @@ func _build_points() -> void:
 	c_grip = m["grip"]
 	c_zij = m["zij"]
 	poot = m["poot"]
+	rem_los = 0.0
+	uitloop = 0.0
 	golf_lang = m["wl_lang"]
 	golf_deel = m["golf"]
 	inertia_body = m["traagheid"]

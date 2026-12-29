@@ -31,6 +31,13 @@ double Vaarwater::inzakken(double inhoud, double lang, double diep, double u) {
 	return 2.4 * inhoud / (lang * lang) * fr2 / std::sqrt(1.0 - fr2);
 }
 
+// Zijn romp ligt zes keer zo breed als diep, met een vlakke bodem en ronde kimmen. De formules uit Godot zijn van zeeschepen, die twee tot vier keer zo breed
+// als diep zijn, en remden hem opzij te hard. Aannames, gekozen binnen wat voor zulke vormen gewoon is en gecontroleerd in test_vaargedrag.cpp:
+static constexpr double GLIJ_ROMP = 0.6;            // ronde kim: het water glijdt eronderdoor (een scherpe hoek geeft ruim 1)
+static constexpr double GLIJ_SCHEG = 1.2;           // vlakke plaat onder de romp
+static constexpr double DRAAI = 1.7;                // zijn kiel en scheg lopen bijna over de hele lengte en remmen het draaien: daardoor ligt zijn draaipunt ver naar voren
+static constexpr double WIND_OPZIJ = 1.1;           // hoekige roef en stuurhut (een gladde opbouw 0,9)
+
 void Vaarwater::schip(WachtschipPhysics& b) {
 	const Variant& v = b.vorm;
 	if (!v.has("massa")) return;
@@ -38,6 +45,10 @@ void Vaarwater::schip(WachtschipPhysics& b) {
 	b.massa = getal(v["massa"]);
 	b.schroef_d = getal(v["prop_d"]);
 	b.keerkoppeling = KEERKOPPELING;
+	b.glij_romp = GLIJ_ROMP;
+	b.glij_scheg = GLIJ_SCHEG;
+	b.draai_deel = DRAAI;
+	b.wind_opzij = WIND_OPZIJ;
 	// rollen uit de vorm: hoe hoog het metacentrum boven het zwaartepunt ligt
 	const double t = getal(v["draft_body"]), br = getal(v["bwl"]), cb = getal(v["cb"]), cw = minf(0.55 + 0.45 * cb, 1.0);
 	const double gm = t * (5.0 / 6.0 - cb / (3.0 * cw)) + cw * cw * br * br / (12.0 * t * cb) - KG, straal = 0.38 * br;

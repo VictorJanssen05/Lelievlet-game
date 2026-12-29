@@ -5,6 +5,7 @@
 #include "../wedstrijd/uitwijken.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "slepen.h"
 #include "sluisgast.h"
 #include "voorkeuren.h"
 
@@ -16,6 +17,7 @@ static constexpr double HALF_LANG = 2.75, HALF_BREED = 0.90;      // m, een vlet
 static constexpr double HINDER = 20.0, KIJK = 0.1;                // m, en s tussen twee keer kijken
 static constexpr double BLIJFT = 6.0, NABOTSEN = 10.0;            // s: zo lang staat een oordeel er, en zo lang hoort een tik nog bij dezelfde botsing
 static constexpr double RAAK = 1.9;                               // m tussen de kielen
+static constexpr double HIJSTIJD = 5.0;                           // s
 static constexpr int PUNTEN = 6;                                  // van een rondje
 
 /// Midden, halve breedte en halve hoogte van een rondje (m), en of het rechtsom gaat.
@@ -35,9 +37,16 @@ static Rondje pas(Rondje r, const LakeData& plas) {
 	return {r.x, r.z, 30.0, 30.0, r.kant};
 }
 
+std::vector<Vector2> rondvaart(bool op_de_plas, size_t nr, int punten, const LakeData& plas) {
+	const Rondje r = pas((op_de_plas ? OP_DE_PLAS : HARDERHAVEN)[nr], plas);
+	std::vector<Vector2> uit;
+	for (int k = 0; k < punten; k++) uit.push_back({r.x + std::cos(r.kant * GD_TAU * k / punten) * r.rx, r.z + std::sin(r.kant * GD_TAU * k / punten) * r.rz});
+	return uit;
+}
+
 /// Een zeilboot die nog niemand heeft; nooit een schouw.
 int VletSpel::Binnen::Vrij::vrije_boot() const {
-	for (int nr = boten::GAST; b.ligplaatsen->kan() && nr < boten::GAST + boten::GASTEN; nr++) {
+	for (int nr = boten::GAST; b.ligplaatsen->kan() && b.ligplaatsen->plas() && nr < boten::GAST + boten::GASTEN; nr++) {
 		bool bezet = nr == b.gast->vloot;
 		for (const Boot& a : boten) bezet |= a.vloot == nr;
 		if (!bezet) return nr;
@@ -52,10 +61,7 @@ int VletSpel::Binnen::Vrij::vrije_boot() const {
 }
 
 void VletSpel::Binnen::Vrij::erbij() {
-	const size_t n = boten.size();
-	const Rondje r = pas((b.vloot == &boten::DE_PLAS ? OP_DE_PLAS : HARDERHAVEN)[n], b.plas);
-	std::vector<Vector2> route;
-	for (int k = 0; k < PUNTEN; k++) route.push_back({r.x + std::cos(r.kant * GD_TAU * k / PUNTEN) * r.rx, r.z + std::sin(r.kant * GD_TAU * k / PUNTEN) * r.rz});
+	std::vector<Vector2> route = rondvaart(b.vloot == &boten::DE_PLAS, boten.size(), PUNTEN, b.plas);
 	size_t ver = 0;      // hij begint zo ver mogelijk van de speler: je ziet hem niet verschijnen
 	for (size_t k = 1; k < route.size(); k++) if (route[k].distance_to(b.mijn_plek()) > route[ver].distance_to(b.mijn_plek())) ver = k;
 	std::rotate(route.begin(), route.begin() + static_cast<std::ptrdiff_t>((ver + 1) % route.size()), route.end());
@@ -128,6 +134,11 @@ void VletSpel::Binnen::Vrij::kijk() {
 	const std::vector<Vaartuig> anderen = vaartuigen();
 	std::vector<Vaartuig> alle = anderen;
 	alle.push_back(ik);
+	if (const int h = b.slepen->hulp.doet != Slepen::Hulp::WEG ? b.slepen->hulp.motor : -1; h >= 0) {      // voor de sleepboot van de computer wijken ze ook
+		const Motorplek& m = b.motorboten[static_cast<size_t>(h)];
+		const Vector3 p = m.boot->plek(), v = m.boot->snelheid();
+		alle.push_back({m.naam, Vector2(p.x, p.z), Vector2(v.x, v.z), GD_PI * 0.5 - m.boot->koers(), Vaartuig::MOTOR, m.voor - m.achter});
+	}
 	const Vector2 wind = b.env.wind_vec();
 	std::vector<double> sturen;
 	for (const Boot& a : boten) sturen.push_back(a.schipper.stuurt);
@@ -170,10 +181,25 @@ void VletSpel::Binnen::Vrij::stap() {
 	for (size_t i = 0; i < boten.size(); i++) {
 		std::vector<boten::Buur> anderen = alle;
 		anderen.erase(anderen.begin() + static_cast<std::ptrdiff_t>(eerst + i));
-		boten[i].schipper.stap(b.env, &b.plas, anderen, STAP);
+		sleep_of_zeil(static_cast<int>(i), anderen);
 		boten[i].vorig = boten[i].nieuw;
 		boten[i].nieuw = stand_van(boten[i].schipper);
 	}
+}
+
+/// Hangt hij achter een motorboot, dan zijn de zeilen neer en stuurt hij erachteraan; anders zeilt hij zijn rondje.
+void VletSpel::Binnen::Vrij::sleep_of_zeil(int i, const std::vector<boten::Buur>& anderen) {
+	Boot& a = boten[static_cast<size_t>(i)];
+	boten::Schipper& s = a.schipper;
+	const int id = Slepen::VRIJ + i;
+	const bool hangt = b.slepen->achter_wie(id) >= 0, neer = hangt || a.strijkt > 0.0;
+	a.strijkt = maxf(0.0, a.strijkt - STAP);
+	a.hijs = move_toward(a.hijs, neer ? 0.0 : 1.0, STAP / HIJSTIJD);
+	s.boot.gestreken = a.hijs < 0.5;
+	if (!s.boot.gestreken) return s.stap(b.env, &b.plas, anderen, STAP);
+	b.slepen->volg(id, s.boot, s.stand.roer, STAP);
+	s.stand.zwaard = hangt ? 0.3 : 1.0;
+	s.boot.stap(s.stand, b.env, &b.plas, anderen, STAP);
 }
 
 void VletSpel::Binnen::Vrij::hinder(const Vector2& bij, Variant& uit) const {
@@ -192,7 +218,7 @@ void VletSpel::Binnen::Vrij::maak(std::vector<AndereBoot>& uit, double t, double
 		uit[i].bemand = true;
 		uit[i].scouts = 3;
 		const BootStand s = meng(boten[i].vorig, boten[i].nieuw, t);
-		b.maak_ander(uit[i], s, b.tuigen[0], {});
+		b.maak_ander(uit[i], s, b.tuigen[0], {{boten[i].hijs, boten[i].hijs}});
 		b.stuur_ander(uit[i], s.roer, dt);
 	}
 }

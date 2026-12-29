@@ -57,7 +57,7 @@ Melding Kiezer::tip() const {
 }
 
 Melding Kiezer::vast() const {
-	if (!m.sleper.empty()) return een(VASTMAKEN, "L3", "Sleep los");
+	if (!m.sleper.empty()) return m.hulp.empty() ? een(VASTMAKEN, "L3", "Sleep los") : Melding{m.hulp, {}};
 	if (m.vast == 0) return {};
 	Melding w = een(VASTMAKEN, m.vast == 2 ? "X" : "L3", m.vast == 3 ? "Anker ophalen" : "Losgooien");
 	if (m.kan_uit && !v.les && !(v.controller && m.vast == 2)) w.knopjes.push_back(knop(IN_UIT, "X", "Uitstappen"));
@@ -106,6 +106,8 @@ Melding Kiezer::vlet() const {
 	if (vrij && (!m.sluis.empty() || !m.brug.empty()) && !(m.zeiltip == ZeilTip::WRIKT_TEGEN && m.sluis.empty())) return sluis("X");
 	if (w = vast(); !w.leeg()) return w;
 	if (vrij || in_wind) if (w = m.zeiltip == ZeilTip::TE_LOS || m.zeiltip == ZeilTip::TE_STRAK ? Melding() : tip(); !w.leeg()) return w;
+	if (!m.hulp.empty()) return {m.hulp, {}};
+	if (vrij && m.kan_haken) return een(VASTMAKEN, "L3", "Achter de " + m.haak_wie + " hangen");
 	if (m.fok_bak) return een(FOK_OVER, "A", "Fok over");
 	if (!vrij) return {};
 	if (!m.ponton.empty()) w.knopjes.push_back(knop(OEFENEN, "L3", "Oefenen"));
@@ -135,7 +137,7 @@ Melding Kiezer::motorboot() const {
 		if (ligt && w.knopjes.size() < 2) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
 		return w;
 	}
-	if (!m.sleper.empty()) return een(VASTMAKEN, "B", "Sleep los");
+	if (!m.sleper.empty() && !ligt) return een(VASTMAKEN, "B", "Sleep los");
 	Melding w;
 	if (ligt) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
 	else if (m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", "Boot slepen"));
@@ -154,6 +156,7 @@ Melding Kiezer::wal() const {
 		return w;
 	}
 	if (!m.bolder.empty()) return een(VASTMAKEN, "LB", m.bolder);
+	if (!m.dek_sleep.empty()) return een(VASTMAKEN, "LB", m.dek_sleep);
 	if (const Melding w = helling(); !w.leeg()) return w;
 	if (m.zwemt) return {"Zwem naar de kant of je boot", {}};
 	return sluis("LB");

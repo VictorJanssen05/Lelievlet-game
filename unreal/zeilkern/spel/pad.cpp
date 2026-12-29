@@ -10,14 +10,15 @@ namespace vletspel {
 namespace {
 constexpr double WIEL_NA = 0.2;            // s: L3 korter indrukken is een tik (vanzelf uitzitten), langer is het actiewiel
 constexpr double WIJS_RAND = 0.45;         // zo ver moet de stick uit het midden om iets aan te wijzen
+constexpr double STUUR_EXPO = 4.5;        // hoe krom het sturen is; in Godot 3, maar Victor vond dat het roer dan te snel omsloeg
 constexpr double TAU = 6.283185307179586;
 
-/// Sturen: rond het midden fijn, vol roer pas helemaal opzij.
+/// Sturen: rond het midden fijn (halverwege 8% roer, op driekwart 33%), vol roer pas helemaal opzij.
 double stuurkromme(double x) {
 	const double a = std::fabs(x);
 	if (a <= 0.12) return 0.0;
 	const double r = std::fmin((a - 0.12) / 0.83, 1.0);
-	return std::copysign((std::exp(3.0 * r) - 1.0) / (std::exp(3.0) - 1.0), x);
+	return std::copysign((std::exp(STUUR_EXPO * r) - 1.0) / (std::exp(STUUR_EXPO) - 1.0), x);
 }
 
 double trigger(double v) { return v < 0.06 ? 0.0 : std::fmin((v - 0.06) / 0.90, 1.0); }
@@ -164,7 +165,7 @@ void Pad::motorboot(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit
 	if (open) return;
 	const bool hendel = m.motor_soort != "rib";      // daar blijft het gas staan, en is LB neutraal
 	in.motortrim += (nu.knop[PAD_RB] && !hendel ? 1.0 : 0.0) - (nu.knop[PAD_LB] ? 1.0 : 0.0);
-	if (tik(nu, PAD_B) && hendel) in.vastmaken = true;      // de sleeplijn
+	if (tik(nu, PAD_B)) in.vastmaken = true;      // de sleeplijn
 	if (nu.knop[PAD_A]) uit.hoorn = true;
 	if (tik(nu, PAD_X)) in.in_uit = true;
 }

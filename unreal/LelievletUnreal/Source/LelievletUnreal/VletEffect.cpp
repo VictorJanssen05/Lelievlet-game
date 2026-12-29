@@ -91,7 +91,9 @@ void AVletPawn::TekenEffecten()
 	for (int32 Nr = 0; !Zonder(TEXT("boten")) && Nr < Effecten.Liggers.Num(); Nr++)
 	{
 		AActor* Vlet = Effecten.Liggers[Nr];
-		if (Vlet && FVector::Dist2D(Oog, Vlet->GetActorLocation()) < 16000.0) ZetAlsTeZien(Vlet->GetRootComponent(), Omzetten(Spel->liggers()[Nr]), Oog);
+		const bool bWeg = !Spel->liggers()[Nr].zichtbaar;      // in Harderhaven liggen de echte Bootjes op zijn plek (VletSteiger.cpp)
+		if (Vlet && Vlet->IsHidden() != bWeg) Vlet->SetActorHiddenInGame(bWeg);
+		if (Vlet && !bWeg && FVector::Dist2D(Oog, Vlet->GetActorLocation()) < 16000.0) ZetAlsTeZien(Vlet->GetRootComponent(), Omzetten(Spel->liggers()[Nr]), Oog);
 	}
 
 	// de molens: van voren (het noorden) gezien linksom, bij windkracht 4 ongeveer 15 keer per minuut rond

@@ -22,7 +22,7 @@ int test_harderhaven(const std::string& spel) {
 		std::printf("[FOUT] Harderhaven niet gelezen: %s\n", fout.c_str());
 		return 1;
 	}
-	const Startplek& begin = STARTPLEKKEN[2];
+	const Startplek& begin = STARTPLEKKEN[PLEK_HARDERHAVEN];
 	const Punt p = s.boot().plek;
 	meld(std::hypot(p.x - begin.x, p.z - begin.z) < 12.0, "het begin is op de startplek (m ernaast)", std::hypot(p.x - begin.x, p.z - begin.z), 0.0);
 	meld(s.vloot().aantal == 12 && std::string(s.vloot()[s.boot_nr()].naam) == "Bootje Rood", "je begint in Bootje Rood", s.boot_nr(), s.vloot().aantal);

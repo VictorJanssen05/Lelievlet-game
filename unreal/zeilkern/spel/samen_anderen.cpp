@@ -80,7 +80,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, const Tuig& t) const {
 	uit.sleeplijn.clear();
 	const int nr = a.toen.sleper;
-	if (nr < 0 || nr >= static_cast<int>(b.motorboten.size()) || !b.motorboten[nr].sleept) return;
+	if (nr < 0 || nr >= static_cast<int>(b.motorboten.size())) return;
 	const Motorplek& m = b.motorboten[nr];
 	boten::Motorboot::Stand s = m.boot->los();
 	if (a.toen.motor == nr) {      // op hetzelfde moment als zijn vlet

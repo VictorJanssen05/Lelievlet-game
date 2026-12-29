@@ -88,7 +88,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	int vloot_nr(const net::Speler& s) const;      // waarin hij vaart: bij een wedstrijd is dat altijd een vlet, net als bij hemzelf
 	void maak_boten(std::vector<AndereBoot>& uit, double dt);
 	void hinder(const Vector2& bij, Variant& uit) const;
-	bool plek_vrij(const Vector2& p) const;
+	bool plek_vrij(const Vector2& p) const; Vector2 naast(const Vector2& s, double koers, int over) const;
 	/// Mag ik in deze motorboot? Vraagt hem aan de server; blijkt hij net bezet, dan sta je weer waar je stond.
 	bool vraag_motor(int nr);
 	/// De RIB die je kunt oproepen: liefst een die nergens in gebruik is. -1 als iedereen er al een heeft.
@@ -131,6 +131,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void race_stap(bool klap);
 	void race_opnieuw();
 
+	void meld(const std::string& zin) { melding = zin; }
 private:
 	double begonnen = 0.0, beeld_nu = 0.0, wind_was = 0.0, kracht_was = 4.0;
 	int boot_was = 0, wind_gezien = 0, motor_gezien = 0, sluis_gezien = 0, spelers_gezien = 0;

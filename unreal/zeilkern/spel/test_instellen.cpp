@@ -65,6 +65,18 @@ int test_instellen(VletSpel& s) {
 	kijk(std::fabs(x - 1.5) < 1e-9 && std::fabs(y + 1.5) < 1e-9, "rondkijken sneller en omgedraaid");
 	lees_instellingen("");
 
+	const bool gewoon = beeldhoek(0.0) == 75.0 && beeldhoek(16.0) == 95.0 && voorkeur_tekst(BEELDHOEK) == "75°";
+	stap_voorkeur(BEELDHOEK, 1);
+	const std::string hoek = instel_regel();
+	lees_instellingen("");
+	lees_instellingen(hoek);
+	kijk(gewoon && beeldhoek(0.0) == 80.0, "de beeldhoek gaat per 5 graden en blijft bewaard");
+	zet_voorkeur(BEELDHOEK, 500.0);
+	const bool ruim = beeldhoek(0.0) == 110.0 && beeldhoek(21.0) == 120.0;
+	lees_instellingen("beeldhoek=0");
+	kijk(ruim && beeldhoek(0.0) == 60.0, "de beeldhoek blijft tussen 60 en 110, ook in de RIB hooguit 120");
+	lees_instellingen("");
+
 	ToetsHulp h;
 	kijk(!h.volg(1.0, 0, false) && h.volg(0.1, 0, true), "standaard staan de toetsen niet in beeld, met H wel");
 	h = ToetsHulp();
@@ -97,6 +109,11 @@ int test_instellen(VletSpel& s) {
 	kijk(!s.vraagt_toets() && s.instellen() && toets_van(FOK_OVER) == "T", "Escape laat het zoals het was");
 	klik("Standaard toetsen terug");
 	kijk(toets_van(FOK_OVER) == "F", "standaard terug");
+	klik("Sturen en kijken");
+	klik("75°", 150.0);      // de tekst staat boven het midden van de schuif: helemaal rechts
+	kijk(wil(BEELDHOEK) == 110.0, "de beeldhoek met de schuif");
+	klik("Standaard terugzetten");
+	kijk(wil(BEELDHOEK) == 75.0, "en weer standaard");
 	klik("Geluid");
 	klik("100%", -100.0);      // de tekst boven de laatste schuif: botsen
 	kijk(wil(VOL_EFFECT) < 0.4 && wil(VOL_ALLES) == 1.0, "klikken in een schuif");
