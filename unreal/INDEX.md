@@ -228,6 +228,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen: vletten van de computer en boten van de steiger aan de lijn | `spel/sleep_zwerf.cpp` | `volg`, `hinder`, `stap_zwervers` |
 | Slepen: de sleepboot van de computer die jou sleept, en zijn weg | `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp` | `roep_hulp`, `volg_route`, `vaarweg` |
 | Slepen bij samen zeilen: wie rekent welke boot uit, de lijnen van anderen | `spel/samen_sleep.cpp` | `neem_over`, `volg_lijnen`, `zet_schaduw` |
+| Langszij: de Baldur maakt met drie lijnen naast een ander schip vast; vast en los, wat de lijnen trekken, landvasten los bij gas | `spel/langszij.cpp`, `spel/langszij.h` | `maak_vast`, `los`, `wissel`, `trek`, `vaar_weg`; test `spel/test_langszij.cpp` |
+| Langszij: naast welk schip dat kan, en waar de drie lijnen vastzitten | `spel/langszij_waar.cpp` | `zoek`, `past`, `maak`, `OGEN`, `BOORD` |
+| Langszij: hoe hard een lijn trekt en hoe hij wordt ingehaald | `boten/zijlijnen.cpp`, `boten/zijlijnen.h` | `leg`, `stap` |
+| Langszij bij samen zeilen: de schim van een schip dat een ander uitrekent, en hoe hard er geduwd wordt | `spel/samen_langszij.cpp`; de server in `net/server_boten.cpp` | `volg_server`, `volg_schim`, `neem_duw`, `doe_langs`, `maat`; test `spel/test_samen_langszij.cpp` |
 | Landvasten van de Avontuur bij samen zeilen: wat wie op het dek staat gooit, naar wie stuurt | `spel/samen_tros.cpp` (berichten: `net/afspraken_boten.cpp`, `Tros` en `LijnStaat`) | `lijnen_van`, `volg_trossen`, `neem_lijnen` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
 | Lijnen blijven achter een paal haken en liggen er omheen: sleep, landvasten van de Avontuur, neus aan een paal | `boten/omleiding.cpp`, `boten/omleiding.h`; de palen in `spel/vlet_inlezen.cpp` | `volg`, `haak`, `laat_los`, `punten`, `Palen`; test `spel/test_omleiding.cpp` |

@@ -146,7 +146,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
-	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen; struct Voordek; std::unique_ptr<Voordek> voordek;      // met een tros op het dek van de Avontuur (voordek.h); wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h)
+	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen; struct Langszij; std::unique_ptr<Langszij> langszij; struct Voordek; std::unique_ptr<Voordek> voordek;      // met een tros op het dek van de Avontuur (voordek.h); wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h); de Baldur langszij een ander schip (langszij.h)
 	Binnen();
 	~Binnen();
 	Uitleg uitleg;
