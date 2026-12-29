@@ -76,8 +76,9 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_schade.cpp`: legt klappen, krassen, deuken en klussen naast Godot, met de metingen van `gereedschap/meet_schade.gd`
 - `spel/test_eigen.cpp`: de test van dit alles, met de metingen van `gereedschap/naamplaat.gd`
 - `spel/helling.h`: de helling en de botenloods in het spel
-- klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_waar.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
+- klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_waar.cpp`, `spel/klus_hulp.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
 - `spel/test_klus.cpp`, met de speler in `spel/test_klusser.h`: knapt een plek, een deuk, het vuil en de giek op, van spullen pakken tot bewaren
+- `spel/test_klus_hulp.cpp`: één lakplek, één deuk en één plek op de giek zelf doen, en de leiding de rest laten doen
 - `spel/test_bemanning.cpp`, `spel/test_bemanning.h`: handen blijven vast, niemand schokt, iedereen kijkt rond
 - `spel/test_overstap.cpp`: vier mensen gaan overstag in de vlet en de schouw; niemand schokt, raakt de giek of de mast, of laat de helmstok te lang los
 - `spel/test_gewicht.cpp`: de knoppen voor het gewicht laten de bemanning in het spel echt verzitten

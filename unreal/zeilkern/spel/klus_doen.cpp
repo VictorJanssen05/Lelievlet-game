@@ -27,6 +27,7 @@ void VletSpel::Binnen::Klus::toetsen() {
 	if (in.kies >= 0 && in.kies < SPULLEN) kies(in.kies);
 	if (in.volgende != 0) volgende(in.volgende);
 	if (in.draai) draai_om();
+	if (in.hulp) roep_leiding();
 }
 
 void VletSpel::Binnen::Klus::pak() {
@@ -140,7 +141,12 @@ void VletSpel::Binnen::Klus::doe_plek(double dt) {
 	case SPOELEN: tip(k.hout() ? "Mooi glad! Neem het stof af met een natte spons." : "Ontvet. Spoel de ammonia eraf met schoon water.", 3.5); break;
 	case DROGEN: tip(std::string("Schoon! Even laten drogen voordat je ") + (k.hout() ? "lakt." : "verft."), 3.5); break;
 	case VERVEN: tip("De grondverf zit erop. Nu de kleur eroverheen.", 3.5); break;
-	case KLAAR: tip(schade()->open_plekken() > 0 ? "Zo goed als nieuw!" : "Alles gerepareerd. " + wie() + " is weer als nieuw!", 5.0); break;
+	case KLAAR: {
+		if (!k.d.gaaf) zelf_klaar(KlusHulp::LAKWERK);
+		const bool alles = over_tekst().empty();
+		tip(alles ? "Alles gerepareerd. " + wie() + " is weer als nieuw!" : "Zo goed als nieuw!", alles ? 5.0 : 2.0);
+		break;
+	}
 	default: break;
 	}
 	bewaar();
@@ -176,6 +182,7 @@ bool VletSpel::Binnen::Klus::doe_deuk(double dt) {
 	case BootSchade::KOUD: tip("Het staal is te koud en geeft niet mee. Eerst heet stoken met de gasbrander."); break;
 	case BootSchade::DEUK_ERUIT:
 		ting(true);
+		zelf_klaar(KlusHulp::DEUKEN);
 		tip("Deuk eruit! De verf is verbrand: nu schuren, schoonmaken, gronden en verven.", 5.0);
 		break;
 	case BootSchade::GEEN_DEUK:
@@ -241,9 +248,10 @@ void VletSpel::Binnen::Klus::zet_stand() {
 		s.uitleg = mag();
 		return;
 	}
-	const int over = schade()->open_plekken();
-	if (over == 0) s.uitleg = wie() + " is gaaf. Je kunt wel elk stuk opschuren en opnieuw " + (is_hout() ? "lakken" : "verven");
-	else s.uitleg = wie() + ": nog " + std::to_string(over) + (over == 1 ? " plek" : " plekken") + " te repareren";
+	if (s.tip.empty()) s.aanbod = aanbod_tekst();
+	week_stand(s);
+	s.uitleg = over_tekst();
+	if (s.uitleg.empty()) s.uitleg = wie() + " is gaaf. Je kunt wel elk stuk opschuren en opnieuw " + (is_hout() ? "lakken" : "verven");
 	if (vuil() > 0.05) s.uitleg += ". Hij is ook vuil: was hem met de spons";
 }
 
