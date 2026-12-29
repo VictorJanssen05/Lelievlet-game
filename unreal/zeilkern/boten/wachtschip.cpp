@@ -5,7 +5,6 @@ namespace boten {
 
 static constexpr double HENDEL = 0.55;      // per s
 static constexpr double UIT = Vaarwater::ROER_SNEL / WachtschipPhysics::RUDDER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
-static constexpr double TERUG = 0.27;      // per s: laat je het stuur los, dan loopt het in hooguit 4 s terug naar het midden
 static constexpr double HUT_TIJD = 8.0;                 // s om de stuurhut te strijken of op te zetten
 
 static constexpr double PUNT_OM = 0.5;                  // m tussen de punten langs de romp waarmee hij de oever voelt
@@ -90,13 +89,12 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	if (bemand) {
 		boot.lever = clampf(gas_nu + clampf(in.gas, -1.0, 1.0) * HENDEL * STAP, -1.0, 1.0);
 		if (in.neutraal || (gas_nu != 0.0 && signf(gas_nu) != signf(boot.lever))) boot.lever = 0.0;      // hij klikt in het midden
-		// Het roer gaat naar waar je stuurt en stopt daar. Terug naar het midden gaat rustig, tegensturen op volle snelheid.
-		const double doel = clampf(in.stuur, -1.0, 1.0), nu = boot.rudder_cmd;
-		const bool terug = doel * nu >= 0.0 && absf(doel) < absf(nu);
-		boot.rudder_cmd = move_toward(nu, doel, (terug ? TERUG : UIT) * STAP);
+		// Sturen draait het roer, loslaten laat het staan waar het staat (Victor, 2026-12-29). De stick bepaalt hoe snel het draait.
+		const double nu = boot.rudder_cmd;
+		boot.rudder_cmd = std::isnan(in.roer_naar) ? clampf(nu + clampf(in.stuur, -1.0, 1.0) * UIT * STAP, -1.0, 1.0) : move_toward(nu, clampf(in.roer_naar, -1.0, 1.0), UIT * STAP);
 		if (!boot.running) boot.start_engine();
 	} else {
-		boot.lever = boot.rudder_cmd = 0.0;
+		boot.lever = 0.0;      // het roer blijft staan
 		boot.stop_engine();
 	}
 	hut = move_toward(hut, hut_doel, STAP / HUT_TIJD);

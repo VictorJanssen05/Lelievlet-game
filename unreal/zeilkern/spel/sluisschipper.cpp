@@ -106,7 +106,7 @@ Invoer SluisSchipper::vaar(const VletSpel& s, double dt, double v, double koers,
 	const bool door = (b->lijnen ? b->gelegen : s.sluisdeuren()[b->heen ? 0 : 1].groen) || tot < -3.0;
 	const double hard = door ? (std::fabs(tot) < 70.0 ? KRUIP : VAART) : std::fmin(tot > 70.0 ? VAART : KRUIP, std::fmax(-0.3, tot * 0.06));
 	Invoer in;
-	in.roer = tussen((3.0 * fout - 9.0 * draai) / 35.0, -1.0, 1.0);
+	in.roer_naar = tussen((3.0 * fout - 9.0 * draai) / 35.0, -1.0, 1.0);
 	const double wil = tussen((hard - v) * 1.6 + hard * 0.12, -0.8, 0.8);
 	in.gas = tussen((wil - s.meters().gas) * 8.0, -1.0, 1.0);
 	if (std::fabs(wil) < 0.06) in.motortrim = -1.0;

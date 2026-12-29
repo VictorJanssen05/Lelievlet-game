@@ -189,6 +189,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	laat_vlet_los();
 	motor_in.gas = in.gas;
 	motor_in.stuur = in.roer + in.stick;
+	motor_in.roer_naar = in.roer_naar;
 	motor_in.trim = in.motortrim;
 	motor_in.trim_naar = in.motortrim_naar;
 	motor_in.turbo = wil_aan(ONTWIKKEL) && wil_aan(RIB_TURBO) && !samen->doet_mee();

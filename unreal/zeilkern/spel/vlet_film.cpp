@@ -85,6 +85,7 @@ const boten::MotorInvoer* Film::stuur(const std::string& sleutel, const boten::M
 		}
 		m.in.gas = clampf((m.hendel - boot.gas()) * 8.0, -1.0, 1.0);
 		m.in.stuur = clampf((m.boeien.empty() ? 1.5 : 1.2) * bocht, -0.6, 0.6);
+		m.in.roer_naar = m.in.stuur;
 		return &m.in;
 	}
 	return nullptr;

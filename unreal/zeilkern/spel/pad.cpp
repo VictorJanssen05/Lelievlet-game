@@ -9,16 +9,17 @@ namespace vletspel {
 
 namespace {
 constexpr double WIEL_NA = 0.2;            // s: L3 korter indrukken is een tik (vanzelf uitzitten), langer is het actiewiel
+constexpr double SCHIP_EXPO = 1.5;         // op de Avontuur zegt de stick hoe snel het roer draait: halverwege ruim een kwart
 constexpr double WIJS_RAND = 0.45;         // zo ver moet de stick uit het midden om iets aan te wijzen
 constexpr double STUUR_EXPO = 4.5;        // hoe krom het sturen is; in Godot 3, maar Victor vond dat het roer dan te snel omsloeg
 constexpr double TAU = 6.283185307179586;
 
 /// Sturen: rond het midden fijn (halverwege 8% roer, op driekwart 33%), vol roer pas helemaal opzij.
-double stuurkromme(double x) {
+double stuurkromme(double x, double krom = STUUR_EXPO) {
 	const double a = std::fabs(x);
 	if (a <= 0.12) return 0.0;
 	const double r = std::fmin((a - 0.12) / 0.83, 1.0);
-	return std::copysign((std::exp(STUUR_EXPO * r) - 1.0) / (std::exp(STUUR_EXPO) - 1.0), x);
+	return std::copysign((std::exp(krom * r) - 1.0) / (std::exp(krom) - 1.0), x);
 }
 
 double trigger(double v) { return v < 0.06 ? 0.0 : std::fmin((v - 0.06) / 0.90, 1.0); }
@@ -161,7 +162,7 @@ void Pad::varen(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit) {
 }
 
 void Pad::motorboot(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit) {
-	in.stick = stuurkromme(nu.lx);
+	in.stick = stuurkromme(nu.lx, m.op_schip ? SCHIP_EXPO : STUUR_EXPO);
 	in.gas += trigger(nu.rt) - trigger(nu.lt);
 	if (open) return;
 	const bool hendel = m.motor_soort != "rib";      // daar blijft het gas staan, en is LB neutraal
