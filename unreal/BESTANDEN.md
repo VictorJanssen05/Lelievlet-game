@@ -298,6 +298,7 @@ Uit open kaarten: gemeentekaart (BGT), hoogtes (AHN) en luchtfoto. Eerst `tools/
 - `gevelkleur.py`: gebouwen langs de vaarroute die op de luchtfoto een andere kleur hebben; na `gevels.py`, voor `route_ramen.py`
 - `route_ramen.py`: `Bron/sier_route.bin` en ramen in grote blinde muren van `route_<n>.glb`; na `gevelkleur.py`, voor `achterland.py`
 - `ruiten.py`: zet op de ruiten van `Bron/sier_*.glb` waar je bent en hoe groot de ruit is; na `export.gd`
+- `wilde_oever.py`: gras, bloemen, riet en struiken op stukken oever van de plas die kaal bleven, zoals kleine eilandjes in het park; na `waterkant.py` en `beschoeiing.py`, voor `plint.py` en `nalopen.py`
 - `plint.py`: trekt de muren van huizen die boven de grond zweven door tot in de grond, op beide kaarten; na `gevels.py`, `route_ramen.py` en alles wat grond maakt, vlak voor `nalopen.py`
 - `nalopen.py`: haalt fouten eruit in alles wat op de grond staat (zwevende bomen, bomen in een vijver of door een brug, lantaarns onder een brug), op beide kaarten; als allerlaatste draaien, na alles wat grond, planten of straatspullen maakt
 - `bomen_droog.py`: bomen langs de vaarroute die met hun stam in het water stonden, in `scene.json`; na `export.gd` en `sluis.py`
