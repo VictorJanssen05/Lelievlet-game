@@ -123,7 +123,7 @@ void VletSpel::Binnen::Slepen::vaar_hulp(double koers, double hard) {
 	hulp.som = clampf(hulp.som + (hard - vooruit) * 0.08 * STAP, 0.0, 1.0);
 	const double hendel = clampf(hulp.som + (hard - vooruit) * (hard < vooruit ? 0.35 : 0.10), -0.6, 1.0), stuur = clampf(wrapf(koers - nu, -GD_PI, GD_PI) * 1.8 - draait * 1.5, -1.0, 1.0);
 	hulp.in.gas = m.sleutel == "rib" ? hendel : clampf((hendel - m.boot->gas()) * 6.0, -1.0, 1.0);
-	hulp.in.stuur = vooruit < -0.15 ? -stuur : stuur;
+	hulp.in.stuur = hulp.in.roer_naar = vooruit < -0.15 ? -stuur : stuur;
 }
 
 void VletSpel::Binnen::Slepen::volg_route(double hard) {

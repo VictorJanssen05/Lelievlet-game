@@ -16,6 +16,7 @@ using namespace zeil;
 /// Wat de schipper doet, alles -1..1 en vastgehouden.
 struct MotorInvoer {
 	double gas = 0.0, stuur = 0.0, trim = 0.0;      // achteruit .. vooruit, bakboord .. stuurboord, motor naar binnen .. naar buiten
+	double roer_naar = NAN;                         // alleen de Avontuur: breng het roer naar deze stand, voor wie zelf rekent (film, slepen, sluis); anders draait stuur eraan
 	double trim_naar = -1.0;                        // de motor meteen op deze stand, 0..1; -1 = laten staan
 	bool turbo = false;                             // ontwikkelmodus: de RIB met 100 pk
 	bool neutraal = false;                          // de gashendel in het midden (boten waar hij blijft staan)
