@@ -204,6 +204,10 @@ std::string Wachtschip::wissel_lijn(int i, const Ligging& waar) {
 std::string Wachtschip::leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder) {
 	if (i < 0 || i >= static_cast<int>(trossen.lijnen.size())) return "";
 	trossen.leg_om(i, wal, straal, sluis, bolder, boot);
+	return zin_om(i, sluis);
+}
+
+std::string Wachtschip::zin_om(int i, bool sluis) const {
 	std::string naam = trossen.lijnen[static_cast<size_t>(i)].naam;
 	naam[0] = static_cast<char>(naam[0] - 'a' + 'A');
 	return naam + (sluis ? " om de bolder" : " om de paal");

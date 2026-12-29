@@ -72,6 +72,7 @@ public:
 	virtual bool slaat_om() const { return false; }
 	virtual double vliegt_s() const { return 0.0; }
 	virtual const RibPhysics* romp() const { return nullptr; }      // voor de spetters; niets bij een schip
+	virtual const Wachtschip* wachtschip() const { return nullptr; }
 	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
 	virtual double draait() const = 0;              // rad/s, + = naar stuurboord
 	virtual Massa massa() const = 0;
