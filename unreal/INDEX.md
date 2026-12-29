@@ -236,7 +236,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
 | Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
 | Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
-| Verlijeren van de motorboten: lateraalpunt, windpunt, scheg en loefbijter, wind | `boten/zijvlak.cpp`; maten meten: `gereedschap/zijvlak.py` | `water`, `wind`, `vinnen`, `lucht` |
+| Verlijeren van de motorboten: lateraalpunt, windpunt, scheg en loefbijter, wind | `boten/zijvlak.h` en `.cpp`; maten meten: `gereedschap/zijvlak.py` | `water`, `wind`, `vinnen`, `lucht` |
 | Avontuur: hoe hard een landvast trekt | `boten/trossen.cpp` | `kracht`, `zet` |
 | Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
 | Anker van de Avontuur: ketting, houden en krabben, lier | `boten/anker.cpp` | `stap`, `boog`, `houdt`, `wissel`, `vier`; test `boten/test_anker.cpp` |

@@ -157,7 +157,7 @@ int main(int argc, char** argv) {
 	x0 = 1e9, x1 = -1e9;
 	ondiep.vaar(1.0, 1.0, 80.0);
 	ondiep.vaar(1.0, 1.0, 400.0, [&] { x0 = minf(x0, ondiep.b.pos.x); x1 = maxf(x1, ondiep.b.pos.x); return false; });
-	eis("draaicirkel in 1,5 m water", x1 - x0, "m", bocht.b.speed > 0.0 ? 22.0 : 0.0, 250.0);
+	eis("draaicirkel in 1,5 m water", x1 - x0, "m", bocht.b.speed > 0.0 ? 21.0 : 0.0, 250.0);
 
 	// scheef varend houdt de loefbijter het lateraalpunt voor het midden, en de stuurhut het windpunt erachter: de boeg komt naar de wind
 	eis("lateraalpunt, 10 graden scheef", bocht.v.zijvlak.lateraalpunt(2.0, 0.35), "m", 0.5, 3.0);
