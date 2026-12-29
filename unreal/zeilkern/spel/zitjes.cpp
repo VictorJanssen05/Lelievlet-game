@@ -20,6 +20,8 @@ const Zitje IN_WHALY[] = {
 const Zitje IN_ANIMAL[] = {
 	{{0.95, 0.277, 0.24}, 0.0, 0.46, -0.046}, {{0.95, 0.277, -0.24}, 0.0, 0.46, -0.046},
 	{{-0.50, 0.234, 0.42}, 0.0, 0.46, -0.046}, {{2.62, 0.308, 0.0}, 180.0, 0.44, -0.046}};
+// in het jeugdbestuursbootje op het voordek, met je gezicht naar de schipper
+const Zitje IN_JEUGD[] = {{{1.05, 0.393, 0.25}, 180.0, 0.42, -0.12}, {{1.05, 0.393, -0.25}, 180.0, 0.42, -0.12}};
 // de bank in de kuip van de Thor loopt achterlangs; met je voeten op het dek
 constexpr double THOR = 0.525, THOR_VLOER = 0.045;
 const Zitje IN_THOR[] = {
@@ -33,6 +35,7 @@ std::span<const Zitje> zitjes(const std::string& s) {
 	if (s == "baldur") return IN_BALDUR;
 	if (s == "whaly") return IN_WHALY;
 	if (s == "animal") return IN_ANIMAL;
+	if (s == "jeugd") return IN_JEUGD;
 	if (s == "thor") return IN_THOR;
 	return {};      // op de Avontuur loop je rond
 }

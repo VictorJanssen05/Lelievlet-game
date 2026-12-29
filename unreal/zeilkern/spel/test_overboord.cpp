@@ -54,7 +54,7 @@ int test_overboord(const std::string& spel) {
 		for (int m = kaart == 0 ? -1 : 0; m < static_cast<int>(s.motorboten().size()); m++) {
 			const std::string naam = m < 0 ? "vlet" : s.motorboten()[static_cast<size_t>(m)].naam, sleutel = m < 0 ? "" : s.motorboten()[static_cast<size_t>(m)].sleutel;
 			if (m >= 0 && (sleutel == "thor" || sleutel == "avontuur" || !s.motorboten()[static_cast<size_t>(m)].zichtbaar)) continue;
-			const double hoog = m < 0 ? 0.50 : sleutel == "rib" ? 0.24 : sleutel == "baldur" ? 0.40 : sleutel == "whaly" ? 0.44 : 0.34, breed = m < 0 ? 0.80 : 0.70, spiegel = m < 0 ? -2.6 : sleutel == "baldur" ? -1.9 : -1.2;
+			const double hoog = m < 0 ? 0.50 : sleutel == "rib" ? 0.24 : sleutel == "baldur" ? 0.40 : sleutel == "whaly" || sleutel == "jeugd" ? 0.44 : 0.34, breed = m < 0 ? 0.80 : 0.70, spiegel = m < 0 ? -2.6 : sleutel == "baldur" ? -1.9 : -1.2;
 			if (m < 0) {
 				s.zet_start(-530.6, -61.6, 335.6);
 				Invoer zeil;

@@ -108,7 +108,7 @@ bool VletSpel::Binnen::uit_motorboot(double& x, double& z, double hoogstens, int
 void VletSpel::Binnen::laat_draaien(Motorplek& m) const {
 	const bool hand = m.sleutel == "rib";      // daar is gas wat je indrukt; bij de andere boten blijft de hendel zelf staan
 	m.door_gas = hand ? motor_in.gas : 0.0;
-	m.door = !m.boot->vast && absf(hand ? motor_in.gas : m.boot->gas()) > DRAAIT;
+	m.door = !m.boot->vast && m.boot->toeren() > 0.0 && absf(hand ? motor_in.gas : m.boot->gas()) > DRAAIT;
 }
 
 void VletSpel::Binnen::uit_motorboot_stappen() {
@@ -210,6 +210,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
 	else if (in.vastmaken) meters.bericht = slepen->wissel(aan_stuur, false);
 	if (in.scouts) mee->wissel();
+	if (in.roeien) wissel_riemen(motorboten[aan_stuur]);
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
 	b.rechtgezet = false;
 }

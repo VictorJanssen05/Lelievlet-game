@@ -8,6 +8,7 @@
 #include <sstream>
 
 #include "bemanning.h"
+#include "riemen.h"
 #include "test_rijder.h"
 
 namespace vletspel {
@@ -65,6 +66,7 @@ int toets_rijder(const std::string& bron) {
 	Lijf mal;
 	if (!houding.lees(lees(bron + "/aan_boord.json"), lees(bron + "/aan_boord.bin")).empty() || !mal.lees(lees(bron + "/te_voet.json"), lees(bron + "/te_voet.bin")).empty()) return 1;
 	mal.lees_gebaren(lees(bron + "/gebaren.json"), lees(bron + "/gebaren.bin"));
+	zet_jeugd_houding(houding, mal);
 	std::vector<Variant> boten;
 	for (const char* waar : {"/motorboot_beeld.json", "/harderhaven/motorboot_beeld.json"}) {
 		const Variant beeld = Variant::lees_json(lees(bron + waar));
@@ -79,7 +81,7 @@ int toets_rijder(const std::string& bron) {
 		const std::string naam = boot["sleutel"].tekst();
 		const auto basis = houding.motor.find(naam);
 		if (basis == houding.motor.end()) continue;
-		const bool stok = naam == "rib" || naam == "whaly" || naam == "animal";
+		const bool stok = naam == "rib" || naam == "whaly" || naam == "animal" || naam == "jeugd";
 		Bemanning m;
 		double schok = 0.0, ernaast = 0.0, geen = 0.0, voet = 0.0, zij = 0.0, veer[2] = {9.0, -9.0}, gegrepen = 0.0, laag = 9.0, spagaat = 0.0, erin = -9.0;
 		std::vector<float> was;

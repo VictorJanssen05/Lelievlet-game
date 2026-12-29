@@ -9,7 +9,7 @@ namespace vletspel {
 
 namespace {
 const char* const WAARDE_NAAM[] = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur",      // boten::Waarde
-	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur", "blok_op", "blok_in", "mast", "want_weg"};      // Beeldwaarde in vlet_binnen.h
+	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur", "blok_op", "blok_in", "mast", "want_weg", "riem_weg", "riem_hoek", "riem_bb", "riem_sb"};      // Beeldwaarde in vlet_binnen.h
 int waarde(const std::string& naam) {
 	int i = 0;
 	for (const char* w : WAARDE_NAAM) {
@@ -107,6 +107,7 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 		std::copy(std::begin(s.w), std::end(s.w), w);
 		if (m.dek) w[boten::W_DEUR] = smoothstep(0.0, 1.0, m.dek->deur[0]);
 		if (m.hut) hut_waarden(m, s.w[boten::W_HUT], w);
+		volg_riemen(i, dt, {s.basis, s.plek}, w);
 		MotorBeeld& uit = motor_beeld[i];
 		uit.boot = houding({s.basis, s.plek});
 		uit.touwen.clear();
@@ -151,6 +152,9 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.gas = b.gas();
 	meters.motor_roer = clampf(b.stand(1.0).w[boten::W_ROER] / b.roer_vol(), -1.0, 1.0);
 	meters.motortrim = b.stand(1.0).w[boten::W_TRIM];
+	const boten::Roeiboot* riemen = motorboten[aan_stuur].boot->roeiboot();
+	meters.kan_roeien = riemen;
+	meters.roeit = riemen && riemen->roeien;
 	meters.motor_vast = b.vast;
 	meters.vliegt_s = b.vliegt_s();
 	meters.planeert = motor_tips.planeert();

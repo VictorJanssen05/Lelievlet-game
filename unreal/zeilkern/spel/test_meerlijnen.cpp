@@ -53,7 +53,7 @@ void teken(const std::string& naam, const MotorBeeld& m, double half, double voo
 	for (double x = -20.0; x <= 20.0; x += 0.25) for (double z = -20.0; z <= 20.0; z += 0.25) if (kaart.droog(b.plek.x + x, b.plek.z + z)) std::fprintf(tekening, "land %f %f\n", b.plek.x + x, b.plek.z + z);
 }
 struct Maat { const char* sleutel; double half, voor, achter; };
-constexpr Maat MATEN[] = {{"rib", 0.78, 1.7, -1.05}, {"baldur", 0.81, 2.3, -1.9}, {"thor", 1.5, 4.0, -3.8}, {"whaly", 0.87, 2.95, -1.4}, {"animal", 0.8, 3.85, -1.2}, {"avontuur", 1.95, 11.5, -11.5}};
+constexpr Maat MATEN[] = {{"rib", 0.78, 1.7, -1.05}, {"baldur", 0.81, 2.3, -1.9}, {"thor", 1.5, 4.0, -3.8}, {"whaly", 0.87, 2.95, -1.4}, {"animal", 0.8, 3.85, -1.2}, {"jeugd", 0.78, 2.2, -1.3}, {"avontuur", 1.95, 11.5, -11.5}};
 const Maat& maat(const std::string& sleutel) { return *std::find_if(std::begin(MATEN), std::end(MATEN), [&](const Maat& m) { return sleutel == m.sleutel; }); }
 
 void alle_boten(const std::string& spel, int gebied, const std::string& naam) {

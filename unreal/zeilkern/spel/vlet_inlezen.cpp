@@ -86,6 +86,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->lijf.word(1);      // jij
 	const std::string zittend = b->houdingen.lees(lees("aan_boord.json"), lees("aan_boord.bin"));
 	if (!zittend.empty()) return zittend;
+	zet_jeugd_houding(b->houdingen, b->lijf);
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
 	b->zet_wind();
 	b->vlet.load_config(b->maten);

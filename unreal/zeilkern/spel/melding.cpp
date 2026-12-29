@@ -144,7 +144,7 @@ Melding Kiezer::motorboot() const {
 	if (ligt) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
 	else if (m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", m.hang_wie.empty() ? "Boot slepen" : "Achter de " + m.hang_wie));
 	else if (m.kan_afduwen) w.knopjes.push_back(knop(AFDUWEN, "pijltje omlaag", "Afduwen"));
-	else if (m.gas_hoe) w.knopjes.push_back(knop(GAS_VOORUIT, "RT", "Gas geven"));
+	else if (m.gas_hoe) w.knopjes.push_back(knop(GAS_VOORUIT, "RT", m.roeit ? "Roeien" : "Gas geven"));
 	if (m.kan_uit) w.knopjes.push_back(knop(IN_UIT, "X", m.op_schip ? "Stuur loslaten" : "Uitstappen"));
 	return w.leeg() ? Melding{sprint_tekst(m), {}} : w;
 }
