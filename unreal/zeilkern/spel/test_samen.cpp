@@ -56,11 +56,6 @@ void vrij() {
 	huis.spellen[0]->zet_wind({6.0, 270.0});
 	loop(1.0);
 	kijk(a.meters().windkracht == 6.0 && b.meters().windkracht == 6.0 && std::fabs(b.meters().wind_van - 270.0) < 15.0, "de nieuwe wind bij allebei");
-	Invoer harder;
-	harder.windkracht = 1;
-	a.verder(0.0, harder);
-	loop(0.3);
-	kijk(a.meters().windkracht == 6.0, "wie het spel niet opende, verandert de wind niet");
 	huis.spellen[0]->zet_wind({4.0, 225.0});
 	loop(0.5);
 	// Bram ligt stil voor Anna: ze vaart ertegenaan en niet erdoorheen. Boeg op boeg is 5,65 m, en ze zien elkaar een paar centimeter te laat
@@ -69,7 +64,7 @@ void vrij() {
 	b.verder(1.0 / 60.0, rem);
 	loop(10.0);
 	const Punt stil = b.boot().plek;
-	a.zet_start(stil.x - 0.956 * 14.0, stil.z + 0.292 * 14.0, 73.0);
+	a.zet_start(stil.x - 0.956 * 10.0, stil.z + 0.292 * 10.0, 73.0);
 	double dicht = 1e9, klap = 0.0;
 	tot(14.0, [&] {
 		dicht = std::fmin(dicht, ver(a.boot().plek, b.boot().plek));

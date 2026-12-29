@@ -195,7 +195,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Berichten tussen spelers en server, poorten, versienummer | `net/afspraken.h` | `VERSIE`, `SPELVERSIE`, `POORT` |
 | Server: wie mag erin, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
 | Server: motorboten en botenkar teruggeven, het stuur overnemen, iemand die terugkomt | `net/server_spullen.cpp` | `laat_motor`, `neem_kar`, `stuur_vrij`, `ruim_oude` |
-| Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
+| Server: wegsturen, andere naam, de wind (van iedereen: `waai`), spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `waai`, `zet_wind`, `sluit` |
 | Eigen vlet en zeiler naar de anderen: wat er meegaat, klein ingepakt | `net/pas.h`, `net/pas.cpp` | `pak_pas`, `lees_pas` |
 | Server: eigen vletten doorgeven, bootnamen nakijken, melden en afkeuren | `net/server_pas.cpp` | `neem_pas`, `kijk_naam`, `meld_bootnaam`, `keur_bootnaam_af` |
 | Speler: verbinden, klok gelijk zetten, berichten verwerken | `net/klant.cpp` | `verder`, `klok`, `bericht` |

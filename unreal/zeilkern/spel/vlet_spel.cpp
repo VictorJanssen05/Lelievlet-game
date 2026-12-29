@@ -124,9 +124,9 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	samen.voor(dt);
 	samen.roep(dt, in);
 	b->klus->neem_invoer(in);
-	if (samen.doet_mee() && in.windkracht != 0) {      // de wind is van iedereen
-		if (!samen.race()) samen.kies_wind(b->windkracht + in.windkracht, rad_to_deg(b->env.wind_base_from));
-		in.windkracht = 0;
+	if (samen.doet_mee() && (in.windkracht != 0 || in.wind_draai != 0)) {      // de wind is van iedereen
+		if (!samen.race()) samen.kies_wind(b->windkracht + in.windkracht, rad_to_deg(b->env.wind_base_from) + 45.0 * in.wind_draai);
+		in.windkracht = in.wind_draai = 0;
 	}
 	if (!lessen_open()) b->neem_boot(b->gekozen);      // na een les weer in je eigen schouw
 	b->ligplaatsen->verder(dt);

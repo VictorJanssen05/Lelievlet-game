@@ -203,7 +203,7 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	if (!aan()) return;
 	if (klant.wind_versie != wind_gezien) {
 		neem_wind();
-		melding = "De wind is nu windkracht " + std::to_string(static_cast<int>(std::lround(b.windkracht)));
+		melding = "Windkracht " + std::to_string(static_cast<int>(std::lround(b.windkracht))) + " uit het " + windstreek(klant.welkom.wind.van);
 	}
 	if (klant.spelers_versie != spelers_gezien) {
 		spelers_gezien = klant.spelers_versie;
@@ -245,7 +245,7 @@ void VletSpel::Binnen::Samen::na(double dt) {
 }
 
 void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
-	if (!beheerder()) melding = "De wind kiest wie het spel opende";
+	if (race() && !beheerder()) melding = "In een wedstrijd ligt de wind vast";
 	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, net::HARDSTE_WIND), van, 0});
 }
 

@@ -22,6 +22,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 	vaartuigen.assign(MOTORBOTEN, {});
 	sluizen.clear();
 	kar = {};
+	wind_gewoon = inst.wind;
 	leider = WedloopLeider();
 	leider.stand.soort = std::clamp(i.keus.soort, 0, WedloopLeider::BANEN - 1);
 	leider.stand.aftellen = i.keus.aftellen;
@@ -238,6 +239,7 @@ void Server::weg(int van) {
 	neem_kar(id, {Wens::KAR, 0, Kar().d});
 	if (inst.race) leider.weg(id);
 	if (baas) nieuwe_baas();
+	if (spelers.empty()) inst.wind = wind_gewoon;
 	allen(pak_spelers(spelers));
 }
 
@@ -248,8 +250,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 			if (s.boot != w.nr) zeg(s.id, "In die boot vaart al iemand anders.");
 			return allen(pak_spelers(spelers));
 		case Wens::WIND:
-			if (!s.beheerder) return zeg(s.id, "De wind kiest wie het spel opende.");
-			return zet_wind({w.a, w.b});
+			return waai(s, {w.a, w.b});
 		case Wens::MOTOR: {
 			if (inst.race || w.nr >= MOTORBOTEN) return;
 			Vaartuig& v = vaartuigen[static_cast<size_t>(w.nr)];
