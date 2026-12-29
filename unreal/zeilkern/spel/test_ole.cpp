@@ -67,7 +67,7 @@ void langs(double vaart, double vooruit, double kant) {
 	const Vector3 p = w().houding() * Vector3(vooruit, 0.0, 3.4 * kant) + w().plek();
 	b->vormen.push_back({Vector2(p.x, p.z), Vector2(p.x, p.z), 0.15, false});
 	ole().los_bij = Vector3(1e6, 0.0, 0.0);
-	ole().mag = true;
+	ole().mag = ole().tweede = true;
 }
 int vast() { return w().trossen.aantal_vast(); }
 

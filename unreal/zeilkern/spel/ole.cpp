@@ -52,6 +52,11 @@ bool VletSpel::Binnen::Ole::alles_kan(const boten::Wachtschip& w) const {
 	return b.ligging(b.motorboten[static_cast<size_t>(nr)]).kant != 0.0;
 }
 
+/// Doet de knop een worp? Ligt het schip al stil langs een kant, dan maakt hij daar meteen alles vast.
+bool VletSpel::Binnen::Ole::kan_gooien(const boten::Wachtschip& w) const {
+	return w.trossen.aantal_vast() == 0 && in_reik() && (w.vaart() > LIGT_STIL || b.ligging(b.motorboten[static_cast<size_t>(nr)]).kant == 0.0);
+}
+
 void VletSpel::Binnen::Ole::gooi(boten::Wachtschip& w) {
 	b.meters.bericht = "Ole: " + w.leg_om(lijn, doel.wal, doel.straal, doel.sluis, doel.bolder);
 	zegt = std::string(Voordek::naam(lijn)) + " ligt!";
@@ -68,7 +73,7 @@ bool VletSpel::Binnen::Ole::knop(boten::Wachtschip& w) {
 		b.meters.bericht = w.wissel_alles(b.ligging(b.motorboten[static_cast<size_t>(nr)]));
 		return true;
 	}
-	if (w.trossen.aantal_vast() > 0 || !in_reik() || (w.vaart() <= LIGT_STIL && b.ligging(b.motorboten[static_cast<size_t>(nr)]).kant != 0.0)) return false;
+	if (!kan_gooien(w)) return false;
 	gooi(w);
 	return true;
 }
@@ -78,16 +83,16 @@ void VletSpel::Binnen::Ole::vul() {
 	const boten::Wachtschip* w = nr >= 0 && b.aan_stuur == nr ? b.motorboten[static_cast<size_t>(nr)].boot->wachtschip() : nullptr;
 	if (!w) return;
 	if (alles_kan(*w)) b.meters.ole = "Alles vastmaken";
-	else if (w->trossen.aantal_vast() == 0 && in_reik()) b.meters.ole = std::string("Ole: ") + Voordek::naam(lijn) + (doel.sluis ? " om de bolder" : " om de paal");
+	else if (kan_gooien(*w)) b.meters.ole = std::string("Ole: ") + Voordek::naam(lijn) + (doel.sluis ? " om de bolder" : " om de paal");
 }
 
 /// Naar zijn volgende plek, en met zijn gezicht naar de paal of naar voren.
 void VletSpel::Binnen::Ole::loop(const Motorplek& m, double dt) {
 	const Vector3 paal = doel.er ? m.dek->naar_schip(doel.wal) : Vector3();
-	const Vector2 hier(plek.x, plek.z), rust = achter ? Vector2(GANG[2][0], GANG[2][1] * signf(plek.z)) : Vector2(STAAT_X, lijn >= 0 && doel.er ? signf(paal.z) * OPZIJ : 0.0);
+	const Vector2 hier(plek.x, plek.z), rust = achter ? Vector2(GANG[2][0], GANG[2][1] * signf(plek.z)) : Vector2(STAAT_X, lijn >= 0 && doel.er ? signf(paal.z) * OPZIJ : lagen > 0 ? clampf(plek.z, -OPZIJ, OPZIJ) : 0.0);      // ligt er een lijn, dan blijft hij erbij
 	const Vector2 naar = pad.empty() ? rust : pad.front();
 	const double ver = hier.distance_to(naar), stuk = minf(TEMPO * dt, ver);
-	double wil = lijn >= 0 && doel.er ? std::atan2(paal.z - plek.z, paal.x - plek.x) : achter ? GD_PI : 0.0;
+	double wil = lijn >= 0 && doel.er ? std::atan2(paal.z - plek.z, paal.x - plek.x) : achter ? GD_PI : lagen > 0 ? koers : 0.0;
 	double vaart = 0.0;
 	if (ver > 0.02) {
 		plek.x += (naar.x - hier.x) / ver * stuk;
@@ -131,13 +136,17 @@ void VletSpel::Binnen::Ole::stap(double dt) {
 	// welke paal, en welke lijn
 	boten::Trossen& t = m.wacht()->trossen;
 	const Vector3 p = m.boot->plek();
-	const bool land = Voordek::los(m, 0), spring = Voordek::los(m, 1), eigen = !land || !spring;
+	const bool land = Voordek::los(m, 0), spring = Voordek::los(m, 1);
+	bool eigen = !land || !spring;            // zijn eerste lijn ligt al, en verder geen
+	for (const boten::Trossen::Lijn& l : t.lijnen) if (l.vast && !l.hand) eigen = false;
+	if (t.aantal_vast() < lagen) tweede = false;      // de schipper gooide er een los: dan legt hij hem niet meteen terug
+	lagen = t.aantal_vast();
 	if (t.aantal_vast() > 0) {
 		mag = false;
 		los_bij = p;
-	} else if (p.distance_to(los_bij) > VERDER) mag = true;
+	} else if (p.distance_to(los_bij) > VERDER) mag = tweede = true;
 	lijn = -1;
-	if (aan_het_werk(m) && (land || spring)) {
+	if (aan_het_werk(m) && (land || spring) && (lagen == 0 || (eigen && tweede))) {
 		b.voordek->vind(m, m.dek->naar_kaart(plek), ZIET, nullptr, doel);
 		if (doel.er) {
 			const int past = b.voordek->past(m, 0, doel.wal), ander = 1 - past;

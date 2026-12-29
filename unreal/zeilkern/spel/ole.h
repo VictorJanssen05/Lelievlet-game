@@ -33,6 +33,7 @@ private:
 	std::vector<Vector2> pad;                 // waar hij nog langs moet
 	int nr = -1;                              // welke motorboot
 	double pakt = 0.0, vrij_t = 0.0, zegt_t = 0.0, uit_t = 0.0;      // uit_t: s dat het gas eraf is; 0..1 hoe ver zijn handen er zijn; s dat het voordek vrij is; s dat hij dit nog zegt
+	bool tweede = true; int lagen = 0;        // of hij er zelf nog een lijn bij mag leggen; hoeveel er het vorige beeld vastzaten
 	bool mag = true;                          // hij mag uit zichzelf gooien; na het losgooien pas weer als het schip een eind verder is
 	Vector3 los_bij;                          // waar dat was
 	std::string zegt;
@@ -40,6 +41,7 @@ private:
 	bool aan_het_werk(const Motorplek& m) const;
 	bool alles_kan(const boten::Wachtschip& w) const;
 	bool in_reik() const;
+	bool kan_gooien(const boten::Wachtschip& w) const;
 	void loop(const Motorplek& m, double dt);
 	void gooi(boten::Wachtschip& w);
 };
