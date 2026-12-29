@@ -200,6 +200,11 @@ class Bak:
         for stof, stukken in ander.delen.items():
             self.delen.setdefault(stof, []).extend(stukken)
 
+    def schuif(self, naar):
+        uit = Bak()
+        uit.delen = {stof: [(p + np.array(naar, float), n, uv) for p, n, uv in stukken] for stof, stukken in self.delen.items()}
+        return uit
+
     def driehoeken(self):
         return sum(len(p) // 3 for s in self.delen.values() for p, _, _ in s)
 

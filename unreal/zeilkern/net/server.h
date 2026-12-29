@@ -48,6 +48,7 @@ public:
 	bool open() const { return lijn.open(); }
 
 	const Wind& wind() const { return inst.wind; }
+	const Wind& gewone_wind() const { return wind_gewoon; }    // waar het spel mee begint, los van wat spelers kiezen
 	const Wedloop* wedstrijd() const { return inst.race ? &leider.stand : nullptr; }
 	double tijd(double nu) const { return nu - begin_t; }      // de klok van dit spel
 
@@ -91,6 +92,7 @@ private:
 	std::map<int, Eigen> passen;                               // nummer van de speler
 	std::vector<Vaartuig> vaartuigen;
 	Kar kar;
+	Wind wind_gewoon;
 	std::vector<Sluisstand> sluizen;                           // leeg zolang niemand op een knop drukte
 	WedloopLeider leider;
 	double begin_t = 0.0, stand_t = 0.0, leeg_sinds = 0.0, sluit_t = 0.0;      // sluit_t > 0: dan gaat het dicht
@@ -104,6 +106,7 @@ private:
 	void weiger(int van, const std::string& reden, double nu);
 	void weg(int van);
 	void nieuwe_baas();
+	void waai(const Speler& s, const Wind& w);
 	void roep(int id, int nr, double nu);
 	void allen(const Bytes& b, bool vast = true);
 	void neem_pas(Klant& k, int id, const Bytes& b);
@@ -125,7 +128,13 @@ private:
 	void doe_langs(Speler& s, const Wens& w);
 	int maat(int nr) const;
 	void ligt_stil(int id, int nr);
+	void bij_anker(int id, int nr);
 	void in_gebruik(int boot);
+	// server_vloot.cpp
+	bool boot_vrij(const Speler& s) const;
+	void laat_boot(const Speler& s, bool blijft);
+	void neem_boot(Speler& s, const Wens& w);
+	void landvast(const Speler& s, int van);
 	// server_spullen.cpp
 	void neem_kar(int id, const Wens& w);
 	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats

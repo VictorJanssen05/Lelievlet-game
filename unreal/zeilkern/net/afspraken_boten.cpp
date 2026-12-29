@@ -32,6 +32,34 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& lijst) {
 	return l.goed && l.op() && lijst.size() <= BOTEN;
 }
 
+void pak(Schrijver& s, const AnkerStaat& v) {
+	if (s.u8(v.fase | v.grond << 4); v.fase == 0) return;
+	s.f32(v.ketting).f32(v.doel).f32(v.x).f32(v.z).f32(v.bodem).f32(v.lier).f32(v.krabt);
+}
+
+void lees(Lezer& l, AnkerStaat& v) {
+	const int vlag = l.u8();
+	v = {};
+	if (vlag == 0) return;
+	v.fase = vlag & 15;
+	v.grond = vlag & 16;
+	for (double* w : {&v.ketting, &v.doel, &v.x, &v.z, &v.bodem, &v.lier, &v.krabt}) *w = l.f32();
+	if (v.fase < 1 || v.fase >= ANKER_FASEN || v.ketting < 0.0 || v.ketting > KETTING_MEEST || v.doel < 0.0 || v.doel > KETTING_MEEST || v.bodem < 0.0 || v.bodem > 100.0) l.goed = false;
+}
+
+Bytes pak_anker(int id, int motorboot) {
+	Schrijver s;
+	return s.u8(ANKER_VAN).u8(id).u8(motorboot).b;
+}
+
+bool lees_anker(const Bytes& b, int& id, int& motorboot) {
+	Lezer l(b);
+	l.u8();
+	id = l.u8();
+	motorboot = l.u8();
+	return l.goed && l.op() && motorboot < MOTORBOTEN;
+}
+
 Bytes pak_lijn(int id, int motorboot) {
 	Schrijver s;
 	return s.u8(LIJN_VAN).u8(id).u16(motorboot + 1).b;
@@ -77,6 +105,18 @@ void lees_duw(Lezer& l, Staat& v) {
 		d.z = l.klein(DUW_HARDST);
 		d.draai = l.klein(DRAAI_HARDST);
 	}
+}
+
+Bytes pak_landvast(int id) {
+	Schrijver s;
+	return s.u8(LANDVAST_VAN).u8(id).b;
+}
+
+bool lees_landvast(const Bytes& b, int& id) {
+	Lezer l(b);
+	l.u8();
+	id = l.u8();
+	return l.goed && l.op();
 }
 
 }  // namespace net

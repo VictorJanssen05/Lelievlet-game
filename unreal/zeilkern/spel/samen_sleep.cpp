@@ -8,7 +8,6 @@
 
 namespace vletspel {
 
-namespace {
 BootStand boot_stand(const net::MotorStaat& s) {
 	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
 	BootStand u;
@@ -18,7 +17,6 @@ BootStand boot_stand(const net::MotorStaat& s) {
 	u.duik = std::asin(clampf(x.y, -1.0, 1.0));
 	u.helling = std::atan2(-getal(x.cross(y).y), getal(y.y));
 	return u;
-}
 }
 
 const net::Vaartuig* VletSpel::Binnen::Samen::vaartuig(int slot) const {
@@ -91,7 +89,7 @@ void VletSpel::Binnen::Samen::meld_stil() {
 		const net::Vaartuig& v = klant.vaartuigen[static_cast<size_t>(slot)];
 		if (v.rekent != klant.welkom.id || v.schipper != 0 || v.achter >= 0 || slot == mijn_motor || gevraagd.count(slot) > 0 || b.slepen->achter_wie(Slepen::id_van(slot)) >= 0 || b.langszij->vast(Slepen::id_van(slot))) continue;
 		if (std::any_of(klant.vaartuigen.begin(), klant.vaartuigen.end(), [&](const net::Vaartuig& w) { return w.achter == slot; })) continue;      // er hangt nog iets achter
-		const bool stil = slot >= net::MOTORBOTEN ? !b.slepen->drijft(slot - net::MOTORBOTEN) : slot >= static_cast<int>(b.motorboten.size()) || (!b.motorboten[slot].volgt && b.motorboten[slot].boot->vast);
+		const bool stil = slot >= net::MOTORBOTEN ? !b.slepen->drijft(slot - net::MOTORBOTEN) : slot >= static_cast<int>(b.motorboten.size()) || (!b.motorboten[slot].volgt && b.motorboten[slot].boot->vast && !(b.motorboten[slot].wacht() && b.motorboten[slot].wacht()->anker.uit()));
 		if (!stil || stil_gemeld[slot] == klant.vaartuigen_versie) continue;
 		stil_gemeld[slot] = klant.vaartuigen_versie;
 		klant.wens({net::Wens::LIGT, slot, 0.0, 0.0, 0});
@@ -212,8 +210,8 @@ void VletSpel::Binnen::Ligplaatsen::volg_server() {
 				drijf(i, daar);
 				vaart[k] = Vector2(s.vx, s.vz);
 				toon(i, daar);
-			} else if (los[k] || !elders[k] || ligt[k].p.distance_to(daar.plek) > 0.02) {      // daar bleef hij liggen
-				leg_neer(i, {daar.plek, daar.yaw, ligt[k].diep, {}});
+			} else if (const Ligt l = van_server(i, daar, s.vast); los[k] || !elders[k] || ligt[k].vast != l.vast || ligt[k].p.distance_to(l.p) > 0.02) {      // daar bleef hij liggen
+				leg_neer(i, l);
 				elders[k] = true;
 				lig_stil(i);
 			}

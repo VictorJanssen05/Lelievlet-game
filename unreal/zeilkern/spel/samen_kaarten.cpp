@@ -100,7 +100,7 @@ void SamenScherm::teken_spel() {
 	const std::string wind = "Wind uit " + std::string(ROOS[static_cast<int>(std::lround(w.van / 45.0)) & 7]) + ", kracht " + std::to_string(static_cast<int>(std::lround(w.bft)));
 	doek.tekst(X + 8, y, wind, WIT, 28);
 	y += 46.0;
-	if (spel.beheerder()) {
+	if (spel.beheerder() || !k.welkom.race) {      // de wind is van iedereen, behalve in een wedstrijd
 		const double b = (B - 24.0) / 3.0;
 		knoppen.knop(doek, WIND_MIN, X, y, b, 66, "Minder", "", Knoppen::GEWOON, 26);
 		knoppen.knop(doek, WIND_PLUS, X + b + 12, y, b, 66, "Meer", "", Knoppen::GEWOON, 26);
