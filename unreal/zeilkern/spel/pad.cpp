@@ -44,7 +44,8 @@ double pad_zoom(double afstand) {
 
 void Pad::los(const PadStand& nu) {
 	std::copy(std::begin(nu.knop), std::end(nu.knop), std::begin(was));      // wat nog ingedrukt is, telt straks niet als een tik
-	open = kaart = l3 = rennen = false;
+	open = kaart = l3 = rennen = muis = toets = false;
+	toets_was = true;
 	l3_t = hoorn_t = 0.0;
 }
 
@@ -87,7 +88,7 @@ void Pad::volg(double dt, const PadStand& nu, const Meters& m, const std::string
 
 /// L3: een tik is vanzelf uitzitten of te voet rennen, vasthouden opent het wiel en loslaten doet wat je aanwijst.
 void Pad::wiel(double dt, const PadStand& nu, const Meters& m, const std::string& camera, Invoer& in, PadUit& uit, bool tik_dicht) {
-	if (tik_dicht) open = l3 = false;
+	if (tik_dicht) open = l3 = muis = toets = false;
 	if (tik(nu, PAD_L3)) {
 		l3 = true;
 		l3_t = 0.0;

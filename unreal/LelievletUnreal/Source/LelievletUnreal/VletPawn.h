@@ -133,7 +133,7 @@ private:
 	void BeginPad();
 	void PadAanUit(EInputDeviceConnectionState Nu, FPlatformUserId Speler, FInputDeviceId Apparaat);
 	void PadValtWeg();
-	vletspel::PadStand LeesPadStand() const;
+	vletspel::PadStand LeesPadStand() const; vletspel::WielMuis LeesWielMuis() const;
 	void LeesPad(float DeltaSeconds, vletspel::Invoer& In);
 	void MaakPadBeeld(bool bVaart);
 	void PadFotos(float DeltaSeconds);

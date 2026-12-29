@@ -105,7 +105,7 @@ vletspel::SchermInvoer AVletPawn::LeesScherm()
 		MuisWas = Nu;
 		In.x = Nu.X;
 		In.y = Nu.Y;
-		In.klik = Tik({ EKeys::LeftMouseButton }) != 0;
+		In.klik = !PadStuur.wiel_met_muis() && Tik({ EKeys::LeftMouseButton }) != 0;
 	}
 	if (LesSchermOpen()) Bouw.Invoer(*Speler, In);
 	return In;

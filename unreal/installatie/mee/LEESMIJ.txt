@@ -30,7 +30,7 @@ TOETSEN IN DE VLET
   Z          zwaard op en neer
   7 / 8      grootzeil / fok strijken of hijsen
   C          andere camera
-  Tab        kaartje
+  Tab        kort drukken: kaartje; vasthouden: wiel met alle knoppen
   R          opnieuw beginnen
   Enter      in- en uitstappen
   H          alle toetsen in beeld
