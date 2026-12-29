@@ -81,6 +81,12 @@ int main(int argc, char** argv) {
 	kijk(s.meters().vast == 1 && s.meters().kan_in && !s.meters().grootzeil_op, "je boot ligt vast naast je, met de zeilen neer", waar(p).a, waar(p).d);
 	kijk(s.loper().y > 0.4 && s.loper().y < 1.2, "je staat op de planken (hoogte)", s.loper().y);
 	kijk(te_zien(s) == 8, "vijf andere vletten en drie schouwen", te_zien(s));
+	s.vul_haven(false);      // zo meet -fpsproef wat zij kosten
+	p.stap(2);
+	kijk(te_zien(s) == 0, "vul_haven uit: ze zijn meteen weg", te_zien(s));
+	s.vul_haven(true);
+	p.stap(2);
+	kijk(te_zien(s) == 8, "en weer aan: ze liggen er weer", te_zien(s));
 	kijk(kleinste(s) > 1.9, "niemand ligt op een ander (m)", kleinste(s));
 
 	// blijft alles netjes liggen?
