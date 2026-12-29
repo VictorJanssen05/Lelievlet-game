@@ -252,7 +252,11 @@ std::unique_ptr<Motorboot> maak_motorboot(const std::string& soort, const Instee
 	if (soort == "rib") return std::make_unique<RibBoot>(water);
 	if (!motorboten.has(soort.c_str())) return nullptr;
 	if (soort == "thor") return std::make_unique<Sleepboot>(motorboten[soort.c_str()]);
-	if (soort == "avontuur") return std::make_unique<Wachtschip>(motorboten[soort.c_str()]);
+	if (soort == "avontuur") {
+		auto schip = std::make_unique<Wachtschip>(motorboten[soort.c_str()]);
+		schip->stroef = 0.0;      // glad staal
+		return schip;
+	}
 	return std::make_unique<OpenBoot>(water, motorboten[soort.c_str()]);
 }
 

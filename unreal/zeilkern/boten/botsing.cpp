@@ -261,7 +261,7 @@ std::vector<Raak> bots(std::vector<Lichaam>& boten, double dt) {
 				geef(q.n * (jn - q.jn));
 				q.jn = jn;
 				const Vector2 t(-q.n.y, q.n.x);
-				const double jt = clampf(q.jt + naar_elkaar().dot(t) / q.kt, -WRIJVING * jn, WRIJVING * jn);
+				const double grip = jn * (b ? maxf(WRIJVING, maxf(a.l->stroef, b->l->stroef)) : WRIJVING), jt = clampf(q.jt + naar_elkaar().dot(t) / q.kt, -grip, grip);
 				geef(t * (jt - q.jt));
 				q.jt = jt;
 			}

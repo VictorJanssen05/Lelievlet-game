@@ -19,6 +19,7 @@ constexpr double LEEG = 750.0, SCHOUW_KG = 800.0;      // kg, een afgemeerde boo
 constexpr double LIJNEN = 5000.0;                // N die zijn landvasten houden
 constexpr double BIJ = 2.0;                      // m om een romp: wat verder weg is raakt hij deze stap niet
 constexpr double UIT_DE_KANT = 0.5, SMAL = 0.05;         // m uit de kant waar een punt van de romp stuit; langszij en in een smalle sloot minder, daar duwt zijn eigen berekening zacht terug
+constexpr double KANT_SCHIP = 4.0, KANT_BOOT = 2.5;      // m van zijn boord: zo ver reiken de landvasten (meerlijnen.cpp)
 constexpr double RUST = 0.3, HARD = 0.6, TIK = 0.05;   // s los, of zo hard (m/s): dan is het een nieuwe klap; zachter dan TIK telt niet
 }
 
@@ -153,6 +154,19 @@ void VletSpel::Binnen::Botser::zeilboot() {
 	});
 }
 
+/// Is er wal of een steiger waar zijn landvasten aan vast kunnen zitten? Midden op het water ligt een boot zonder schipper alleen maar stil.
+bool VletSpel::Binnen::Botser::aan_kant(const Motorplek& m, const Lichaam& l) const {
+	if (m.thuis(1.0)) return true;
+	const double reik = m.breed + (m.hut ? KANT_SCHIP : KANT_BOOT);
+	const Vector2 langs(std::cos(l.koers), std::sin(l.koers));
+	for (int i = 0; i <= 10; i++) {
+		const Vector2 q = l.naar + langs * lerpf(m.achter, m.voor, i / 10.0);
+		if (b.plas.land_sdf(q.x, q.y) > -reik) return true;
+		for (const Vorm& v : m.vormen) if (wedstrijd::afstand_lijnstuk(q, v.a, v.b) < reik + v.r) return true;
+	}
+	return false;
+}
+
 void VletSpel::Binnen::Botser::motoren() {
 	for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) {
 		Motorplek& m = b.motorboten[static_cast<size_t>(i)];
@@ -161,6 +175,7 @@ void VletSpel::Binnen::Botser::motoren() {
 		if (m.volgt) {      // een ander rekent zijn kant uit; hier telt alleen hoe zwaar hij is
 			l.rand = m.echt->lichaam().rand;
 			l.massa = m.echt->massa();
+			l.stroef = m.echt->stroef;
 			l.lijnen = 0.0;
 		} else if (m.boot->vast && b.samen->doet_mee()) l.massa = Massa();      // de server weet waar hij ligt
 		if (l.zwaar() && !m.volgt) {
@@ -174,8 +189,11 @@ void VletSpel::Binnen::Botser::motoren() {
 			deuren_bij(l);
 			if (!m.boot->vast) oever_bij(l);
 		}
+		const bool zwerft = l.lijnen > 0.0 && !aan_kant(m, l);
+		if (zwerft) l.lijnen = 0.0;
 		erbij(std::move(l));
 		alle.back().motor = i;
+		alle.back().zwerft = zwerft;
 	}
 }
 
@@ -257,7 +275,10 @@ void VletSpel::Binnen::Botser::reken() {
 	for (size_t k = 0; k < mee.size(); k++) {
 		const Wie& w = alle[wie[k]];
 		if (w.klaar) w.klaar(mee[k]);
-		if (w.motor >= 0) b.motorboten[static_cast<size_t>(w.motor)].boot->stoot(mee[k], klap[wie[k]]);
+		if (w.motor < 0) continue;
+		boten::Motorboot& boot = *b.motorboten[static_cast<size_t>(w.motor)].boot;
+		if (w.zwerft && (mee[k].d_vaart != Vector2() || mee[k].d_draait != 0.0)) boot.vast = false, boot.drijft = true;      // hij drijft weg tot hij weer stilligt (Slepen::trek)
+		boot.stoot(mee[k], klap[wie[k]]);
 	}
 }
 

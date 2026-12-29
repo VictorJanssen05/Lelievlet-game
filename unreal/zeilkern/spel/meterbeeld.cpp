@@ -80,10 +80,18 @@ void roerstand(Doek& d, const Meters& m, double x) {
 	if (toeren) d.tekst(rx, ry + 52.0, std::to_string(static_cast<int>(std::lround(m.toeren / 10.0) * 10)) + " toeren", DIM, 24, 0);
 }
 
+/// km per uur, met een cijfer achter de komma: zo zie je of je langzaam harder of zachter gaat. De snelle RIB heeft dat niet nodig (Victor, 2026-12-29).
+std::string vaart_tekst(const Meters& m) {
+	char t[16];
+	std::snprintf(t, sizeof t, m.motor_soort == "rib" ? "%.0f" : "%.1f", std::fabs(m.vaart_ms * 3.6));
+	for (char* c = t; *c; c++) if (*c == '.') *c = ',';
+	return t;
+}
+
 /// In een motorboot: snelheid in km per uur en het gas.
 std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	Doek d;
-	const std::string vaart = std::to_string(static_cast<int>(std::lround(m.vaart_ms * 3.6)));
+	const std::string vaart = vaart_tekst(m);
 	d.vak(28, 28, 286, 146, ACHTER);
 	d.tekst(52, vaart.size() > 2 ? 48 : 36, vaart, WIT, vaart.size() > 2 ? 56 : 72);
 	d.tekst(290, 72, "km per uur", DIM, 28, 1);
