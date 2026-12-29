@@ -158,7 +158,10 @@ WielBlad lopen(const Meters& m) {
 	else if (!m.kan_motorboot.empty()) erin("Instappen", m.mee_met.empty() ? "in de " + m.kan_motorboot : "meevaren met " + m.mee_met);
 	else if (m.kan_in) erin("Instappen", "in je boot");
 	else if (m.kan_zitten) erin("Gaan zitten", "op de bank");
-	if (!m.bolder.empty()) k.push_back(knop("vast", "Landvast", tik(&Invoer::vastmaken), m.bolder));
+	if (!m.tros.empty()) {
+		k.push_back(knop("vast", "Tros", tik(&Invoer::vastmaken), m.tros));
+		if (!m.tros_anders.empty()) k.push_back(knop("gebruiken", "Andere lijn", tik(&Invoer::gebruiken), m.tros_anders));
+	} else if (!m.bolder.empty()) k.push_back(knop("vast", "Landvast", tik(&Invoer::vastmaken), m.bolder));
 	else if (m.kan_in && (m.vast != 0 || m.kan_vast != 0)) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "ligt los"));
 	for (const KnopTip& t : m.knoppen) if (t.actie == GEBRUIKEN) k.push_back(knop("gebruiken", t.wat, tik(&Invoer::gebruiken)));
 	return b;

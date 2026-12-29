@@ -5,6 +5,7 @@
 #include "meevaren.h"
 #include "samen.h"
 #include "slepen.h"
+#include "voordek.h"
 
 namespace vletspel {
 
@@ -134,7 +135,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	laat_vlet_los();
 	if (mee->zit()) return;
 	if (helling->bezig()) return helling->bedien(in);
-	if (in.gebruiken && (klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
+	if (in.gebruiken && (voordek->anders() || klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});
@@ -153,13 +154,15 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	loper.stap(minf(dt, 0.05), overboord.bezig() && overboord.gaat_uit() ? stil : in.lopen, kaart, water, rompen, m ? m->dek.get() : nullptr);
 	if (m) m->dek->onthoud(loper.x, loper.y, loper.z, loper.zwemt);
 	lijf.volg(dt, loper.stand());
+	voordek->stap(dt, in.lopen.kijk);
+	voordek->handen(dt);
 	const bool sluis = plas.op_route(loper.x);
 	voeten.stap(loper, lijf, kaart, helling->er && helling->t.kade(helling->t.naar_terrein(loper.x, loper.z)));
 	if (sluis && voeten.waarop != Ondergrond::GRAS && !loper.op_dek) voeten.waarop = sluisvloer(loper.x, loper.z);
 	meters.stap = voeten.sterkte;
 	meters.stap_op = static_cast<int>(voeten.waarop);
 	if (in.vastmaken) {
-		if (m && m->hut && m->dek->aan_boord) wissel_bolder();
+		if (m && m->hut && m->dek->aan_boord) voordek->vastmaken() ? void() : wissel_bolder();
 		else if (m && m->dek->aan_boord && !meters.dek_sleep.empty()) meters.bericht = slepen->wissel(static_cast<int>(m - motorboten.data()), false);
 		else if (samen->wissel_ander()) return;
 		else if (helling->droog()) meters.bericht = "Je boot staat op het droge";
