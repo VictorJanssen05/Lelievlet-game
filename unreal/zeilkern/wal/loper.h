@@ -27,6 +27,8 @@ public:
 	bool op_dek = false;                    // hij staat op een schip, niet op de grond
 
 	void zet(const Loopkaart& kaart, double px, double pz, double naar, double water);
+	/// Van een varende boot af: vanaf hoogte py in de lucht, naar kant naar. Daarna valt hij vanzelf in het water.
+	void spring_af(double px, double py, double pz, double naar);
 	/// Een beeld verder. water: hoogte van het water op een plek; dek: een schip in de buurt waar je op kunt lopen, of niets.
 	void stap(double dt, const LoopInvoer& in, const Loopkaart& kaart, const std::function<double(double, double)>& water, const std::vector<Romp>& rompen, const Dek* dek = nullptr);
 	LijfStand stand() const;

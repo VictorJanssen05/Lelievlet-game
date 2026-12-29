@@ -104,7 +104,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
 		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
 		Avontuurdek* hut = nullptr;                                   // hetzelfde dek, alleen bij de Avontuur (vlet_avontuur.cpp)
-		double dek_koers = 0.0;                                       // rad, toen de schipper voor het laatst meebewoog
+		bool drijft = false; double dek_koers = 0.0;                  // drijft: je sprong eraf en hij vaart leeg uit; dek_koers: rad, toen de schipper voor het laatst meebewoog
 		mutable Meerlijnen meer;                                      // waar zijn landvasten hier heen gaan
 		Vorm vorm() const;
 		double tot(double x, double z) const;      // m tot het boord
@@ -185,8 +185,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void teken_sluislijnen(double dt);
 	double tot_boot();
 	void zoek_buur(Gevoel& g, const Houding& boot) const;      // buurboot.cpp
-	bool uitstap(double& x, double& z) const;
-	bool kan_in();
+	bool uitstap(double& x, double& z, double hoogstens = 0.8) const;      // hoogstens: m/s die de boot nog mag varen
+	bool spring_af(int motor), kan_in();
 	void in_uit(), laat_vlet_los();
 	void loop(double dt, const Invoer& in);
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
@@ -200,7 +200,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void zet_zwanen(const Punt& oog, double dt);
 	int kan_motorboot() const;
 	void in_motorboot_stappen(int nr);
-	bool uit_motorboot(double& x, double& z) const;
+	bool uit_motorboot(double& x, double& z, double hoogstens = 1.0) const;
 	void uit_motorboot_stappen();
 	void vaar_motorboot(const Invoer& in);
 	double wal_kant(const Motorplek& m) const;
@@ -245,7 +245,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	/// Wat de speler met het roer wil, -1..1.
 	double helmstok(const Invoer& in);
 	void bestuur(double dt, const Invoer& in);
-	void wissel_wrikken(); void wissel_roeien(); bool strijk_en_los(); void trek_riemen(double kracht, bool gestreken); int minst() const { return schouw ? 2 : 3; }      // minst: zoveel zijn er zeker aan boord
+	void wissel_wrikken(); void wissel_roeien(); void strijk_en_los(); void trek_riemen(double kracht, bool gestreken); int minst() const { return schouw ? 2 : 3; }      // minst: zoveel zijn er zeker aan boord
 	void kies_wind(const Invoer& in);
 	void gewone_wind();
 	Vector2 mijn_plek() const;

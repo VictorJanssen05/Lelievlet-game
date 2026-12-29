@@ -40,7 +40,7 @@ vletspel::PadStand AVletPawn::LeesPadStand() const
 /// Na de toetsen: wat de controller doet komt erbij.
 void AVletPawn::LeesPad(float DeltaSeconds, vletspel::Invoer& In)
 {
-	static const char* const Namen[] = { "volgen", "vrij", "aan boord", "van boven" };
+	static const char* const Namen[] = { "volgen", "vrij", "door je eigen ogen", "van boven" };
 	vletspel::PadUit Doe;
 	PadStuur.volg(DeltaSeconds, bPadFoto ? PadNep : LeesPadStand(), Spel->meters(), Namen[static_cast<uint8>(Stand)], In, Doe);
 	vletspel::kijk_maat(Doe.kijk_x, Doe.kijk_y);
@@ -48,8 +48,8 @@ void AVletPawn::LeesPad(float DeltaSeconds, vletspel::Invoer& In)
 	{
 		KijkRichting -= Doe.kijk_x * 2.6 * DeltaSeconds;
 		// omhoog is omhoog kijken: aan boord gaat je blik omhoog, daarbuiten zakt de camera (zie ZetCamera)
-		const double Kant = Stand == ECamera::AanBoord && !Spel->meters().in_kajuit ? 1.0 : -1.0;
-		KijkHoogte = FMath::Clamp(KijkHoogte + Kant * Doe.kijk_y * 1.5 * DeltaSeconds, -0.35, 1.3);
+		KijkHoogte += (KijktOmhoog() ? 1.0 : -1.0) * Doe.kijk_y * 1.5 * DeltaSeconds;
+		KlemKijken();
 		KijkRust = 0.0;
 	}
 	if (Doe.zoom) KijkAfstand = vletspel::pad_zoom(KijkAfstand);

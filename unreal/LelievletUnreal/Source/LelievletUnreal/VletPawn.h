@@ -122,6 +122,7 @@ private:
 	void TekenMotorboten();
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
+	bool KijktOmhoog() const; void KlemKijken();
 	void LeesKijken(float DeltaSeconds); void LeesPaneel();
 	double Houdt(vletspel::Actie A) const;
 	bool Drukt(vletspel::Actie A) const;

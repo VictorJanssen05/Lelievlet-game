@@ -12,6 +12,7 @@ constexpr double BUK = 0.5, BUK_ZAK = 0.82;              // gebukt loop je half 
 constexpr double DRAAI = 6.0, DRAAI_OP = 40.0;           // rad/s en rad/s2
 constexpr double TREDE = 0.55, AFSTAP = 0.35;            // m: hoger moet je springen, verder omlaag val je
 constexpr double SPRONG = 4.0, LIJF = 0.25;              // m/s omhoog; m om je heen in het water
+constexpr double AF_VAART = 1.5, AF_OMHOOG = 1.2;         // m/s opzij en omhoog als je van een varende boot springt
 constexpr double DIEP = 0.3;                             // m die je voeten bij het zwemmen onder het water zitten (het model ligt goed)
 
 double naar_toe(double van, double doel, double stap) { return van < doel ? std::fmin(doel, van + stap) : std::fmax(doel, van - stap); }
@@ -30,6 +31,18 @@ void Loper::zet(const Loopkaart& kaart, double px, double pz, double naar, doubl
 	const Grond g = kaart.op(x, z);
 	zwemt = g.water;
 	y = zwemt ? water - DIEP : g.hoogte;
+}
+
+void Loper::spring_af(double px, double py, double pz, double naar) {
+	x = px;
+	y = py;
+	z = pz;
+	koers = naar;
+	draai = land_t = buk = 0.0;
+	vaart = AF_VAART;
+	val = AF_OMHOOG;
+	lucht = true;
+	zwemt = op_dek = false;
 }
 
 void Loper::uit_rompen(double& px, double& pz, const std::vector<Romp>& rompen) const {

@@ -60,6 +60,7 @@ void VletSpel::Binnen::lees_meters() {
 	meters.roeit = ja(invoer["roeistand"]);
 	meters.kan_roeien = !schouw && !bezig();
 	meters.in_les = bezig();
+	meters.in_race = samen->race() || (baan.bezig() && baan.tegen());
 	meters.oefent = ponton.bezig();
 	meters.ponton = kan_oefenen() ? lessen::Pontons::LIJST[ponton.bezig() ? ponton.ponton : ponton.bij].naam : "";
 	meters.grootzeil_op = getal(invoer["main_hoist"]) > 0.5;
@@ -136,7 +137,11 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		mee.vastmaken = mee.opnieuw = mee.in_uit = false;
 		mee.windkracht = 0;
 		if (in.opnieuw && les) b->les.opnieuw();
-		if (in.opnieuw && baan) samen.aan() ? samen.race_opnieuw() : b->baan.opnieuw();
+		if (in.opnieuw && baan) {
+			if (samen.aan()) samen.race_opnieuw();
+			else if (b->baan.tegen()) b->baan.zeg("let_op", "In een wedstrijd kun je niet opnieuw beginnen. Vaar verder.");
+			else b->baan.opnieuw();
+		}
 		if (les) b->les.voor();
 		if (dt > 0.0) b->bestuur(dt, mee);
 		if (les) b->les.na(b->helmstok(in), dt);
@@ -158,7 +163,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (in.slepen) b->slepen->bedien();
 		b->kies_wind(in);
 	}
-	if (in.opnieuw && dt > 0.0) b->meters.bericht = "Opnieuw";
+	if (in.opnieuw && dt > 0.0 && !(baan && b->baan.tegen())) b->meters.bericht = "Opnieuw";
 	if (in.toon != 0) b->wissel_uitleg(in.toon);
 	b->draai_pontons();
 	b->vrij->verder(dt);

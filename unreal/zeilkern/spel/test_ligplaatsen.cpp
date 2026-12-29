@@ -145,6 +145,26 @@ int main(int argc, char** argv) {
 		p.stap(300);
 		kijk(std::fabs(s.boot().plek.y - y0) < 0.08 && std::fabs(waar(p).d - q.d) < 2.5, "hij blijft liggen (hoogte voor en na)", y0, s.boot().plek.y);
 	}
+	// los achterlaten mag ook: hij blijft liggen waar je eruit stapte, en is nog los als je terugkomt
+	p.druk([](Invoer& i) { i.vastmaken = true; });
+	in_uit(p);
+	const bool te_voet = s.te_voet();
+	p.stap(60);
+	naar(p, p.ik().d);
+	p.loop(12.0, 22.8, 25.0);
+	kijk_naar(p, 8.0, 22.8);
+	in_uit(p);
+	p.stap(5);
+	kijk(te_voet && s.boot_nr() == 2 && s.meters().vast == 1 && s.ligplaats_te_zien(3), "je boot los laten en in een andere stappen: " + s.meters().bericht, s.boot_nr(), s.meters().vast);
+	in_uit(p);
+	p.stap(60);
+	naar(p, p.ik().d);
+	p.loop(12.0, 25.2, 25.0);
+	kijk_naar(p, 8.0, 25.2);
+	in_uit(p);
+	p.stap(5);
+	kijk(s.boot_nr() == 3 && !s.te_voet() && s.meters().vast == 0, "en terug in de losse boot", s.boot_nr(), s.meters().vast);
+	p.druk([](Invoer& i) { i.vastmaken = true; });
 	in_uit(p);
 
 	// kiezen in het menu
@@ -250,6 +270,31 @@ int main(int argc, char** argv) {
 	m.zet_start(-283.0, -351.0, 73.0);
 	e.stap(5);
 	kijk(!m.te_voet() && m.meters().vast == 0 && m.meters().grootzeil_op && te_zien(m) == 9, "beginnen op de plas werkt zoals het was", m.meters().vaart_kn);
+
+	// de kar staat op de kant: kom je aanvaren, dan zakt hij vanzelf, en je zwaard gaat vanzelf op
+	const auto pad = [&](const std::vector<helling::Plek>& punten) { for (const helling::Plek& q : punten) e.loop(q.a, q.d, 25.0); };
+	m.zet_start_steiger();
+	e.stap(5);
+	pad({{12.0, 1.0}, {12.5, -2.5}, {16.0, -4.0}, {16.0, -14.0}, {21.1, -15.0}});
+	e.e();
+	e.in.lopen.vooruit = 1.0;
+	e.stap(3000), e.in = {};
+	const double boven = e.t.naar_terrein(m.helling().kar.plek.x, m.helling().kar.plek.z).d;
+	const Punt w = e.kaart(20.9, 11.0);
+	m.zet_start(w.x, w.z, e.t.koers(0.0, -1.0) * 57.29577951308232);
+	e.druk([](Invoer& i) { i.hijs_groot = i.hijs_fok = true; });
+	e.in.grootschoot = -1.0;
+	for (int i = 0; i < 2400 && m.meters().vast == 0; i++) e.stap();
+	e.in = {};
+	kijk(boven < -14.0 && m.meters().vast == 1, "zo de kar op varen, zonder hem eerst te laten zakken (waar hij stond)", boven, waar(e).d);
+
+	// en met je boot in de loods stap je op de steiger gewoon in een andere
+	kijk(klusproef::naar_binnen(e), "je boot staat in de loods");
+	pad({{12.7, -12.0}, {12.65, -14.5}, {14.4, -15.7}, {16.0, -14.0}, {16.0, -4.0}, {12.5, -2.5}, {12.0, 1.0}, {12.0, 18.0}});
+	kijk_naar(e, 8.0, 18.0);
+	in_uit(e);
+	e.stap(5);
+	kijk(!m.te_voet() && m.boot_nr() == 0 && m.meters().vast == 1 && te_zien(m) == 9 && !m.helling().bok[helling::VRIJE_PLEK].zichtbaar, "overgestapt; de scouts leggen je boot terug: " + m.meters().bericht, te_zien(m), e.ik().d);
 	std::printf("%s\n", mis == 0 ? "Alles goed." : "Er ging iets mis.");
 	return mis == 0 ? 0 : 1;
 }
