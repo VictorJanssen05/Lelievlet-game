@@ -19,6 +19,7 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	welkom = {};
 	spelers.clear();
 	vaartuigen.clear();
+	lijnen.clear();
 	sluizen.clear();
 	kar = {};
 	wedloop = {};
@@ -152,6 +153,9 @@ void Klant::bericht(const Bytes& b, double nu) {
 		}
 		case ROEP_VAN:
 			if (int id = 0, nr = 0; lees_roep(b, id, nr) && geroepen.size() < 20) geroepen.push_back({id, nr});
+			break;
+		case LIJN_VAN:
+			if (int id = 0, nr = 0; lees_lijn(b, id, nr) && lijnen.size() < 20) lijnen.push_back({id, nr});
 			break;
 		case MELDING:
 			if (const std::string z = lees_zin(b); !z.empty() && meldingen.size() < 20) meldingen.push_back(z);

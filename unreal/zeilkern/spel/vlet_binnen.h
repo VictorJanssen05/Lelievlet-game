@@ -94,9 +94,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		std::vector<Deel> delen;
 		Vector2 lig, vormen_bij = Vector2(1e9, 1e9);
 		double koers = 0.0, achter = 0.0, voor = 0.0, breed = 0.0;      // zijn romp: van en tot langs de boot, en de halve breedte
-		std::vector<Vorm> vormen;                                     // steigers in de buurt (vlet_botsen.cpp)
+		std::vector<Vorm> vormen; double geduwd = 9.0;                // steigers in de buurt; en s sinds iemand er met zijn boot tegenaan duwde (vlet_botsen.cpp)
 		Hekgolf hek;
 		boten::Sleep sleep;                                           // wat erachter hangt
+		double kg = 1000.0;                                           // ongeveer, voor de schaduw aan een sleeplijn (samen_sleep.cpp)
 		Vector3 oog_voor, hanepoot;                                   // waar een lijn aan zijn boeg vastzit; en waar de hanepoot aan stuurboord vastzit, 0 = geen
 		void sleepmaten(const Variant& maat);                         // vlet_sleep.cpp
 		std::unique_ptr<Schipdek> dek;                                // alleen als je erop kunt rondlopen (vlet_dek.cpp)

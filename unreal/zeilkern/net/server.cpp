@@ -19,7 +19,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 	spelers.clear();
 	klanten.clear();
 	verbinding_van.clear();
-	vaartuigen.assign(MOTORBOTEN, {});
+	vaartuigen.assign(BOTEN, {});
 	sluizen.clear();
 	kar = {};
 	leider = WedloopLeider();
@@ -85,7 +85,7 @@ void Server::verder(double nu) {
 		if (inst.stop_als_leeg && nu - leeg_sinds > (ooit_iemand ? LEEG_STOP : EERSTE_BINNEN)) return stop();
 		begin_t = nu;                   // niemand: de klok begint opnieuw, en de motorboten liggen weer thuis
 		stand_t = 0.0;
-		vaartuigen.assign(MOTORBOTEN, {});
+		vaartuigen.assign(BOTEN, {});
 		sluizen.clear();
 		kar = {};
 	}
@@ -151,6 +151,11 @@ void Server::staat(Klant& k, int id, const Bytes& b, double nu) {
 			m.staat = v.vaartuig;
 			m.bekend = true;
 		}
+	}
+	std::erase_if(v.mee, [&](const auto& m) { return vaartuigen[static_cast<size_t>(m.first)].rekent != id || m.first == v.motor; });
+	for (const auto& [nr, staat] : v.mee) {
+		vaartuigen[static_cast<size_t>(nr)].staat = staat;
+		vaartuigen[static_cast<size_t>(nr)].bekend = true;
 	}
 	v.heeft_kar = v.heeft_kar && kar.wie == id;
 	k.staat = v;
@@ -219,6 +224,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	lijn.stuur(van, pak_kar(kar), true);
 	if (!sluizen.empty()) lijn.stuur(van, pak_sluizen(sluizen), true);
 	allen(pak_spelers(spelers));
+	in_gebruik(s.boot);
 	alle_passen(van);
 	if (!fout.empty()) zeg(s.id, fout + " Je heet nu " + s.naam + ".");
 	if (inst.race) leider.erbij(s, tijd(nu));
@@ -234,7 +240,7 @@ void Server::weg(int van) {
 	verbinding_van.erase(id);
 	std::erase_if(spelers, [&](const Speler& s) { return s.id == id; });
 	passen.erase(id);
-	laat_motor(id);
+	zonder(id);
 	neem_kar(id, {Wens::KAR, 0, Kar().d});
 	if (inst.race) leider.weg(id);
 	if (baas) nieuwe_baas();
@@ -246,20 +252,15 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 		case Wens::BOOT:
 			s.boot = vrije_boot(w.nr, s.id);
 			if (s.boot != w.nr) zeg(s.id, "In die boot vaart al iemand anders.");
-			return allen(pak_spelers(spelers));
+			allen(pak_spelers(spelers));
+			return in_gebruik(s.boot);
 		case Wens::WIND:
 			if (!s.beheerder) return zeg(s.id, "De wind kiest wie het spel opende.");
 			return zet_wind({w.a, w.b});
-		case Wens::MOTOR: {
-			if (inst.race || w.nr >= MOTORBOTEN) return;
-			Vaartuig& v = vaartuigen[static_cast<size_t>(w.nr)];
-			if (v.schipper != 0 && v.schipper != s.id && !stuur_vrij(v.schipper, w.nr)) zeg(s.id, "Daar vaart al iemand anders in.");
-			else {
-				for (Vaartuig& ander : vaartuigen) if (ander.schipper == s.id) ander.schipper = 0;
-				v.schipper = s.id;
-			}
-			return allen(pak_vaartuigen(vaartuigen));
-		}
+		case Wens::MOTOR: return neem_motor(s, w);
+		case Wens::LIJN: return doe_lijn(s, w);
+		case Wens::LIGT: return ligt_stil(s.id, w.nr);
+		case Wens::RAAK: return weggeduwd(s.id, w.nr);
 		case Wens::LAAT_MOTOR: return laat_motor(s.id, w.nr == 1);
 		case Wens::SLUIS:
 			if (w.nr >= SLUIZEN_MEEST) return;
