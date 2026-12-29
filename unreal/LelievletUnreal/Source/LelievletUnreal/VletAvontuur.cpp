@@ -7,33 +7,39 @@
 #include "Components/PointLightComponent.h"
 #include "VletHulp.h"
 
-/// Alle stukjes touw samen in een component. Ligt het schip stil, dan verandert er niets en wordt er ook niets naar de videokaart gestuurd.
-void AVletPawn::TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M)
+/// Alle stukjes van een model samen in een component. Ligt het schip stil, dan verandert er niets en wordt er ook niets naar de videokaart gestuurd.
+void AVletPawn::TekenStukjes(TObjectPtr<UInstancedStaticMeshComponent>& Deel, TArray<FTransform>& Was, const std::vector<vletspel::Houding>& Stukjes, const TCHAR* Model, USceneComponent* Aan)
 {
-	if (!Boot.Touw)
+	if (!Deel)
 	{
-		if (M.touwen.empty()) return;
-		Boot.Touw = NewObject<UInstancedStaticMeshComponent>(this);
-		Boot.Touw->SetMobility(EComponentMobility::Movable);
-		Boot.Touw->SetStaticMesh(LaadModel(TEXT("avontuur_touw")));
-		Boot.Touw->SetCastShadow(false);      // te dun, en wel honderd stukjes
-		Boot.Touw->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Boot.Touw->SetupAttachment(Boot.Wortel);
-		Boot.Touw->RegisterComponent();
+		if (Stukjes.empty()) return;
+		Deel = NewObject<UInstancedStaticMeshComponent>(this);
+		Deel->SetMobility(EComponentMobility::Movable);
+		Deel->SetStaticMesh(LaadModel(Model));
+		Deel->SetCastShadow(false);      // te dun, en wel honderd stukjes
+		Deel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Deel->SetupAttachment(Aan);
+		Deel->RegisterComponent();
 	}
 	TArray<FTransform> Nu;
-	Nu.Reserve(static_cast<int32>(M.touwen.size()));
-	for (const vletspel::Houding& H : M.touwen) Nu.Add(Omzetten(H));
-	bool bZelfde = Nu.Num() == Boot.TouwWas.Num();
-	for (int32 I = 0; bZelfde && I < Nu.Num(); I++) bZelfde = Nu[I].Equals(Boot.TouwWas[I], 0.01);
+	Nu.Reserve(static_cast<int32>(Stukjes.size()));
+	for (const vletspel::Houding& H : Stukjes) Nu.Add(Omzetten(H));
+	bool bZelfde = Nu.Num() == Was.Num();
+	for (int32 I = 0; bZelfde && I < Nu.Num(); I++) bZelfde = Nu[I].Equals(Was[I], 0.01);
 	if (bZelfde) return;
-	if (Nu.Num() == Boot.TouwWas.Num()) Boot.Touw->BatchUpdateInstancesTransforms(0, Nu, false, true, true);
+	if (Nu.Num() == Was.Num()) Deel->BatchUpdateInstancesTransforms(0, Nu, false, true, true);
 	else
 	{
-		Boot.Touw->ClearInstances();
-		if (Nu.Num() > 0) Boot.Touw->AddInstances(Nu, false);
+		Deel->ClearInstances();
+		if (Nu.Num() > 0) Deel->AddInstances(Nu, false);
 	}
-	Boot.TouwWas = MoveTemp(Nu);
+	Was = MoveTemp(Nu);
+}
+
+void AVletPawn::TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M)
+{
+	TekenStukjes(Boot.Touw, Boot.TouwWas, M.touwen, TEXT("avontuur_touw"), Boot.Wortel);
+	TekenStukjes(Boot.Ketting, Boot.KettingWas, M.ketting, TEXT("avontuur_schakel"), Boot.Wortel);
 }
 
 /// Door de kleine ruiten komt te weinig daglicht binnen om het dashboard te zien; je eigen ogen zouden daaraan wennen, de camera niet.
@@ -59,7 +65,7 @@ void AVletPawn::TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool 
 	if (bAan) Boot.Lamp->SetIntensity(1.5f * FMath::Pow(2.0f, -Camera->PostProcessSettings.AutoExposureBias));
 }
 
-/// -avontuurfoto: op zijn ligplaats, in de stuurhut, een lijn los bij de bolder, wegvaren, en de stuurhut omlaag.
+/// -avontuurfoto: op zijn ligplaats, in de stuurhut, een lijn los bij de bolder, wegvaren, de stuurhut omlaag, en voor anker.
 void AVletPawn::AvontuurFotos(float DeltaSeconds)
 {
 	WalIn = vletspel::Invoer();
@@ -83,7 +89,9 @@ void AVletPawn::AvontuurFotos(float DeltaSeconds)
 	if (Nu(24.0)) Spel->neem_motorboot(Nr);
 	// de kop ligt naar de wal: achteruit van de steiger, dan vooruit de plas op
 	WalIn.vastmaken = Nu(45.0);
-	WalIn.gas = T > 21.5 && T < 40.0 ? -1.0 : T > 40.0 ? 1.0 : 0.0;
+	WalIn.gas = T > 21.5 && T < 40.0 ? -1.0 : T > 40.0 && T < 55.0 ? 1.0 : T > 58.0 && T < 60.0 ? -1.0 : 0.0;
+	WalIn.motortrim = T > 55.0 && T < 58.0 ? -1.0 : 0.0;      // gas in het midden
+	WalIn.anker = Nu(84.5) ? 1 : 0;
 	WalIn.roer = T > 42.0 && T < 60.0 ? 1.0 : 0.0;
 	WalIn.stuurhut = Nu(52.0);
 	if (T < 5.0) Kijk(-40.0, 0.2, 24.0);
@@ -92,7 +100,9 @@ void AVletPawn::AvontuurFotos(float DeltaSeconds)
 	else if (T < 17.0) { Stand = ECamera::AanBoord; KijkRichting = 0.0; KijkHoogte = -0.32; }      // aan boord telt de richting vanaf de boeg: over het stuurwiel naar het dashboard
 	else if (T < 28.0) Kijk(110.0, 0.3, 24.0);
 	else if (T < 38.0) Kijk(-140.0, 0.4, 14.0);
-	else Kijk(150.0, 0.3, 26.0);
+	else if (T < 55.0) Kijk(150.0, 0.3, 26.0);
+	else if (T < 72.0) Kijk(22.0, 0.22, 15.0);      // bakboordboeg: de lier, de kluis en het anker
+	else Kijk(40.0, 0.35, 24.0);
 	if (Nu(28.0)) Foto(TEXT("avontuur_1_steiger"));
 	if (Nu(32.0)) Foto(TEXT("avontuur_2_stuurboord"));
 	if (Nu(36.0)) Foto(TEXT("avontuur_3_achter"));
@@ -101,7 +111,10 @@ void AVletPawn::AvontuurFotos(float DeltaSeconds)
 	if (Nu(56.0)) Foto(TEXT("avontuur_6_hut_half"));
 	if (Nu(61.0)) Foto(TEXT("avontuur_7_hut_laag"));
 	if (Nu(78.0)) Foto(TEXT("avontuur_8_vaart"));
-	if (Nu(80.0))
+	if (Nu(85.2)) Foto(TEXT("avontuur_9_anker_zakt"));
+	if (Nu(92.0)) Foto(TEXT("avontuur_10_ketting"));
+	if (Nu(125.0)) Foto(TEXT("avontuur_11_voor_anker"));
+	if (Nu(127.0))
 	{
 		UE_LOG(LogVlet, Display, TEXT("Foto's van de Avontuur klaar, %.1f fps, %d delen"), Fps, Motorboten[Nr].Delen.Num());
 		Stoppen();

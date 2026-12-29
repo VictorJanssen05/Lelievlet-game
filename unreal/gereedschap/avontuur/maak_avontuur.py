@@ -12,13 +12,14 @@ import sys
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HIER)
+sys.path[:0] = [HIER, os.path.dirname(HIER)]
 import dekspullen      # noqa: E402
 import losse_delen     # noqa: E402
 import opbouw          # noqa: E402
 import romp            # noqa: E402
 import stoffen         # noqa: E402
 import stuurhut        # noqa: E402
+from doekrand import op_de_lijst      # noqa: E402
 
 BRON = os.path.join(HIER, "..", "..", "LelievletUnreal", "Bron")
 KERN = os.path.join(HIER, "..", "..", "zeilkern")
@@ -39,6 +40,7 @@ def delen():
     uit = {"romp": vast, "roer": losse_delen.roer(), "mast": mast, "want": losse_delen.want(top), "pijp": losse_delen.pijp(),
            "stootblok_bb": losse_delen.stootblok(-1), "stootblok_sb": losse_delen.stootblok(1), "kussens": losse_delen.kussens(), "plank": losse_delen.plank(STEIGER), "wiel": losse_delen.wiel()}
     uit.update(stuurhut.maak())
+    uit.update({"anker": dekspullen.anker(), "lier_boven": dekspullen.verhaalkop(True), "lier_onder": dekspullen.verhaalkop(False), "lier_ketting": dekspullen.kettingwiel(), "lier_hand": dekspullen.handwiel(), "schakel": dekspullen.schakel()})
     return uit, st
 
 
@@ -49,6 +51,11 @@ def beeld():
         alles = json.load(f)
     b = next(b for b in alles["boten"] if b["sleutel"] == "avontuur")
     plek = {**stuurhut.plekken(), "roer": (losse_delen.ROER, 0.0, 0.0), "mast": losse_delen.MAST, "want": (0, 0, 0), "pijp": (0, 0, 0)}
+    # het kettingwiel draait mee met de ketting, de rest van de lier via tandwielen; de schakels tekent het spel zelf
+    los = [{"deel": "anker", "ouder": "romp", "plek": [0.0, 0.0, 0.0], "draai": [], "schuif": [{"langs": [0.0, -1.0, 0.0], "wat": "anker"}], "weg": "anker_weg"}]
+    for naam, hart, maal in (("lier_ketting", dekspullen.KETTINGWIEL, -1.0), ("lier_onder", dekspullen.KOP_ONDER, 1.0), ("lier_boven", dekspullen.KOP_BOVEN, -1.7), ("lier_hand", dekspullen.HANDWIEL, 0.35)):
+        los.append({"deel": naam, "ouder": "romp", "plek": list(hart), "draai": [{"as": [0.0, 0.0, 1.0], "maal": maal, "wat": "lier"}]})
+    b["delen"] = [d for d in b["delen"] if d["deel"] not in {q["deel"] for q in los}] + los
     verschuif = "maat_scan" not in b      # wat uit het vorige model komt, schuift maar een keer
     for d in b["delen"]:
         naam = d["deel"]
@@ -132,10 +139,16 @@ def main():
         print("avontuur_%-18s %2d stoffen %6d driehoeken" % (naam, len(b.delen), b.driehoeken()))
     print("samen", som)
     if doel == BRON:
+        for naam in modellen:
+            op_de_lijst("avontuur_" + naam)
         beeld()
         lijnen()
         vorm()
-        hoogtes(modellen["romp"])
+        vast = modellen["romp"]
+        vast.neem(modellen["anker"])
+        for naam, hart in (("lier_boven", dekspullen.KOP_BOVEN), ("lier_onder", dekspullen.KOP_ONDER), ("lier_ketting", dekspullen.KETTINGWIEL), ("lier_hand", dekspullen.HANDWIEL)):
+            vast.neem(modellen[naam].schuif(hart))
+        hoogtes(vast)
 
 
 if __name__ == "__main__":

@@ -146,8 +146,32 @@ void server() {
 	streng = true;
 	s.keur_opnieuw();
 	ok(tot([&] { return c.ziet(b) == eigen::NEUTRAAL; }), "een nieuw verboden woord geldt ook voor wie al vaart");
+	// iedereen staat op de kant: een boot van de club mag je nemen, iemands eigen vlet niet
+	const auto stuur = [&] {
+		for (auto& i : z) {
+			Staat q;
+			q.t = i->k.klok(nu);
+			q.te_voet = q.boot.onbemand = q.boot.vast = true;
+			q.boot.nr = i->k.ik()->boot;
+			q.boot.x = 10.0 * i->k.welkom.id;
+			i->k.stuur(q, nu);
+		}
+		return false;
+	};
+	tot(stuur, 1.0);
+	const int van_b = b.k.ik()->boot, van_c = c.k.ik()->boot;
+	c.k.wens({Wens::BOOT, van_b, 0.0, 1.0, 0});
+	ok(tot([&] { return stuur() || c.leest("eigen vlet van"); }) && b.k.ik()->boot == van_b && c.k.ik()->boot == van_c, "iemands eigen vlet blijft van hem");
+	c.k.wens({Wens::LANDVAST, b.k.welkom.id, 0.0, 0.0, 0});
+	ok(!tot([&] { return stuur() || !b.k.landvasten.empty(); }, 1.0), "en die gooit een ander niet los");
 	b.p.vlet = {};
 	ok(tot([&] { return c.ziet(b) == "clubboot"; }), "terug in een boot van de club");
+	c.p.vlet = {};
+	tot(stuur, 1.5);
+	c.k.wens({Wens::BOOT, van_b, 0.0, 1.0, 0});
+	ok(tot([&] { return stuur() || c.k.ik()->boot == van_b; }) && tot([&] { return stuur() || b.k.ik()->boot == van_c; }), "vaart hij in een boot van de club, dan ruilen ze");
+	const Vaartuig& leeg = b.k.vaartuigen[static_cast<size_t>(MOTORBOTEN + van_c)];
+	ok(leeg.bekend && leeg.staat.vast && std::fabs(leeg.staat.x - 10.0 * c.k.welkom.id) < 0.1, "en hij weet waar zijn nieuwe boot ligt");
 	const int weg = b.k.welkom.id;
 	b.k.stop();
 	ok(tot([&] { return !c.k.zoek(weg); }, 8.0) && !c.k.passen.count(weg) && !s.eigen_vlet(weg), "wie weggaat neemt zijn vlet mee");

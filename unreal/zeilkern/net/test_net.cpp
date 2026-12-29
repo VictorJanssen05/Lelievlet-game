@@ -65,13 +65,14 @@ void berichten() {
 	s.motor = 1;
 	s.vaartuig.x = -120.25;
 	s.vaartuig.w[2] = 4.0;
+	s.vaartuig.anker = {2, true, 17.5, 17.5, -110.0, 4.0, 2.5, 250.0, 0.0};
 	s.sleper = 2;
 	s.boot.roeit = true;
 	s.boot.scouts = 4, s.boot.rif = 0.42, s.boot.stormfok = true;
 	Schrijver b;
 	pak(b, s);
 	Lezer l(b.b);
-	ok(lees(l, u) && l.op() && std::fabs(u.boot.x - s.boot.x) < 0.01 && std::fabs(u.boot.yaw - 0.6) < 1e-3 && u.te_voet && u.loper.dek == 3 && u.motor == 1 && u.sleper == 2 && u.boot.roeit && !u.boot.wrikt && u.boot.scouts == 4 && u.boot.stormfok && std::fabs(u.boot.rif - 0.42) < 0.01 && std::fabs(u.vaartuig.x + 120.25) < 0.01,
+	ok(lees(l, u) && l.op() && std::fabs(u.boot.x - s.boot.x) < 0.01 && std::fabs(u.boot.yaw - 0.6) < 1e-3 && u.te_voet && u.loper.dek == 3 && u.motor == 1 && u.sleper == 2 && u.boot.roeit && !u.boot.wrikt && u.boot.scouts == 4 && u.boot.stormfok && std::fabs(u.boot.rif - 0.42) < 0.01 && std::fabs(u.vaartuig.x + 120.25) < 0.01 && u.vaartuig.anker.fase == 2 && u.vaartuig.anker.grond && std::fabs(u.vaartuig.anker.ketting - 17.5) < 1e-3 && std::fabs(u.vaartuig.anker.lier - 250.0) < 0.01,
 		"een stand komt heel over (" + std::to_string(b.b.size()) + " bytes)");
 	bool heel = true;
 	for (size_t n = 0; n < b.b.size(); n++) {
@@ -121,12 +122,8 @@ void samen() {
 	k.pop_back();
 	Staat u;
 	ok(tot(2.0, stap, [&] { return k[0]->toen(k[1]->welkom.id, k[0]->klok(seconden()), u); }), "je ziet waar een ander is");
-	Wens w{Wens::WIND, 0, 6.0, 90.0, 0};
-	k[1]->wens(w);
-	tot(0.3, stap, [&] { return false; });
-	ok(k[0]->welkom.wind.bft == 4.0 && !k[1]->meldingen.empty(), "een gewone speler kan de wind niet veranderen");
-	k[0]->wens(w);
-	ok(tot(1.0, stap, [&] { return k[2]->welkom.wind.bft == 6.0 && k[2]->welkom.wind.van == 90.0; }), "de beheerder wel, bij iedereen");
+	k[1]->wens({Wens::WIND, 0, 9.0, 450.0, 0});
+	ok(tot(1.0, stap, [&] { return k[0]->welkom.wind.bft == 6.0 && k[2]->welkom.wind.bft == 6.0 && k[2]->welkom.wind.van == 90.0; }), "iedereen kan de wind kiezen, voor iedereen, hooguit 6");
 	k[1]->wens({Wens::MOTOR, 1, 0, 0, 0});
 	tot(0.3, stap, [&] { return false; });
 	k[2]->wens({Wens::MOTOR, 1, 0, 0, 0});

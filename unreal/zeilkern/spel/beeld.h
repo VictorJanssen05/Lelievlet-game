@@ -114,6 +114,7 @@ struct MotorBeeld {
 	Punt oog;                    // ogen van de stuurman, in de boot
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
 	std::vector<Houding> touwen; // landvasten, in de boot; zelfde model als lijnen()
+	std::vector<Houding> ketting; // schakels van de ankerketting, ook in de boot; het model is avontuur_schakel, op ware grootte
 	bool bemand = false, zichtbaar = true;
 	bool vol = false; int ik = -1;           // er zit iemand in, ook zonder stuurman; en wie in mensen jij bent
 	std::shared_ptr<Bemanning> mensen;      // leeg zolang er nog niemand mee voer

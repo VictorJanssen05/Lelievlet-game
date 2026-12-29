@@ -19,6 +19,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 		double yaw = 0.0, diep = 0.0;      // diep: m, zijn hoogte boven het water
 		std::vector<Landvast> lijnen;
 		int vast = 1;                      // zoals Binnen::vast; 0: jij liet hem los achter
+		Vector2 vaart = Vector2();         // m/s
 	};
 
 	Binnen& b;
@@ -48,6 +49,9 @@ struct VletSpel::Binnen::Ligplaatsen {
 	void drijf(int nr, const BootStand& s);
 	void toon(int nr, const BootStand& s, double t = 1.0);
 	void lig_stil(int nr);
+	/// Samen zeilen: de server zegt dat je nu een andere boot hebt (samen_boten.cpp).
+	bool wacht_op(int nr) const { return wil == nr; }
+	void krijg(int nr);
 	void volg_server();                    // samen_sleep.cpp
 	void schuif(int nr, const BootStand& s);
 	bool schouw(int nr) const { return is_schouw(nr); }
@@ -69,10 +73,15 @@ private:
 	bool gelegd = false, oud = true;       // oud: deining kent de plekken nog niet
 	int wil = -1;                          // samen zeilen: naar deze boot stap je over zodra de server het goed vindt
 	double wil_t = 0.0;
+	Ligt wil_ligt;                         // en daar ligt hij
 	bool is_schouw(int nr) const { return !is_eigen(nr) && (*b.vloot)[nr].schouw; }
 	const Tuig& tuig(int nr) const { return b.tuigen[is_schouw(nr) ? 1 : 0]; }
-	Vector2 half(int nr) const;
-	double tot(int nr) const;
+	Vector2 half(int nr, double yaw) const;
+	Vector2 half(int nr) const { return half(nr, ligt[static_cast<size_t>(nr)].yaw); }
+	double tot(int nr) const { return tot(nr, ligt[static_cast<size_t>(nr)]); }
+	double tot(int nr, const Ligt& l) const;
+	/// Waar deze boot nu ligt, als er niemand in zit: aan de steiger, of waar een ander hem achterliet.
+	bool leeg(int nr, Ligt& uit) const;
 	int mijn() const;                      // waar je nu in vaart, of -1: de reservevlet
 	int tweede() const;                    // idem voor de boot die je liet staan (loods.h)
 	bool hoort_er(int nr) const;
@@ -81,6 +90,8 @@ private:
 	void teken(int nr);
 	void lijnen(int nr);
 	void neem(int nr);
+	void zet_neer(const Ligt& daar);
+	Ligt van_server(int nr, const BootStand& s, bool vast_) const;
 	void leg_neer(int nr, const Ligt& waar);
 };
 

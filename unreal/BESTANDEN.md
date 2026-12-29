@@ -99,7 +99,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, hun gereedschap raakt wat ze schuren of verven, en een oude schram op de reservevlet schuren
 - `spel/meevaren.h`, `spel/meevaren.cpp`, `spel/zitjes.h`, `spel/zitjes.cpp`, `spel/bemanning_mee.cpp`: wie er naast de stuurman in een motorboot zit en waar; `spel/test_meevaren.cpp` probeert elke boot, `spel/test_samen_meevaren.cpp` doet het met drie spelers
 - `spel/test_slepen.h`, `spel/test_slepen_zelf.cpp`, `spel/test_slepen_zeil.cpp`, `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_doen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`, `spel/samen_sleep.cpp` (samen zeilen, met `spel/test_samen_sleep.cpp`): slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
-- `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp`, `spel/steiger_begin.cpp`: de boten aan de steiger van Maasgroep 18, en daar beginnen; `spel/test_ligplaatsen.cpp` speelt het na, `spel/test_samen_steiger.cpp` met twee spelers
+- `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp`, `spel/steiger_begin.cpp`: de boten aan de steiger van Maasgroep 18, en daar beginnen; `spel/test_ligplaatsen.cpp` speelt het na, `spel/test_samen_steiger.cpp` met twee spelers en `spel/test_samen_boten.cpp` met drie
 - `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
 ## Boot tussen berekening en beeld: `zeilkern/spel/`
@@ -113,6 +113,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `sluisgast.h`, `sluisgast.cpp`: de vlet die met je mee de sluis in gaat; `test_sluisgast.cpp`
 - `test_sluisram.cpp`: met vol gas tegen dichte sluisdeuren en kades, geen boot komt erdoor
 - `sluisschipper.h`, `sluisschipper.cpp`: de rustige schipper die de Avontuur door de sluis vaart, voor de test en voor -avontuursluisfoto
+- `vlet_anker.cpp`: het anker van de Avontuur in het spel; `test_ankeren.cpp` en `test_samen_anker.cpp` (samen zeilen) proberen het uit
 - `test_avontuursluis.cpp`: een rustige schipper vaart de Avontuur door het Kralingseverlaat, heen en terug, en met harde wind eruit
 - `sluisramen.cpp`: welke ramen bij het Kralingseverlaat 's avonds verlicht zijn; maten uit `gereedschap/sluis/huis.py`
 - `sluiswacht.h`, `sluiswacht.cpp`: de sluiswachter bij elke sluis; `test_sluis.cpp` kijkt of hij bij de deuren staat
@@ -144,7 +145,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `oefenweg.h`, `oefenweg.cpp`: van les naar parkoers en terug, en de tekst naast de keuzes in het startmenu
 - `baan_spel.h`, `baan_spel.cpp`, `baan_tijden.cpp`, `baan_scherm.h`, `baan_scherm.cpp`, `baan_balk.cpp`, `baan_raad.cpp`, `race_spel.h`, `race_spel.cpp`, `race_beeld.cpp`, `scherm_delen.h`, `scherm_delen.cpp`
 - zelf een parkoers maken: `bouw_scherm.h`, `bouw_scherm.cpp`, `bouw_kaart.cpp`, `bouw_paneel.cpp`, `eigen_banen.h`, `eigen_banen.cpp`; `test_bouwen.cpp` klikt er een in elkaar en legt de punten naast die van Godot (`test_bouwen_godot.inc`, uit `gereedschap/meet_ontwerp.gd`)
-- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_lopers.cpp`, `samen_terug.cpp`, `samen_kar.cpp`, `samen_pas.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_ponton.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_poging.cpp`, `samen_stoppen.cpp`, `samen_waar.cpp`, `roepen.h`, `roepen.cpp`, `samen_roepen.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_begin.cpp` loopt langs vinden, meedoen, openen en alles wat daarbij mis kan gaan, en tekent die schermen als svg; `test_samen_halfweg.cpp`, `test_samen_overstap.cpp`, `test_samen_roepen.cpp` laat spelers weggaan en terugkomen midden in een wedstrijd en bij een ponton; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen_loods.cpp` laat twee spelers de helling en de loods delen; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok); `test_samen_velen.cpp` doet het met acht spelers: aan dek van de Avontuur, slepen, de sluis, en een speler van wie de wifi wegvalt (`test_samen_velen.h`); `test_samen_wifi.cpp` doet het met acht spelers op slechte wifi
+- samen zeilen: `samen.h`, `vlet_samen.cpp`, `samen_anderen.cpp`, `samen_lopers.cpp`, `samen_terug.cpp`, `samen_kar.cpp`, `samen_pas.cpp`, `samen_boten.cpp`, `uiterlijk.h`, `samen_race.cpp`, `samen_ponton.cpp`, `samen_scherm.h`, `samen_scherm.cpp`, `samen_poging.cpp`, `samen_stoppen.cpp`, `samen_waar.cpp`, `roepen.h`, `roepen.cpp`, `samen_roepen.cpp`, `samen_kaarten.cpp`, `samen_namen.cpp`; `test_samen_begin.cpp` loopt langs vinden, meedoen, openen en alles wat daarbij mis kan gaan, en tekent die schermen als svg; `test_samen_halfweg.cpp`, `test_samen_overstap.cpp`, `test_samen_roepen.cpp` laat spelers weggaan en terugkomen midden in een wedstrijd en bij een ponton; `test_samen_eigen.cpp` doet dat met twee eigen vletten; `test_samen_loods.cpp` laat twee spelers de helling en de loods delen; `test_samen.cpp` laat twee keer het hele spel via een server met elkaar varen, ook een wedstrijd tot en met de uitslag (`test_samen.h`: klikken, typen en de klok); `test_samen_velen.cpp` doet het met acht spelers: aan dek van de Avontuur, slepen, de sluis, en een speler van wie de wifi wegvalt (`test_samen_velen.h`); `test_samen_wifi.cpp` doet het met acht spelers op slechte wifi
 - `test_spel.cpp`, `test_film.cpp`, `test_aanleggen.cpp`, `test_lesscherm.cpp`, `test_baanscherm.cpp`, `test_wedstrijd.cpp`, `test_wijzer.cpp`, `test_schouw.cpp`, `test.sh`: vergelijkt met Godot; `lees_los.h` leest de bestanden zonder Unreal
 
 ## Zeillessen WSA 1 tot 4: `zeilkern/lessen/`
@@ -172,7 +173,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `botsing.h`, `botsing.cpp`: botsen met stoten en gewichten, los van het spel; `test_botsing.cpp`
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
-- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten
+- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten; `anker.h`, `anker.cpp`: haar anker aan de ketting, met `test_anker.cpp`
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
 - `volgboot.h`: een motorboot die een andere speler vaart
 - `test_vaargedrag.cpp`: proefvaarten met de Avontuur (topsnelheid, uitlopen, stoppen, draaien, wind, ondiep water)
@@ -186,7 +187,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 Ieder rekent zijn eigen boot uit, net als alleen; de server geeft door waar iedereen is. Kent geen beeld en geen boten.
 
 - `pakje.h` (getallen in bytes), `afspraken.h`, `afspraken.cpp`, `nette_naam.cpp` (namen en teksten van spelers opschonen), `verbinding.h`, `verbinding.cpp` (het enige bestand dat ENet kent), `enet_alles.cpp`
-- `server.h`, `server.cpp`, `server_beheer.cpp`, `server_spullen.cpp`, `server_boten.cpp`, `afspraken_boten.cpp`, `server_pas.cpp`, `pas.h`, `pas.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `klant_zicht.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
+- `server.h`, `server.cpp`, `server_beheer.cpp`, `server_spullen.cpp`, `server_boten.cpp`, `server_vloot.cpp`, `afspraken_boten.cpp`, `server_pas.cpp`, `pas.h`, `pas.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `klant_zicht.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
 - `naam_filter.h`, `naam_filter.cpp` (zoeken), `naam_woorden.cpp` (inlezen): vertaald uit `scripts/accounts/naam_filter.gd`
 - `test_net.cpp`: server en spelers met een slecht net ertussen (`slecht_net.h`); `test_pas.cpp`: de eigen vletten en hun namen; `test_namen.cpp`: het namenfilter naast dat van Godot
 - `enet/`: ENet 1.3.17, niet zelf geschreven en niet wijzigen

@@ -168,7 +168,7 @@ void VletSpel::Binnen::Samen::welkom() {
 	stand = AAN;
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;
 	race_ronde = race_soort = -1;
-	mijn_motor = motor_vraag = lijn_vraag = -1, gevraagd.clear(), stil_gemeld.clear();
+	mijn_motor = motor_vraag = lijn_vraag = boot_server = -1, gevraagd.clear(), stil_gemeld.clear();
 	b.slepen->alleen_eigen();
 	mijn_kar = false;
 	kar_vraag = 0;
@@ -206,12 +206,13 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	if (!aan()) return;
 	if (klant.wind_versie != wind_gezien) {
 		neem_wind();
-		melding = "De wind is nu windkracht " + std::to_string(static_cast<int>(std::lround(b.windkracht)));
+		melding = "Windkracht " + std::to_string(static_cast<int>(std::lround(b.windkracht))) + " uit het " + windstreek(klant.welkom.wind.van);
 	}
 	if (klant.spelers_versie != spelers_gezien) {
 		spelers_gezien = klant.spelers_versie;
 		neem_boot();
 	}
+	volg_landvasten();
 	if (!klant.meldingen.empty()) {
 		melding = klant.meldingen.front();
 		klant.meldingen.pop_front();
@@ -243,16 +244,11 @@ void VletSpel::Binnen::Samen::na(double dt) {
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast && nu() > houd_tot) laat_motor();
 	meld_kar();
-	meld_stil();
+	meld_stil(), volg_ankers();
 	klant.stuur(mijn(), nu());
 	maak_lopers();
 	teken_overstap(dt);
 	lopers.insert(lopers.end(), b.helling->helpers.begin(), b.helling->helpers.end());
-}
-
-void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
-	if (!beheerder()) melding = "De wind kiest wie het spel opende";
-	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, net::HARDSTE_WIND), van, 0});
 }
 
 // ---- VletSpel naar buiten toe ----

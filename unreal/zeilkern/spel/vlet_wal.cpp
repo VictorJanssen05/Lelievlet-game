@@ -3,6 +3,7 @@
 #include "klus.h"
 #include "ligplaatsen.h"
 #include "meevaren.h"
+#include "samen.h"
 #include "slepen.h"
 #include "voordek.h"
 
@@ -134,6 +135,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	laat_vlet_los();
 	if (mee->zit()) return;
 	if (helling->bezig()) return helling->bedien(in);
+	if (Motorplek* const voor = in.gebruiken ? bij_lier() : nullptr) return samen->bij_lier(static_cast<int>(voor - motorboten.data()));
 	if (in.gebruiken && (voordek->anders() || klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
@@ -163,6 +165,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	if (in.vastmaken) {
 		if (m && m->hut && m->dek->aan_boord) voordek->vastmaken() ? void() : wissel_bolder();
 		else if (m && m->dek->aan_boord && !meters.dek_sleep.empty()) meters.bericht = slepen->wissel(static_cast<int>(m - motorboten.data()), false);
+		else if (samen->wissel_ander()) return;
 		else if (helling->droog()) meters.bericht = "Je boot staat op het droge";
 		else if (tot_boot() < INSTAP + 1.0) wissel_vast();
 		else meters.bericht = "Je boot is te ver weg";

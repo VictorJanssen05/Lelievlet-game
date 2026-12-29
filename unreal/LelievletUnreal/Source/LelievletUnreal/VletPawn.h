@@ -139,7 +139,7 @@ private:
 	void PadFotos(float DeltaSeconds);
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
-	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M);
+	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M); void TekenStukjes(TObjectPtr<UInstancedStaticMeshComponent>& Deel, TArray<FTransform>& Was, const std::vector<vletspel::Houding>& Stukjes, const TCHAR* Model, USceneComponent* Aan);
 	void TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan);
 	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();

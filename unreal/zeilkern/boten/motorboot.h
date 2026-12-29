@@ -110,6 +110,7 @@ protected:
 	virtual double afzetten() const { return 0.0; }      // N waarmee je de boeg van de kant duwt bij het losgooien
 
 	virtual bool gas_gooit_los() const { return true; }
+	virtual bool voor_anker() const { return false; }      // dan ligt hij aan zijn anker, ook zonder iemand aan boord
 	void maak_vast(const Vector3& p, double koers_) {
 		vast = true;
 		vast_plek = p;

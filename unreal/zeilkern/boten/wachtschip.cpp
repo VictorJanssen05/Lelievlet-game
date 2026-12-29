@@ -75,6 +75,7 @@ void Wachtschip::zet_neer(double x, double z, double koers_) {
 	boot.lever = boot.rudder_cmd = boot.rpm = boot.speed = 0.0;
 	boot.lijn_kracht = Vector3();
 	boot.running = false;
+	anker = Anker();
 	if (trossen.lijnen.empty()) {
 		thuis = Vector3(x, 0.0, z);
 		thuis_yaw = boot.yaw;
@@ -112,6 +113,8 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	if (vast && absf(hendel) > WachtschipPhysics::NEUTRAL) boot.lever = 0.0;
 	boot.last_impact = 0.0;
 	water.werk(boot, plas, env.sim_time, STAP);
+	if (plas) onder_boeg = water.diepte;
+	boot.lijn_kracht += anker.stap(boot, onder_boeg, STAP);
 	boot.step(env, plas, STAP);
 	boot.lever = hendel;
 	meters();

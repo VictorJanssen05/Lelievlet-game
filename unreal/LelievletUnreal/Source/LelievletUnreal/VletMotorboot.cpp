@@ -27,7 +27,7 @@ void AVletPawn::MaakMotorboten()
 			Deel->SetUsingAbsoluteLocation(false);
 			Deel->SetUsingAbsoluteRotation(false);
 			Deel->AttachToComponent(Boot.Wortel, FAttachmentTransformRules::KeepRelativeTransform);
-			if (Deel->GetStaticMesh() && Deel->GetStaticMesh()->GetBounds().SphereRadius < 60.0)
+			if (Deel->GetStaticMesh() && Deel->GetStaticMesh()->GetBounds().SphereRadius < 60.0 && !Naam.EndsWith(TEXT("_anker")))
 			{
 				Deel->SetCullDistance(6000.0f);      // naalden en hendels zie je van ver toch niet, en hun schaduw nooit
 				Deel->SetCastShadow(false);
@@ -83,6 +83,7 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	In.vastmaken = Drukt(VASTMAKEN);      // de sleeplijn, of alle landvasten van de Avontuur
 	In.slepen = Drukt(SLEPEN);
 	In.stuurhut = Drukt(STUURHUT_TOETS);
+	In.anker = Drukt(ANKER_TOETS) ? 1 : Drukt(KETTING_TOETS) ? 2 : 0;
 	In.scouts = Drukt(SCOUTS_OM);      // nog iemand mee
 	for (int32 Nr = 0; Nr < 4; Nr++) if (Drukt(static_cast<Actie>(LANDVAST_1 + Nr))) In.landvast = Nr + 1;
 	In.afduwen = Houdt(AFDUWEN) > 0.0;
