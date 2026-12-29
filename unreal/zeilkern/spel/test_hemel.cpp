@@ -23,11 +23,11 @@ int test_hemel() {
 	std::printf("lucht bij avondzon %.2f/%.2f/%.2f\n", lucht.r, lucht.g, lucht.b);
 	kijk(lucht.g < 0.92 && lucht.r > 1.1 && vroeg.g == 1.0 && middag.g == 1.0 && uit.g == 1.0, "avondlucht minder groen, middag en schemering gelijk gebleven");
 	bool op = true;
-	for (double b = 1.0; b < 8.0; b += 0.25) {
+	for (double b = 1.0; b < 6.0; b += 0.25) {
 		const Wolkendek p = wolkendek(b), q = wolkendek(b + 0.25);
 		op = op && q.bedekking > p.bedekking && q.bedekking < 1.0 && q.onder <= p.onder && q.dik >= p.dik;
 	}
-	kijk(op && wolkendek(0.0).bedekking > 0.0 && wolkendek(12.0).bedekking == wolkendek(8.0).bedekking, "meer wind, meer wolken");
+	kijk(op && wolkendek(0.0).bedekking > 0.0 && wolkendek(12.0).bedekking == wolkendek(6.0).bedekking, "meer wind, meer wolken");
 	Punt w;
 	drijf(w, 270.0, 8.0, 60.0);      // westenwind
 	kijk(w.x > 600.0 && std::fabs(w.z) < 0.5 * w.x && w.y > 0.0, "met westenwind drijven de wolken naar het oosten");

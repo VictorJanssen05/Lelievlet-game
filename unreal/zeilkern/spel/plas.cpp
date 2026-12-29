@@ -150,8 +150,17 @@ void Plas::reken_luwte(double wind_van) {
 	if (route) route->reken_luwte([this](double x, double z) { return land_sdf(x, z); }, wind_van);
 }
 
+/// De wind waarmee de golven groeien. Boven windkracht 4 een stukje harder dan het waait: Victor wil bij harde wind iets hogere golven. Hoogte en
+/// lengte groeien zo samen, dus ze worden niet onecht steil. Bij windkracht 6 zijn ze een kwart hoger, tot en met 4 blijft alles gelijk.
+double Plas::golfwind(double u10) {
+	constexpr double MEER = 0.21;
+	const double vier = GolfVeld::beaufort(4.0), zes = GolfVeld::beaufort(6.0);
+	return u10 * (1.0 + MEER * clampf((u10 - vier) / (zes - vier), 0.0, 1.0));
+}
+
 /// Hs en Tp per vak uit strijklengte en diepte (LakeData.update_golfgroei). Geeft de kleinste en grootste Tp.
-Vector2 Plas::reken_golven(double u10, double wind_van) {
+Vector2 Plas::reken_golven(double wind, double wind_van) {
+	const double u10 = golfwind(wind);
 	const Vector2 op(std::sin(wind_van), -std::cos(wind_van));
 	double laag = GD_INF, hoog = 0.0;
 	hs.resize(static_cast<size_t>(AMP_N * AMP_N));

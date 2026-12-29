@@ -117,7 +117,7 @@ std::string BeheerDaden::pas_aan(net::Server& s, const Json& d) {
 	if (!naam.empty()) s.inst.naam = naam;
 	s.inst.hooguit = static_cast<int>(getal(d, "max", s.inst.hooguit, 1, net::MAX_SPELERS));
 	if (!hoofd) s.inst.stop_als_leeg = !ja(d, "blijft", !s.inst.stop_als_leeg);
-	const net::Wind w{getal(d, "wind", s.wind().bft, 1.0, 8.0), getal(d, "wind_van", s.wind().van, 0.0, 360.0)};
+	const net::Wind w{getal(d, "wind", s.wind().bft, 1.0, net::HARDSTE_WIND), getal(d, "wind_van", s.wind().van, 0.0, 360.0)};
 	if (std::fabs(w.bft - s.wind().bft) > 0.01 || std::fabs(w.van - s.wind().van) > 0.01) s.zet_wind(w);
 	if (!hoofd) {
 		bewaar_vaste();
@@ -149,7 +149,7 @@ bool BeheerDaden::open_spel(const Json& d, double nu) {
 	i.spelversie = net::SPELVERSIE;
 	i.gebied = gebied_van(d, i.race);
 	i.hooguit = static_cast<int>(getal(d, "max", net::MAX_SPELERS, 1, net::MAX_SPELERS));
-	i.wind = {getal(d, "wind", 3.0, 1.0, 8.0), getal(d, "wind_van", 225.0, 0.0, 360.0)};
+	i.wind = {getal(d, "wind", 3.0, 1.0, net::HARDSTE_WIND), getal(d, "wind_van", 225.0, 0.0, 360.0)};
 	i.keus.soort = static_cast<int>(getal(d, "baan", 0, 0, net::WedloopLeider::BANEN - 1));
 	i.keus.aftellen = static_cast<int>(getal(d, "aftellen", 60, 10, 600));
 	i.keus.zelf_start = ja(d, "zelf_start", true);
