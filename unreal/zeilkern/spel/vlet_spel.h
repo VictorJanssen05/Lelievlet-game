@@ -288,8 +288,8 @@ public:
 	const eigen::SchadeBeeld& reserve_schade();           // op de reservevlet, ook als je erin vaart
 	bool in_reserve() const;                    // je vaart in de reservevlet
 	bool tweede_te_zien() const; const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
-	void vul_haven(bool aan);                   // de boten van Maasgroep 18 aan hun steiger (ligplaatsen.cpp); standaard uit. ligplaatsen(): hoeveel, je eigen vlet is de laatste. schuin_achter(): rad, zo ver opzij hoort de camera daar, want tegenover de vletten ligt de Avontuur
-	double schuin_achter() const; static int ligplaatsen(); bool ligplaats_te_zien(int nr) const; const AndereBoot& ligplaats_boot(int nr) const;
+	void vul_haven(bool aan);                   // de boten van Maasgroep 18 aan hun steiger (ligplaatsen.cpp); standaard uit. ligplaatsen(): hoeveel, je eigen vlet is de laatste. schuin_achter(): rad, zo ver opzij hoort een camera op afstand m, anders hangt de Avontuur of de Thor ervoor
+	double schuin_achter(double afstand) const; static int ligplaatsen(); bool ligplaats_te_zien(int nr) const; const AndereBoot& ligplaats_boot(int nr) const;
 	const std::vector<AndereLoper>& klussers() const;     // scouts in de loods en op het terrein, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
 	int laatste_stappen() const; double tijd() const;      // tijd: s, van het beeld

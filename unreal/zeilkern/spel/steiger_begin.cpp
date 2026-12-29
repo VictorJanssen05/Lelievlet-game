@@ -9,6 +9,8 @@ namespace vletspel {
 namespace {
 constexpr double INSTAP = 3.0, INSTAP_ZWEM = 4.5, HOOG = 2.6;      // m, zoals bij je eigen boot (vlet_wal.cpp)
 constexpr double WACHT = 3.0;                                      // s op de server
+constexpr double ZICHT_STUK = 0.5, ZICHT_RUIM = 0.6;              // m langs de blik van de camera, en ruimte naast een schip
+constexpr double ZICHT_HOEK = 0.05, ZICHT_VOORKEUR = 0.4;         // rad; zoveel liever naar de ene kant, anders springt de camera heen en weer
 constexpr double SPRONG = 0.45;                                    // m van de rand van de steiger waar je begint
 }
 
@@ -129,8 +131,34 @@ void VletSpel::zet_start_steiger() {
 	b->lees_meters();
 }
 
-double VletSpel::schuin_achter() const {
-	if (!b->te_voet || !b->ligplaatsen->kan()) return 0.0;
+/// Aan boord van je zeilboot: de kleinste hoek opzij van recht achter de boot, waarbij er geen groot schip dat vastligt tussen jou en de camera zit.
+double VletSpel::Binnen::Ligplaatsen::vrij_zicht(double afstand) const {
+	const Punt &p = b.beeld.boot.plek, &x = b.beeld.boot.x;
+	const Vector2 ik(p.x, p.z);
+	const double achter = std::atan2(-x.z, x.x) + GD_PI;      // zoals KijkRichting in VletCamera.cpp
+	std::vector<Vorm> schepen;
+	for (const Motorplek& m : b.motorboten) {
+		if (m.weg || !m.boot->vast || !(m.dek || m.sleutel == "thor")) continue;      // over een RIB kijk je heen
+		const Vorm v = m.vorm();
+		if (wedstrijd::afstand_lijnstuk(ik, v.a, v.b) < v.r + ZICHT_RUIM + afstand) schepen.push_back(v);
+	}
+	if (schepen.empty()) return 0.0;
+	const auto vrij = [&](double hoek) {
+		const Vector2 naar(std::cos(achter + hoek), -std::sin(achter + hoek));
+		for (double d = 0.0; d <= afstand + ZICHT_STUK; d += ZICHT_STUK)
+			for (const Vorm& v : schepen) if (wedstrijd::afstand_lijnstuk(ik + naar * minf(d, afstand), v.a, v.b) < v.r + ZICHT_RUIM) return false;
+		return true;
+	};
+	for (double hoek = 0.0; hoek < GD_PI; hoek += ZICHT_HOEK) {
+		if (vrij(hoek)) return hoek;
+		if (hoek > ZICHT_VOORKEUR && vrij(ZICHT_VOORKEUR - hoek)) return ZICHT_VOORKEUR - hoek;
+	}
+	return GD_PI;
+}
+
+double VletSpel::schuin_achter(double afstand) const {
+	if (!b->ligplaatsen->kan() || b->aan_stuur >= 0) return 0.0;
+	if (!b->te_voet) return b->ligplaatsen->vrij_zicht(afstand);
 	const helling::Plek p = b->helling->t.naar_terrein(b->loper.x, b->loper.z);
 	return std::fabs(p.a - 12.0) < 1.5 && p.d > 5.0 && p.d < 37.0 ? 1.35 : 0.0;
 }

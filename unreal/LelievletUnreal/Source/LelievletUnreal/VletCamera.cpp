@@ -19,10 +19,11 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	KijkRust += DeltaSeconds;
 	// de boot ligt ineens ergens anders (een les begint): meteen erachter gaan kijken
 	if (Stand != ECamera::AanBoord && bKijkKlaar && FMath::Square(KijkDoel.x - Wie.x) + FMath::Square(KijkDoel.z - Wie.z) > 25.0) bKijkKlaar = bMenu;
+	const double Schuin = Spel->schuin_achter(KijkAfstand);      // aan de steiger ligt de Avontuur achter je
 	if (!bKijkKlaar)
 	{
-		KijkRichting = Stand == ECamera::AanBoord ? 0.0 : Koers + UE_DOUBLE_PI + Spel->schuin_achter();
-		KijkHoogte = Stand == ECamera::AanBoord ? 0.05 : 0.22;
+		KijkRichting = Stand == ECamera::AanBoord ? 0.0 : Koers + UE_DOUBLE_PI + Schuin;
+		KijkHoogte = Stand == ECamera::AanBoord ? 0.05 : !bLoopt && Schuin != 0.0 ? 0.30 : 0.22;      // naast de boot kijk je over die van de buren heen
 		KijkDoel = { Wie.x, Wie.y + Oogpunt, Wie.z };
 	}
 	if (bLoopt && Spel->meters().in_kajuit && Stand != ECamera::Boven)
@@ -51,7 +52,7 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	{
 		if (Stand == ECamera::Volgen && KijkRust > (bLoopt ? 1.2 : 2.5) && (!bLoopt || Spel->loper_vaart() > 0.6))
 		{
-			double Bij = FMath::UnwindRadians(Koers + UE_DOUBLE_PI - KijkRichting);
+			double Bij = FMath::UnwindRadians(Koers + UE_DOUBLE_PI + (bLoopt ? 0.0 : Schuin) - KijkRichting);
 			if (bLoopt) Bij *= FMath::SmoothStep(0.75, 0.95, FMath::Cos(Bij));      // opzij lopen gaat ten opzichte van de camera: draait die mee, dan blijf je tollen
 			KijkRichting += Bij * FMath::Min(1.0, DeltaSeconds * 0.8);
 		}

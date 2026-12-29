@@ -36,6 +36,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 	std::string naam(int nr) const;
 	void hinder(const Vector2& bij, Variant& uit) const;
 	void romp(std::vector<Loper::Romp>& uit) const;
+	double vrij_zicht(double afstand) const;      // voor schuin_achter
 	bool in_box() const;                   // je boot ligt vast in zijn eigen box
 	/// Kun je nu in je eigen box beginnen? Bij samen zeilen kan er iemand liggen.
 	bool plek_voor_mij() const { return !b.samen_mee() || (b.boot_nr < EIGEN && vrij_voor(b.boot_nr)); }
