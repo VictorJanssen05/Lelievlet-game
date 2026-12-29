@@ -9,7 +9,7 @@ namespace vletspel {
 
 namespace {
 const char* const WAARDE_NAAM[] = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur",      // boten::Waarde
-	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur", "blok_op", "blok_in", "mast", "want_weg", "riem_weg", "riem_hoek", "riem_bb", "riem_sb"};      // Beeldwaarde in vlet_binnen.h
+	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur", "blok_op", "blok_in", "mast", "want_weg", "riem_weg", "riem_hoek", "riem_bb", "riem_sb", "anker", "anker_weg", "lier"};      // Beeldwaarde in vlet_binnen.h
 int waarde(const std::string& naam) {
 	int i = 0;
 	for (const char* w : WAARDE_NAAM) {
@@ -109,6 +109,7 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 		if (m.hut) hut_waarden(m, s.w[boten::W_HUT], w);
 		volg_riemen(i, dt, {s.basis, s.plek}, w);
 		MotorBeeld& uit = motor_beeld[i];
+		if (m.hut) anker_beeld(m, {s.basis, s.plek}, t, w, uit.ketting);
 		uit.boot = houding({s.basis, s.plek});
 		uit.touwen.clear();
 		if (m.hut) maak_trossen(m, {s.basis, s.plek}, uit.touwen);
@@ -136,6 +137,7 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters_sleep();
 	meters_dek();
 	meters_avontuur();
+	meters_anker();
 	const int kan = kan_motorboot();
 	meters.kan_motorboot = kan >= 0 ? motorboten[kan].naam : "";
 	meters.motorboot = aan_stuur >= 0 ? motorboten[aan_stuur].naam : "";

@@ -93,13 +93,12 @@ VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::box(int nr) c
 	return uit;
 }
 
-Vector2 VletSpel::Binnen::Ligplaatsen::half(int nr) const {
-	const double yaw = ligt[static_cast<size_t>(nr)].yaw;
+Vector2 VletSpel::Binnen::Ligplaatsen::half(int nr, double yaw) const {
 	return Vector2(std::cos(yaw), -std::sin(yaw)) * (tuig(nr).half_lang - tuig(nr).half_breed);
 }
 
-double VletSpel::Binnen::Ligplaatsen::tot(int nr) const {
-	const Vector2 h = half(nr), p = ligt[static_cast<size_t>(nr)].p;
+double VletSpel::Binnen::Ligplaatsen::tot(int nr, const Ligt& l) const {
+	const Vector2 h = half(nr, l.yaw), p = l.p;
 	return wedstrijd::afstand_lijnstuk(Vector2(b.loper.x, b.loper.z), p - h, p + h);
 }
 
@@ -151,6 +150,7 @@ void VletSpel::Binnen::Ligplaatsen::verder(double dt) {
 		else if (b.boot_nr == wil) {
 			const int nr = wil;
 			wil = -1;
+			leeg(nr, wil_ligt);      // hij kan intussen verder gedreven zijn
 			neem(nr);
 		}
 	}

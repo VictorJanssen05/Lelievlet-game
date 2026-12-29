@@ -39,7 +39,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	double klank_tijd = 0.0, klank_wacht = 0.0, klank_hijs = 0.0;
 	struct AnderWas { Punt plek; double vx = 0.0, vz = 0.0; };
 	std::vector<AnderWas> ander_was;
-	std::vector<bool> motor_liep;  // per motorboot, in het vorige beeld
+	std::vector<double> ketting_was; std::vector<bool> motor_liep;  // per motorboot, in het vorige beeld
 	void tel_bomen(const Variant& scene); void kijk_rond(KlankStand& s);
 	void luister(const Punt& oor, int dag); void luister_motoren(KlankStand& s); void luister_hol(KlankStand& s);
 	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s); double draagt(const KlankStand& s, const Punt& van);
@@ -111,7 +111,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool thuis(double ruim) const;
 	};
 	/// Wat er in de stuurhut van de Avontuur beweegt, en de riemen van het jeugdbestuursbootje, na de waarden van boten::Waarde.
-	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, B_MAST, B_WANT_WEG, B_RIEM_WEG, B_RIEM_HOEK, B_RIEM_BB, B_RIEM_SB, BEELDWAARDEN };
+	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, B_MAST, B_WANT_WEG, B_RIEM_WEG, B_RIEM_HOEK, B_RIEM_BB, B_RIEM_SB, B_ANKER, B_ANKER_WEG, B_LIER, BEELDWAARDEN };
 	boten::Insteek insteek;
 	std::vector<Motorplek> motorboten;
 	std::vector<MotorBeeld> motor_beeld;
@@ -201,8 +201,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void in_motorboot_stappen(int nr);
 	bool uit_motorboot(double& x, double& z, double hoogstens = 1.0, int nr = -1) const;
 	void uit_motorboot_stappen();
-	void vaar_motorboot(const Invoer& in);
-	double wal_kant(const Motorplek& m) const;
+	void vaar_motorboot(const Invoer& in); double wal_kant(const Motorplek& m) const;
 	void stap_motorboten(); void laat_draaien(Motorplek& m) const;
 	void roep_motorboot();
 	Motorplek* schip();
@@ -216,7 +215,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
 	bool sluisbolders(const Vector3& p, const Vector3& voor, Vector3 rand[2], Vector3 bolder[2]) const;
 	int bolder_bij();
-	void wissel_bolder();
+	void wissel_bolder(); void doe_anker(boten::Wachtschip& w, int wat); Motorplek* bij_lier(); void anker_beeld(const Motorplek& m, const Stand3& st, double t, double* w, std::vector<Houding>& uit) const; void meters_anker(); void luister_anker(KlankStand& s, double dt);      // vlet_anker.cpp
 	void stel_hut(Motorplek& m, double hut) const;
 	void hut_waarden(const Motorplek& m, double hut, double* w) const;
 	void maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;

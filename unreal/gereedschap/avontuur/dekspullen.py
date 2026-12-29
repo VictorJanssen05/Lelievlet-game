@@ -1,4 +1,4 @@
-"""Losse spullen op de Avontuur, op de plek en de maat van de scan: ankerlier, anker, bolders, luiken, boeien, touwen en lantaarns."""
+"""Losse spullen op de Avontuur, op de plek en de maat van de scan: ankerlier, bolders, luiken, boeien, touwen en lantaarns."""
 import numpy as np
 from shapely.geometry import Polygon
 
@@ -57,30 +57,66 @@ def ankerlier(b):
     b.net("bruin", np.array([np.c_[rand, np.full(len(rand), z)] for z in (-0.46, -0.18)]), om=not wang.exterior.is_ccw)
     for x, y in ((10.79, 1.93), (10.79, 2.09), (10.92, 2.14), (11.05, 2.11), (11.10, 1.95), (11.10, 1.76), (10.98, 1.74)):
         b.draaivorm("bruin", [(0, 0.016), (0.010, 0.014), (0.012, 0.0)], (x, y, -0.482), (0, 0, -1), 6)
-    kop = [(0.0, 0.055), (0.04, 0.055), (0.05, 0.085), (0.075, 0.080), (0.14, 0.050), (0.21, 0.052), (0.25, 0.080), (0.28, 0.082), (0.29, 0.0)]
-    b.draaivorm("zwart", kop, (11.02, 2.02, -0.475), (0, 0, -1), 20)
-    b.draaivorm("zwart", kop, (10.86, 1.80, -0.475), (0, 0, -1), 20)
-    b.buis("staal", [(11.02, 2.02, -0.75), (11.02, 2.02, -0.92)], 0.018, 8)
     b.draaivorm("bruin", [(0, 0.0), (0, 0.19), (0.13, 0.19), (0.13, 0.0)], (10.72, 1.84, -0.45), (0, 0, 1), 24)
     b.buis("staal", [(11.10, 2.09, -0.33), (11.29, 2.105, -0.33)], 0.014, 8)
-    hart = np.array((10.86, 2.06, -0.06))      # handwiel
+    b.buis("staal", [(HANDWIEL[0], HANDWIEL[1], -0.18), (HANDWIEL[0], HANDWIEL[1], HANDWIEL[2] - 0.02)], 0.022, 8)
+
+
+# Wat er aan de lier draait staat los, met de as op de oorsprong; de ketting tekent het spel (spel/vlet_anker.cpp).
+KOP_BOVEN, KOP_ONDER, KETTINGWIEL, HANDWIEL = (11.02, 2.02, -0.475), (10.86, 1.80, -0.475), (11.12, 1.68, -0.32), (10.86, 2.06, -0.06)
+
+
+def verhaalkop(eind):
+    """Verhaalkop met vijf ribben die blank gesleten zijn, en een moer met een spie op het eind: daaraan zie je hem draaien."""
+    b = Bak()
+    profiel = [(0.0, 0.055), (0.04, 0.055), (0.05, 0.085), (0.075, 0.080), (0.14, 0.050), (0.21, 0.052), (0.25, 0.080), (0.28, 0.082), (0.29, 0.0)]
+    b.draaivorm("zwart", profiel, (0, 0, 0), (0, 0, -1), 20)
+    for a in np.arange(5) * 2 * np.pi / 5:
+        b.buis("staal", [(r * np.cos(a), r * np.sin(a), -h) for h, r in ((0.062, 0.078), (0.10, 0.065), (0.14, 0.052), (0.21, 0.054), (0.245, 0.074))], 0.007, 6)
+    b.draaivorm("staal", [(0.285, 0.036), (0.305, 0.034), (0.306, 0.0)], (0, 0, 0), (0, 0, -1), 6)
+    b.doos("bruin", (-0.012, 0.030, -0.302), (0.012, 0.072, -0.288), 0.002)
+    if eind:
+        b.buis("staal", [(0, 0, -0.275), (0, 0, -0.445)], 0.018, 8)
+        b.buis("staal", [(0, -0.035, -0.425), (0, 0.035, -0.425)], 0.006, 6)
+    return b
+
+
+def kettingwiel():
+    """Kettingwiel met vijf nokken waar de schakels tussen vallen."""
+    b = Bak()
+    b.draaivorm("roest", [(-0.125, 0.0), (-0.125, 0.035), (-0.045, 0.035), (-0.045, 0.082), (-0.030, 0.082), (-0.022, 0.056), (0.022, 0.056), (0.030, 0.082), (0.045, 0.082), (0.045, 0.035), (0.125, 0.035), (0.125, 0.0)], (0, 0, 0), (0, 0, 1), 20)
+    for a in np.arange(5) * 2 * np.pi / 5:
+        m = draai((0, 0, 1), a)
+        for z in (-0.026, 0.026):
+            b.doos("staal", (0.050, -0.012, z - 0.010), (0.080, 0.012, z + 0.010), 0.004, m=m)
+    return b
+
+
+def handwiel():
+    b = Bak()
     q = np.arange(32) / 32 * 2 * np.pi
-    b.buis("bruin", np.stack([hart[0] + 0.255 * np.cos(q), hart[1] + 0.255 * np.sin(q), np.full(32, hart[2])], 1), 0.020, 8, dicht=True)
-    b.buis("staal", [(hart[0], hart[1], -0.18), (hart[0], hart[1], hart[2] + 0.05)], 0.022, 8)
+    b.buis("bruin", np.stack([0.255 * np.cos(q), 0.255 * np.sin(q), 0 * q], 1), 0.020, 8, dicht=True)
+    b.buis("staal", [(0, 0, -0.03), (0, 0, 0.05)], 0.022, 8)
     for a in np.arange(4) * np.pi / 2 + 0.6:
-        c = np.array((np.cos(a), np.sin(a), 0))
-        d = np.array((-np.sin(a), np.cos(a), 0))
-        b.buis("geel", [hart, hart + c * 0.12 + d * 0.022, hart + c * 0.245], [0.020, 0.018, 0.014], 7)
-    b.draaivorm("geel", [(-0.03, 0.0), (-0.03, 0.045), (0.03, 0.045), (0.03, 0.0)], hart, (0, 0, 1), 12)
-    b.draaivorm("roest", [(-0.14, 0.05), (0.14, 0.05)], (11.12, 1.68, -0.32), (0, 0, 1), 12)      # kettingwiel met een stuk ketting
-    for k in range(9):
-        p = np.array((11.18 + 0.022 * k, 1.70 - 0.012 * k, -0.32))
-        w = (0, 0, 1) if k % 2 else (0, 1, 0)
-        b.buis("roest", p + np.array([np.cos(q[::4]) * 0.024, np.sin(q[::4]) * 0.014 * w[1], np.sin(q[::4]) * 0.014 * w[2]]).T, 0.005, 5, dicht=True)
+        c, d = np.array((np.cos(a), np.sin(a), 0)), np.array((-np.sin(a), np.cos(a), 0))
+        b.buis("geel", [c * 0, c * 0.12 + d * 0.022, c * 0.245], [0.020, 0.018, 0.014], 7)
+    b.draaivorm("geel", [(-0.03, 0.0), (-0.03, 0.045), (0.03, 0.045), (0.03, 0.0)], (0, 0, 0), (0, 0, 1), 12)
+    return b
 
 
-def anker(b):
+def schakel():
+    """Een schakel van 13 mm, 36 mm van hart tot hart, in de lengte langs x."""
+    b = Bak()
+    q = np.arange(7) / 6 * np.pi
+    boog = np.stack([0.0065 + 0.0165 * np.sin(q), 0.0165 * np.cos(q), 0 * q], 1)
+    lijn_ = np.r_[boog + (0.0018, 0, 0), (-boog + (-0.0018, 0, 0))]
+    b.buis("roest", lijn_, 0.0065, 7, dicht=True)
+    return b
+
+
+def anker():
     """Anker in de kluis aan bakboord, dicht bij de voorsteven: de vloeien leunen omhoog tegen de boeg, de kop steekt naar voren."""
+    b = Bak()
     p, u, v = np.array((11.17, 0.72, -0.51)), np.array((0, 0, -1.0)), np.array((0.24, 0.971, 0)) / np.hypot(0.24, 0.971)
     n = np.cross(u, v)
     m = np.stack([u, v, n], 1)
@@ -94,8 +130,21 @@ def anker(b):
         b.buis("zwart", [zet((rib[0], 0.02, 0.05)), zet((rib[1], 0.50, 0.045))], [0.028, 0.010], 6)      # verdikte rand
     kop = Polygon([(-0.10, -0.035), (0.10, -0.035), (0.145, -0.005), (0.07, 0.055), (-0.03, 0.075), (-0.10, 0.03)])
     b.plaat("zwart", kop, zet((-0.235, 0, 0)), n, v, dik=0.485)
-    huid, hn = (q[0] for q in plek(np.array([11.565]), np.array([1.05])))
-    b.buis("zwart", [zet((0, 0.03, 0.03)), zet((-0.01, 0.20, 0.035)), huid + hn * 0.035 - (0, 0.02, 0), huid - hn * 0.06 + (0, 0.03, 0)], [0.036, 0.030, 0.028, 0.026], 8)
+    huid, hn = kluis()
+    top = huid - hn * 0.06 + (0, 0.03, 0)
+    b.buis("zwart", [zet((0, 0.03, 0.03)), zet((-0.01, 0.20, 0.035)), huid + hn * 0.035 - (0, 0.02, 0), top], [0.036, 0.030, 0.028, 0.026], 8)
+    q = np.arange(12) / 12 * 2 * np.pi      # de sluiting waar de ketting aan zit
+    b.buis("staal", np.stack([top[0] + 0.030 * np.cos(q), top[1] + 0.022 + 0.034 * np.sin(q), np.full(12, top[2])], 1), 0.009, 6, dicht=True)
+    return b
+
+
+def kluis():
+    """Waar de ankerketting door de huid gaat, en hoe die daar staat."""
+    return (q[0] for q in plek(np.array([11.565]), np.array([1.05])))
+
+
+def kluisrand(b):
+    huid, hn = kluis()
     a = np.array((0, 1.0, 0)) - hn * hn[1]
     a /= np.linalg.norm(a)
     q, zij = np.arange(16) / 16 * 2 * np.pi, np.cross(a, hn)
@@ -228,6 +277,6 @@ def naam(b):
 
 def maak():
     b = Bak()
-    for deel in (ankerlier, anker, voordek, op_de_roef, achterschip, naam):
+    for deel in (ankerlier, kluisrand, voordek, op_de_roef, achterschip, naam):
         deel(b)
     return b

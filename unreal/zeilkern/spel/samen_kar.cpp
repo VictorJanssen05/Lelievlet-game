@@ -28,6 +28,10 @@ net::MotorStaat motor_staat(const boten::Motorboot& m) {
 	u.vz = v.z;
 	std::copy(s.w, s.w + boten::WAARDEN, u.w);
 	u.vast = m.vast;
+	if (const auto* w = dynamic_cast<const boten::Wachtschip*>(&m)) {
+		const boten::Anker& a = w->anker;
+		u.anker = {a.fase, a.grond, a.ketting, a.doel, a.plek.x, a.plek.y, a.bodem, a.lier, a.krabt};
+	}
 	return u;
 }
 static_assert(boten::WAARDEN == 8, "net::MotorStaat::w heeft er evenveel");
@@ -39,7 +43,7 @@ net::Staat VletSpel::Binnen::Samen::mijn() const {
 	const SailCloth& f = v.jib_cloth;
 	const Vector3 onderlijk = f.pos[f.nu] - f.pos[0];
 	s.t = b.env.sim_time;
-	s.boot = {v.pos.x, v.pos.y, v.pos.z, v.yaw, v.pitch, v.phi, snel.x, snel.z, v.r, v.main_cloth.boom_angle * clampf(v.main_hoist, 0.0, 1.0) - b.roeier.giek_opzij(b.wrikker.giek_opzij()), std::atan2(getal(onderlijk.z), -getal(onderlijk.x)), v.rudder, -b.loef,
+	s.boot = {b.boot_nr, v.pos.x, v.pos.y, v.pos.z, v.yaw, v.pitch, v.phi, snel.x, snel.z, v.r, v.main_cloth.boom_angle * clampf(v.main_hoist, 0.0, 1.0) - b.roeier.giek_opzij(b.wrikker.giek_opzij()), std::atan2(getal(onderlijk.z), -getal(onderlijk.x)), v.rudder, -b.loef,
 			b.plat, v.main_hoist > 0.5, v.jib_hoist > 0.5, b.vast != 0, b.te_voet || b.aan_stuur >= 0, b.bezig() ? 3 : b.scouts, v.main_cloth.rif_m, v.stormfok, ja(b.invoer["wrikstand"]) && !b.te_voet, ja(b.invoer["roeistand"])};
 	s.te_voet = b.te_voet;
 	if (b.te_voet) s.loper = mijn_loper();
@@ -80,7 +84,7 @@ void VletSpel::Binnen::Samen::volg_kar() {
 		const net::Speler* s = klant.zoek(a.id);
 		const helling::Plek f = helling::voorkant(helling::LOODS_PLEK[a.toen.loods].hoek);
 		const bool boeg_achter = std::cos(a.toen.boot.yaw - GD_PI * 0.5 + h.t.koers(f.a, f.d)) > 0.0;
-		h.buren.push_back({a.toen.loods, boeg_achter, s && s->boot < b.vloot->aantal && (*b.vloot)[s->boot].schouw, s ? s->naam : "een ander"});
+		h.buren.push_back({a.toen.loods, boeg_achter, a.toen.boot.nr < b.vloot->aantal && (*b.vloot)[a.toen.boot.nr].schouw, s ? s->naam : "een ander"});
 	}
 	if (!bezet || mijn_kar) {
 		h.ander = {};

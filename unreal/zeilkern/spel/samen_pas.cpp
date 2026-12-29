@@ -6,6 +6,8 @@
 
 namespace vletspel {
 
+namespace { constexpr double WACHT_BOOT = 3.0; }      // s op het antwoord van de server
+
 bool VletSpel::Binnen::Samen::in_eigen() const { return met_eigen && gebied == 0 && b.boot_nr < boten::VLETTEN; }
 
 /// Waar je eigen vlet in de lijst met boten staat; -1 als een boot van de club daar nu vaart met jou erin.
@@ -15,20 +17,15 @@ int VletSpel::Binnen::Samen::eigen_plek() const {
 	return b.boot_nr == plek ? -1 : plek;
 }
 
-void VletSpel::Binnen::Samen::kies_boot(int nr) {
-	const bool eigen = b.eigen->p.vlet.er && gebied == 0 && nr == eigen_plek();
+/// stapt: je stapt erin vanaf de kant, en wat je achterlaat blijft liggen.
+void VletSpel::Binnen::Samen::kies_boot(int nr, bool stapt) {
+	const bool eigen = !stapt && b.eigen->p.vlet.er && gebied == 0 && nr == eigen_plek();
 	if (eigen && met_eigen) return;
 	met_eigen = eigen;
 	if (eigen && b.boot_nr < boten::VLETTEN) return;      // van de plek waar je al op zit wordt het jouw vlet
-	klant.wens({net::Wens::BOOT, nr, 0.0, 0.0, 0});
-}
-
-/// De server zegt in welke boot je vaart: jouw keuze, of een vrije als iemand die al heeft.
-void VletSpel::Binnen::Samen::neem_boot() {
-	const net::Speler* ik = klant.ik();
-	if (!ik || ik->boot >= b.vloot->aantal) return;
-	b.gekozen = ik->boot;
-	if (!race()) b.neem_boot(ik->boot);
+	boot_vraag_tot = beeld_nu + WACHT_BOOT;
+	klant.pas_meteen();
+	klant.wens({net::Wens::BOOT, nr, eigen ? 1.0 : 0.0, stapt ? 1.0 : 0.0, 0});
 }
 
 net::Pas VletSpel::Binnen::Samen::mijn_pas() const {

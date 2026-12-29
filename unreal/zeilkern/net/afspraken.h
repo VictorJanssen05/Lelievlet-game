@@ -27,13 +27,14 @@ enum Bericht : uint8_t {
 	// speler naar server
 	HALLO = 1, STAAT, WENS, PAS,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, LIJN_VAN,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, LIJN_VAN, ANKER_VAN, LANDVAST_VAN,
 	// heen en terug
 	PEIL = 40,
 };
 
 /// Een vlet of schouw: plek op de kaart (m), stand (rad) en vaart (m/s).
 struct BootStaat {
+	int nr = 0;                                                // welke van de vloot; loopt gelijk met zijn plek, Speler::boot is er eerder of later
 	double x = 0.0, y = 0.0, z = 0.0, yaw = 0.0, duik = 0.0, helling = 0.0;
 	double vx = 0.0, vz = 0.0, draai = 0.0;
 	double giek = 0.0, fok = 0.0, roer = 0.0, wind = 0.0;      // wind: schijnbaar, + van stuurboord
@@ -63,6 +64,16 @@ struct KarStaat {
 };
 constexpr int HELPERS_MEEST = 12, LOODSPLEKKEN = 3;
 
+/// Het anker van de Avontuur (boten/anker.h): fase zoals daar, m ketting buitenboord en hoeveel het er worden, waar het ligt en hoe diep.
+struct AnkerStaat {
+	int fase = 0;                // 0: het zit in de kluis, dan gaat de rest niet mee
+	bool grond = false;
+	double ketting = 0.0, doel = 0.0, x = 0.0, z = 0.0, bodem = 1.3;
+	double lier = 0.0, krabt = 0.0;      // rad en m/s
+};
+constexpr int ANKER_FASEN = 4;
+constexpr double KETTING_MEEST = 100.0;
+
 /// Een motorboot; de zijkant volgt uit de andere twee assen.
 struct MotorStaat {
 	double x = 0.0, y = 0.0, z = 0.0;
@@ -70,6 +81,7 @@ struct MotorStaat {
 	double vx = 0.0, vy = 0.0, vz = 0.0;
 	double w[8] = {};            // boten::Waarde
 	bool vast = true;
+	AnkerStaat anker;
 };
 
 /// Alles van een speler op een tijdstip van de server.
@@ -139,9 +151,10 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
-	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); LIJN: Vaartuig nr aan de sleep, a = achter welke motorboot (-1 los), b = 1 aan zijn achterkant, en met nr EEN_SPELER de zeilboot van speler ronde; LIGT: Vaartuig nr ligt stil
+	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); LIJN: Vaartuig nr aan de sleep, a = achter welke motorboot (-1 los), b = 1 aan zijn achterkant, en met nr EEN_SPELER de zeilboot van speler ronde; LIGT: Vaartuig nr ligt stil; ANKER: iemand bij de lier van motorboot nr, a = 1 zakken of ophalen
+	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien
 	int ronde = 0;               // bij VOORTGANG en LIJN
 	static constexpr int EEN_SPELER = 255;
 };
@@ -173,6 +186,8 @@ void pak(Schrijver& s, const Staat& v);
 bool lees(Lezer& l, Staat& v);
 void pak(Schrijver& s, const MotorStaat& v);
 void lees(Lezer& l, MotorStaat& v);
+void pak(Schrijver& s, const AnkerStaat& v);
+void lees(Lezer& l, AnkerStaat& v);
 
 Bytes pak_hallo(const Hallo& h);
 bool lees_hallo(const Bytes& b, Hallo& h);
@@ -191,6 +206,12 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& v);
 /// Speler id gooit een lijn naar jouw zeilboot, vanaf deze motorboot; -1: hij gooit je los.
 Bytes pak_lijn(int id, int motorboot);
 bool lees_lijn(const Bytes& b, int& id, int& motorboot);
+/// Iemand anders staat bij de lier van een schip dat jij uitrekent: laat zakken of haal op.
+Bytes pak_anker(int id, int motorboot);
+bool lees_anker(const Bytes& b, int& id, int& motorboot);
+/// Speler id, op de kant, maakt jouw zeilboot vast of gooit hem los.
+Bytes pak_landvast(int id);
+bool lees_landvast(const Bytes& b, int& id);
 Bytes pak_sluizen(const std::vector<Sluisstand>& v);
 bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& v);
 Bytes pak_kar(const Kar& k);

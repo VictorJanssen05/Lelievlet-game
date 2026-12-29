@@ -11,11 +11,20 @@ void Server::wens(const Wens& w) {
 void Server::nieuwe_baas() {
 	if (inst.stop_zonder_beheerder || spelers.empty()) return;
 	spelers.front().beheerder = true;
-	zeg(spelers.front().id, inst.race ? "Jij bent nu de baas: jij start de wedstrijd." : "Jij bent nu de baas: jij kiest de wind.");
+	if (inst.race) zeg(spelers.front().id, "Jij bent nu de baas: jij start de wedstrijd.");
 }
 
+/// Een speler kiest een andere wind, voor iedereen. In een wedstrijd kan alleen de baas dat.
+void Server::waai(const Speler& s, const Wind& w) {
+	if (inst.race && !s.beheerder) return zeg(s.id, "In een wedstrijd ligt de wind vast.");
+	const Wind gewoon = wind_gewoon;
+	zet_wind(w);
+	wind_gewoon = gewoon;
+}
+
+/// De wind waar dit spel mee begint. Hij komt terug als iedereen weg is.
 void Server::zet_wind(const Wind& w) {
-	inst.wind = {std::clamp(w.bft, 0.0, HARDSTE_WIND), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
+	wind_gewoon = inst.wind = {std::clamp(w.bft, 0.0, HARDSTE_WIND), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
 	allen(pak_wind(inst.wind));
 }
 

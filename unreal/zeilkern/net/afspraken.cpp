@@ -41,7 +41,7 @@ void pak(Schrijver& s, const MotorStaat& v) {
 	for (const double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) s.klein(as[i], 1.0);
 	for (const double w : {v.vx, v.vy, v.vz}) s.klein(w, SNEL);
 	for (const double w : v.w) s.f32(w);
-	s.u8(v.vast);
+	pak(s.u8(v.vast), v.anker);
 }
 
 void lees(Lezer& l, MotorStaat& v) {
@@ -49,7 +49,7 @@ void lees(Lezer& l, MotorStaat& v) {
 	for (double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) as[i] = l.klein(1.0);
 	for (double* w : {&v.vx, &v.vy, &v.vz}) *w = l.klein(SNEL);
 	for (double& w : v.w) w = l.f32();
-	v.vast = l.u8() != 0;
+	v.vast = l.u8() != 0, lees(l, v.anker);
 	const auto lang = [](const double* a) { return a[0] * a[0] + a[1] * a[1] + a[2] * a[2]; };
 	if (std::fabs(lang(v.ax) - 1.0) > 0.1 || std::fabs(lang(v.ay) - 1.0) > 0.1) l.goed = false;      // geen echte assen
 }
@@ -63,7 +63,7 @@ void pak(Schrijver& s, const Staat& v) {
 	s.u8(int(b.groot_op) | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5 | (std::clamp(b.scouts, 2, 4) - 2) << 6);
 	s.u8(static_cast<int>(std::lround(std::clamp(b.rif, 0.0, RIF_MEEST) * 50.0)) | b.stormfok << 7);      // per 2 cm
 	s.u8((v.sleper < MOTORBOTEN ? v.sleper + 1 : 63) | b.wrikt << 6 | b.roeit << 7);
-	if (v.sleper >= MOTORBOTEN) s.u16(v.sleper);      // een zeilboot
+	(v.sleper >= MOTORBOTEN ? s.u16(v.sleper) : s).u8(b.nr);      // achter een zeilboot
 	if (v.te_voet) {
 		const LoperStaat& p = v.loper;
 		plek(s, p.x, p.y, p.z);
@@ -105,7 +105,7 @@ bool lees(Lezer& l, Staat& v) {
 	b.stormfok = zeil & 128;
 	const int riemen = l.u8();
 	v.sleper = (riemen & 63) == 63 ? l.u16() : (riemen & 63) - 1;
-	b.wrikt = riemen & 64;
+	b.wrikt = riemen & 64, b.nr = l.u8();
 	b.roeit = riemen & 128;
 	if (v.te_voet) {
 		LoperStaat& p = v.loper;
@@ -273,7 +273,7 @@ Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a)
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::LIGT) return false;
+	if (soort > Wens::LANDVAST) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
 	w.a = l.f64();
