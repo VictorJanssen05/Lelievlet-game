@@ -9,6 +9,7 @@
 #include "samen.h"
 #include "voordek.h"
 #include "meevaren.h"
+#include "palen.h"
 #include "slepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
@@ -82,6 +83,12 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->liggers.resize(b->deining.liggers().size());
 	const Variant motor = json("motorboot_beeld.json"), motormaten = json("motorboten.json");
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
+	if (gebied == 0) for (const Paalplek& p : PALEN) b->palen.erbij(p.x, p.z, p.r, p.top);
+	for (const Binnen::Vorm& v : b->vormen) if (!v.boot) b->palen.erbij(v.a, v.b, v.r);
+	for (Binnen::Motorplek& m : b->motorboten) {
+		m.sleep.palen = &b->palen;
+		if (boten::Wachtschip* w = m.wacht()) w->trossen.palen = &b->palen;
+	}
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
 	if (!b->groei.lees(lees("groeikaart.bin"), b->kaart)) return "groeikaart.bin";

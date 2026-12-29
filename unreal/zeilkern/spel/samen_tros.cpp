@@ -39,7 +39,8 @@ void lijnen_naar(const boten::Trossen& t, net::MotorStaat& uit) {
 }
 
 void VletSpel::Binnen::Samen::lijnen_van(int nr, const net::MotorStaat& s) {
-	boten::Wachtschip* w = b.motorboten[static_cast<size_t>(nr)].wacht();
+	const Motorplek& m = b.motorboten[static_cast<size_t>(nr)];
+	boten::Wachtschip* w = m.wacht();
 	if (!w) return;
 	for (size_t i = 0; i < w->trossen.lijnen.size() && i < net::TROSSEN; i++) {
 		boten::Trossen::Lijn& l = w->trossen.lijnen[i];
@@ -47,6 +48,7 @@ void VletSpel::Binnen::Samen::lijnen_van(int nr, const net::MotorStaat& s) {
 		if (!q.vast) {
 			if (l.vast && l.hand && l.lengte > OP) w->trossen.uitgelopen = static_cast<int>(i);
 			if (l.vast) w->trossen.los(static_cast<int>(i));
+			l.om_palen.vergeet();
 			continue;
 		}
 		boten::Trossen::kant_op(l, q.bakboord ? -1.0 : 1.0, q.recht);
@@ -61,6 +63,8 @@ void VletSpel::Binnen::Samen::lijnen_van(int nr, const net::MotorStaat& s) {
 		l.lengte = q.lengte;
 		l.spanning = q.spanning;
 		l.worp = q.worp;
+		if (l.worp < 1.0) l.om_palen.vergeet();
+		else l.om_palen.volg(w->trossen.palen, m.boot->houding() * l.uit + m.boot->plek(), l.wal);      // de bochten om andere palen vindt ieder zelf
 	}
 }
 

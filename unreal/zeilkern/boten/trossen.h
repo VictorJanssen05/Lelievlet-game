@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../bron/wachtschip_physics.h"
+#include "omleiding.h"
 
 namespace boten {
 
@@ -34,8 +35,10 @@ public:
 		double straal = 0.0;                  // m, van die paal
 		bool hand = false;                    // een dekknecht legde hem om een paal en houdt het eind vast: hij haalt in, viert en laat slippen
 		double worp = 1.0;                    // onder de 1 vliegt de lus nog naar de paal
+		Omleiding om_palen;                   // de palen onderweg, tussen uit en wal
 	};
 	std::vector<Lijn> lijnen;
+	const Palen* palen = nullptr;             // waar de lijnen achter kunnen blijven haken
 	int uitgelopen = -1;                      // deze lijn was op en ging overboord; wie het leest zet het terug op -1
 
 	/// Het stuk "lijnen" van motorboten.json; het schip ligt nu op zijn ligplaats.

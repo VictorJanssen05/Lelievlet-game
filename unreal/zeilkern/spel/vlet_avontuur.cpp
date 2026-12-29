@@ -126,7 +126,10 @@ void VletSpel::Binnen::maak_trossen(const Motorplek& m, const Stand3& st, std::v
 			lus(uit, lucht, WAL_R + 0.08, TOUW);
 			continue;
 		}
-		touw(uit, l.uit, q, hang, TOUW, n);
+		if (l.om_palen.haakt() > 0) {      // hij ligt onderweg om een andere paal
+			const std::vector<Vector3> langs = l.om_palen.punten(st * l.uit, st * q, n + l.om_palen.extra());
+			for (size_t k = 1; k < langs.size(); k++) maak_lijn(uit, terug * (langs[k - 1] - st.plek), terug * (langs[k] - st.plek), TOUW);
+		} else touw(uit, l.uit, q, hang, TOUW, n);
 		const Vector3 eind = l.in_sluis ? terug * (l.om - st.plek) : q;
 		if (l.in_sluis) maak_lijn(uit, q, eind, TOUW);      // over de rand van de kade
 		lus(uit, eind, l.om_paal ? l.straal + TOUW : l.elders ? 0.1 : WAL_R, TOUW);

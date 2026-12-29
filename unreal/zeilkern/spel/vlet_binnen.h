@@ -63,7 +63,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int stappen = 0, vlaag_rij = 0;
 	std::vector<float> vlaag_ruw, vlaag_oud, vlaag_nieuw; double vlaag_t0 = 0.0, vlaag_t1 = 0.0;      // de vlaag per vak voor hij verzacht is; de velden van t0 en t1 waar het beeld tussenin zit
 	struct Vorm { Vector2 a, b; double r; bool boot; };
-	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
+	std::vector<Vorm> vormen; boten::Palen palen;      // steigers, palen, kades en afgemeerde boten van de hele plas; en daaruit de palen waar een lijn achter blijft haken
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
 	Klemmen klemmen;
 	std::vector<Landvast> landvasten;
@@ -224,7 +224,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void kolk_lijnen(std::vector<Houding>& uit, const Stand3& boot, const Tuig& t) const;
 	void meters_avontuur();
 	void maak_sleeplijn(std::vector<Houding>& uit);
-	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
+	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht, const boten::Omleiding* om = nullptr, bool andersom = false);
 	void meters_sleep();
 	void meng_motorboten(double t, double dt);
 	void zet_schipper(MotorBeeld& uit, int nr, double dt, const std::vector<Stand3>& delen, const double* waarden);

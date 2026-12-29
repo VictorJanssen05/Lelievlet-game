@@ -186,17 +186,24 @@ Vector3 Trossen::kracht(WachtschipPhysics& s, bool inhalen, double dt) {
 	for (size_t i = 0; i < lijnen.size(); i++) {
 		Lijn& l = lijnen[i];
 		l.spanning = 0.0;
-		if (!l.vast) continue;
+		if (!l.vast) {
+			l.om_palen.vergeet();
+			continue;
+		}
 		if (inhalen) l.lengte = move_toward(l.lengte, l.thuis, INHAAL * dt);
 		const Vector3 u = b * l.uit + p;
-		const double dx = l.wal.x - u.x, dz = l.wal.z - u.z, d = std::hypot(dx, dz), rek = l.bolder.distance_to(l.uit) + d - l.lengte;
-		if (l.hand && l.worp < 1.0) {      // tijdens de worp loopt er vrij touw mee
+		const bool vliegt = l.hand && l.worp < 1.0;
+		if (vliegt) l.om_palen.vergeet();      // de lus gaat over de palen heen
+		const Omleiding::Pad pad = l.om_palen.volg(vliegt ? nullptr : palen, u, l.wal);
+		const bool om = l.om_palen.haakt() > 0;      // dan trekt hij naar de eerste paal
+		const double dx = l.wal.x - u.x, dz = l.wal.z - u.z, d = om ? pad.vlak : std::hypot(dx, dz), rek = l.bolder.distance_to(l.uit) + d - l.lengte;
+		if (vliegt) {      // tijdens de worp loopt er vrij touw mee
 			l.lengte += maxf(rek + GOOI_SLAP, 0.0);
 			continue;
 		}
 		if (l.hand && rek < -SPEEL) l.lengte -= minf(HAALT * dt, -SPEEL - rek);
 		if (rek <= 0.0 || d < 1e-3) continue;
-		const double rx = dx / d, rz = dz / d;
+		const double rx = om ? pad.bij_a.x * pad.lang / d : dx / d, rz = om ? pad.bij_a.z * pad.lang / d : dz / d;
 		const Vector3 v = f3 * (s.u - s.r * l.uit.z) + s3 * (s.v + s.r * l.uit.x);
 		double t = clampf(K * rek - C * (v.x * rx + v.z * rz), 0.0, T_MAX);
 		if (l.hand) {
