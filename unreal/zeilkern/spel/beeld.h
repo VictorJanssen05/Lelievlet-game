@@ -91,8 +91,9 @@ struct AndereLoper {
 	eigen::Zeiler kleren;                      // gekozen = nee: de kleren van het model
 	std::string vast;                          // model in zijn rechterhand, leeg = niets
 	Houding hand;                              // en waar dat is, op de kaart
-	bool zegt = false;                         // naam is wat hij zegt: wit in plaats van de kleur van zijn boot
+	bool zegt = false;                         // naam is wat hij zegt: dat komt in een spraakwolk (wolken.h)
 	std::string roept = {};                    // net als bij AndereBoot
+	double hoorbaar = 60.0;                    // m: van verder weg zie je zijn spraakwolk niet
 	bool zit = false;                          // hij vaart mee en staat al bij de mensen van die boot: hier telt alleen zijn naam
 };
 
