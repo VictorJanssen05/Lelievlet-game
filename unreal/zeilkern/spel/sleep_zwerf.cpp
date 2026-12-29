@@ -2,6 +2,7 @@
 // botsen met alles om zich heen (botser.h), en blijven na het losgooien liggen waar ze uitdrijven.
 #include "botser.h"
 #include "ligplaatsen.h"
+#include "samen.h"
 #include "slepen.h"
 #include "vrij.h"
 #include "../bron/boat_physics.h"
@@ -15,7 +16,7 @@ constexpr double LIGT_STIL = 0.25;                              // m/s: dan ligt
 void VletSpel::Binnen::Slepen::volg(int id, boten::LichteBoot& boot, double& roer, double dt) {
 	double wil = 0.0;
 	if (const int motor = achter_wie(id); motor >= 0) {
-		const Vector3 p = haakpunt(motor, static_cast<size_t>(b.motorboten[static_cast<size_t>(motor)].sleep.plek(id)), 1.0);
+		const Vector3 p = haakpunt(motor, static_cast<size_t>(lijnen(motor).plek(id)), 1.0);
 		const double naar = std::atan2(p.x - boot.plek().x, -(p.z - boot.plek().y));
 		wil = clampf(wrapf(naar - boot.psi, -GD_PI, GD_PI) * 1.5 - boot.r * 1.2, -1.0, 1.0);
 		if (id >= LIGGER || boot.snelheid().length() < 0.3) wil = 0.0;      // niemand aan boord, of nog geen water langs het roer
@@ -38,6 +39,10 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 			it = zwervers.erase(it);
 			continue;
 		}
+		if (!b.samen->reken_ik(id)) {      // een ander nam hem over
+			it = zwervers.erase(it);
+			continue;
+		}
 		volg(id, z.boot, z.roer, STAP);
 		boten::Bediening in;
 		in.roer = z.roer;
@@ -54,7 +59,7 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 }
 
 void VletSpel::Binnen::Slepen::toon(double t) {
-	for (const auto& [nr, z] : zwervers) b.ligplaatsen->toon(nr, meng(z.vorig, z.nieuw, t));
+	for (const auto& [nr, z] : zwervers) b.ligplaatsen->toon(nr, meng(z.vorig, z.nieuw, t), t);
 }
 
 void VletSpel::Binnen::Slepen::stap() {
@@ -84,10 +89,12 @@ void VletSpel::Binnen::Ligplaatsen::schuif(int nr, const BootStand& s) {
 	ligt[static_cast<size_t>(nr)].yaw = s.yaw;
 }
 
-void VletSpel::Binnen::Ligplaatsen::toon(int nr, const BootStand& s) {
+void VletSpel::Binnen::Ligplaatsen::toon(int nr, const BootStand& s, double t) {
 	const size_t k = static_cast<size_t>(nr);
+	const Stand3 st{draai_y(s.yaw) * draai_z(s.duik) * Basis(Vector3(1.0, 0.0, 0.0), s.helling), Vector3(s.plek.x, s.hoogte, s.plek.y)};
 	beeld[k].sleeplijn.clear();
-	beeld[k].boot = houding({draai_y(s.yaw) * draai_z(s.duik) * Basis(Vector3(1.0, 0.0, 0.0), s.helling), Vector3(s.plek.x, s.hoogte, s.plek.y)});
+	beeld[k].boot = houding(st);
+	b.slepen->teken_zelf(Slepen::LIGGER + nr, st, t, beeld[k].sleeplijn);
 }
 
 void VletSpel::Binnen::Ligplaatsen::lig_stil(int nr) {
