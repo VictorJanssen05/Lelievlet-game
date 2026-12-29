@@ -247,7 +247,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB: bredere kijkhoek, schudden, tijd van 0 naar 40 | `spel/rib_gevoel.cpp`, camera in `Source/VletCamera.cpp` | `stap`, `vul`, `ZetCamera` |
 | Motorboten: de tip dat je klem zit, planeren zonder flikkeren | `spel/motor_tips.h` | `stap`, `klem` |
 | Aan wal: pijltjes naar je boot, de motorboten en de loods | `spel/wegwijzer.cpp`, tekenen in `spel/meterbeeld.cpp` | `zoek_wegen` |
-| Motorboten: snelheid, gas en waar het roer staat in beeld | `spel/meterbeeld.cpp` | `motorboot`, `roerstand` |
+| Motorboten: snelheid, gas en waar het roer staat in beeld | `spel/meterbeeld.cpp` | `motorboot`, `vaart_tekst`, `roerstand` |
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
