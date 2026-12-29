@@ -185,6 +185,7 @@ bool AVletPawn::KijkEigen(float DeltaSeconds)
 	const Punt Doel = Buiten(P.X, P.Y, P.Z);
 	Punt Oog = Buiten(P.X + FMath::Cos(Eigen.NuHoek) * C, P.Y + FMath::Sin(Eigen.NuHoogte) * Eigen.NuAfstand, P.Z + FMath::Sin(Eigen.NuHoek) * C);
 	Oog.y = FMath::Max(Oog.y, Spel->waterhoogte(Oog.x, Oog.z) + 0.45);
+	if (Camera->FieldOfView != KIJKHOEK) Camera->SetFieldOfView(KIJKHOEK);      // hier niet die van de speler: de afstanden zijn hierop gekozen
 	const FQuat Opzij(FVector::UpVector, -0.24);      // naast de kolom, zoals bij het startmenu
 	Camera->SetWorldLocationAndRotation(Plek(Oog), Opzij * FRotationMatrix::MakeFromXZ(Plek(Doel) - Plek(Oog), FVector::UpVector).ToQuat());
 	return true;
