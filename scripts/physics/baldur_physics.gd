@@ -7,10 +7,10 @@ extends RibPhysics
 ##   * stuwdruk van water dat tegen het paneel stroomt (bodem: planeerlift; zijkanten: grip tegen wegglijden)
 ##   * zuiging waar de bodem naar achteren oploopt: die trekt de spiegel omlaag, ook op topsnelheid
 ##   * wrijving, en golfweerstand zolang de romp in het water hangt
-## Onder de spiegel steken twee vlakke platen naar achteren (de vinnen). Die werken als draagvlak: ze tillen het
-## achterschip op en houden hem stabiel. Zonder vinnen hangt hij verder achterover.
+## Onder de spiegel zaten eerst twee vlakke platen (de vinnen of kimplaten). Die zijn eraf; met vinnen = true rekent hij ze nog mee.
+## Achteruit klapt hij vanaf ongeveer 3 km/u door: hij draait dan om zijn achterdek (KLAP).
 ##
-## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel op de vinnen, met de neus uit het water en
+## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel, met de neus uit het water en
 ## de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij gas los valt hij binnen een
 ## paar seconden terug tot de rompsnelheid; daarna loopt hij rustig uit op de weerstand van zijn romp. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
 ## Met een sleep (sleept) staat de motor recht en hangt de stuurman tegen de lijn in; zo blijft het achterdek droog.
@@ -21,7 +21,7 @@ const LANG := 4.0
 const BREED := 1.61
 const STATISCH := 1350.0           # N trekkracht bij stilstand (zelfde motor als de RIB)
 const VERMOGEN := 18640.0          # W (25 pk)
-const SCHROEF_ETA := 0.54          # gewone schroef; hiermee komt hij op de 36 km/u die Victor opgeeft
+const SCHROEF_ETA := 0.43          # gewone schroef; hiermee komt hij op de 36 km/u die Victor opgeeft
 const ACHTERUIT := 0.35
 const NEUTRAL := 0.06              # deel van de handel dat neutraal is
 const ROER_MAX := 0.5              # rad
@@ -53,6 +53,11 @@ const C_WRIJF := 0.0025
 const POOT := 0.05                 # m², zijvlak van de motorpoot
 const LUCHT := 0.65                # m², Cd·A met een staande stuurman
 const STUURMAN := 75.0             # kg, zit al in MASSA
+const KLAP := 2.0                   # m², achteruit snijdt de brede spiegel in het water: het achterdek houdt zijn spoor en de boeg zwaait vrij om
+const KLAP_MUNK := 2700.0          # kg per m² KLAP; een romp die scheef achteruit gaat, wil verder scheef (afgesteld op wat Victor vertelt)
+const KLAP_X := -1.2               # m, midden van het achterdek
+const KLAP_VAN := 0.55             # m/s achteruit; vanaf ongeveer 3 km/u klapt hij door (Victor)
+const KLAP_TOT := 1.0
 const HANG_SLEEP := 0.3            # m die hij tegenhangt als de sleeplijn de boot scheef trekt
 const HANG := 0.2                  # m die de stuurman in een stevige bocht naar binnen leunt
 ## Golfweerstand per gewicht tegen v / wortel(g L): de bult waar hij overheen moet om op te stijgen.
@@ -70,7 +75,7 @@ var trek: Array = []               # sleeplijn: [[plek in de boot, kracht in N (
 var sleept := false                # er hangt een sleep aan de beting (zet BaldurMode)
 var kantel := KANTEL
 var last_impact := 0.0
-var vinnen := true                 # false: alleen om te meten wat ze doen
+var vinnen := false                # Victor (2026-12-29): kimplaten eraf
 var vin_kracht := 0.0
 var water_weerstand := 0.0        # N, wat de romp aan golven en opspattend water verliest (voor tools/kielzog/reken_weerstand.gd)
 var schroef_plek := Vector3.ZERO
@@ -94,6 +99,7 @@ var poot := POOT
 var rem_los := REM_LOS
 var uitloop := UITLOOP
 var lang_demp := LANG_DEMP
+var klap := KLAP
 var golf_lang := 3.6               # m, waterlijn voor de golfweerstand
 var golf_deel := 1.0               # golfweerstand van deze romp naast die van de Baldur
 var water_z := 0.42                # m uit het midden: daar meet hij de hoogte van het water
@@ -333,6 +339,14 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		scheef += m.dot(basis.x)
 	torque += _hang(dt, STUURMAN, HANG, clampf(-scheef / 300.0, -1.0, 1.0) * HANG_SLEEP if sleept else 0.0)
 	torque -= basis.x * omega.dot(basis.x) * STIL_ROL * wet_frac * 3.0
+	var weg := klap * wet_frac * smoothstep(KLAP_VAN, KLAP_TOT, -vel.dot(basis.x))
+	if weg > 0.0:
+		var hek := basis.x * KLAP_X
+		var glijdt := (vel + omega.cross(hek)).dot(basis.z)
+		var houdt := basis.z * (-0.5 * RHO * weg * glijdt * (2.5 * absf(vel.dot(basis.x)) + 1.2 * absf(glijdt)))
+		force += houdt
+		torque += hek.cross(houdt)
+		torque -= basis.y * (KLAP_MUNK * weg * absf(vel.dot(basis.x)) * vel.dot(basis.z))
 	torque -= omega * (60.0 + 260.0 * wet_frac)
 
 	var stoot := _rand(lake)

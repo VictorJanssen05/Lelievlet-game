@@ -43,8 +43,8 @@ void VletSpel::Binnen::zet_vlaggen(double dt) {
 		const Vlaggen::Vlag& v = vlaggen.lijst()[k];
 		if (v.aan == Vlaggen::PONTON && v.nr < static_cast<int>(vlot_beeld.size())) vlaggen.zet(k, vlot_beeld[v.nr], {});
 		if (v.aan == Vlaggen::APHRODITE) vlaggen.zet(k, liggers[static_cast<size_t>(aphrodite.nr)], {});
-		for (size_t m = 0; v.aan == Vlaggen::AVONTUUR && m < motorboten.size(); m++) {
-			if (!motorboten[m].hut) continue;
+		for (size_t m = 0; (v.aan == Vlaggen::AVONTUUR || v.aan == Vlaggen::BALDUR) && m < motorboten.size(); m++) {
+			if (motorboten[m].sleutel != (v.aan == Vlaggen::BALDUR ? "baldur" : "avontuur")) continue;
 			Houding h = motor_beeld[m].boot;
 			h.zichtbaar = motor_beeld[m].zichtbaar;
 			vlaggen.zet(k, h, punt(motorboten[m].boot->snelheid()));
