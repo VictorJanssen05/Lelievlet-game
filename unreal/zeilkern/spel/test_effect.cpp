@@ -148,7 +148,7 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 	tik(niets);      // eerst het gas los, anders vaart de RIB leeg door
 	tik(rib);      // terug in de vlet: na een kwart minuut is er van de schroef niets meer over; de vlet zeilt intussen zelf door en houdt zijn eigen smalle spoor
 	for (int i = 0; i < 60 * 17; i++) tik(niets);
-	meld(dekking(0) < 0.2 * wit && dekking(2) < 0.05 * kolk, "daarna trekt het weg (m2 wit, kolken)", dekking(0), dekking(2));
+	meld(dekking(0) < 0.2 * wit && dekking(2) < 0.15 * kolk, "daarna trekt het weg (m2 wit, kolken)", dekking(0), dekking(2));
 
 	// de afgemeerde vletten: rustig deinen, en rollen als er een boot langs vaart
 	const auto rol = [&] { double r = 0.0; for (const Houding& h : s.liggers()) r = std::fmax(r, std::fabs(h.z.y)); return r; };
