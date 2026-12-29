@@ -43,7 +43,7 @@ private:
 	void toerental();
 };
 
-/// Baldur, Whaly en Animal: de gashendel blijft staan (scripts/gameplay/baldur_mode.gd).
+/// Baldur, Whaly, Animal en het jeugdbestuursbootje (roeiboot.h): de gashendel blijft staan (scripts/gameplay/baldur_mode.gd).
 class OpenBoot : public Motorboot {
 public:
 	/// maten: zijn deel van motorboten.json.
@@ -73,9 +73,10 @@ protected:
 	void waarden(Stand& s) const override;
 	double afzetten() const override { return 450.0; }
 
+	BaldurPhysics boot;
+
 private:
 	const Insteek& insteek;
-	BaldurPhysics boot;
 };
 
 /// Sleepboot Thor (scripts/gameplay/thor_mode.gd).

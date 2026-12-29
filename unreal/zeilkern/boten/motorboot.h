@@ -34,6 +34,7 @@ struct Insteek {
 enum Waarde { W_ROER, W_TRIM, W_SCHROEF, W_HENDEL, W_TOEREN, W_KOERS, W_HANG, W_DEUR, WAARDEN, W_HUT = W_TRIM };      // W_HUT: de stuurhut van de Avontuur, 1 = omlaag
 
 class Wachtschip;
+class Roeiboot;
 
 class Motorboot {
 public:
@@ -72,6 +73,7 @@ public:
 	virtual double vliegt_s() const { return 0.0; }
 	virtual const RibPhysics* romp() const { return nullptr; }      // voor de spetters; niets bij een schip
 	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
+	virtual Roeiboot* roeiboot() { return nullptr; }                // alleen bij een boot met riemen; niet als een ander hem vaart
 	virtual double draait() const = 0;              // rad/s, + = naar stuurboord
 	virtual Massa massa() const = 0;
 	/// Hoe hij in deze rekenstap bewoog, voor boten::bots. Zijn muren zet de aanroeper erbij.
