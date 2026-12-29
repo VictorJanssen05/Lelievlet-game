@@ -1,4 +1,5 @@
 // -fpsproef: waar gaat de tijd heen, en wat levert elke instelling op? De boot vaart steeds hetzelfde stukje, met telkens een andere instelling of een onderdeel weg.
+// Met -haven erbij ligt hij stil op zijn plek aan de steiger van Maasgroep 18, tussen de andere boten: daar begint het spel.
 // Het verslag komt in Beelden/<kwaliteit>/fpsproef/fpsproef.txt, met een foto per instelling. Daarna schrijft Unreal zijn eigen lijst met kosten in het logboek.
 #include "VletPawn.h"
 
@@ -40,6 +41,7 @@ namespace
 		{ TEXT("scherpte_67"), TEXT("r.ScreenPercentage 67"), nullptr },
 		{ TEXT("scherpte_58"), TEXT("r.ScreenPercentage 58"), nullptr },
 		{ TEXT("geheugen_randen_100"), TEXT("r.TSR.History.ScreenPercentage 100"), nullptr },
+		{ TEXT("geheugen_randen_150"), TEXT("r.TSR.History.ScreenPercentage 150"), nullptr },
 		{ TEXT("weerspiegeling_half"), TEXT("r.Lumen.Reflections.DownsampleFactor 2"), nullptr },
 		{ TEXT("licht_ernaast"), TEXT("r.LumenScene.Lighting.AsyncCompute 1;r.Lumen.DiffuseIndirect.AsyncCompute 1;r.Lumen.Reflections.AsyncCompute 1"), nullptr },
 		{ TEXT("schaduw_4_stralen"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional 4"), nullptr },
@@ -58,6 +60,7 @@ namespace
 		{ TEXT("zonder_hekgolf"), nullptr, TEXT("hekgolf") },
 		{ TEXT("zonder_meters"), nullptr, TEXT("meters") },
 		{ TEXT("zonder_jachtboten"), nullptr, TEXT("jachtboten") },
+		{ TEXT("zonder_ligplaatsen"), nullptr, TEXT("ligplaatsen") },
 		{ TEXT("zonder_stad"), nullptr, TEXT("stad_") },
 		{ TEXT("zonder_route"), nullptr, TEXT("route_") },
 	};
@@ -141,6 +144,7 @@ void AVletPawn::FpsWeg(const FString& Wat, bool bWeg)
 	if (Wat == TEXT("wolken")) { if (Wolken.Laag) Wolken.Laag->SetVisibility(bZien); }
 	else if (Wat == TEXT("hemellicht")) { for (TActorIterator<ASkyLight> H(GetWorld()); H; ++H) H->GetLightComponent()->SetRealTimeCapture(bZien); }
 	else if (Wat == TEXT("groei")) Effecten.Groei->SetActorHiddenInGame(bWeg);
+	else if (Wat == TEXT("ligplaatsen")) Spel->vul_haven(bZien);      // de clubboten aan de steiger
 	else if (Wat == TEXT("water")) Water->SetVisibility(bZien);
 	else if (Wat == TEXT("meters")) { if (MeterVlak) MeterVlak->SetVisibility(bZien ? EVisibility::HitTestInvisible : EVisibility::Collapsed); }
 	else if (Wat == TEXT("mensen") || Wat == TEXT("hekgolf")) ZonderNu(bWeg ? *Wat : TEXT(""));
@@ -228,7 +232,8 @@ void AVletPawn::FpsProef(float DeltaSeconds)
 				UE_LOG(LogVlet, Display, TEXT("Fpsproef: %s van %s naar %s"), *Naam, *Was, *K->GetString());
 			}
 			if (P >= 0 && Proeven[P].Weg) FpsWeg(Proeven[P].Weg, true);
-			BeginPlek();      // elke proef vanaf dezelfde plek
+			if (bHaven) Spel->zet_start_steiger();
+			else BeginPlek();      // elke proef vanaf dezelfde plek
 		}
 		if (Nr == B.Volgorde.Num())
 		{
@@ -241,7 +246,7 @@ void AVletPawn::FpsProef(float DeltaSeconds)
 		}
 	}
 	if (ProefWacht < BEGIN) return;
-	WalIn.automaat = true;
+	WalIn.automaat = !bHaven;
 	WalIn.koers_doel = 73.0;      // halve wind, zoals de proefvaart
 	const vletspel::Houding Boot = Spel->vaartuig();
 	Stand = ECamera::Vrij;
