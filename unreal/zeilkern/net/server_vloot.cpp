@@ -30,7 +30,10 @@ bool Server::boot_vrij(const Speler& s) const {
 void Server::laat_boot(const Speler& s, bool blijft) {
 	const int nr = MOTORBOTEN + s.boot;
 	if (s.boot >= CLUBBOTEN) return;
-	for (int i = 0; i < BOTEN; i++) if (vaartuigen[static_cast<size_t>(i)].achter == MOTORBOTEN + s.id) lijn_los(i);
+	if (const int zeil = zeilboot(s.id); zeil >= 0) {      // de sleep hoort bij de boot waar hij uit gaat
+		lijn_los(erachter(zeil));
+		lijn_los(zeil);
+	}
 	zet_thuis(nr);
 	const Staat* v = staat_van(s.id);
 	if (!blijft || inst.race || eigen_vlet(s.id) || !v || v->boot.nr != s.boot || v->droog || v->loods >= 0) return;

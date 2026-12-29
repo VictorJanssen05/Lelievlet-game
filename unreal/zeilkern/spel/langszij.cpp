@@ -32,16 +32,12 @@ std::string VletSpel::Binnen::Langszij::maak_vast(int motor, int id) {
 	ligt(Slepen::MOTOR + motor, a, &va);
 	ligt(id, t, &vt);
 	if (std::hypot(va.x - vt.x, va.z - vt.z) > TE_HARD) return "Ga eerst even hard varen als " + b.slepen->naam(id);
+	if (b.slepen->zeilt(id)) return "Die boot is aan het zeilen";
 	b.motorboten[static_cast<size_t>(motor)].boot->vast = false;
 	const std::string zin = "Vast langszij " + b.slepen->naam(id) + ", met drie lijnen";
-	if (id >= Slepen::SPELER) {
-		for (const Samen::Ander& q : b.samen->anderen) if (q.id == id - Slepen::SPELER && (q.nu.boot.groot_op || q.nu.boot.fok_op)) return "Die boot is aan het zeilen";
-		b.samen->vraag_langs(id, motor);      // die maakt zelf vast; daarna zien wij het ook
-		return zin;
-	}
 	paren[motor] = maak(motor, id);
 	if (id == Slepen::EIGEN) b.invoer["main_hoist"] = b.invoer["jib_hoist"] = 0.0;
-	else b.samen->vraag_langs(id, motor);
+	b.samen->vraag_langs(id, motor);
 	return zin;
 }
 
@@ -51,8 +47,8 @@ std::string VletSpel::Binnen::Langszij::los(int id) {
 	if (motor < 0) return "";
 	const int schip = paren[motor].id;
 	const std::string zin = "Los van " + b.slepen->naam(ik_lig_aan ? schip : Slepen::MOTOR + motor);
-	if (schip != Slepen::EIGEN && (b.samen->reken_ik(schip) || b.samen->reken_ik(Slepen::MOTOR + motor))) b.samen->vraag_langs(schip, -1);
-	if (schip < Slepen::SPELER) paren.erase(motor);      // de zeilboot van een ander gooit zelf los
+	if (b.samen->reken_ik(schip) || b.samen->reken_ik(Slepen::MOTOR + motor)) b.samen->vraag_langs(schip, -1);
+	paren.erase(motor);
 	return zin;
 }
 

@@ -62,8 +62,8 @@ void pak(Schrijver& s, const Staat& v) {
 	s.klein(b.vx, SNEL).klein(b.vz, SNEL).klein(b.draai, 10.0).klein(b.roer, 1.0).klein(b.mast, 1.0);
 	s.u8(int(b.groot_op) | b.fok_op << 1 | b.onbemand << 2 | b.vast << 3 | v.te_voet << 4 | (v.motor >= 0) << 5 | (std::clamp(b.scouts, 2, 4) - 2) << 6);
 	s.u8(static_cast<int>(std::lround(std::clamp(b.rif, 0.0, RIF_MEEST) * 50.0)) | b.stormfok << 7);      // per 2 cm
-	s.u8((v.sleper < MOTORBOTEN ? v.sleper + 1 : 63) | b.wrikt << 6 | b.roeit << 7);
-	(v.sleper >= MOTORBOTEN ? s.u16(v.sleper) : s).u8(b.nr);      // achter een zeilboot
+	s.u8(b.wrikt << 6 | b.roeit << 7);
+	s.u8(b.nr);
 	if (v.te_voet) {
 		const LoperStaat& p = v.loper;
 		plek(s, p.x, p.y, p.z);
@@ -105,8 +105,7 @@ bool lees(Lezer& l, Staat& v) {
 	b.rif = (zeil & 127) / 50.0;
 	b.stormfok = zeil & 128;
 	const int riemen = l.u8();
-	v.sleper = (riemen & 63) == 63 ? l.u16() : (riemen & 63) - 1;
-	b.wrikt = riemen & 64, b.nr = l.u8();
+	b.wrikt = riemen & 64; b.nr = l.u8();
 	b.roeit = riemen & 128;
 	if (v.te_voet) {
 		LoperStaat& p = v.loper;

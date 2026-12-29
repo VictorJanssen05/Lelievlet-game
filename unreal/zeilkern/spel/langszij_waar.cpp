@@ -82,7 +82,7 @@ double VletSpel::Binnen::Langszij::boordhoogte(int id, double x) const {
 bool VletSpel::Binnen::Langszij::past(int motor, int id, double& af) const {
 	const int ik = Slepen::MOTOR + motor;
 	boten::Ligt2 a, t;
-	if (id == ik || vast(id) || b.slepen->achter_wie(id) == motor || (b.slepen->achter_wie(ik) >= 0 && Slepen::nummer(b.slepen->achter_wie(ik)) == id) || !ligt(ik, a) || !ligt(id, t)) return false;
+	if (id == ik || vast(id) || b.slepen->kop(id) == b.slepen->kop(ik) || !ligt(ik, a) || !ligt(id, t)) return false;
 	if (id < Slepen::VRIJ && id >= Slepen::MOTOR && b.slepen->stuurt(id - Slepen::MOTOR)) return false;
 	if (absf(std::sin(a.koers - t.koers)) > SCHUIN) return false;
 	const boten::Romprand* r = romp(id);

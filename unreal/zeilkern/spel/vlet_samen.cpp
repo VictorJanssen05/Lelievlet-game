@@ -169,7 +169,7 @@ void VletSpel::Binnen::Samen::welkom() {
 	stand = AAN;
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;
 	race_ronde = race_soort = -1;
-	mijn_motor = motor_vraag = lijn_vraag = boot_server = -1, gevraagd.clear(), stil_gemeld.clear();
+	mijn_motor = motor_vraag = boot_server = -1, gevraagd.clear(), stil_gemeld.clear();
 	b.slepen->alleen_eigen();
 	mijn_kar = false;
 	kar_vraag = 0;
@@ -221,10 +221,10 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	kijk(dt);
 	passen();
 	neem_sluizen();
-	if (klant.vaartuigen_versie > lijn_vraag) gevraagd.clear();
+	std::erase_if(gevraagd, [&](int slot) { const net::Vaartuig* v = vaartuig(slot); return !v || v->rekent != 0 || (klant.vaartuigen_versie > lijn_vraag && lijn_open.empty()); });
 	volg_motorboten();
 	volg_lijnen();
-	b.langszij->volg_server(klant.vaartuigen_versie > lijn_vraag);
+	b.langszij->volg_server();
 	volg_kar();
 	if (race()) race_beeld();
 	else if (!geplaatst) ligplek();

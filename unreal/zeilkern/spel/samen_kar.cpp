@@ -54,9 +54,7 @@ net::Staat VletSpel::Binnen::Samen::mijn() const {
 		s.vaartuig = motor_staat(*b.motorboten[m].boot);
 		s.vaartuig.w[boten::W_DEUR] = b.motorboten[m].maten;
 	}
-	s.sleper = naar_net(b.sleper);
 	mijn_sleep(s);
-	s.langs = b.langszij->in_boot();
 	b.langszij->zeg_duw(s.duw);
 	const Helling& h = *b.helling;
 	s.droog = h.droog();

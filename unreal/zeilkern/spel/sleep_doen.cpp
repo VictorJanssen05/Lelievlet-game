@@ -16,21 +16,14 @@ void VletSpel::Binnen::Slepen::bedien() {
 		if (m && m->dek->aan_boord) motor = static_cast<int>(m - b.motorboten.data());
 	}
 	if (motor >= 0) {
-		const auto& links = b.motorboten[static_cast<size_t>(motor)].sleep.links;
-		if (achter_wie(MOTOR + motor) >= 0) zeg = los_van(motor);
-		else if (const Keus k = kies(motor, true); k.id >= 0) zeg = haak(k.motor, k.id);
-		else if (links.empty() && !leeg(motor)) zeg = los(motor);
-		else if (links.empty()) zeg = NIETS;
-		else {
-			zeg = "Je gooide " + naam(links.back().id) + " los";
-			laat_los(links.back().id);
-		}
+		const int ik = MOTOR + motor;
+		if (achter_wie(ik) >= 0) zeg = los_van(ik);
+		else if (const Keus k = kies(ik, true); k.id >= 0) zeg = haak(k.voor, k.id);
+		else zeg = leeg(ik) ? NIETS : los_achterste(ik);
 	} else if (b.te_voet) zeg = "Slepen begint in een boot";
-	else if (b.sleper >= 0 && hulp.doet != Hulp::SLEEPT) {
-		laat_los(EIGEN);
-		zeg = "Sleep losgegooid";
-	} else if (const Keus k = hulp.doet == Hulp::WEG || hulp.doet == Hulp::GAAT || !leeg(ZEIL) ? kies(ZEIL, false) : Keus(); k.id >= 0) zeg = haak(k.motor, k.id);
-	else if (!leeg(ZEIL)) wiel(2);
+	else if (b.sleper >= 0 && hulp.doet != Hulp::SLEEPT) zeg = los_van(EIGEN);
+	else if (const Keus k = hulp.doet == Hulp::WEG || hulp.doet == Hulp::GAAT || !leeg(EIGEN) ? kies(EIGEN, false) : Keus(); k.id >= 0) zeg = haak(k.voor, k.id);
+	else if (!leeg(EIGEN)) wiel(2);
 	else zeg = roep_hulp();
 }
 
@@ -43,15 +36,10 @@ void VletSpel::Binnen::Slepen::wiel(int wat) {
 		return;
 	}
 	if (b.te_voet || b.aan_stuur >= 0) return;
-	const auto& links = lijnen(ZEIL).links;
 	if (wat == 1) {
-		const Keus k = kies(ZEIL, true);
-		zeg = k.id >= 0 ? haak(k.motor, k.id) : NIETS;
-	} else if (links.empty()) zeg = los(ZEIL);
-	else {
-		zeg = "Je gooide " + naam(links.back().id) + " los";
-		laat_los(links.back().id);
-	}
+		const Keus k = kies(EIGEN, true);
+		zeg = k.id >= 0 ? haak(k.voor, k.id) : NIETS;
+	} else zeg = los_achterste(EIGEN);
 }
 
 }  // namespace vletspel

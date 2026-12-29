@@ -71,7 +71,7 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 		b.maak_ander(u, {Vector2(q.x, q.z), q.yaw, q.y + hoger, q.duik, q.helling, q.giek, q.fok, q.roer, q.wind}, b.tuigen[(*b.vloot)[u.vloot].schouw ? 1 : 0], {{a.hijs[0], a.hijs[1]}, q.mast, q.rif, q.stormfok});
 		// hoe hard hij wrikt of roeit staat niet in zijn bericht, wel dat hij het doet: vooruit of achteruit zie je aan zijn vaart
 		const double vooruit = q.vx * std::cos(q.yaw) - q.vz * std::sin(q.yaw);
-		const bool riemen = maxf(a.hijs[0], a.hijs[1]) < 0.05 && !q.vast && a.toen.sleper < 0 && a.toen.motor < 0 && !a.toen.te_voet && !a.toen.droog;
+		const bool riemen = maxf(a.hijs[0], a.hijs[1]) < 0.05 && !q.vast && b.slepen->achter_wie(Slepen::SPELER + a.id) < 0 && a.toen.motor < 0 && !a.toen.te_voet && !a.toen.droog;
 		u.wrikt = riemen && q.wrikt;
 		u.roeit = riemen && q.roeit && !u.schouw;
 		if (u.roeit) u.aan_stuurboord = true;
@@ -85,17 +85,15 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 
 void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, const Tuig& t) const {
 	uit.sleeplijn.clear();
-	const int nr = van_net(a.toen.sleper);
-	if (nr >= Slepen::ZEIL) b.span_lijn(uit.sleeplijn, vletspel::stand(uit.boot), t.boeg, b.slepen->haakpunt(nr, 0, 0.5), 0.0, 0.0);
-	if (nr < 0 || nr >= static_cast<int>(b.motorboten.size())) return;
+	const int voor = b.slepen->achter_wie(Slepen::SPELER + a.id), nr = voor - Slepen::MOTOR;
+	if (voor < 0) return;
+	if (voor == Slepen::EIGEN || nr >= static_cast<int>(b.motorboten.size()) || a.toen.motor != nr) return b.span_lijn(uit.sleeplijn, vletspel::stand(uit.boot), t.boeg, b.slepen->haakpunt(voor, 0.5), 0.0, 0.0);
 	const Motorplek& m = b.motorboten[nr];
 	boten::Motorboot::Stand s = m.boot->los();
-	if (a.toen.motor == nr) {      // op hetzelfde moment als zijn vlet
-		const net::MotorStaat& v = a.toen.vaartuig;
-		const Vector3 x(v.ax[0], v.ax[1], v.ax[2]), y(v.ay[0], v.ay[1], v.ay[2]);
-		s.plek = Vector3(v.x, v.y, v.z);
-		s.basis = Basis(x, y, x.cross(y)).orthonormalized();
-	}
+	const net::MotorStaat& v = a.toen.vaartuig;      // op hetzelfde moment als zijn vlet
+	const Vector3 x(v.ax[0], v.ax[1], v.ax[2]), y(v.ay[0], v.ay[1], v.ay[2]);
+	s.plek = Vector3(v.x, v.y, v.z);
+	s.basis = Basis(x, y, x.cross(y)).orthonormalized();
 	b.span_lijn(uit.sleeplijn, vletspel::stand(uit.boot), t.boeg, s.basis * m.sleep.beting + s.plek, 0.0, 0.0);
 }
 

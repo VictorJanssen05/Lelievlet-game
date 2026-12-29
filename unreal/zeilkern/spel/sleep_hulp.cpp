@@ -160,10 +160,10 @@ void VletSpel::Binnen::Slepen::stap_hulp() {
 	const Vector2 boeg(oog.x, oog.z), hier(p.x, p.z);
 	switch (hulp.doet) {
 		case Hulp::KOMT: {
-			const double ver = haakpunt(hulp.motor, 0, 1.0).distance_to(oog);
+			const double ver = haakpunt(MOTOR + hulp.motor, 1.0).distance_to(oog);
 			if (ver < LIJN) {
-				const std::string zeg = haak(hulp.motor, EIGEN);
-				if (b.sleper == hulp.motor) {
+				const std::string zeg = haak(MOTOR + hulp.motor, EIGEN);
+				if (b.sleper == MOTOR + hulp.motor) {
 					hulp.doet = Hulp::SLEEPT;
 					hulp.som = hulp.tijd = 0.0;
 					b.meters.bericht = "De " + m.naam + " heeft je lijn. Stuur achter hem aan";
@@ -180,7 +180,7 @@ void VletSpel::Binnen::Slepen::stap_hulp() {
 			return vaar_hulp(kompas(hier, naar), clampf((hier.distance_to(naar) - 5.0) * 0.12, HAAL_V, SLEEP_V));
 		}
 		case Hulp::SLEEPT:
-			if (b.sleper != hulp.motor) {
+			if (b.sleper != MOTOR + hulp.motor) {
 				hulp.doet = Hulp::GAAT;
 				hulp.tijd = 0.0;
 			}

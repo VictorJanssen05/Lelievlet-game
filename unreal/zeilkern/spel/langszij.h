@@ -32,7 +32,7 @@ struct VletSpel::Binnen::Langszij {
 	const Paar* bij(int motor) const;            // wat deze motorboot langszij heeft, of niets
 	int van(int id) const;                       // de motorboot die langszij dit schip ligt, of -1
 	/// Hoort deze boot bij een paar, als wie vastmaakte of als het schip?
-	bool vast(int id) const { return van(id) >= 0 || (id >= Slepen::MOTOR && id < Slepen::VRIJ && bij(id - Slepen::MOTOR)); }
+	bool vast(int id) const { return maat(id) >= 0; }
 	std::string los(int id);                     // een van de twee gooit los; geeft terug wat er gebeurde
 	std::string wissel(int motor);               // los, of anders vast; leeg als er niets kan
 	void vergeet();                              // opnieuw beginnen: alles los
@@ -41,8 +41,12 @@ struct VletSpel::Binnen::Langszij {
 	void vul(Meters& m) const;
 
 	// samen zeilen (samen_langszij.cpp)
+	/// Wat er naast deze boot vastligt, wie van de twee ook vastmaakte; -1 als er niets ligt.
+	int maat(int id) const { const Paar* p = id >= Slepen::MOTOR && id < Slepen::VRIJ ? bij(id - Slepen::MOTOR) : nullptr; return p ? p->id : van(id) >= 0 ? Slepen::MOTOR + van(id) : -1; }
 	int in_boot() const { return van(Slepen::EIGEN); }      // de motorboot langszij mijn zeilboot
-	void volg_server(bool nieuws);
+	void volg_server();
+	struct Vraag { int motor = -1; double tot = 0.0; };
+	std::map<int, Vraag> open;                   // per schip: wat wij de server net vroegen, en tot wanneer we op antwoord wachten
 	void zeg_duw(std::vector<net::Staat::Duw>& uit) const;
 	/// Bij het botsen: het schip ligt waar de schim ligt. nee: dit schip heeft er geen.
 	bool zet_schim(int id, boten::Lichaam& l, Botser::Klaar& klaar);

@@ -8,8 +8,6 @@ namespace boten {
 
 namespace {
 constexpr double TUSSEN = 4.0;                       // m water tussen twee boten
-constexpr double DEMP = 1500.0;                      // N per m/s, nooit meer dan de veerkracht zelf
-constexpr double VER = 1.3;                          // maal de lengte: dan is een boot teruggezet; breken doet de lijn niet
 constexpr double HAAK_AF = 9.0, HAAK_V = 1.5;        // m: zo ver gooi je een lijn, en m/s verschil waarbij dat nog lukt
 constexpr double HAAL_V = 0.6, HAAL_F = 400.0;       // m/s waarmee je de lijn inhaalt, en N die je daarbij trekt
 constexpr double SLIP_VER = 5.0;                     // m lijn die om de beting naar buiten kan slippen
@@ -55,9 +53,9 @@ Vector3 Sleep::stap(const Basis& stand, const Vector3& waar, const std::vector<S
 		if (l.f < HAAL_F && l.lang > rust(i)) l.lang = maxf(rust(i), minf(l.lang, maxf(d, rust(i))) - HAAL_V * dt);
 		if (i == 0 && kan_slippen(l.lang)) l.lang = maxf(l.lang, minf(d / (1.0 + slip / ea), rust(0) + SLIP_VER));
 		const double veer = maxf(0.0, ea / l.lang * (d - l.lang));
-		double f = veer + clampf(DEMP * (d - l.d) / dt, -veer, veer);
+		double f = veer + clampf(demp * (d - l.d) / dt, -veer, veer);
 		if (i == 0 && kan_slippen(l.lang)) f = minf(f, slip);
-		if (d > l.lang * VER) {
+		if (a.distance_to(b.stand * b.boeg + b.plek) > l.lang * ver) {      // recht gemeten: om een paal heen mag hij veel langer zijn
 			links.resize(i);
 			uit.resize(i);
 			break;

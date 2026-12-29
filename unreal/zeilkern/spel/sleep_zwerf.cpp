@@ -16,8 +16,8 @@ constexpr double LIGT_STIL = 0.25;                              // m/s: dan ligt
 
 void VletSpel::Binnen::Slepen::volg(int id, boten::LichteBoot& boot, double& roer, double dt) {
 	double wil = 0.0;
-	if (const int motor = achter_wie(id); motor >= 0) {
-		const Vector3 p = haakpunt(motor, static_cast<size_t>(lijnen(motor).plek(id)), 1.0);
+	if (const int voor = achter_wie(id); voor >= 0) {
+		const Vector3 p = haakpunt(voor, 1.0);
 		const double naar = std::atan2(p.x - boot.plek().x, -(p.z - boot.plek().y));
 		wil = clampf(wrapf(naar - boot.psi, -GD_PI, GD_PI) * 1.5 - boot.r * 1.2, -1.0, 1.0);
 		if (id >= LIGGER || boot.snelheid().length() < 0.3) wil = 0.0;      // niemand aan boord, of nog geen water langs het roer
@@ -36,6 +36,7 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 		const int id = LIGGER + nr;
 		if (!b.ligplaatsen->te_zien(nr)) {      // jij stapte erin, of hij is er even niet
 			laat_los(id);
+			if (const int na = erachter(id); na >= 0) laat_los(na);
 			b.ligplaatsen->lig_stil(nr);
 			it = zwervers.erase(it);
 			continue;

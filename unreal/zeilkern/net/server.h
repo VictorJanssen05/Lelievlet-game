@@ -118,7 +118,11 @@ private:
 	void rond();                                               // iedereens stand
 	// server_boten.cpp
 	void geef(int nr, int id);
-	int baas(int sleper) const;
+	int baas(int nr) const;
+	int erachter(int nr) const;
+	int zeilboot(int id) const;
+	void zeiler_erbij(int id);
+	bool zeilt(const Speler& s, int nr) const;
 	void lijn_los(int nr);
 	void zet_thuis(int nr);
 	void neem_motor(Speler& s, const Wens& w);
@@ -127,6 +131,7 @@ private:
 	void doe_lijn(Speler& s, const Wens& w);
 	void doe_langs(Speler& s, const Wens& w);
 	int maat(int nr) const;
+	bool is_er(int nr) const;
 	void ligt_stil(int id, int nr);
 	void bij_anker(int id, int nr);
 	void in_gebruik(int boot);

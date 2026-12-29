@@ -6,49 +6,45 @@
 
 namespace vletspel {
 
+/// Zeg de server dat deze motorboot nu langszij vastligt, of los is (-1). Tot hij antwoordt geldt wat wij al deden.
 void VletSpel::Binnen::Samen::vraag_langs(int id, int motor) {
-	if (!aan()) return;
-	if (id >= Slepen::SPELER) return klant.wens({net::Wens::LANGS, net::Wens::EEN_SPELER, static_cast<double>(motor), 0.0, id - Slepen::SPELER});
-	const int slot = Slepen::slot_van(id);
+	constexpr double ANTWOORD = 1.0;      // s, zoals bij een sleeplijn
+	const int slot = slot_van(id);
 	const net::Vaartuig* v = vaartuig(slot);
 	if (!v) return;
+	b.langszij->open[id] = {motor, nu() + ANTWOORD};
 	lijn_vraag = klant.vaartuigen_versie;
 	if (motor >= 0 && v->schipper == 0) gevraagd.insert(slot);
 	klant.wens({net::Wens::LANGS, slot, static_cast<double>(motor), 0.0, 0});
 }
 
-/// Maakt de paren gelijk aan wat de server en de andere zeilboten zeggen. Mijn eigen zeilboot regel ik zelf. nieuws: de server heeft alles gezien wat ik vroeg.
-void VletSpel::Binnen::Langszij::volg_server(bool nieuws) {
+/// Maakt de paren gelijk aan die op de server. Legt een ander iets naast jou vast of gooit hij los, dan zie je dat.
+void VletSpel::Binnen::Langszij::volg_server() {
 	Samen& s = *b.samen;
-	const int motors = static_cast<int>(b.motorboten.size());
-	const auto leg = [&](int motor, int id) {
-		boten::Ligt2 q;
-		if (motor < 0 || motor >= motors || van(id) == motor || !ligt(id, q) || !ligt(Slepen::MOTOR + motor, q)) return;
-		if (id >= Slepen::LIGGER && id < Slepen::SPELER && !b.ligplaatsen->te_zien(id - Slepen::LIGGER)) return;
-		paren[motor] = maak(motor, id);
-		if (id == Slepen::MOTOR + b.aan_stuur) s.meld("De " + b.motorboten[static_cast<size_t>(motor)].naam + " ligt langszij vast. Vastmaken gooit hem los");
-	};
+	if (s.race()) return;
+	const int mijn = b.aan_stuur >= 0 ? Slepen::MOTOR + b.aan_stuur : Slepen::EIGEN, was = maat(mijn);
+	const std::string wie = was >= 0 ? b.slepen->naam(was) : "";
+	std::map<int, int> wil;      // het schip, en de motorboot ernaast
 	const auto& vaart = s.klant.vaartuigen;
-	std::erase_if(paren, [&](const auto& q) {
-		const int id = q.second.id;
-		if (id == Slepen::EIGEN) return false;
-		if (id >= Slepen::SPELER) return !std::any_of(s.anderen.begin(), s.anderen.end(), [&](const Samen::Ander& a) { return a.er && a.id == id - Slepen::SPELER && a.nu.langs == q.first; });
-		const int slot = Slepen::slot_van(id);
-		return nieuws && (slot < 0 || slot >= static_cast<int>(vaart.size()) || vaart[static_cast<size_t>(slot)].langs != q.first);
-	});
-	for (int slot = 0; nieuws && slot < static_cast<int>(vaart.size()); slot++) if (vaart[static_cast<size_t>(slot)].langs >= 0 && (slot >= net::MOTORBOTEN || slot < motors)) leg(vaart[static_cast<size_t>(slot)].langs, Slepen::id_van(slot));
-	for (const Samen::Ander& a : s.anderen) if (a.er && a.nu.langs >= 0) leg(a.nu.langs, Slepen::SPELER + a.id);
-	for (; !s.klant.langs.empty(); s.klant.langs.pop_front()) {      // tegen mij: iemand legt zijn boot langs mijn zeilboot
-		const auto [wie, motor] = s.klant.langs.front();
-		const net::Speler* p = s.klant.zoek(wie);
-		if (!p || s.race() || motor >= motors) continue;
-		if (motor < 0) {
-			if (const int was = in_boot(); was >= 0) paren.erase(was), s.meld(p->naam + " gooide de lijnen los");
-		} else if (!vast(Slepen::EIGEN)) {
-			leg(motor, Slepen::EIGEN);
-			if (in_boot() >= 0) s.meld(p->naam + " ligt langszij vast. Vastmaken gooit hem los");
+	for (int slot = 0; slot < static_cast<int>(vaart.size()); slot++) if (const int id = s.id_van(slot); id >= 0 && vaart[static_cast<size_t>(slot)].langs >= 0) wil[id] = vaart[static_cast<size_t>(slot)].langs;
+	for (auto i = open.begin(); i != open.end();) {
+		const auto w = wil.find(i->first);
+		if ((w == wil.end() ? -1 : w->second) == i->second.motor || s.nu() > i->second.tot) {
+			i = open.erase(i);
+			continue;
 		}
+		if (i->second.motor < 0) wil.erase(i->first);
+		else wil[i->first] = i->second.motor;
+		++i;
 	}
+	std::erase_if(paren, [&](const auto& q) { const auto w = wil.find(q.second.id); return w == wil.end() || w->second != q.first; });
+	for (const auto& [id, motor] : wil) {
+		boten::Ligt2 q;
+		if (motor >= static_cast<int>(b.motorboten.size()) || van(id) == motor || !ligt(id, q) || !ligt(Slepen::MOTOR + motor, q)) continue;
+		if (id >= Slepen::LIGGER && id < Slepen::SPELER && !b.ligplaatsen->te_zien(id - Slepen::LIGGER)) continue;
+		paren[motor] = maak(motor, id);
+	}
+	if (const int nu = maat(mijn); nu != was) s.meld(nu < 0 ? "Los van " + wie : b.slepen->naam(nu) + " ligt langszij vast. Vastmaken gooit de lijnen los");
 }
 
 /// De schim van een schip dat een ander uitrekent. Zijn echte plek komt een tel te laat binnen om strakke lijnen aan te hangen.
@@ -107,12 +103,12 @@ bool VletSpel::Binnen::Langszij::sla_over(int motor) const {
 }
 
 void VletSpel::Binnen::Langszij::zeg_duw(std::vector<net::Staat::Duw>& uit) const {
-	for (const auto& [motor, p] : paren) if (p.schim) uit.push_back({p.id >= Slepen::SPELER ? net::BOTEN + p.id - Slepen::SPELER : Slepen::slot_van(p.id), p.kracht.x, p.kracht.y, p.moment});
+	for (const auto& [motor, p] : paren) if (p.schim) uit.push_back({b.samen->slot_van(p.id), p.kracht.x, p.kracht.y, p.moment});
 }
 
 /// Mijn schip, met de motorboot van een ander eraan: die zegt hoe hard hij duwt.
 void VletSpel::Binnen::Langszij::neem_duw(const Paar& p) {
-	const int nr = p.id == Slepen::EIGEN ? net::BOTEN + b.samen->klant.welkom.id : Slepen::slot_van(p.id);
+	const int nr = b.samen->slot_van(p.id);
 	for (const Samen::Ander& a : b.samen->anderen) {
 		if (!a.er) continue;
 		for (const net::Staat::Duw& d : a.nu.duw) {
