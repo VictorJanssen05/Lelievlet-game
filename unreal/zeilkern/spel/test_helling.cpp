@@ -214,6 +214,7 @@ int test_helling(VletSpel& s, const std::string& map) {
 		s.verder(1.0 / 60.0, niets);
 		std::vector<Punt> nu;
 		for (const AndereLoper& l : s.klussers()) {
+			if (l.plek.y > 1.2) continue;      // de praters op het balkon en de bewaker boven aan zijn paadje staan hoger dan de kade
 			nu.push_back(l.plek);
 			zit += l.lijf->doet() == LijfStand::ZIT;
 			nat += l.plek.y < (l.lijf->doet() == LijfStand::ZIT ? 0.2 : 0.5) || l.plek.y > 1.0;
