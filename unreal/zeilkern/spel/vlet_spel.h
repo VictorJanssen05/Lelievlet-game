@@ -58,7 +58,7 @@ struct Invoer {
 	bool slepen = false;         // nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
-	bool klus_werk = false, klus_draai = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien
+	bool klus_werk = false, klus_draai = false, klus_hulp = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien; de leiding inschakelen
 	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0, motortrim_naar = -1.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; motortrim_naar: de RIB meteen op deze stand, 0..1, -1 = laten staan
