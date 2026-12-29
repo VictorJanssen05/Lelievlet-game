@@ -2,6 +2,7 @@
 #pragma once
 #include "../bron/baldur_physics.h"
 #include "motorboot.h"
+#include "zijvlak.h"
 
 namespace boten {
 
@@ -11,7 +12,7 @@ void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& b
 /// De RIB van Maasgroep 18: het gas springt terug, en de motor kan schuin (scripts/gameplay/tender_mode.gd).
 class RibBoot : public Motorboot {
 public:
-	explicit RibBoot(const Insteek& water);
+	RibBoot(const Insteek& water, const Variant& maten);
 	Vector3 plek() const override { return rib.pos; }
 	Basis houding() const override { return rib.basis; }
 	Vector3 snelheid() const override { return rib.vel; }
@@ -39,6 +40,7 @@ protected:
 private:
 	const Insteek& insteek;
 	RibPhysics rib;
+	Zijvlak zijvlak;
 	double hendel = 0.0, stuur = 0.0, rpm = 0.0;
 	void toerental();
 };
@@ -77,6 +79,7 @@ protected:
 private:
 	const Insteek& insteek;
 	BaldurPhysics boot;
+	Zijvlak zijvlak;
 };
 
 /// Sleepboot Thor (scripts/gameplay/thor_mode.gd).
@@ -107,6 +110,7 @@ protected:
 
 private:
 	ThorPhysics boot;
+	Zijvlak zijvlak;
 };
 
 /// soort: rib, thor, of een van de open boten uit motorboten.json.

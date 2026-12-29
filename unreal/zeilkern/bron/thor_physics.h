@@ -127,6 +127,9 @@ public:
 	Variant trek = Variant::lijst({});  // lijnen aan de boot: [[punt boot-lokaal, kracht wereld in N], ...]
 	int64_t impact_count = 0;
 	double last_impact = 0.0;
+	bool eigen_zij = false;  // dwarskrachten van water en wind komen uit boten/zijvlak.cpp
+	Vector3 zij_water = Vector3::ZERO;  // N vooruit, N naar stuurboord, N.m
+	Vector3 zij_wind = Vector3::ZERO;
 	Variant spanten = Variant::lijst({});  // [x, oppervlak, breedte, diepte, drukpunt] uit het model
 	bool _touch = false;
 	double _m_rol_lijn = 0.0;

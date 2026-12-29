@@ -18,9 +18,10 @@ GEEN_WIND = ("schroef", "wiel", "handel", "naald", "man", "plank", "kussens", "w
 BREED = 3.89                     # m, uit de meetbrief: zo breed botst hij, de rubberen lijsten geven mee
 
 
-def driehoeken(naam, erbij):
+def driehoeken(naam, erbij, schip="avontuur"):
     """Alle driehoeken van een model, in de assen van het schip."""
-    with open(os.path.join(BRON, "avontuur_%s.glb" % naam), "rb") as f:
+    pad = os.path.join(BRON, "%s_%s.glb" % (schip, naam))
+    with open(pad if os.path.exists(pad) else os.path.join(BRON, "harderhaven", os.path.basename(pad)), "rb") as f:
         b = f.read()
     n = int.from_bytes(b[12:16], "little")
     kop, data = json.loads(b[20:20 + n]), b[28 + n:]

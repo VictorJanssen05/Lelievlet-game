@@ -202,8 +202,9 @@ def stevens(b):
 
 
 def onderwater(b):
-    """Loefbijter voor, scheg en hak met de schroefas achter: onder water is er geen scan, dit volgt het oude model. Alleen de scheg steekt onder de vlakke bodem (DIEP) uit, tot HAK, en beschermt roer en schroef."""
-    vin = Polygon([(10.35, -0.46 * DIEP), (9.95, -0.87 * DIEP), (9.72, -DIEP), (8.60, -DIEP), (8.55, -0.8 * DIEP)])
+    """Loefbijter voor, scheg en hak met de schroefas achter: onder water is er geen scan, dit volgt het oude model. Scheg en loefbijter steken onder de vlakke bodem (DIEP) uit, tot HAK."""
+    # Loefbijter: vult de oplopende boeg tot aan de steven en steekt tot HAK onder de vlakke bodem uit, net zo diep als de scheg.
+    vin = Polygon([(10.72, -0.30), (10.62, -HAK), (9.00, -HAK), (8.10, -DIEP), (8.05, -0.8 * DIEP), (9.9, -0.30)])
     b.plaat("onderwater", vin, (0, 0, 0.025), (1, 0, 0), (0, 1, 0), dik=0.05)
     scheg = Polygon([(-6.6, -0.8 * DIEP), (-6.8, -DIEP - 0.02), (-8.6, -HAK), (-11.78, -HAK), (-11.78, -0.842), (-10.78, -0.842), (-10.64, -0.62), (-10.64, -0.28), (-10.80, -0.02), (-11.30, 0.06), (-11.66, 0.16), (-11.0, 0.16), (-9.4, -0.40)])
     b.plaat("onderwater", scheg.buffer(0), (0, 0, 0.045), (1, 0, 0), (0, 1, 0), dik=0.09)
