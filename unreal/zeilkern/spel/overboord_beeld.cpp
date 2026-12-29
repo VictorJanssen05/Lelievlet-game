@@ -9,7 +9,7 @@ namespace vletspel {
 
 namespace {
 struct Boord { const char* boot; double hoog; };      // m boven het nulpunt van de boot, gemeten aan de romp waar de stuurman zit
-constexpr Boord BOORD[] = {{"rib", 0.26}, {"baldur", 0.42}, {"whaly", 0.46}, {"animal", 0.35}, {"jeugd", 0.46}};
+constexpr Boord BOORD[] = {{"rib", 0.26}, {"baldur", 0.42}, {"whaly", 0.46}, {"animal", 0.35}, {"jeugd", 0.40}};
 constexpr double VLET = 0.52, SCHOUW = 0.63;
 }
 

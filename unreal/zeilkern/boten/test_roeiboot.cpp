@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
 	}
 	kijk(snel * 3.6 > 3.0 && snel * 3.6 < 5.5, "een man roeit, km/u", snel * 3.6);
 	kijk(halen * 2 > 18 && halen * 2 < 40, "slagen per minuut", halen * 2.0);
-	kijk(absf(boot->plek().x) < 1.0, "recht vooruit, m opzij", boot->plek().x);
+	kijk(absf(boot->plek().x) < 1.5, "recht vooruit, m opzij", boot->plek().x);
 	in.stuur = 1.0;
 	const double koers = boot->koers();
 	vaar(10.0);

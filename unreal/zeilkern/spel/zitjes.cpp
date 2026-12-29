@@ -21,7 +21,7 @@ const Zitje IN_ANIMAL[] = {
 	{{0.95, 0.277, 0.24}, 0.0, 0.46, -0.046}, {{0.95, 0.277, -0.24}, 0.0, 0.46, -0.046},
 	{{-0.50, 0.234, 0.42}, 0.0, 0.46, -0.046}, {{2.62, 0.308, 0.0}, 180.0, 0.44, -0.046}};
 // in het jeugdbestuursbootje op het voordek, met je gezicht naar de schipper
-const Zitje IN_JEUGD[] = {{{1.05, 0.393, 0.25}, 180.0, 0.42, -0.12}, {{1.05, 0.393, -0.25}, 180.0, 0.42, -0.12}};
+const Zitje IN_JEUGD[] = {{{0.98, 0.334, 0.27}, 180.0, 0.42, -0.135}, {{0.98, 0.334, -0.27}, 180.0, 0.42, -0.135}};
 // de bank in de kuip van de Thor loopt achterlangs; met je voeten op het dek
 constexpr double THOR = 0.525, THOR_VLOER = 0.045;
 const Zitje IN_THOR[] = {

@@ -10,8 +10,8 @@
 namespace vletspel {
 
 namespace {
-const Zitje STUURT{{-0.552, 0.263, -0.32}, 0.0, 0.60, -0.12}, ROEIT{{-0.452, 0.263, 0.0}, 0.0, 0.56, -0.12};      // op het achterdek, voeten in de kuip
-const Vector3 HELMSTOK(-1.002, 0.600, 0.0);               // waar hij de helmstok vasthoudt, met de motor recht
+const Zitje STUURT{{-0.485, 0.215, -0.29}, 0.0, 0.60, -0.135}, ROEIT{{-0.393, 0.215, 0.0}, 0.0, 0.56, -0.135};      // op het achterdek, voeten in de kuip
+const Vector3 HELMSTOK(-0.866, 0.536, 0.0);               // waar hij de helmstok vasthoudt, met de motor recht
 constexpr double DIEP = 0.05, HOOG = 0.15;                // m: het midden van het blad onder en boven water
 constexpr double LIGT = -0.07;                            // rad: opgeborgen, met het blad op het hogere voordek
 constexpr double PLONS = 90.0;                            // druppels, zoals in roei_beeld.cpp
@@ -43,7 +43,7 @@ Vector3 Riemen::blad(int k, const Vector3& dol) const {
 }
 
 bool Riemen::volg(double dt, const boten::Roeiboot* echt, const double* w, const double (&water)[2]) {
-	constexpr double DOL_Y = 0.458;
+	constexpr double DOL_Y = 0.394;
 	const double klaar = w[boten::W_TRIM];
 	weg = 1.0 - klaar;
 	double wil = w[boten::W_DEUR], in[2] = {};
@@ -85,7 +85,9 @@ const std::vector<float>& Riemen::zit(Lijf& lijf, const std::vector<float>& zat,
 		draai_vuist(lijf, vuist[k], k, {dwars.x, dwars.y, dwars.z}, {binnen.x, binnen.y, binnen.z});
 		h.zoals = &vuist[k];
 	}
-	stand = lijf.tussen(zat, lijf.verzet(roeit, v), glad(clampf((0.75 - weg) / 0.70, 0.0, 1.0)));
+	stand = lijf.verzet(roeit, v);
+	const double f = glad(clampf((0.75 - weg) / 0.70, 0.0, 1.0));
+	if (f < 1.0) stand = lijf.tussen(zat, stand, f);      // niet als hij er al is: staat een pols een halve slag anders dan bij het sturen, dan kan de draai daar omslaan
 	return stand;
 }
 

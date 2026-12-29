@@ -4,7 +4,8 @@ Maakt Bron/jeugd_*.glb, Bron/jeugd_rompbreedte.png en zet de boot in motorboten.
 Draai dit na export.gd, meet_motorboten.gd of thor.py, en daarna rompatlas.py:  python3 unreal/gereedschap/jeugd/maak_jeugd.py
 
 In het model: +Z vooruit, +X bakboord, 0 is de waterlijn. In het spel: +X vooruit, +Z stuurboord, 0 is het zwaartepunt op de waterlijn.
-Is de echte lengte bekend, verander dan LENGTE en BREEDTE; de motor en de riemen houden hun eigen maat.
+Lengte en gewicht zijn van Victor (2026-12-29); de breedte volgt uit de verhouding van het model. De motor en de riemen houden hun eigen maat.
+Verandert LENGTE, reken dan ook de plekken na in spel/riemen.cpp, zitjes.cpp, vlet_sleep.cpp en meerlijnen.cpp.
 """
 import json
 import os
@@ -15,14 +16,15 @@ from PIL import Image
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 BRON = os.path.join(HIER, "..", "..", "LelievletUnreal", "Bron")
-LENGTE, BREEDTE = 3.5, 1.5                 # m, geschat van de foto's
-MODEL = (3.5, 1.5)                         # m, zo groot is bron.glb
+MODEL = (3.5, 1.5)                         # m, zo groot is bron.glb, geschat van de foto's
+LENGTE = 3.2                               # m
+BREEDTE = round(MODEL[1] * LENGTE / MODEL[0], 2)
+LEEG = 200.0                               # kg met motor, tank en riemen, zonder mensen
 WATER, G = 1000.0, 9.81
-STAAL = 7850.0 * 0.002                     # kg per m2: plaat van 2 mm, een aanname (roeivletten van deze maat hebben 2 tot 3 mm)
 DEK = 3.4                                  # m2 dek, schotten en vloer die niet bij de huid horen
 RAND = 15.0                                # kg, de buis en het stootrubber rondom
 MOTOR, TANK, MAN = 20.0, 8.0, 75.0         # kg: een 5 pk tweetakt, tank met riemen, en de stuurman
-MAN_PLEK = (-0.95, 0.60, 0.0)              # m in het model, waar de stuurman zit
+MAN_PLEK = (-0.95, 0.0, 0.0)               # m in het model, waar de stuurman zit
 PLAATS = (26.3, 2.75, 1.99676661990394)    # m langs en uit de kade (assen van motorboot_beeld.json), en koers: naast de Baldur
 SCHAAL = np.array([LENGTE / MODEL[0], LENGTE / MODEL[0], BREEDTE / MODEL[1]])
 OP = 1.15                                  # rad, zo ver kantelt de motor uit het water (uit het model)
@@ -166,7 +168,7 @@ def main():
         plek[naam + "_model"] = plek[naam]
     # Unreal tekent alleen de voorkant van een vlak, en in het model wijzen de dekken omlaag: het binnenwerk krijgt twee kanten
     vast["binnen"] += [(m, p, -n, i.reshape(-1, 3)[:, ::-1].ravel()) for m, p, n, i in vast["binnen"]]
-    spiegel = np.array([(LENGTE - MODEL[0]) / 2, 0, 0]) * -1.0      # de motor schuift met de spiegel mee
+    spiegel = np.array([(MODEL[0] - LENGTE) / 2, plek["motor"][1] * (SCHAAL[1] - 1), 0])      # de motor schuift met de spiegel mee
     for naam in ("motor", "motor_stuur", "motor_schroef"):
         plek[naam] = plek[naam] + spiegel
     plek["riem_bb"], plek["riem_sb"], plek["punt_sleep"] = (plek[k] * SCHAAL for k in ("riem_bb", "riem_sb", "punt_sleep"))
@@ -174,13 +176,14 @@ def main():
     huid = np.concatenate([p[i].reshape(-1, 3, 3) for m, p, n, i in vast["romp"]])
     opp = np.linalg.norm(np.cross(huid[:, 1] - huid[:, 0], huid[:, 2] - huid[:, 0]), axis=1) / 2
     schaal = SCHAAL[0] * SCHAAL[2]
-    gewicht = [(opp.sum() * STAAL, (huid.mean(1)[:, 0] * opp).sum() / opp.sum()), (DEK * schaal * STAAL, 0.0), (RAND * SCHAAL[0], 0.0),
+    staal = (LEEG - MOTOR - TANK - RAND * SCHAAL[0]) / (opp.sum() + DEK * schaal)      # kg per m2
+    gewicht = [(opp.sum() * staal, (huid.mean(1)[:, 0] * opp).sum() / opp.sum()), (DEK * schaal * staal, 0.0), (RAND * SCHAAL[0], 0.0),
                (MOTOR, plek["motor_stuur"][0]), (TANK, -0.3), (MAN, MAN_PLEK[0] * SCHAAL[0])]
     kg = sum(g for g, _ in gewicht)
     x0 = sum(g * x for g, x in gewicht) / kg
     p = panelen(huid)
     wl, stil = drijft(p, kg, x0)
-    print("leeg %.0f kg, met stuurman %.0f kg; zwaartepunt x %.2f; waterlijn %+.0f mm van die in het model; boeg %.1f graden omhoog; %d panelen" % (kg - MAN, kg, x0, wl * 1000, np.degrees(stil), len(p)))
+    print("plaat van %.1f mm;" % (staal / 7.85), "leeg %.0f kg, met stuurman %.0f kg; zwaartepunt x %.2f; waterlijn %+.0f mm van die in het model; boeg %.1f graden omhoog; %d panelen" % (kg - MAN, kg, x0, wl * 1000, np.degrees(stil), len(p)))
     nul = np.array([x0, wl, 0.0])
     lang, begin = np.ptp(huid[..., 0]), huid[..., 0].min() - x0
 
@@ -200,7 +203,7 @@ def main():
                 traagheid=[round(kg * (0.29 * BREEDTE)**2, 1), round(kg * (0.25 * LENGTE)**2, 1), round(kg * (0.24 * LENGTE)**2, 1)],
                 schroef=rond(spil + stuur + schroef), spil=rond(spil), op=OP, vermogen=3730.0, statisch=390.0, schroef_eta=0.50, golf_lang=round(LENGTE * 0.93, 2), golf_deel=1.0,
                 c_grip=0.1, c_schuin=8.0, c_wrijf=0.0036, c_zij=1.0, c_zuig=0.5, kantel_vrij=-0.05, lucht=0.6, poot=0.03, staart=0.003, rem_los=0.0, uitloop=0.0, lang_demp=0.0, vin=[], vinnen=False,
-                dol=rond(plek["riem_sb"] - nul), roeier=rond(np.array([-0.85 * SCHAAL[0], 0.285 * SCHAAL[1], 0.0]) - nul), man=rond(np.array(MAN_PLEK) * SCHAAL - nul),
+                dol=rond(plek["riem_sb"] - nul), roeier=rond(np.array([-0.85 * SCHAAL[0], 0.285 * SCHAAL[1], 0.0]) - nul), man=rond(np.array([MAN_PLEK[0] * SCHAAL[0], 0.285 * SCHAAL[1] + 0.315, 0.0]) - nul),
                 sleep=dict(beting=rond(np.array([-1.66 * SCHAAL[0], 0.46 * SCHAAL[1], 0.0]) - nul), hek_x=round(float(spil[0]) - 0.35, 3), ea=20000.0, slip=350.0, hoogstens=2))
     zet_regel("motorboten.json", "jeugd", boot)
 
@@ -223,7 +226,7 @@ def main():
     plaats = np.array(beeld["nul"]) + PLAATS[0] * np.array(beeld["langs"]) + PLAATS[1] * np.array(beeld["uit"])
     half = BREEDTE / 2
     beeld["boten"] = [b for b in beeld["boten"] if b["sleutel"] != "jeugd"]
-    beeld["boten"].append(dict(delen=delen, kijk=7.0, ligplaats=[*rond(plaats), PLAATS[2]], naam="Jeugdbestuur", oog=rond(np.array([MAN_PLEK[0], 1.05, -0.30]) - nul), sleutel="jeugd",
+    beeld["boten"].append(dict(delen=delen, kijk=7.0, ligplaats=[*rond(plaats), PLAATS[2]], naam="Jeugdbestuur", oog=rond(np.array([MAN_PLEK[0] * SCHAAL[0], 0.285 * SCHAAL[1] + 0.765, -0.29]) - nul), sleutel="jeugd",
                                vorm=[round(float(begin + half), 4), round(float(begin + lang - 0.45), 4), half]))
     with open(pad, "w", encoding="utf-8", newline="\n") as f:
         json.dump(beeld, f, indent="\t", ensure_ascii=False)
