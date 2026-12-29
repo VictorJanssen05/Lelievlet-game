@@ -69,6 +69,7 @@ void AVletPawn::SpeelGeluid(float DeltaSeconds)
 	const auto Hard = [&](vletspel::Voorkeur V) { return bAan ? static_cast<float>(vletspel::volume(V)) : 0.0f; };
 	SpeelKlus(DeltaSeconds);
 	SpeelKlanken(DeltaSeconds);
+	SpeelRadio(DeltaSeconds);
 	const float Natuur = Hard(vletspel::VOL_NATUUR), Motor = Hard(vletspel::VOL_MOTOR), Draait = Motor * static_cast<float>(Klanken.Aanloop), Effect = Hard(vletspel::VOL_EFFECT);
 	WindGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.wind));
 	WaterGeluid->SetVolumeMultiplier(Natuur * static_cast<float>(Geluid.water));

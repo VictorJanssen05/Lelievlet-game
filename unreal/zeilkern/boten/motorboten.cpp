@@ -57,14 +57,15 @@ static void geef(RibPhysics& b, const Lichaam& l) {
 }
 
 /// De wind tegen romp, motor en stuurman van een lichte boot: zijn berekening kent alleen de lucht van zijn eigen vaart.
-static void waai(RibPhysics& b, const Zijvlak& z, EnvState& env) {
+static void waai(RibPhysics& b, const Zijvlak& z, EnvState& env, bool bemand) {
 	if (!z.er()) return;
 	const Vector3 voor = Vector3(b.basis.kolom(0).x, 0.0, b.basis.kolom(0).z).normalized(), zij(-voor.z, 0.0, voor.x);
 	const Vector2 w = Zijvlak::waait(env, b.pos, voor, zij);
 	const double u = b.vel.dot(voor), v = b.vel.dot(zij), r = -b.omega.y;
 	const Zijvlak::Kracht k = z.wind(w.x, w.y, u, v, r, 0.0), eigen = z.wind(0.0, 0.0, u, v, r, 0.0);
 	b.vel += (voor * (k.x - eigen.x) + zij * (k.y - eigen.y)) / b.massa() * Motorboot::STAP;
-	b.omega.y -= (k.n - eigen.n) / b.inertia_body.y * Motorboot::STAP;
+	const double hand = bemand ? clampf((absf(u) - 1.0) / 2.0, 0.0, 1.0) : 0.0;      // met vaart houdt de stuurman hem met een klein tikje op koers; stil of leeg draait de wind hem weg
+	b.omega.y -= (k.n - eigen.n) * (1.0 - hand) / b.inertia_body.y * Motorboot::STAP;
 }
 
 static double kompas(const Basis& b) { return std::atan2(b.kolom(0).x, -b.kolom(0).z); }
@@ -121,7 +122,7 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 		rib.vel += f / rib.massa() * STAP;
 		rib.omega += rib._inv_inertia_world() * (rib.basis * Vector3(l[0])).cross(f) * STAP;
 	}
-	if (!vast) waai(rib, zijvlak, env);
+	if (!vast) waai(rib, zijvlak, env, bemand);
 	rib.step(env, plas, STAP);
 	houd_van_de_wal(rib, plas, was);
 	if (bemand) toerental();
@@ -172,7 +173,7 @@ void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData
 	boot.trek = trek;
 	boot.sleept = sleept;
 	const Vector3 was = boot.vel;
-	if (!vast) waai(boot, zijvlak, env);
+	if (!vast) waai(boot, zijvlak, env, bemand);
 	boot.step(env, plas, STAP);
 	houd_van_de_wal(boot, plas, was);
 }

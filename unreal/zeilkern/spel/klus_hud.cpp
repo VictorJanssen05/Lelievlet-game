@@ -75,6 +75,9 @@ std::vector<MeterDing> klus_scherm(const KlusStand& s, double breed, bool contro
 		d.tekst(mx, 550.0, s.dag, half(GEEL, s.donker), 28, 0);
 		return d.uit;
 	}
+	d.tekst(28.0, 26.0, s.radio, half(WIT, 0.85), 21);
+	const std::string knop = controller ? pad_naam(PAD_LINKS) : "M", verder = controller ? pad_naam(PAD_RECHTS) : "N";
+	d.tekst(28.0, 54.0, s.radio_aan ? knop + ": uit     " + verder + ": volgend nummer" : knop + ": aan", half(WIT, 0.6), 19);
 	vizier(d, s, mx, 540.0);
 	if (!s.aanbod.empty()) teken_melding(d, {"", {{controller ? pad_naam(PAD_X) : "L", s.aanbod}}}, mx, 28.0);
 	d.tekst(mx, 1046.0, bediening(controller), half(WIT, 0.85), 21, 0);

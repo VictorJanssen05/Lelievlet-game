@@ -27,6 +27,8 @@ const VoorkeurSoort& soort(size_t i) {
 		{S::SCHUIF, "vol_natuur", INSTEL_GELUID, "Wind, water en vogels", "Alles wat je buiten hoort.", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_motor", INSTEL_GELUID, "Motoren", "De RIB en de andere motorboten.", 1.0, 0.0, 1.0, 0.1},
 		{S::SCHUIF, "vol_effect", INSTEL_GELUID, "Botsen en lopen", "", 1.0, 0.0, 1.0, 0.1},
+		{S::SCHUIF, "vol_muziek", INSTEL_GELUID, "Muziek", "De radio in de botenloods.", 1.0, 0.0, 1.0, 0.1},
+		{S::AANUIT, "radio", INSTEL_GELUID, "Radio in de loods", "Kan ook bij de radio zelf.", 1.0},
 		{S::KEUZE, "hud", INSTEL_BEELD, "Meters in beeld", "Alles: ook je helling, je schoten en de wind aan boord (geel).", 1.0, 0.0, 1.0, 1.0, {"Rustig", "Alles"}},
 		{S::KEUZE, "hints", INSTEL_BEELD, "Toetsen in beeld", "Kort: alleen als je net bent in- of uitgestapt.", 0.0, 0.0, 2.0, 1.0, {"Uit", "Kort", "Altijd"}},
 		{S::AANUIT, "meldingen", INSTEL_BEELD, "Meldingen en tips", "Een kleine melding tegelijk, met het knopje erbij.", 1.0},
