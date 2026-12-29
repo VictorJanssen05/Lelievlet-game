@@ -101,8 +101,9 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	const double hoog = 170.0, x = v.breed - 120.0, onder = 1006.0, vol = std::fabs(m.gas) * hoog;
 	d.vak(x - 60.0, onder - 194.0, 120, 240, ACHTER);
 	d.vak(x - 13, onder - hoog, 26, hoog, LEEG, 13);
-	if (vol >= 1.0) d.vak(x - 13, onder - std::fmax(vol, 26.0), 26, std::fmax(vol, 26.0), m.gas < 0.0 ? GEEL : GROEN, 13);
-	d.tekst(x, onder + 8, m.gas < -0.02 ? "Achteruit" : "Gas", WIT, 24, 0);
+	if (m.neutraal) d.vak(x - 9, onder - 22, 18, 18, WIT, 9);      // een wit bolletje: hij staat in neutraal (Victor, 2026-12-29)
+	else if (vol >= 1.0) d.vak(x - 13, onder - std::fmax(vol, 26.0), 26, std::fmax(vol, 26.0), m.gas < 0.0 ? GEEL : GROEN, 13);
+	d.tekst(x, onder + 8, m.gas < -0.02 && !m.neutraal ? "Achteruit" : "Gas", WIT, 24, 0);
 	roerstand(d, m, x);
 	hud_groot(d.uit, van, RECHTSONDER, v.breed);
 	return af(d, m, v, v.uitleg);
