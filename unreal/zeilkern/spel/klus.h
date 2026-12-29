@@ -27,6 +27,8 @@ struct VletSpel::Binnen::Klus {
 	void begin(const std::string& vlet_huid);      // na het laden
 	/// De toets Gebruiken te voet. Nee: je staat niet bij de verfhoek.
 	bool pak_op();
+	/// Dezelfde toets bij de radio: aan of uit.
+	bool raak_radio();
 	void stop();
 	/// Voor het rekenen: haalt de toetsen eruit die nu voor het klussen zijn, en zet de looprichting goed.
 	void neem_invoer(Invoer& in);
@@ -55,8 +57,9 @@ private:
 	std::string tekst;                     // de laatste tip
 	int slag = 0;
 	// de toetsen van dit beeld
-	struct { bool pak = false, stop = false, draai = false, hulp = false, werk = false; int kies = -1, volgende = 0; } in;
+	struct { bool pak = false, stop = false, draai = false, hulp = false, werk = false; int kies = -1, volgende = 0, radio = 0; } in;
 	bool werkte = false;
+	double radio_t = 0.0;                  // s dat dit nummer al speelt
 	KlusHulp hulp;
 	Vector3 oog, kijk;
 	eigen::BootSchade::Raak raak;          // de plek onder het vizier
@@ -102,6 +105,13 @@ private:
 	bool doe_deuk(double dt);
 	bool doe_gaaf(double dt);
 	void zet_stand();
+	// klus_radio.cpp
+	void radio_begin();
+	bool bij_radio() const;
+	void radio_knop(int knop);
+	void radio_volgende();
+	void radio_verder(double dt);
+	void radio_stand(KlusStand& s) const;
 	// klus_hulp.cpp
 	int te_doen(int soort);                // hoeveel er van die soort nog zijn
 	bool* zelf_gedaan();

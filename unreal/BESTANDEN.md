@@ -10,7 +10,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletRedding.h`: `-reddingfoto`, foto's van juichen en van de drenkeling die aan boord klimt
 - `VletZeeschouw.cpp`, `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletDoek.cpp`, `VletSchoot.cpp`, `VletRif.cpp`, `VletFokpak.cpp`, `VletBemanning.cpp`, `VletLoper.cpp`, `VletLopers.cpp`, `VletMens.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletSluisFoto.cpp`, `VletSluisSchip.cpp`, `VletSluisLicht.cpp`, `VletSluisRamen.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletWolken.cpp`, `VletWaaien.cpp`, `VletLantaarns.cpp`, `VletGeluid.cpp`, `VletKlanken.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`, `VletFpsProef.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
-- `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts; `VletSteiger.cpp`: de boten aan de steiger van Maasgroep 18
+- `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletRadio.cpp`: de radio in de loods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts; `VletSteiger.cpp`: de boten aan de steiger van Maasgroep 18
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
 - `VletZwanen.h`, `VletZwanen.cpp`: de zwanen, eenden, ganzen en reigers, en de foto's ervan
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
@@ -76,9 +76,10 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_schade.cpp`: legt klappen, krassen, deuken en klussen naast Godot, met de metingen van `gereedschap/meet_schade.gd`
 - `spel/test_eigen.cpp`: de test van dit alles, met de metingen van `gereedschap/naamplaat.gd`
 - `spel/helling.h`: de helling en de botenloods in het spel
-- klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_waar.cpp`, `spel/klus_hulp.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
+- klussen in de loods: `spel/klus.h`, `spel/klus_beeld.h`, `spel/vlet_klus.cpp`, `spel/klus_doen.cpp`, `spel/klus_waar.cpp`, `spel/klus_hulp.cpp`, `spel/klus_radio.cpp`, `spel/klus_hud.cpp`, `spel/klus_hand.h`, `spel/klus_hand.cpp`, en het houtwerk `loods_hout.h`, `loods_hout.cpp`
 - `spel/test_klus.cpp`, met de speler in `spel/test_klusser.h`: knapt een plek, een deuk, het vuil en de giek op, van spullen pakken tot bewaren
 - `spel/test_klus_hulp.cpp`: één lakplek, één deuk en één plek op de giek zelf doen, en de leiding de rest laten doen
+- `spel/test_radio.cpp`: de radio in de loods: binnen, buiten, de knoppen en alle nummers achter elkaar
 - `spel/test_bemanning.cpp`, `spel/test_bemanning.h`: handen blijven vast, niemand schokt, iedereen kijkt rond
 - `spel/test_overstap.cpp`: vier mensen gaan overstag in de vlet en de schouw; niemand schokt, raakt de giek of de mast, of laat de helmstok te lang los
 - `spel/test_gewicht.cpp`: de knoppen voor het gewicht laten de bemanning in het spel echt verzitten

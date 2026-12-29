@@ -20,6 +20,7 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	spelers.clear();
 	vaartuigen.clear();
 	ankers.clear();
+	worpen.clear();
 	landvasten.clear();
 	sluizen.clear();
 	kar = {};
@@ -52,6 +53,7 @@ void Klant::op(const std::string& reden) {
 }
 
 void Klant::tros(const Tros& t) { if (stand == BINNEN) lijn.stuur(1, pak_tros(TROS, t), true); }
+void Klant::gooi(const Worp& w) { if (stand == BINNEN) lijn.stuur(1, pak_worp(GOOI, w), true); }
 void Klant::wens(const Wens& w) {
 	if (stand == BINNEN) lijn.stuur(1, pak_wens(w), true);
 }
@@ -158,6 +160,9 @@ void Klant::bericht(const Bytes& b, double nu) {
 			break;
 		case TROS_VAN:
 			if (Tros t; lees_tros(b, t) && trossen.size() < 20) trossen.push_back(t);
+			break;
+		case GOOI_VAN:
+			if (Worp w; lees_worp(b, w) && worpen.size() < WORPEN_MEEST) worpen.push_back(w);
 			break;
 		case ANKER_VAN:
 			if (int id = 0, nr = 0; lees_anker(b, id, nr) && ankers.size() < 20) ankers.push_back(nr);

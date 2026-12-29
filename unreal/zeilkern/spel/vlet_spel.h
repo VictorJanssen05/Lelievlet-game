@@ -54,12 +54,12 @@ struct Invoer {
 	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
-	bool gebruiken = false;      // te voet: een deur, het touw of de kar
+	bool gebruiken = false, gebruiken_houd = false;      // te voet: een deur, het touw, de kar of de frituurpan; houd: die knop is ingedrukt
 	int sleep = 0; bool slepen = false;         // sleep, uit het keuzewiel van je zeilboot: 1 een boot aan een lijn, 2 de sleep los, en overal 3 langszij vast of los; slepen: nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
 	bool klus_werk = false, klus_draai = false, klus_hulp = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien; de leiding inschakelen
-	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
+	int klus_kies = -1, klus_volgende = 0, klus_radio = 0;  // welk gereedschap (Spul), of een verder of terug; radio 1 aan of uit, 2 volgend nummer
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0, motortrim_naar = -1.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; motortrim_naar: de RIB meteen op deze stand, 0..1, -1 = laten staan
 	int landvast = 0, anker = 0; bool stuurhut = false, afduwen = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog; anker: 1 laten zakken of ophalen, 2 meer ketting; afduwen: in een motorboot, zolang je hem vasthoudt
@@ -112,7 +112,7 @@ struct Meters {      // voor het scherm
 	bool neutraal = false; double motor_roer = 0.0;     // -1 vol bakboord .. 1 vol stuurboord: waar het roer of de motor van je motorboot echt staat; neutraal: de schroef staat uit
 	std::string landvasten;      // welke er vastzitten: "koplijn, voorspring"
 	bool landvast_vast[4] = {};
-	std::string bolder, tros, tros_anders;      // wat je bij deze bolder kunt doen: "koplijn losgooien"; met een tros op het dek: wat vastmaken doet, en gebruiken; leeg = geen
+	std::string bolder, tros, tros_anders, ole;      // wat je bij deze bolder kunt doen: "koplijn losgooien"; met een tros op het dek: wat vastmaken doet, en gebruiken; leeg = geen; ole: aan het stuurwiel, wat vastmaken Ole laat doen
 	bool stuurhut_laag = false, krabt = false, ketting_op = false; int anker = 0; double ketting = 0.0; std::string lier;      // anker: boten::Anker::Fase, met zoveel m ketting buiten; op: meer is er niet; lier: wat je op het voordek met het anker kunt doen
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
@@ -208,7 +208,7 @@ public:
 	/// Elk beeld na verder(): wat je om je heen hoort (klanken.h). oor: de camera; dag: 0 overdag, 1 avondzon, 2 schemering, 3 donker.
 	const Klanken& klanken(const Punt& oor, int dag);
 	Schroefwater& schroefwater();               // geeft begin() ja, teken dan elke baan(nr) (mag tegelijk)
-	const EffectBeeld& effect() const;
+	const EffectBeeld& effect() const; const FrituurBeeld& frituur() const; int bami_geworpen() const;
 	const std::vector<VlagBeeld>& vlaggen() const; const std::vector<ZwaanBeeld>& zwanen() const;      // van dit beeld, op de kaart (vlaggen.h, zwanen.h)
 	const std::vector<Houding>& liggers() const;      // waar de afgemeerde vletten nu liggen; volgorde van haven_vletten in scene.json
 

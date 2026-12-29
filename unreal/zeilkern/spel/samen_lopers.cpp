@@ -1,5 +1,6 @@
 // Wie er te voet is bij samen zeilen: aan wal, in het water of aan dek van een schip dat iemand vaart. Aan dek gaat het om de plek op dat
 // schip. Zou je de plek op de kaart sturen, dan schuift hij bij de anderen naar achteren zodra het schip vaart, want ieder ziet het op een ander moment.
+#include "frituur.h"
 #include "helling.h"
 #include "klus.h"
 #include "loods.h"
@@ -16,6 +17,7 @@ net::LoperStaat VletSpel::Binnen::Samen::mijn_loper() const {
 	if (b.mee->zit()) return b.mee->mijn_staat();
 	int spul = eigen::NIETS_VAST;
 	const LijfStand l = b.helling->bezig() ? b.helling->mijn_stand : b.klus->mijn_stand(spul);
+	if (b.frituur->heeft()) spul = net::SPUL_BAMI;
 	net::LoperStaat uit{b.loper.x, b.loper.y, b.loper.z, b.loper.koers, l.vaart, l.buk, l.soort, spul, -1};
 	for (size_t i = 0; i < b.motorboten.size(); i++) {
 		const Motorplek& m = b.motorboten[i];
@@ -53,7 +55,8 @@ void VletSpel::Binnen::Samen::maak_lopers() {
 		lopers.push_back({{p.x, p.y, p.z}, koers, a.lijf.get(), s->naam, s->boot, a.uiterlijk ? a.uiterlijk->zeiler : eigen::Zeiler(), "", {}});
 		lopers.back().roept = a.roept;
 		lopers.back().zit = mee >= 0;
-		if (l.spul >= 0 && l.vaart < 0.3) b.loods->geef_in_hand(lopers.back(), *a.lijf, l.spul, l.buk > 0.5, a.gereedschap);
+		if (mee < 0) b.frituur->arm_van(a.id, *a.lijf, l.spul == net::SPUL_BAMI, lopers.back().plek, koers);
+		if (l.spul >= 0 && l.spul != net::SPUL_BAMI && l.vaart < 0.3) b.loods->geef_in_hand(lopers.back(), *a.lijf, l.spul, l.buk > 0.5, a.gereedschap);
 	}
 }
 

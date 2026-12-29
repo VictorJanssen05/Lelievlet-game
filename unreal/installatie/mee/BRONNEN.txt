@@ -41,6 +41,11 @@ GELUIDEN
   Echte opnames van freesound.org, allemaal CC0. Alle makers staan in
   Licenties\geluiden.txt.
 
+MUZIEK
+  De radio in de botenloods, allemaal CC0, van opengameart.org:
+  Bouncer en Vengeance Electro (Of Far Different Nature), Technomania101 (Fupi),
+  Cool (Spring Spring), Hyperpulse generator (oglsdl), Acidious (iamoneabe).
+
 LETTERS
   Fredoka, (c) The Fredoka Project Authors, SIL Open Font License 1.1
   (Licenties\letter-fredoka.txt). Bootnamen: Ranchers, (c) Pablo Impallari en

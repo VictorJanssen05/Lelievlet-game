@@ -6,7 +6,7 @@
 
 namespace vletspel {
 
-enum Voorkeur { KIJK_SNELHEID, KIJK_OMGEKEERD, BEELDHOEK, TRILLEN, MUIS_STUREN, VOL_ALLES, VOL_NATUUR, VOL_MOTOR, VOL_EFFECT, IN_BEELD, HULP_KORT, MELDINGEN, SNELHEID_IN, VAARREGELS, SPETTERS, WINDSTREPEN, TEKST_MAAT, KAARTJE, ANDERE_BOTEN, LESSEN_OPEN, FPS_TELLER, ONTWIKKEL, RIB_TURBO, VOORKEUREN };
+enum Voorkeur { KIJK_SNELHEID, KIJK_OMGEKEERD, BEELDHOEK, TRILLEN, MUIS_STUREN, VOL_ALLES, VOL_NATUUR, VOL_MOTOR, VOL_EFFECT, VOL_MUZIEK, RADIO_AAN, IN_BEELD, HULP_KORT, MELDINGEN, SNELHEID_IN, VAARREGELS, SPETTERS, WINDSTREPEN, TEKST_MAAT, KAARTJE, ANDERE_BOTEN, LESSEN_OPEN, FPS_TELLER, ONTWIKKEL, RIB_TURBO, VOORKEUREN };
 enum { INSTEL_KIJKEN, INSTEL_GELUID, INSTEL_BEELD, INSTEL_BEGELEIDER, INSTEL_GROEPEN };
 
 struct VoorkeurSoort {
@@ -40,7 +40,7 @@ void kijk_maat(double& opzij, double& op);
 /// Hoe breed je kijkt (de FOV), in graden van links naar rechts. breder: wat de RIB er bij hard varen bij doet (Meters::kijk_breder).
 double beeldhoek(double breder);
 
-/// Hoe hard iets klinkt, 0..1: alles maal VOL_NATUUR, VOL_MOTOR of VOL_EFFECT.
+/// Hoe hard iets klinkt, 0..1: alles maal VOL_NATUUR, VOL_MOTOR, VOL_EFFECT of VOL_MUZIEK.
 inline double volume(Voorkeur v) { return wil(VOL_ALLES) * wil(v); }
 
 /// Alles wat van de standaard afwijkt, ook de toetsen; om te bewaren.

@@ -185,7 +185,8 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 	if (open) return;      // de andere knoppen zijn nu voor het wiel; doorlopen kan gewoon
 	in.lopen.springen = in.lopen.springen || tik(nu, PAD_A);
 	if (tik(nu, PAD_LB)) in.vastmaken = true;      // een landvast bij een bolder
-	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw of de botenkar
+	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw, de botenkar of de frituurpan
+	in.gebruiken_houd = in.gebruiken_houd || nu.knop[PAD_RB];
 	if (tik(nu, PAD_X)) in.in_uit = true;
 	if (tik(nu, PAD_OP)) in.roepen = true;
 }
@@ -207,6 +208,8 @@ void Pad::klussen(double dt, const PadStand& nu, Invoer& in, PadUit& uit) {
 	if (tik(nu, PAD_NEER)) in.klus_volgende = 1;
 	if (tik(nu, PAD_Y)) in.klus_draai = true;
 	if (tik(nu, PAD_X)) in.klus_hulp = true;
+	if (tik(nu, PAD_LINKS)) in.klus_radio = 1;
+	if (tik(nu, PAD_RECHTS)) in.klus_radio = 2;
 	if (tik(nu, PAD_B)) in.in_uit = true;
 	if (tik(nu, PAD_MENU)) uit.menu = true;
 }

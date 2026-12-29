@@ -36,7 +36,10 @@ struct Doek {
 	double blok(double x, double y, double breed, const std::string& t, uint32_t k, double maat, int kant = -1);
 };
 
+/// Hoe breed een tekst wordt. Unreal meet zijn eigen letters (meet_tekst): die worden bij kleine tekst tot ruim een tiende breder dan de tabel in letterbreedte.h.
 double tekst_breed(const std::string& t, double maat);
+using MeetTekst = double (*)(const std::string& t, double maat);      // minder dan 0: weet ik nu niet, neem de tabel
+inline MeetTekst meet_tekst = nullptr;
 /// Breekt af op spaties en op "\n".
 std::vector<std::string> regels_van(const std::string& t, double maat, double breed);
 constexpr double REGEL_HOOG = 1.24;      // keer de letterhoogte

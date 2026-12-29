@@ -1,6 +1,6 @@
 # Bronnen van de geluiden
 
-Alles is een echte opname van [freesound.org](https://freesound.org), vrijgegeven onder
+Alles behalve de muziek (onderaan) is een echte opname van [freesound.org](https://freesound.org), vrijgegeven onder
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (nagekeken op 2026-12-23). Naamsvermelding hoeft niet, maar het is wel zo netjes.
 Wij hebben ze geknipt, tot een lus gemaakt en even hard gezet met `tools/geluid/knip.py`.
 
@@ -84,7 +84,24 @@ Sinds 2026-12-27 voor de Unreal-versie, dezelfde bron en licentie, nagekeken op 
 | `kerkklok_1` | [Distant Church Bells](https://freesound.org/people/XPLOman/sounds/390120/) | XPLOman |
 | `anker_uit` | [S29-28 Anchor drops over side of boat](https://freesound.org/people/craigsmith/sounds/675781/) | craigsmith |
 | `anker_op` | [anchor raising](https://freesound.org/people/mycompasstv/sounds/477129/) | mycompasstv |
+| `frituur` | [deep-fryer_sizzle](https://freesound.org/people/Audeption/sounds/455653/) | Audeption |
+| `bami_klets_1` tot 3 | [Jello Squish](https://freesound.org/people/Fugeni/sounds/559768/) | Fugeni |
 
 `stootwil` is een natte rubberen sandaal: een opname van stootwillen zelf was er niet. Vanaf `sluis_lek` is alles van 2026-12-28.
 
 `zeil_klapper` is wapperend wasgoed aan een lijn, want een kale opname van een klapperend zeil was er niet. `giek_1` is een klap op hout in een werkplaats.
+
+## Muziek: de radio in de botenloods
+
+Bestaande nummers van [opengameart.org](https://opengameart.org), door hun makers vrijgegeven onder
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (nagekeken op 2026-12-29): ze mogen in het spel en in een openbare download.
+Wij hebben ze ingekort, op één kanaal en even hard gezet met `tools/geluid/radio.py`.
+
+| Bestand (.ogg) | Nummer | Maker |
+|---|---|---|
+| `radio_1` | [Bouncer](https://opengameart.org/content/bouncer-0) | Of Far Different Nature |
+| `radio_2` | [Technomania101](https://opengameart.org/content/technomania101-2000s-europop-electronic-dance-music) | Fupi |
+| `radio_3` | [Vengeance Electro](https://opengameart.org/content/vengeance-electro) | Of Far Different Nature |
+| `radio_4` | [Cool](https://opengameart.org/content/cool-0) | Spring Spring |
+| `radio_5` | [Hyperpulse generator](https://opengameart.org/content/hyperpulse-generator) | oglsdl |
+| `radio_6` | [Acidious](https://opengameart.org/content/acidious) | iamoneabe |

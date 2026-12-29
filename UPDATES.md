@@ -56,6 +56,21 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-29 — De versie in Unreal Engine (62) staat nu ook op `main` (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** overstap naar Unreal Engine (buiten de WP's)
+- **Wat is er veranderd:**
+  - De map `unreal/` is nieuw: het hele spel in Unreal Engine 5.9, versie 62. Dit is dezelfde code als de download die nu online staat. Begin bij `unreal/OVERSTAP.md` en `unreal/INDEX.md`.
+  - Het Godot-spel staat er nog helemaal. Er is niets weggehaald.
+  - De twee versies delen een deel van de natuurkunde. Daarom is in het Godot-spel ook iets veranderd: de Baldur haalt 36 in plaats van 42 km/u, loopt anders uit en klapt achteruit door; roeien staat in de natuurkunde (nog geen knop in Godot); nieuwe golf achter de boot; kortere teksten bij de parkoersen; een drenkeling komt aan loef aan boord.
+- **Gewijzigde / nieuwe bestanden:** `unreal/`, `assets/geluid/`, `data/courses/`, `data/leerlijn/`, `data/kielzog.bin`, `scripts/core/boat_physics.gd`, `scripts/physics/`, `scripts/gameplay/baldur_mode.gd`, `tools/geluid/`, `tools/kielzog/`, `CLAUDE.md`, `README.md`.
+- **Getest:** de Unreal-code buiten Unreal: alle tests groen. In Godot: `test_sail`, `test_baldur`, `test_net_baldur`, `test_menu`, `test_mijn_vlet_spel`, `test_rekendraad` en `test_physics4` groen. De andere Godot-tests zijn niet gedraaid.
+- **Let op voor teamgenoten:**
+  - Er is hierbij geen nieuwe Godot-download gemaakt (`[skip ci]`). Dat gebeurt vanzelf bij de volgende push naar `main`; dan krijgen Godot-spelers ook de veranderingen hierboven, en gaan ze door naar `survival`.
+  - Een kloon van de repo is ongeveer 1 GB groter. Godot slaat `unreal/` over.
+
+---
+
 ### 2026-12-25 — Samen WSA oefenen bij de pontons van de zeilschool, en kiezen tussen twee servers (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** `WP-8.7` — Tweede vaargebied, en `WP-2.5` — Diplomalijn WSA

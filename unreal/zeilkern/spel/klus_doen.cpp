@@ -28,6 +28,7 @@ void VletSpel::Binnen::Klus::toetsen() {
 	if (in.volgende != 0) volgende(in.volgende);
 	if (in.draai) draai_om();
 	if (in.hulp) roep_leiding();
+	radio_knop(in.radio);
 }
 
 void VletSpel::Binnen::Klus::pak() {
@@ -216,6 +217,7 @@ void VletSpel::Binnen::Klus::zet_stand() {
 	s = KlusStand();
 	s.nu = nu;
 	s.donker = minf(1.0, donker);
+	radio_stand(s);
 	const KlusPlek* k = raak.plek;
 	const Deuk* deuk = !is_hout() && schade() && (k || gaaf.er) ? schade()->deuk_bij(k ? raak.punt : gaaf.punt) : nullptr;
 	const double warm = deuk ? schade()->warm(*deuk) : 0.0;

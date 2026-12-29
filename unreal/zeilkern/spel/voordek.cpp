@@ -31,32 +31,31 @@ int VletSpel::Binnen::Voordek::eind(const Motorplek& m, double ruim) const {
 	return m.dek->binnen() ? -1 : x > VOOR - ruim ? 0 : x < ACHTER + ruim ? 1 : -1;
 }
 
-bool VletSpel::Binnen::Voordek::los(const Motorplek& m, int nr) const { return !m.wacht()->trossen.lijnen[static_cast<size_t>(nr)].vast; }
+const char* VletSpel::Binnen::Voordek::naam(int nr) { return KORT[nr & 3]; }
+bool VletSpel::Binnen::Voordek::los(const Motorplek& m, int nr) { return !m.wacht()->trossen.lijnen[static_cast<size_t>(nr)].vast; }
 
-/// Van de palen binnen zijn bereik die waar hij het meest naar kijkt.
-void VletSpel::Binnen::Voordek::zoek(const Motorplek& m, double kijk) {
-	const Vector3 ik(b.loper.x, b.loper.y, b.loper.z);
-	const Vector2 heen(-std::cos(kijk), std::sin(kijk));
+void VletSpel::Binnen::Voordek::vind(const Motorplek& m, const Vector3& ik, double reik, const double* kijk, Doel& doel) const {
+	const Vector2 heen = kijk ? Vector2(-std::cos(*kijk), std::sin(*kijk)) : Vector2();
 	const Doel was = doel;
 	double best = 1e9;
 	doel.er = false;
 	const auto kan = [&](const Vector3& wal, const Vector3& bolder, double straal, bool sluis) {
 		const double dx = wal.x - ik.x, dz = wal.z - ik.z, d = std::hypot(dx, dz);
-		if (d > REIK) return;
+		if (d > reik) return;
 		const Vector3 l = m.dek->naar_schip(wal);
 		if (absf(l.x) < m.voor && absf(l.z) < m.breed + straal + BUITEN && m.hut->top(l.x, l.z) == m.hut->top(l.x, l.z)) return;      // onder het schip
-		double hoe = std::acos(clampf((dx * heen.x + dz * heen.y) / maxf(d, 0.01), -1.0, 1.0)) + PER_M * d;
+		double hoe = (kijk ? std::acos(clampf((dx * heen.x + dz * heen.y) / maxf(d, 0.01), -1.0, 1.0)) : 0.0) + PER_M * d;
 		if (was.er && was.wal.distance_to(wal) < ZELFDE) hoe -= BLIJFT;
 		if (hoe >= best) return;
 		best = hoe;
 		doel = {wal, bolder, straal, true, sluis};
 	};
 	for (const Paalplek& p : PALEN) {
-		if (absf(p.x - ik.x) > REIK || absf(p.z - ik.z) > REIK) continue;
+		if (absf(p.x - ik.x) > reik || absf(p.z - ik.z) > reik) continue;
 		kan(Vector3(p.x, p.top - ONDER_KOP, p.z), Vector3(), p.r, false);
 	}
 	for (const Vorm& v : b.vormen) {      // en wat er los van de steigers staat, zoals bij de oefenpontons
-		if (v.boot || v.r > DUN || v.a.distance_to(v.b) > 0.01 || v.a.distance_to(Vector2(ik.x, ik.z)) > REIK) continue;
+		if (v.boot || v.r > DUN || v.a.distance_to(v.b) > 0.01 || v.a.distance_to(Vector2(ik.x, ik.z)) > reik) continue;
 		bool al = false;
 		for (const Paalplek& p : PALEN) al = al || std::hypot(p.x - v.a.x, p.z - v.a.y) < ZELFDE;
 		if (!al) kan(Vector3(v.a.x, b.plas.peil(v.a.x, v.a.y, b.env.sim_time) + BOVEN_WATER, v.a.y), Vector3(), v.r, false);
@@ -69,15 +68,18 @@ void VletSpel::Binnen::Voordek::zoek(const Motorplek& m, double kijk) {
 }
 
 /// Ligt de paal straks voorbij de bolder, dan een landvast; ligt hij dan meer naar het midden van het schip, dan een spring. Vooruit varend is dat voorop dus al gauw de spring.
+int VletSpel::Binnen::Voordek::past(const Motorplek& m, int waar, const Vector3& wal) const {
+	const int land = waar == 0 ? 0 : 3, spring = waar == 0 ? 1 : 2;
+	const double over = m.dek->naar_schip(wal).x - m.wacht()->trossen.lijnen[static_cast<size_t>(spring)].thuis_bolder.x - m.boot->snelheid().dot(m.boot->houding().kolom(0)) * STRAKS;
+	return (waar == 0 ? over : -over) > 0.0 ? land : spring;
+}
+
 void VletSpel::Binnen::Voordek::kies_lijn(const Motorplek& m, int waar) {
 	const int land = waar == 0 ? 0 : 3, spring = waar == 0 ? 1 : 2;
 	if (kiest && los(m, lijn)) return;
 	kiest = false;
 	int wil = lijn == land || lijn == spring ? lijn : spring;
-	if (doel.er) {
-		const double over = m.dek->naar_schip(doel.wal).x - m.wacht()->trossen.lijnen[static_cast<size_t>(spring)].thuis_bolder.x - m.boot->snelheid().dot(m.boot->houding().kolom(0)) * STRAKS;
-		wil = (waar == 0 ? over : -over) > 0.0 ? land : spring;
-	}
+	if (doel.er) wil = past(m, waar, doel.wal);
 	lijn = los(m, wil) ? wil : wil == land ? spring : land;
 }
 
@@ -95,7 +97,7 @@ void VletSpel::Binnen::Voordek::stap(double dt, double kijk, bool gooit) {
 	Motorplek* const m = schip();
 	const int waar = m ? eind(*m, SPEELT) : -1, land = waar == 1 ? 3 : 0, spring = waar == 1 ? 2 : 1;
 	if (waar < 0 || motor != static_cast<int>(m - b.motorboten.data()) || (lijn < 2) != (waar == 0) || (!los(*m, land) && !los(*m, spring))) return leg_weg();
-	zoek(*m, kijk);
+	vind(*m, Vector3(b.loper.x, b.loper.y, b.loper.z), REIK, &kijk, doel);
 	if (!gooit || !los(*m, lijn)) kies_lijn(*m, waar);
 }
 

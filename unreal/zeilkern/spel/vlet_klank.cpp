@@ -1,6 +1,7 @@
 // Wat er om je heen is dat geluid maakt: riet, bomen, oever, masten, je eigen boot en andere motorboten. Hoe hard dat klinkt, staat in klanken.cpp.
 #include <iterator>
 
+#include "frituur.h"
 #include "helling.h"
 #include "klus.h"
 #include "masten.h"
@@ -127,6 +128,7 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 	luister_motoren(s);
 	luister_anderen(s, dt);
 	luister_anker(s, dt);
+	frituur->luister(s);
 	luister_wal(s);
 	luister_hol(s);
 	klanken.verder(s, [this](VogelPlek w, double x, double z) {

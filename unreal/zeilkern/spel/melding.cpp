@@ -147,7 +147,8 @@ Melding Kiezer::motorboot() const {
 	if (m.krabt) return m.ketting_op ? Melding{"Het anker krabt", {}} : een(KETTING_TOETS, "L3", "Anker krabt: meer ketting");
 	Melding w;
 	if (!ligt && m.anker == 2) w.knopjes.push_back(knop(ANKER_TOETS, "L3", "Anker ophalen"));      // boten::Anker::LIGT
-	else if (ligt) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
+	else if (ligt) w.knopjes.push_back(knop(VASTMAKEN, "B", m.ole.empty() ? "Losgooien" : m.ole));
+	else if (!m.ole.empty() && !m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", m.ole));
 	else if (!m.kan_langs.empty()) w.knopjes.push_back(knop(VASTMAKEN, "B", "Langszij vastmaken"));
 	else if (m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", m.hang_wie.empty() ? "Boot slepen" : "Achter de " + m.hang_wie));
 	else if (m.kan_afduwen) w.knopjes.push_back(knop(AFDUWEN, "pijltje omlaag", "Afduwen"));
