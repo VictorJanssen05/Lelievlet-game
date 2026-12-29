@@ -207,12 +207,10 @@ struct FVletKlanken
 	UPROPERTY() TObjectPtr<USoundAttenuation> Eigen;                // je eigen motor: van dichtbij rondom, van een afstand van de boot (VletGeluid.cpp)
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Viertakt;        // je eigen Baldur, Whaly of Animal: stationair en op toeren (VletGeluid.cpp)
 	UPROPERTY() TObjectPtr<UReverbEffect> Galm;                      // onder een brug en in de kolk
-	float GalmNu = 0.0f;                                             // hoe hard die nu staat, 0..1
-	bool bDof = false;                                               // je zit binnen
+	float GalmNu = 0.0f; bool bDof = false;                          // hoe hard die nu staat, 0..1; je zit binnen
 	UPROPERTY() TObjectPtr<USoundAttenuation> Richting;              // alleen links of rechts; hoe hard rekent het spel uit
 	UPROPERTY() TObjectPtr<UAudioComponent> Radio;                   // in de botenloods (VletRadio.cpp)
-	int32 RadioKeer = 0; bool bRadioAan = true;
-	double Aanloop = 1.0;                                            // zo hard klinkt je eigen motor al na het starten
+	int32 RadioKeer = 0; bool bRadioAan = true; double Aanloop = 1.0; // zo hard klinkt je eigen motor al na het starten
 	double Verslag = 0.0;                                            // s tot de volgende regel in het log (-geluid)
 };
 
