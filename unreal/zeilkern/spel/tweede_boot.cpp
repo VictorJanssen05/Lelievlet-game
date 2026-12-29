@@ -14,7 +14,7 @@ constexpr double RUIMTE = 7.0;                                     // m tussen t
 
 bool VletSpel::Binnen::Loods::ligt() const { return tweede.plek < 0 && !b.bezig() && !b.samen->doet_mee(); }
 
-std::string VletSpel::Binnen::Loods::naam(int nr) const { return is_eigen(nr) ? b.eigen->p.vlet.naam : (*b.vloot)[nr].naam; }
+std::string VletSpel::Binnen::Loods::naam(int nr) const { return is_eigen(nr) && !(nr == b.boot_nr ? b.als_club : tweede.club) ? b.eigen->p.vlet.naam : (*b.vloot)[nr].naam; }
 
 Vector2 VletSpel::Binnen::Loods::hartlijn() const {
 	const Tuig& t = b.tuigen[(*b.vloot)[tweede.nr].schouw ? 1 : 0];
@@ -57,6 +57,7 @@ void VletSpel::Binnen::Loods::wissel() {
 	BoatPhysics& v = b.vlet;
 	tweede = {};
 	tweede.nr = b.boot_nr;
+	tweede.club = b.als_club;
 	tweede.plek = h.erf.plek;
 	tweede.boeg_achter = h.kar.boeg_land;
 	h.erf.plek = -1;
@@ -68,6 +69,7 @@ void VletSpel::Binnen::Loods::wissel() {
 		tweede.lijnen = b.landvasten;
 	}
 	b.neem_tuig(nu.nr);
+	b.als_club = nu.club;
 	b.gekozen = nu.nr;
 	b.invoer["main_hoist"] = b.invoer["jib_hoist"] = 0.0;
 	h.zet_droog(false);
@@ -123,7 +125,7 @@ void VletSpel::Binnen::Loods::zet_boot() {
 	}
 	Uiterlijk& u = *beeld.uiterlijk;
 	u.leen = schade_tweede();
-	u.boot = is_eigen(tweede.nr) ? b.eigen->scherm.uiterlijk() : EigenBeeld();
+	u.boot = eigen_tweede() ? b.eigen->scherm.uiterlijk() : EigenBeeld();
 	u.vuil = u.boot.er ? b.eigen->p.vlet.vuil : 0.0;
 	beeld.vloot = tweede.nr;
 	beeld.bemand = false;

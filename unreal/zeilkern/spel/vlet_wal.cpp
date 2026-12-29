@@ -1,7 +1,7 @@
 // Uitstappen, aan wal lopen en weer instappen (scripts/player/walker.gd). Het lopen zelf staat in wal/loper.cpp.
 #include "helling.h"
 #include "klus.h"
-#include "loods.h"
+#include "ligplaatsen.h"
 
 namespace vletspel {
 
@@ -28,7 +28,8 @@ bool VletSpel::Binnen::uitstap(double& x, double& z) const {
 	const Vector2 m(vlet.pos.x, vlet.pos.z), as(f.x, f.z);
 	double beste = 1e9;
 	bool naast = false;
-	for (const double r : {1.6, 2.4, 3.2}) {
+	for (const double r : {1.6, 2.4, 3.2, 4.0}) {
+		if (r > 3.5 && vast != 1) break;      // van een schouw die met de spiegel naar de steiger ligt
 		for (int a = 0; a < 24; a++) {
 			const Vector2 d(std::cos(a * GD_TAU / 24.0) * r, std::sin(a * GD_TAU / 24.0) * r), p = m + d;
 			if (!kaart.droog(p.x, p.y)) continue;
@@ -53,8 +54,9 @@ void VletSpel::Binnen::in_uit() {
 	if (aan_stuur >= 0) return uit_motorboot_stappen();
 	if (helling->enter()) return;
 	const int motor = kan_motorboot();
+	if (const int nr = ligplaatsen->bij_boot(); nr >= 0) return ligplaatsen->stap_in(nr);
 	if (loods->bij_boot()) return loods->stap_in();
-	if (motor >= 0 && (!kan_in() || motorboten[motor].tot(loper.x, loper.z) < tot_boot() - half_breed)) return in_motorboot_stappen(motor);
+	if (motor >= 0 && (!kan_in() || ligplaatsen->liever_motor(motor, tot_boot(), Vector2(vlet.pos.x, vlet.pos.z)))) return in_motorboot_stappen(motor);
 	if (te_voet) {
 		if (schip() && schip()->dek->aan_boord && !kan_in()) {
 			meters.bericht = "Loop door de deur naar het stuurwiel";
@@ -99,6 +101,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});
 	loods->romp(rompen);
+	ligplaatsen->romp(rompen);
 	for (const Motorplek& m : motorboten) {
 		const Vorm v = m.vorm();
 		if (!m.dek && !m.weg && m.tot(loper.x, loper.z) < DICHTBIJ) rompen.push_back({v.a.x, v.a.y, v.b.x, v.b.y, v.r});

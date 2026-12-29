@@ -419,6 +419,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Een scout pakt je lijn aan als je aanlegt | `helling/lijn_aan.cpp`, wanneer in `spel/scouts_aan_wal.cpp`, hurken in `wal/lijf_verzet.cpp` | `pak_lijn`, `lijn_klaar`, `hand_aan_lijn`, `vraag_lijn`, `hurk` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
 | Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
+| De steiger van Maasgroep 18: welke boten er liggen, waar, en hun lijnen | `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp` | `BOXEN`, `box`, `hoort_er`, `deinen` |
+| Beginnen op de steiger, en van daar in een andere boot stappen | `spel/steiger_begin.cpp` | `leg_klaar`, `naar_steiger`, `stap_in`, `neem` |
+| Die boten tekenen, de camera bij het begin, en foto's ervan (`-steigerfoto`) | `Source/VletSteiger.cpp` | `TekenLigplaatsen`, `KijkSteiger`, `SteigerFotos` |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |
 | Helling en loods: om muren en boten heen lopen | `helling/weg.cpp` | `rooster`, `pad` |
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |

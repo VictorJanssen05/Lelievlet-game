@@ -3,6 +3,7 @@
 
 #include "../boten/vuile_wind.h"
 #include "../wedstrijd/uitwijken.h"
+#include "ligplaatsen.h"
 #include "samen.h"
 #include "sluisgast.h"
 #include "voorkeuren.h"
@@ -36,6 +37,11 @@ static Rondje pas(Rondje r, const LakeData& plas) {
 
 /// Een zeilboot die nog niemand heeft; nooit een schouw.
 int VletSpel::Binnen::Vrij::vrije_boot() const {
+	for (int nr = boten::GAST; b.ligplaatsen->kan() && nr < boten::GAST + boten::GASTEN; nr++) {
+		bool bezet = nr == b.gast->vloot;
+		for (const Boot& a : boten) bezet |= a.vloot == nr;
+		if (!bezet) return nr;
+	}
 	for (int n = 1; n <= b.vloot->aantal; n++) {
 		const int nr = (b.boot_nr + n) % b.vloot->aantal;
 		bool bezet = nr == b.boot_nr || nr == b.gekozen || (*b.vloot)[nr].schouw || nr == b.gast->vloot;

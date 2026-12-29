@@ -21,7 +21,7 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	if (Stand != ECamera::AanBoord && bKijkKlaar && FMath::Square(KijkDoel.x - Wie.x) + FMath::Square(KijkDoel.z - Wie.z) > 25.0) bKijkKlaar = bMenu;
 	if (!bKijkKlaar)
 	{
-		KijkRichting = Stand == ECamera::AanBoord ? 0.0 : Koers + UE_DOUBLE_PI;
+		KijkRichting = Stand == ECamera::AanBoord ? 0.0 : Koers + UE_DOUBLE_PI + Spel->schuin_achter();
 		KijkHoogte = Stand == ECamera::AanBoord ? 0.05 : 0.22;
 		KijkDoel = { Wie.x, Wie.y + Oogpunt, Wie.z };
 	}

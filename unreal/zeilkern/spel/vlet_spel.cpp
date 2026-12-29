@@ -3,7 +3,7 @@
 #include "golfburen.h"
 #include "helling.h"
 #include "klus.h"
-#include "loods.h"
+#include "ligplaatsen.h"
 #include "samen.h"
 #include "sluisgast.h"
 #include "vrij.h"
@@ -86,11 +86,17 @@ void VletSpel::Binnen::lees_meters() {
 		meters.kan_motorboot = loods->naam(loods->tweede.nr);
 		meters.kan_in = false;
 	}
+	if (ligplaatsen->kan() && meters.kan_in && !ligplaatsen->liever_motor(kan_motorboot(), tot_boot(), Vector2(vlet.pos.x, vlet.pos.z))) meters.kan_motorboot.clear();
+	if (const int nr = ligplaatsen->bij_boot(); nr >= 0) {
+		meters.kan_motorboot = ligplaatsen->naam(nr);
+		meters.kan_in = false;
+	}
 }
 
 void VletSpel::zet_start(double x, double z, double koers) {
 	b->start["plek"] = Variant::lijst({x, 0.0, z});
 	b->start["koers"] = koers;
+	b->start["steiger"] = false;
 	b->gewone_wind();
 	b->begin();
 	b->meng_beeld(1.0, 0.0);
@@ -117,6 +123,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		in.windkracht = 0;
 	}
 	if (!lessen_open()) b->neem_boot(b->gekozen);      // na een les weer in je eigen schouw
+	b->ligplaatsen->verder(dt);
 	if (scherm_open() && b->bezig() && !samen.aan()) dt = 0.0;      // tijdens het lezen staat alles stil
 	if (in.oefenen) open_oefenen();
 	const bool oefent = b->ponton.bezig() && dt > 0.0 && b->aan_stuur < 0 && !b->te_voet;

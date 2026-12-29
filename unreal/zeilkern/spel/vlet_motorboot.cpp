@@ -1,6 +1,6 @@
 // De motorboten waar je in kunt stappen (RIB, Baldur, Thor, Avontuur): instappen vanaf de wal, varen, oproepen en weer uitstappen.
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
-#include "loods.h"
+#include "ligplaatsen.h"
 #include "samen.h"
 #include "sluisgast.h"
 #include "vrij.h"
@@ -223,6 +223,7 @@ void VletSpel::Binnen::stap_motorboten() {
 			vrij->hinder(p, bij);
 			gast->hinder(p, bij);
 			loods->hinder(p, bij);
+			ligplaatsen->hinder(p, bij);
 			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
 		}
 		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
@@ -236,6 +237,7 @@ void VletSpel::Binnen::stap_motorboten() {
 	vrij->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
 	gast->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
 	loods->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
+	ligplaatsen->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
 	vlet.obstacles = om_vlet;
 }
 

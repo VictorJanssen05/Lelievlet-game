@@ -22,6 +22,7 @@ struct VletSpel::Binnen::Loods {
 	struct Tweede {
 		int nr = boten::RESERVE;
 		int plek = helling::RESERVE_PLEK;      // van LOODS_PLEK, of -1: afgemeerd
+		bool club = false;                     // zoals als_club
 		bool boeg_achter = true;               // in de loods: de boeg wijst naar binnen
 		// afgemeerd
 		Vector2 p;
@@ -49,13 +50,14 @@ struct VletSpel::Binnen::Loods {
 	void romp(std::vector<Loper::Romp>& uit) const;
 	const helling::Boot& maat() const { return (*b.vloot)[tweede.nr].schouw ? helling::SCHOUW : helling::VLET; }
 	bool is_eigen(int nr) const { return b.eigen->p.vlet.er && b.vloot == &boten::DE_PLAS && nr == b.eigen->p.vlet.plek; }
+	bool eigen_tweede() const { return is_eigen(tweede.nr) && !tweede.club; }
 	std::string naam(int nr) const;        // zonder "de" ervoor
 
 	// de schade aan de reservevlet, waar die ook is
 	eigen::Schade staat;
 	eigen::BootSchade schade{b.eigen->romp, b.eigen->huid};
 	/// Van de tweede boot; leeg bij een gave boot van de club.
-	eigen::BootSchade* schade_tweede() { return tweede.nr == boten::RESERVE ? &schade : is_eigen(tweede.nr) ? &b.eigen->schade : nullptr; }
+	eigen::BootSchade* schade_tweede() { return tweede.nr == boten::RESERVE ? &schade : eigen_tweede() ? &b.eigen->schade : nullptr; }
 	void bewaar(eigen::Profiel& p) const;      // wat er aan de reservevlet en het houtwerk te doen is
 	void neem_over(const eigen::Profiel& p);   // is daar niets meer te doen, dan blijven de verse oude schrammen
 

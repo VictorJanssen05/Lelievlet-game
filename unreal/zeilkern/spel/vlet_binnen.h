@@ -132,12 +132,12 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	bool kan_oefenen() const;
 	struct Samen;                  // samen zeilen (samen.h)
 	std::unique_ptr<Samen> samen;
-	struct Eigen;                  // jouw zeiler en jouw eigen vlet (eigen.h)
-	std::unique_ptr<Eigen> eigen;
+	struct Eigen; std::unique_ptr<Eigen> eigen;      // jouw zeiler en jouw eigen vlet (eigen.h)
 	struct Helling;                // de helling en de botenloods (helling.h)
 	std::unique_ptr<Helling> helling;
-	struct Klus;                   // klussen in de botenloods (klus.h)
-	std::unique_ptr<Klus> klus;
+	struct Klus; std::unique_ptr<Klus> klus;      // klussen in de botenloods (klus.h)
+	bool als_club = false;         // je vaart in de boot van de club met het nummer van jouw eigen vlet, niet in die van jou
+	bool samen_mee() const; struct Ligplaatsen; std::unique_ptr<Ligplaatsen> ligplaatsen;      // samen->doet_mee(); de steiger van Maasgroep 18 (ligplaatsen.h)
 	struct Loods;                  // de reservevlet en de klussende scouts (loods.h)
 	std::unique_ptr<Loods> loods;
 	SluisWacht sluiswacht;         // de sluiswachter bij elke sluis

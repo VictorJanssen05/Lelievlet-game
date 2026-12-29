@@ -1,7 +1,7 @@
 // Beginnen op de startplek, en wat er in de buurt ligt om tegenaan te varen.
 #include <algorithm>
 
-#include "loods.h"
+#include "ligplaatsen.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -13,6 +13,9 @@ void VletSpel::Binnen::begin() {
 	hek.vergeet();
 	klemmen.nu.clear();
 	vormen_bij = Vector2(1e9, 1e9);      // de vormen opnieuw zoeken
+	const bool steiger = ligplaatsen->kan() && start.has("steiger") && ja(start["steiger"]) && ligplaatsen->plek_voor_mij();
+	Ligplaatsen::Ligt box;
+	if (steiger) box = ligplaatsen->leg_klaar();
 	vast = 0;
 	te_voet = false;
 	aan_stuur = -1;
@@ -30,14 +33,22 @@ void VletSpel::Binnen::begin() {
 	vlet.reset_state(p.x, p.z, deg_to_rad(getal(start["koers"])));
 	vlet.pos.y += plas.peil(p.x, p.z, env.sim_time);      // achter de sluis staat het water hoger
 	vlet.zet_rif(0.0);
-	vlet.u = 1.5;
+	vlet.u = steiger ? 0.0 : 1.5;
+	if (steiger) {
+		invoer["main_hoist"] = invoer["jib_hoist"] = vlet.main_hoist = vlet.jib_hoist = 0.0;
+		vlet.obstacles = Variant::lijst({});      // die van waar je net was
+		vast = 1;
+		landvasten = box.lijnen;
+	}
 	for (int i = 0; i < 180; i++) {      // zeilen laten vollopen voordat het beeld opengaat
 		zoek_vormen();
+		if (steiger) trek_lijnen();
 		vlet.step(invoer, env, &plas, STAP);
 		env.sim_time += STAP;
 	}
 	Tuig& t = tuigen[schouw ? 1 : 0];
 	if (t.maat.fok[0].voet == 0.0) meet_doek(t, vlet);
+	if (steiger) ligplaatsen->naar_steiger();
 	maak(vorig);
 	nieuw = vorig;
 }

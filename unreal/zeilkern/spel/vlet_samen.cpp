@@ -2,6 +2,7 @@
 #include "eigen.h"
 #include "helling.h"
 #include "loods.h"
+#include "ligplaatsen.h"
 #include "samen.h"
 
 #include "../boten/vuile_wind.h"
@@ -106,6 +107,16 @@ bool VletSpel::Binnen::Samen::plek_vrij(const Vector2& p) const {
 
 /// Naast elkaar bij de startplek, ieder zijn eigen plaats.
 void VletSpel::Binnen::Samen::ligplek() {
+	const Variant toen = b.start["plek"], toen_koers = b.start["koers"];
+	const bool toen_steiger = b.start.has("steiger") && ja(b.start["steiger"]), steiger = b.ligplaatsen->kan() && b.ligplaatsen->plek_voor_mij();
+	b.start["steiger"] = steiger;
+	if (steiger) {      // ieder op de steiger, naast de boot die hij kreeg
+		b.begin();
+		b.start["plek"] = toen;
+		b.start["koers"] = toen_koers;
+		b.start["steiger"] = toen_steiger;
+		return;
+	}
 	// iedereen begint op dezelfde plek van de kaart, waar je zelf ook vandaan komt
 	const Startplek& hier = *std::find_if(std::begin(STARTPLEKKEN), std::end(STARTPLEKKEN), [&](const Startplek& p) { return p.gebied == gebied; });
 	const Vector3 s(hier.x, 0.0, hier.z);
@@ -120,12 +131,12 @@ void VletSpel::Binnen::Samen::ligplek() {
 		p = q;
 		if (over-- <= 0) break;
 	}
-	const Variant toen = b.start["plek"], toen_koers = b.start["koers"];
 	b.start["plek"] = Variant::lijst({p.x, 0.0, p.y});
 	b.start["koers"] = hier.koers;
 	b.begin();
 	b.start["plek"] = toen;
 	b.start["koers"] = toen_koers;
+	b.start["steiger"] = toen_steiger;
 	b.op_nieuwe_plek();
 }
 

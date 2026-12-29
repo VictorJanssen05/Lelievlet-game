@@ -34,7 +34,7 @@ namespace
 /// De verf van een boot, een keer gemaakt.
 FBootVerf& AVletPawn::Verf(int32 Nr)
 {
-	if (Verven.IsEmpty()) Verven.SetNum(FMath::Max(Vloot().aantal, boten::RESERVE + 1));
+	if (Verven.IsEmpty()) Verven.SetNum(FMath::Max(Vloot().aantal, boten::GAST + boten::GASTEN));
 	FBootVerf& V = Verven[Nr];
 	if (V.Beslag) return V;
 	const boten::ClubBoot& B = Vloot()[Nr];
@@ -51,7 +51,7 @@ FBootVerf& AVletPawn::Verf(int32 Nr)
 		V.Doek.Add(Doek);
 	};
 	V.Beslag = Kleur(TEXT("M_bootkleur"), B.beslag);
-	const FString Eind = *B.nummer ? FString(TEXT("_nr")) + UTF8_TO_TCHAR(B.nummer) : FString();      // de reservevlet heeft geen nummer
+	const FString Eind = *B.nummer ? FString(TEXT("_nr")) + UTF8_TO_TCHAR(B.nummer) : FString();      // de reservevlet en de vletten van een andere groep hebben geen nummer
 	for (const TCHAR* Kant : KANTEN) Zeildoek(FString::Printf(TEXT("M_%szeil_groot_%s"), Voor(B.schouw), Kant), FString::Printf(TEXT("%szeil_groot_%s%s"), B.romp ? TEXT("bootje_") : Voor(B.schouw), Kant, *Eind));
 	if (B.romp)
 	{

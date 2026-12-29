@@ -37,14 +37,14 @@ void AVletPawn::MaakKeuzes()
 	};
 }
 
-/// Zo heet de keuze in de instellingen: elk gebied onthoudt zijn eigen boot.
-const TCHAR* AVletPawn::KeuzeSleutel(int32 Nr) const { return Nr == BOOT && Gebied > 0 ? TEXT("Bootje") : Keuzes()[Nr].Naam; }
+/// Zo heet de keuze in de instellingen: elk gebied onthoudt zijn eigen boot. De plek heette tot versie 59 "Plek"; toen begon je op het water.
+const TCHAR* AVletPawn::KeuzeSleutel(int32 Nr) const { return Nr == BOOT && Gebied > 0 ? TEXT("Bootje") : Nr == PLEK ? TEXT("Startplek") : Keuzes()[Nr].Naam; }
 
 int32 AVletPawn::KeuzeStand(int32 Nr) const
 {
 	switch (Nr)
 	{
-	case BOOT: return bGeladen && Spel->samen() ? Spel->boot_nr() : BootNr;
+	case BOOT: return !bGeladen ? BootNr : Spel->samen() ? Spel->boot_nr() : Spel->gekozen_boot();      // van de steiger stap je ook zonder menu in een andere
 	case PLEK: return PlekNr;
 	case WIND: return bGeladen ? FMath::Clamp(FMath::RoundToInt32(Spel->meters().windkracht) - LICHTSTE_WIND, 0, Keuzes()[WIND].Standen.Num() - 1) : 0;
 	case TIJD: return DagKeuze;
@@ -94,6 +94,7 @@ void AVletPawn::LeesKeuzes()
 	};
 	Lees(BOOT, BootNr);
 	if (FParse::Value(FCommandLine::Get(), TEXT("-boot="), BootNr)) BootNr = FMath::Clamp(BootNr - 1, 0, Keuzes()[BOOT].Standen.Num() - 1);      // -boot=7 is de eerste schouw
+	if (bOnthouden && !bPlekVast) PlekNr = 1;      // op de steiger van Maasgroep 18, zoals in het Godot-spel
 	if (!bPlekVast) Lees(PLEK, PlekNr);
 	if (PlekNr >= Keuzes()[PLEK].Standen.Num()) PlekNr = 0;      // dat level zit er niet in
 	if (!bOnthouden) BeginWind = 2;      // op de foto's al sinds het begin windkracht 4, dan blijven ze te vergelijken
@@ -161,6 +162,7 @@ void AVletPawn::SluitMenu()
 		BeginPlek();
 		Stand = ECamera::Volgen;
 		KijkAfstand = 12.0;
+		if (Spel->te_voet()) KijkSteiger();
 	}
 	bOnderweg = true;
 	HaalMenuWeg();

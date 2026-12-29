@@ -17,6 +17,7 @@
 namespace
 {
 	const TCHAR* const SAMEN = TEXT("samen,");      // en dan het spel waar je in gaat, zie VletSpel::samen_verder
+	constexpr int32 STEIGER = 1;            // in STARTPLEKKEN: Maasgroep 18, daar begin je op de steiger naast je boot
 	constexpr double BEDENKTIJD = 0.8;      // s: zo lang kun je in het menu nog verder klikken voor de andere kaart geladen wordt
 
 	FString LevelPad(int32 Nr) { return FString(TEXT("/Game/Plas/")) + UTF8_TO_TCHAR(vletspel::GEBIEDEN[Nr].level); }
@@ -97,16 +98,23 @@ void AVletPawn::KomAan()
 	}
 }
 
+/// Achter het startmenu vaart de boot altijd.
+bool AVletPawn::AchterMenu() const { return !bGeladen || (bMenu && !bOnderweg); }
+
+/// Waar de boot nu begint: achter het menu op de plas, ook als je zo op de steiger begint.
+int32 AVletPawn::BeginNr() const { return AchterMenu() && !MetFotos() && PlekNr == STEIGER ? 0 : PlekNr; }
+
 void AVletPawn::BeginPlek()
 {
-	const vletspel::Startplek& P = vletspel::STARTPLEKKEN[PlekNr];
-	Spel->zet_start(P.x, P.z, P.koers);
+	const vletspel::Startplek& P = vletspel::STARTPLEKKEN[BeginNr()];
+	if (BeginNr() == STEIGER && !MetFotos()) Spel->zet_start_steiger();
+	else Spel->zet_start(P.x, P.z, P.koers);
 	MenuTijd = 0.0;
 	bKijkKlaar = false;
 }
 
 /// De koers vanaf de gekozen plek; zolang de andere kaart nog niet geladen is, die waar de boot op ligt.
-double AVletPawn::PlekKoers() const { return PlekElders() ? Spel->meters().koers : vletspel::STARTPLEKKEN[PlekNr].koers; }
+double AVletPawn::PlekKoers() const { return PlekElders() ? Spel->meters().koers : vletspel::STARTPLEKKEN[BeginNr()].koers; }
 
 void AVletPawn::EndPlay(const EEndPlayReason::Type Reden)
 {

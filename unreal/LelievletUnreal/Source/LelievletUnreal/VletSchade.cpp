@@ -153,7 +153,7 @@ void AVletPawn::KlaarSchade(FVletSchade& S)
 void AVletPawn::KlaarSchade()
 {
 	KlaarSchade(Schade);
-	for (TArray<FAndereVlet>* Boten : { &Anderen, &Tweede }) for (FAndereVlet& A : *Boten) KlaarSchade(A.Schade);
+	for (TArray<FAndereVlet>* Boten : { &Anderen, &Tweede, &AanSteiger }) for (FAndereVlet& A : *Boten) KlaarSchade(A.Schade);
 }
 
 /// De schade aan de boot waar je in vaart: je eigen vlet of de reservevlet; die van anderen gaat via VletUiterlijk.cpp.

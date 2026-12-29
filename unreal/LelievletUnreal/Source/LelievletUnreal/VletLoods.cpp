@@ -8,4 +8,5 @@ void AVletPawn::TekenLoods()
 	if (bEr && Tweede.IsEmpty()) MaakAnder(Tweede.AddDefaulted_GetRef(), Spel->tweede_boot());
 	if (!Tweede.IsEmpty()) TekenAnder(Tweede[0], bEr ? &Spel->tweede_boot() : nullptr);
 	TekenLopers(Klussers, Spel->klussers());
+	TekenLigplaatsen();
 }
