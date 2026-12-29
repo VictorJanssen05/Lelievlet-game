@@ -154,6 +154,11 @@ Melding Kiezer::motorboot() const {
 Melding Kiezer::wal() const {
 	if (!v.bericht.empty()) return {v.bericht, {}};
 	if (m.mee_motor >= 0) return een(IN_UIT, "X", m.stuur_vrij ? "Stuur pakken" : m.op_dek ? "Opstaan" : "Uitstappen");
+	if (!m.tros.empty()) {
+		Melding w = een(VASTMAKEN, "LB", m.tros);
+		if (!m.tros_anders.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.tros_anders));
+		return w;
+	}
 	if (m.bij_wiel) return een(IN_UIT, "X", "Stuur pakken");
 	if (!m.mee_met.empty()) return een(IN_UIT, "X", "Meevaren met " + m.mee_met);
 	if (!m.kan_motorboot.empty()) return een(IN_UIT, "X", "In de " + m.kan_motorboot + " stappen");

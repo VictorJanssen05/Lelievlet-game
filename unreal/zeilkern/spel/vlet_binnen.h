@@ -41,11 +41,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct AnderWas { Punt plek; double vx = 0.0, vz = 0.0; };
 	std::vector<AnderWas> ander_was;
 	std::vector<bool> motor_liep;  // per motorboot, in het vorige beeld
-	void tel_bomen(const Variant& scene);
-	void kijk_rond(KlankStand& s);
-	void luister(const Punt& oor, int dag);
-	void luister_motoren(KlankStand& s);
-	void luister_hol(KlankStand& s);
+	void tel_bomen(const Variant& scene); void kijk_rond(KlankStand& s);
+	void luister(const Punt& oor, int dag); void luister_motoren(KlankStand& s); void luister_hol(KlankStand& s);
 	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s); double draagt(const KlankStand& s, const Punt& van);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
@@ -67,7 +64,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	int stappen = 0, vlaag_rij = 0;
 	std::vector<float> vlaag_ruw, vlaag_oud, vlaag_nieuw; double vlaag_t0 = 0.0, vlaag_t1 = 0.0;      // de vlaag per vak voor hij verzacht is; de velden van t0 en t1 waar het beeld tussenin zit
 	struct Vorm { Vector2 a, b; double r; bool boot; };
-	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
+	std::vector<Vorm> vormen; boten::Palen palen;      // steigers, palen, kades en afgemeerde boten van de hele plas; en daaruit de palen waar een lijn achter blijft haken
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
 	Klemmen klemmen;
 	std::vector<Landvast> landvasten;
@@ -150,7 +147,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
-	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen;      // wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h)
+	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen; struct Voordek; std::unique_ptr<Voordek> voordek;      // met een tros op het dek van de Avontuur (voordek.h); wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h)
 	Binnen();
 	~Binnen();
 	Uitleg uitleg;
@@ -228,7 +225,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void kolk_lijnen(std::vector<Houding>& uit, const Stand3& boot, const Tuig& t) const;
 	void meters_avontuur();
 	void maak_sleeplijn(std::vector<Houding>& uit);
-	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
+	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht, const boten::Omleiding* om = nullptr, bool andersom = false);
 	void meters_sleep();
 	void meng_motorboten(double t, double dt);
 	void zet_schipper(MotorBeeld& uit, int nr, double dt, const std::vector<Stand3>& delen, const double* waarden);
@@ -237,11 +234,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_uitleg(double dt);
 	void kaart_verder(bool wissel);
 	Vector2 hier() const; bool voorbij_kaart() const;
-	void maak_pijlen(const Stand3& mee);
-	void maak_punten(const Stand3& mee);
-	void maak_druk();
-	void maak_wol();
-	void maak_stroom(const Stand3& mee);
+	void maak_pijlen(const Stand3& mee); void maak_punten(const Stand3& mee); void maak_stroom(const Stand3& mee);
+	void maak_druk(); void maak_wol();
 	void trek_stroom(size_t nr);
 	void maak_meting();
 	double vast_roer = NAN;      // met de muis gekozen, tot je weer zelf stuurt

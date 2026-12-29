@@ -3,8 +3,9 @@
 
 namespace boten {
 
-static constexpr double HENDEL = 0.55;      // per s
-static constexpr double UIT = Vaarwater::ROER_SNEL / WachtschipPhysics::RUDDER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
+static constexpr double HENDEL = 1.0 / 3.0;      // per s: van stil naar vol gas in 3 s, en even rustig terug (Victor, 2026-12-29)
+static constexpr double UIT = Vaarwater::ROER_SNEL / Vaarwater::ROER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
+static constexpr double NAAR = WachtschipPhysics::RUDDER_MAX / Vaarwater::ROER_MAX;      // wie zelf rekent stuurt met hooguit 35 graden
 static constexpr double HUT_TIJD = 8.0;                 // s om de stuurhut te strijken of op te zetten
 
 static constexpr double PUNT_OM = 0.5;                  // m tussen de punten langs de romp waarmee hij de oever voelt
@@ -91,7 +92,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 		if (in.neutraal || (gas_nu != 0.0 && signf(gas_nu) != signf(boot.lever))) boot.lever = 0.0;      // hij klikt in het midden
 		// Sturen draait het roer, loslaten laat het staan waar het staat (Victor, 2026-12-29). De stick bepaalt hoe snel het draait.
 		const double nu = boot.rudder_cmd;
-		boot.rudder_cmd = std::isnan(in.roer_naar) ? clampf(nu + clampf(in.stuur, -1.0, 1.0) * UIT * STAP, -1.0, 1.0) : move_toward(nu, clampf(in.roer_naar, -1.0, 1.0), UIT * STAP);
+		boot.rudder_cmd = std::isnan(in.roer_naar) ? clampf(nu + clampf(in.stuur, -1.0, 1.0) * UIT * STAP, -1.0, 1.0) : move_toward(nu, clampf(in.roer_naar, -1.0, 1.0) * NAAR, UIT * STAP);
 		if (!boot.running) boot.start_engine();
 	} else {
 		boot.lever = 0.0;      // het roer blijft staan
@@ -99,6 +100,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	}
 	hut = move_toward(hut, hut_doel, STAP / HUT_TIJD);
 	boot.hut_f = hut;
+	trossen.vlieg(STAP);
 	boot.lijn_kracht = vast || trossen.aantal_vast() == 0 ? Vector3() : trossen.kracht(boot, trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(3.0), STAP);
 	for (const Variant& l : trek) {      // sleeplijnen
 		const Vector3 p = l[0], f = l[1];
@@ -194,6 +196,14 @@ std::string Wachtschip::wissel_lijn(int i, const Ligging& waar) {
 	trossen.richt_los(waar);
 	if (waar.kant == 0.0 || !waar.er[i]) return naam + ": te ver van de kant";
 	return trossen.zet(i, true, boot) ? naam + " vast" : naam + ": te ver weg, of nog te veel vaart";
+}
+
+std::string Wachtschip::leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder) {
+	if (i < 0 || i >= static_cast<int>(trossen.lijnen.size())) return "";
+	trossen.leg_om(i, wal, straal, sluis, bolder, boot);
+	std::string naam = trossen.lijnen[static_cast<size_t>(i)].naam;
+	naam[0] = static_cast<char>(naam[0] - 'a' + 'A');
+	return naam + (sluis ? " om de bolder" : " om de paal");
 }
 
 std::string Wachtschip::wissel_hut() {

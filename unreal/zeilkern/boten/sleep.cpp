@@ -50,8 +50,8 @@ Vector3 Sleep::stap(const Basis& stand, const Vector3& waar, const std::vector<S
 	for (size_t i = 0; i < links.size(); i++) {
 		Link& l = links[i];
 		const Sleepling& b = boten[i];
-		const Vector3 r = b.stand * b.boeg + b.plek - a;
-		const double d = r.length();
+		const Omleiding::Pad pad = l.om.volg(palen, a, b.stand * b.boeg + b.plek);
+		const double d = pad.lang;
 		if (l.f < HAAL_F && l.lang > rust(i)) l.lang = maxf(rust(i), minf(l.lang, maxf(d, rust(i))) - HAAL_V * dt);
 		if (i == 0 && kan_slippen(l.lang)) l.lang = maxf(l.lang, minf(d / (1.0 + slip / ea), rust(0) + SLIP_VER));
 		const double veer = maxf(0.0, ea / l.lang * (d - l.lang));
@@ -64,10 +64,10 @@ Vector3 Sleep::stap(const Basis& stand, const Vector3& waar, const std::vector<S
 		}
 		l.f = f;
 		l.d = d;
-		const Vector3 k = r / maxf(d, 1e-3) * f;      // trekt a naar de boeg
+		const Vector3 k = pad.bij_a * f;      // trekt a naar de boeg, of naar de paal waar de lijn omheen ligt
 		if (i == 0) op_beting = k;
 		else uit[i - 1].hek = k;
-		uit[i].boeg = k * -1.0;
+		uit[i].boeg = pad.bij_b * f;
 		a = b.stand * b.hek + b.plek;
 	}
 	return op_beting;
