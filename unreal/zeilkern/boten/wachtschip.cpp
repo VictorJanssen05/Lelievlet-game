@@ -3,7 +3,9 @@
 
 namespace boten {
 
-static constexpr double HENDEL = 0.55, WIEL = 0.9;      // per s
+static constexpr double HENDEL = 0.55;      // per s
+static constexpr double UIT = WachtschipPhysics::RUDDER_RATE / WachtschipPhysics::RUDDER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
+static constexpr double TERUG = 0.2;      // per s: laat je het stuur los, dan loopt het in hooguit 5 s terug naar het midden
 static constexpr double HUT_TIJD = 8.0;                 // s om de stuurhut te strijken of op te zetten
 
 static constexpr double PUNT_OM = 0.5;                  // m tussen de punten langs de romp waarmee hij botst
@@ -89,7 +91,10 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	if (bemand) {
 		boot.lever = clampf(gas_nu + clampf(in.gas, -1.0, 1.0) * HENDEL * STAP, -1.0, 1.0);
 		if (in.neutraal || (gas_nu != 0.0 && signf(gas_nu) != signf(boot.lever))) boot.lever = 0.0;      // hij klikt in het midden
-		boot.rudder_cmd = clampf(boot.rudder_cmd + clampf(in.stuur, -1.0, 1.0) * WIEL * STAP, -1.0, 1.0);      // het stuurwiel blijft staan
+		// Het roer gaat naar waar je stuurt en stopt daar. Terug naar het midden gaat rustig, tegensturen op volle snelheid.
+		const double doel = clampf(in.stuur, -1.0, 1.0), nu = boot.rudder_cmd;
+		const bool terug = doel * nu >= 0.0 && absf(doel) < absf(nu);
+		boot.rudder_cmd = move_toward(nu, doel, (terug ? TERUG : UIT) * STAP);
 		if (!boot.running) boot.start_engine();
 	} else {
 		boot.lever = boot.rudder_cmd = 0.0;
