@@ -99,7 +99,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, hun gereedschap raakt wat ze schuren of verven, en een oude schram op de reservevlet schuren
 - `spel/meevaren.h`, `spel/meevaren.cpp`, `spel/zitjes.h`, `spel/zitjes.cpp`, `spel/bemanning_mee.cpp`: wie er naast de stuurman in een motorboot zit en waar; `spel/test_meevaren.cpp` probeert elke boot, `spel/test_samen_meevaren.cpp` doet het met drie spelers
 - `spel/riemen.h`, `spel/riemen.cpp`: de riemen en de schipper van het jeugdbestuursbootje; `spel/test_riemen.cpp` vaart, roeit en sleept ermee
-- `spel/test_slepen.h`, `spel/test_slepen_zelf.cpp`, `spel/test_slepen_zeil.cpp`, `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_doen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`, `spel/samen_sleep.cpp` (samen zeilen, met `spel/test_samen_sleep.cpp`): slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
+- `spel/test_slepen.h`, `spel/test_slepen_zelf.cpp`, `spel/test_slepen_zeil.cpp`, `spel/test_slepen_lang.cpp` (een lange sleep), `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_doen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`, `spel/samen_sleep.cpp` (samen zeilen, met `spel/test_samen_sleep.cpp` en `spel/test_samen_trein.cpp`): slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
 - `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp`, `spel/steiger_begin.cpp`: de boten aan de steiger van Maasgroep 18, en daar beginnen; `spel/test_ligplaatsen.cpp` speelt het na, `spel/test_samen_steiger.cpp` met twee spelers en `spel/test_samen_boten.cpp` met drie
 - `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
@@ -270,6 +270,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `stella_schepen.py`: dezelfde kleuren op de sleper en de kajuitboot van Stella Maris, na `stella_maris.py` draaien
 - `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet); daarna `maak_wal.py` voor de boten op de kant, met `onderstel.py` (kiel, schroef, stempels, trailers)
 - `jachten/stella_kajuit.py`: de kajuitboot van Stella Maris opnieuw, met banken, helmstok en grootschoot; na `maak_jachten.py` draaien
+- `baldur.py`: haalt de kimplaten van de Baldur, maakt zijn motorkap bruin met 25 achterop en zet de vlaggenstok op de beting; ook na een export draaien
 - `thor.py`: maakt van de houten stootrand van de Thor een touw, en de plaatjes van de antislipverf; ook na een export draaien
 - `schoot.py`: haalt de vaste bochten touw uit de romp van de vlet; ook na een export draaien
 - `spullen.py`: legt een landvast en een puts in de kuip van de vlet en de schouw, en de tweede riem in de schouw; na `schoot.py` draaien

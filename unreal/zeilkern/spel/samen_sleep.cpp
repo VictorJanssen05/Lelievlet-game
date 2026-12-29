@@ -1,11 +1,13 @@
 // Slepen bij samen zeilen. De server houdt bij wat er achter wat hangt (net/server_boten.cpp). Een boot zonder schipper rekent de sleper uit, tot
-// hij los is en stilligt; vaart er iemand in, dan rekent die hem zelf uit, en voelt de sleper een schaduw met zijn gewicht (Slepen::trek).
+// hij los is en stilligt; vaart er iemand in, dan rekent die hem zelf uit, en voelt de sleper een schaduw met zijn gewicht (Slepen::trek_lijn).
 #include "helling.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
 
 namespace vletspel {
+
+constexpr double ANTWOORD = 1.0;      // s: zo lang geldt een lijn die we zelf vast- of losmaakten, ook als de server iets anders zegt
 
 BootStand boot_stand(const net::MotorStaat& s) {
 	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
@@ -30,14 +32,35 @@ bool VletSpel::Binnen::Samen::van_ander(int slot) const {
 	return v && v->rekent != 0 && !van_mij(slot);
 }
 
-/// Een zeilboot die sleept heet op het net MOTORBOTEN + het nummer van de speler; bij Slepen is die van jezelf altijd ZEIL.
-int VletSpel::Binnen::Samen::naar_net(int sleper) const { return sleper == Slepen::ZEIL ? Slepen::ZEIL + klant.welkom.id : sleper; }
-int VletSpel::Binnen::Samen::van_net(int sleper) const { return sleper == Slepen::ZEIL + klant.welkom.id ? Slepen::ZEIL : sleper; }
+/// Van een nummer in Slepen naar het Vaartuig op de server en terug; -1 als die er niet is.
+int VletSpel::Binnen::Samen::slot_van(int id) const {
+	id %= Slepen::ACHTER;
+	if (id >= Slepen::MOTOR && id < Slepen::VRIJ) return id - Slepen::MOTOR;
+	if (id >= Slepen::LIGGER && id < Slepen::SPELER) return net::MOTORBOTEN + id - Slepen::LIGGER;
+	const int wie = id == Slepen::EIGEN ? klant.welkom.id : id >= Slepen::SPELER ? id - Slepen::SPELER : 0;
+	for (int i = net::ZEILERS; wie != 0 && i < static_cast<int>(klant.vaartuigen.size()); i++) if (klant.vaartuigen[static_cast<size_t>(i)].schipper == wie) return i;
+	return -1;
+}
+int VletSpel::Binnen::Samen::id_van(int slot) const {
+	const net::Vaartuig* v = vaartuig(slot);
+	if (!v) return -1;
+	if (slot < net::MOTORBOTEN) return Slepen::MOTOR + slot;
+	if (slot < net::ZEILERS) return Slepen::LIGGER + slot - net::MOTORBOTEN;
+	return v->schipper == 0 ? -1 : v->schipper == klant.welkom.id ? static_cast<int>(Slepen::EIGEN) : Slepen::SPELER + v->schipper;
+}
 
 /// Reken ik deze boot van Slepen uit? Alleen varen: altijd.
 bool VletSpel::Binnen::Samen::reken_ik(int id) const {
-	const int slot = Slepen::slot_van(id);
-	return !aan() || id == Slepen::EIGEN || (slot >= 0 && (slot == mijn_motor || van_mij(slot)));
+	const int slot = slot_van(id);
+	return !aan() || id == Slepen::EIGEN || (id < Slepen::SPELER && slot >= 0 && (slot == mijn_motor || van_mij(slot)));
+}
+bool VletSpel::Binnen::Samen::van_niemand(int id) const {
+	const net::Vaartuig* v = vaartuig(slot_van(id));
+	return v && v->rekent == 0;
+}
+bool VletSpel::Binnen::Samen::iemand_in(int id) const {
+	const net::Vaartuig* v = vaartuig(slot_van(id));
+	return v && v->schipper != 0 && v->schipper != klant.welkom.id;
 }
 
 /// Waar de server zegt dat hij ligt, of vaart; nee als hij gewoon op zijn eigen plek ligt.
@@ -50,43 +73,38 @@ bool VletSpel::Binnen::Samen::stand_van(int slot, net::MotorStaat& uit) const {
 	return v->bekend;
 }
 
-void VletSpel::Binnen::Samen::vraag_lijn(int id, int motor, bool achterkant) {
-	const int slot = Slepen::slot_van(id);
-	const net::Vaartuig* v = vaartuig(slot);
-	if (!v) return;
+/// Zeg de server dat deze boot nu achter die andere hangt; voor -1: los. Tot hij antwoordt geldt wat wij al deden.
+void VletSpel::Binnen::Samen::vraag_lijn(int id, int voor, bool achterkant) {
+	const int slot = slot_van(id), daar = slot_van(voor);
+	if (!vaartuig(slot) || (voor >= 0 && daar < 0)) return;
+	lijn_open[id] = {voor, nu() + ANTWOORD};
 	lijn_vraag = klant.vaartuigen_versie;
-	if (motor >= 0 && v->schipper == 0) gevraagd.insert(slot);
-	klant.wens({net::Wens::LIJN, slot, static_cast<double>(naar_net(motor)), achterkant ? 1.0 : 0.0, 0});
-}
-
-/// Een lijn naar de zeilboot van een ander, of die weer los. Hij haakt zelf aan.
-void VletSpel::Binnen::Samen::gooi_naar(int speler, int motor) { klant.wens({net::Wens::LIJN, net::Wens::EEN_SPELER, static_cast<double>(naar_net(motor)), 0.0, speler}); }
-
-/// De lijnen zoals de server ze kent, en wat er tegen jou gezegd wordt. Zolang er een vraag van ons open staat wachten we het antwoord af.
-void VletSpel::Binnen::Samen::volg_lijnen() {
-	if (klant.vaartuigen_versie > lijn_vraag) {
-		for (const int i : b.slepen->slepers()) b.slepen->neem_over(i, klant.vaartuigen);
-	}
-	for (; !klant.lijnen.empty(); klant.lijnen.pop_front()) {
-		const auto [id, wie] = klant.lijnen.front();
-		const int motor = van_net(wie);
-		const net::Speler* s = klant.zoek(id);
-		if (!s || race() || (motor < Slepen::ZEIL && motor >= static_cast<int>(b.motorboten.size()))) continue;
-		if (motor < 0) {
-			b.slepen->laat_los(Slepen::EIGEN);
-			melding = s->naam + " gooide je boot los";
-		} else if (b.sleper < 0) {
-			b.slepen->haak(motor, Slepen::EIGEN);
-			if (b.sleper >= 0) melding = s->naam + " sleept je boot. Vastmaken gooit de lijn los";
+	if (voor >= 0 && (reken_ik(voor) || van_niemand(voor))) {
+		if (van_niemand(voor)) gevraagd.insert(daar);
+		for (int na = id, n = 0; na >= 0 && n < Slepen::KETEN; n++, na = b.slepen->erachter(na)) {
+			const int i = slot_van(na);
+			if (i < 0 || klant.vaartuigen[static_cast<size_t>(i)].schipper != 0) break;
+			gevraagd.insert(i);
 		}
 	}
+	klant.wens({net::Wens::LIJN, slot, static_cast<double>(daar), achterkant ? 1.0 : 0.0, 0});
+}
+
+/// De lijnen zoals de server ze kent. Hing een ander je aan of gooide hij je los, dan zie je dat.
+void VletSpel::Binnen::Samen::volg_lijnen() {
+	if (race()) return;
+	const int was = b.sleper;
+	const std::string wie = was >= 0 ? b.slepen->naam(was) : "";
+	b.slepen->neem_over(klant.vaartuigen);
+	if (b.sleper == was) return;
+	melding = b.sleper < 0 ? "Je boot is los van " + wie : "Je boot hangt achter " + b.slepen->naam(b.sleper) + ". Vastmaken gooit de lijn los";
 }
 
 /// Ligt een boot van niemand stil, dan hoeven wij hem niet meer uit te rekenen.
 void VletSpel::Binnen::Samen::meld_stil() {
 	for (int slot = 0; slot < static_cast<int>(klant.vaartuigen.size()); slot++) {
 		const net::Vaartuig& v = klant.vaartuigen[static_cast<size_t>(slot)];
-		if (v.rekent != klant.welkom.id || v.schipper != 0 || v.achter >= 0 || slot == mijn_motor || gevraagd.count(slot) > 0 || b.slepen->achter_wie(Slepen::id_van(slot)) >= 0) continue;
+		if (v.rekent != klant.welkom.id || v.schipper != 0 || v.achter >= 0 || slot == mijn_motor || gevraagd.count(slot) > 0 || b.slepen->achter_wie(id_van(slot)) >= 0) continue;
 		if (std::any_of(klant.vaartuigen.begin(), klant.vaartuigen.end(), [&](const net::Vaartuig& w) { return w.achter == slot; })) continue;      // er hangt nog iets achter
 		const bool stil = slot >= net::MOTORBOTEN ? !b.slepen->drijft(slot - net::MOTORBOTEN) : slot >= static_cast<int>(b.motorboten.size()) || (!b.motorboten[slot].volgt && b.motorboten[slot].boot->vast && !(b.motorboten[slot].wacht() && b.motorboten[slot].wacht()->anker.uit()));
 		if (!stil || stil_gemeld[slot] == klant.vaartuigen_versie) continue;
@@ -98,7 +116,7 @@ void VletSpel::Binnen::Samen::meld_stil() {
 /// Alles zonder schipper dat ik uitreken.
 void VletSpel::Binnen::Samen::mijn_sleep(net::Staat& s) const {
 	for (int slot = 0; slot < static_cast<int>(klant.vaartuigen.size()) && s.mee.size() < net::MEE_MEEST; slot++) {
-		if (!van_mij(slot) || slot == mijn_motor) continue;
+		if (!van_mij(slot) || slot == mijn_motor || slot >= net::ZEILERS) continue;
 		if (slot < net::MOTORBOTEN) {
 			if (slot < static_cast<int>(b.motorboten.size()) && !b.motorboten[slot].volgt && !b.motorboten[slot].weg) s.mee.push_back({slot, motor_staat(*b.motorboten[slot].boot)});
 		} else if (b.ligplaatsen->te_zien(slot - net::MOTORBOTEN)) s.mee.push_back({slot, b.slepen->ligger_staat(slot - net::MOTORBOTEN)});
@@ -106,11 +124,11 @@ void VletSpel::Binnen::Samen::mijn_sleep(net::Staat& s) const {
 	b.slepen->zeg_trek(s.trek);
 }
 
-Vector3 VletSpel::Binnen::Samen::trekt_aan(int slot, int sleper_) const {
-	const net::Vaartuig* v = vaartuig(sleper_);
-	const int wie = sleper_ > Slepen::ZEIL ? sleper_ - Slepen::ZEIL : v && sleper_ < Slepen::ZEIL ? v->rekent : 0;
+Vector3 VletSpel::Binnen::Samen::trekt_aan(int id) const {
+	const int slot = slot_van(id);
+	const net::Vaartuig* voor = vaartuig(slot) ? vaartuig(vaartuig(slot)->achter) : nullptr;
 	for (const Ander& a : anderen) {
-		if (a.id != wie || !a.er) continue;
+		if (!voor || a.id != voor->rekent || !a.er) continue;
 		for (const net::Staat::Trek& t : a.nu.trek) if (t.nr == slot) return Vector3(t.x, 0.0, t.z);
 	}
 	return Vector3();
@@ -118,44 +136,56 @@ Vector3 VletSpel::Binnen::Samen::trekt_aan(int slot, int sleper_) const {
 
 // ------------------------------------------------------------------ in Slepen
 
-/// Maakt de sleep achter deze motorboot gelijk aan die op de server. Je eigen zeilboot blijft hangen waar hij hing.
-void VletSpel::Binnen::Slepen::neem_over(int motor, const std::vector<net::Vaartuig>& server) {
-	boten::Sleep& sleep = lijnen(motor);
-	std::vector<std::pair<int, int>> wil;      // plaats en nummer
+/// Maakt alle lijnen gelijk aan die op de server, behalve waar we zelf net iets vroegen.
+void VletSpel::Binnen::Slepen::neem_over(const std::vector<net::Vaartuig>& server) {
+	struct Wil { int voor; bool om; };
+	std::map<int, Wil> wil;
 	for (int slot = 0; slot < static_cast<int>(server.size()); slot++) {
-		if (b.samen->van_net(server[static_cast<size_t>(slot)].achter) != motor) continue;
-		wil.push_back({server[static_cast<size_t>(slot)].plaats, id_van(slot)});
-		if (slot < net::MOTORBOTEN) andersom = (andersom & ~(1u << id_van(slot))) | (server[static_cast<size_t>(slot)].andersom ? 1u << id_van(slot) : 0u);
+		const net::Vaartuig& v = server[static_cast<size_t>(slot)];
+		const int id = b.samen->id_van(slot), voor = b.samen->id_van(v.achter);
+		if (id >= 0 && voor >= 0) wil[id] = {voor, v.andersom};
 	}
-	std::sort(wil.begin(), wil.end());
-	const auto erin = [&](int id) { return id == EIGEN || std::any_of(wil.begin(), wil.end(), [&](const auto& w) { return w.second == id; }); };
-	for (size_t i = 0; i < sleep.links.size(); i++) if (!erin(sleep.links[i].id)) sleep.links.resize(i);
-	for (const auto& [plaats, id] : wil) {
+	auto& open = b.samen->lijn_open;
+	const auto wacht = [&](int id) { return open.count(id) > 0; };
+	std::erase_if(open, [&](const auto& q) {
+		const auto w = wil.find(q.first);
+		return b.samen->nu() > q.second.tot || (w == wil.end() ? -1 : w->second.voor) == q.second.voor;
+	});
+	std::vector<int> weg;
+	const auto kijk = [&](int voor) {
+		const int id = erachter(voor);
+		if (const auto w = wil.find(id); id >= 0 && !wacht(id) && (w == wil.end() || w->second.voor != voor)) weg.push_back(id);
+	};
+	for (size_t i = 0; i < b.motorboten.size(); i++) kijk(MOTOR + static_cast<int>(i));
+	for (const auto& [voor, s] : zeilers) kijk(voor);
+	for (const int id : weg) ontkoppel(id);
+	for (const auto& [id, w] : wil) {
 		boten::Sleepling s;
 		Vector3 v;
-		if (achter_wie(id) >= 0 || (id >= LIGGER && !b.ligplaatsen->te_zien(id - LIGGER))) continue;
-		const Vector3 p = haakpunt(motor, sleep.links.size(), 1.0);
-		const size_t was = sleep.links.size();
-		sleep.haak(id, 0.0);
-		if (sleep.links.size() == was) continue;
-		if (!haal(id, s, v)) {
-			sleep.links.resize(was);
-			continue;
-		}
-		boten::Sleep::Link& l = sleep.links.back();
-		l.d = p.distance_to(s.stand * s.boeg + s.plek);
-		l.lang = maxf(l.lang, l.d);
-		if (id == MOTOR + b.aan_stuur) {
-			maak_los(id);
-			b.samen->meld("Je hangt aan de lijn van de " + kale_naam(motor) + ". Slepen in het keuzewiel gooit je los");
-		}
+		if (wacht(id) || achter_wie(id) >= 0 || !leeg(w.voor) || (w.voor >= MOTOR && w.voor < VRIJ && w.voor - MOTOR >= static_cast<int>(b.motorboten.size()))) continue;
+		if (id >= MOTOR && id < VRIJ && id - MOTOR >= static_cast<int>(b.motorboten.size())) continue;
+		if (!haal(w.voor, s, v) || !haal(id + (w.om ? static_cast<int>(ACHTER) : 0), s, v)) continue;
+		koppel(w.voor, id, w.om, haakpunt(w.voor, 1.0).distance_to(s.stand * s.boeg + s.plek));
+		if (id == EIGEN || id == MOTOR + b.aan_stuur) maak_los(id);
+		if (id == MOTOR + b.aan_stuur) b.samen->meld("Je hangt achter " + naam(w.voor) + ". Slepen in het keuzewiel gooit je los");
 	}
 }
 
-/// Een boot die een ander uitrekent achter jouw motorboot. Zijn echte plek komt te laat binnen om een strakke lijn aan te hangen; daarom trekt de lijn
+void VletSpel::Binnen::Slepen::alleen_eigen() {
+	const int was = b.sleper;
+	for (Motorplek& m : b.motorboten) std::erase_if(m.sleep.links, [](const auto& l) { return l.id != EIGEN; });
+	zeilers.clear();
+	schaduw.clear();
+	b.samen->lijn_open.clear();
+	if (was < 0 || (was >= MOTOR && was < VRIJ)) return;
+	b.sleper = -1;
+	b.invoer["free_helm"] = false;
+}
+
+/// Een boot die een ander uitrekent achter een boot van jou. Zijn echte plek komt te laat binnen om een strakke lijn aan te hangen; daarom trekt de lijn
 /// aan een schaduw met hetzelfde gewicht, die steeds naar de echte boot toe schuift. Wat de lijn dan trekt sturen we aan wie hem vaart.
 void VletSpel::Binnen::Slepen::zet_schaduw(int id, boten::Sleepling& s, const Vector3& v) {
-	constexpr double BIJ = 0.5, SPRONG = 4.0;      // s; m
+	constexpr double BIJ = 1.0, SPRONG = 4.0;      // s; m
 	const Vector3 oog = s.stand * s.boeg + s.plek;
 	const Vector2 e(oog.x, oog.z), snel(v.x, v.z);
 	auto [i, nieuw] = schaduw.try_emplace(id, Schaduw{e, snel, Vector2()});
@@ -169,12 +199,13 @@ void VletSpel::Binnen::Slepen::zet_schaduw(int id, boten::Sleepling& s, const Ve
 void VletSpel::Binnen::Slepen::duw_schaduw(int id, const Vector3& f) {
 	const auto i = schaduw.find(id);
 	if (i == schaduw.end()) return;
-	i->second.v += Vector2(f.x, f.z) * (STAP / b.motorboten[static_cast<size_t>(id - MOTOR)].kg);
-	i->second.f += (Vector2(f.x, f.z) - i->second.f) * 0.15;      // gemiddeld over een tiende seconde, want zo vaak gaat het de deur uit
+	Schaduw& q = i->second;
+	q.v += Vector2(f.x, f.z) * (STAP / kg(id));
+	q.f += (Vector2(f.x, f.z) - q.f) * 0.15;      // gemiddeld over een tiende seconde, want zo vaak gaat het de deur uit
 }
 
 void VletSpel::Binnen::Slepen::zeg_trek(std::vector<net::Staat::Trek>& uit) const {
-	for (const auto& [id, q] : schaduw) uit.push_back({slot_van(id), q.f.x, q.f.y});
+	for (const auto& [id, q] : schaduw) if (const int slot = b.samen->slot_van(id); slot >= 0) uit.push_back({slot, q.f.x, q.f.y});
 }
 
 net::MotorStaat VletSpel::Binnen::Slepen::ligger_staat(int nr) const {

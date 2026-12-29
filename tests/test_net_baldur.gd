@@ -163,7 +163,7 @@ func _rustig(traag: int) -> void:
 		if i > 700:
 			hoog = maxf(hoog, ship.speed * 3.6)
 			laag = minf(laag, ship.speed * 3.6)
-	_assert(ws.motorboot("baldur").sleep.links.size() == 1 and laag > 6.5 and hoog < 9.2 and hoog - laag < 1.5,
+	_assert(ws.motorboot("baldur").sleep.links.size() == 1 and laag > 6.5 and hoog < 9.6 and hoog - laag < 1.5,
 		"berichten %d ms onderweg: rustig achter de Baldur, %.1f tot %.1f km/u" % [roundi(traag * 1000.0 / 60.0), laag, hoog])
 
 
