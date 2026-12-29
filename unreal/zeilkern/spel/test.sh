@@ -49,6 +49,7 @@ printf '%s\n' "3 30 hoger 7" "3 -30 hoger 7" "3 50 hoger 7" "3 -50 hoger 7" "3 7
 # de losse tests naast elkaar, alles met netwerkpoorten achter elkaar; de uitvoer komt per test bij elkaar, en bij een fout stopt alles
 cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map"
+"$map/test_spel" "$spel" "$map" wal
 "$map/test_spel" "$spel" "$map" sluis
 "$map/test_spel" "$spel" "$map" klank
 "$map/test_spel" "$spel" "$map" harderhaven
