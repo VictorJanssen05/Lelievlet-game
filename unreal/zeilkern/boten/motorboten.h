@@ -18,6 +18,7 @@ public:
 	double koers() const override;
 	double gas() const override { return hendel; }
 	double toeren() const override { return rpm; }
+	double roer_vol() const override { return RibPhysics::STEER_MAX; }
 	int64_t botsingen() const override { return 0; }
 	double draait() const override { return -rib.omega.y; }
 	Massa massa() const override;
@@ -55,6 +56,7 @@ public:
 	Massa massa() const override;
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.running ? boot.rpm : 0.0; }
+	double roer_vol() const override { return BaldurPhysics::ROER_MAX; }
 	int64_t botsingen() const override { return boot.impact_count; }
 	bool planeert() const override { return boot.planing; }
 	bool slaat_om() const override { return boot.basis.kolom(1).y < 0.1; }
@@ -89,6 +91,7 @@ public:
 	Massa massa() const override;
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.rpm; }
+	double roer_vol() const override { return ThorPhysics::RUDDER_MAX; }
 	int64_t botsingen() const override { return boot.impact_count; }
 
 protected:

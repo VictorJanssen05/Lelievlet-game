@@ -138,7 +138,7 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.kan_motorboot = kan >= 0 ? motorboten[kan].naam : "";
 	meters.motorboot = aan_stuur >= 0 ? motorboten[aan_stuur].naam : "";
 	meters.motor_soort = aan_stuur >= 0 ? motorboten[aan_stuur].sleutel : "";
-	meters.toeren = 0.0;
+	meters.toeren = meters.motor_roer = 0.0;
 	meters.motor_klem = 0;
 	meters.gas_hoe = meters.kan_afduwen = false;
 	if (aan_stuur < 0) return;
@@ -149,6 +149,7 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.vaart_kn = meters.vaart_ms * 1.943844;
 	meters.koers = fposmod(rad_to_deg(b.koers()), 360.0);
 	meters.gas = b.gas();
+	meters.motor_roer = clampf(b.stand(1.0).w[boten::W_ROER] / b.roer_vol(), -1.0, 1.0);
 	meters.motortrim = b.stand(1.0).w[boten::W_TRIM];
 	meters.motor_vast = b.vast;
 	meters.vliegt_s = b.vliegt_s();

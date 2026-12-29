@@ -109,7 +109,7 @@ struct Meters {      // voor het scherm
 	bool turbo = false;          // de RIB met 100 pk
 	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
 	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
-	double motor_roer = 0.0;     // graden, + = stuurboord; alleen op de Avontuur (vlet_avontuur.cpp)
+	double motor_roer = 0.0;     // -1 vol bakboord .. 1 vol stuurboord: waar het roer of de motor van je motorboot echt staat
 	std::string landvasten;      // welke er vastzitten: "koplijn, voorspring"
 	bool landvast_vast[4] = {};
 	std::string bolder;          // wat je bij deze bolder kunt doen: "koplijn losgooien"; leeg = geen

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "meterbeeld.h"
 #include "motor_tips.h"
 #include "../boten/motorboten.h"
 #include "golfburen.h"
@@ -216,6 +217,22 @@ int test_motorvaart(VletSpel& s) {
 	meld(langs.hoog > stil.hoog + 0.03 && langs.hoog < 0.4 && langs.scheef < 15.0, "RIB deint als er een boot langs vaart (m op en neer, graden scheef)", langs.hoog, langs.scheef);
 	meld(door.hoog > los.hoog + 0.03 && door.hoog < 1.0 && door.scheef < 35.0, "RIB met vol gas door die golven (m op en neer, graden scheef)", door.hoog, door.scheef);
 	std::printf("       zonder die boot: stil %.3f m en %.1f graden, vol gas %.3f m en %.1f graden\n", stil.hoog, stil.scheef, los.hoog, los.scheef);
+	for (size_t nr = 0; nr < s.motorboten().size(); nr++) {      // elke motorboot laat zien waar zijn roer staat
+		s.zet_start(-283.0, -351.0, 73.0);
+		if (!s.motorboten()[nr].zichtbaar) continue;
+		s.neem_motorboot(static_cast<int>(nr));
+		if (s.aan_stuur() != static_cast<int>(nr)) continue;
+		double kant[2] = {};
+		for (const int k : {0, 1}) {
+			Invoer in;
+			in.roer = k == 0 ? -1.0 : 1.0;
+			for (int i = 0; i < 60 * 8; i++) tik(in);
+			kant[k] = s.meters().motor_roer;
+		}
+		bool er = false;
+		for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) er = er || d.tekst == "Roer";
+		meld(er && kant[0] < -0.95 && kant[1] > 0.95, ("roerstand in beeld, " + s.meters().motorboot + " (vol bakboord, vol stuurboord)").c_str(), kant[0], kant[1]);
+	}
 	const double diep = rib_tegen_een_boot();
 	meld(diep < 0.15, "RIB vol gas tegen een boot: hij schuift er niet in (m)", diep, 0.0);
 	return mis;

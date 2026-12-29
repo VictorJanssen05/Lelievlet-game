@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
 		v.uitleg = v.controller = true; m.kan_vast = 1; v.bericht = "Windkracht 5";
 	}
 	if (argc > 1 && std::atoi(argv[1]) == 3) {      // de Avontuur, met twee landvasten vast
-		m.motorboot = "Avontuur"; m.motor_soort = "avontuur"; m.vaart_ms = 1.2; m.gas = 0.4; m.toeren = 1183; m.motor_roer = 22.0;
+		m.motorboot = "Avontuur"; m.motor_soort = "avontuur"; m.vaart_ms = 1.2; m.gas = 0.4; m.toeren = 1183; m.motor_roer = 0.63;
 		m.landvasten = "voorspring (strak), achterspring"; m.op_schip = m.kan_uit = true;
 		v.uitleg = true; v.bericht = "Koplijn los";
 	}
@@ -39,6 +39,9 @@ int main(int argc, char** argv) {
 	}
 	if (argc > 1 && std::atoi(argv[1]) == 7) {      // vast aan de steiger
 		zet_pad_soort("DualSense"); v.controller = true; m.vast = 1; m.kan_uit = true; m.vaart_kn = 0.0; v.fps = 0;
+	}
+	if (argc > 1 && std::atoi(argv[1]) == 8) {      // de Thor, met het roer naar bakboord
+		m.motorboot = "Thor"; m.motor_soort = "thor"; m.vaart_ms = 2.2; m.gas = 0.5; m.motor_roer = -0.4; v.fps = 0;
 	}
 	schrijf_svg(stdout, meterbeeld(m, v));
 	return 0;

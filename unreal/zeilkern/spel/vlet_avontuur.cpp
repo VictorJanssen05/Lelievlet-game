@@ -142,7 +142,6 @@ void VletSpel::Binnen::meters_avontuur() {
 	meters.landvasten.clear();
 	meters.bolder.clear();
 	for (bool& v : meters.landvast_vast) v = false;
-	meters.motor_roer = 0.0;
 	meters.stuurhut_laag = false;
 	const int i = bolder_bij();
 	if (i >= 0) {
@@ -151,7 +150,6 @@ void VletSpel::Binnen::meters_avontuur() {
 	}
 	const boten::Wachtschip* w = aan_stuur >= 0 ? motorboten[aan_stuur].boot->wachtschip() : nullptr;
 	if (!w) return;
-	meters.motor_roer = rad_to_deg(w->stand(1.0).w[boten::W_ROER]);
 	meters.stuurhut_laag = w->hut > 0.5;
 	int nr = 0;
 	for (const boten::Trossen::Lijn& l : w->trossen.lijnen) {
