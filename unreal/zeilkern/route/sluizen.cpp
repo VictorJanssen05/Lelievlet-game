@@ -8,8 +8,8 @@ namespace route {
 
 namespace {
 constexpr double PUNT = 0.331;           // tan van de hoek van de dichte deuren
-constexpr double DICHTER_VRIJ = 1.2;     // m, voor deuren_dik: met 2.4 is de deur al weg als de boeg van de vlet hem raakt
-constexpr double DIK = 0.6;              // m: een boot met vaart schiet door een dunne deur heen; daarom is hij aan de andere kant dikker
+constexpr double KIER = 0.2;             // deel van de breedte: door zo'n kier past nog geen boot (1,2 m bij de Bergsluis)
+constexpr double DIK = 0.6;              // m: een boot met vaart schiet door een dunne deur heen; daarom is een dichte deur aan de andere kant dikker
 constexpr double KNOP[2] = {30.0, 75.0};      // m van de kolk: zo ver kun je hem nog bedienen; bij de Bergsluis ligt de wachtplaats verder weg
 constexpr double DUW = 130.0, ZUIG = 90.0, WOEL = 55.0;      // N op een vlet, als het water op zijn hardst loopt
 constexpr double VOOR = 5.2, BREED[2] = {5.0, 1.0};           // m: zo ver lopen de kades door voorbij de deuren, en naast de kolk
@@ -203,11 +203,30 @@ void Sluizen::deuren_bij(double x, double z, double t, Variant& uit, double vrij
 
 void Sluizen::deuren_dik(double x, double z, double t, Variant& uit) const {
 	Variant dun = Variant::lijst({});
-	deuren_bij(x, z, t, dun, DICHTER_VRIJ);
-	for (const Variant& d : dun) {
-		const Vector2 a = d["a"], b = d["b"], r = (b - a) / maxf(a.distance_to(b), 0.01), n(r.y, -r.x);
-		const Vector2 weg = n * ((Vector2(x, z) - a).dot(n) > 0.0 ? DEUR_R - DIK : DIK - DEUR_R);
-		uit.append(Variant::boek({{"a", a + weg}, {"b", b + weg}, {"r", DIK}}));
+	deuren_bij(x, z, t, dun, 0.0);      // ook in de opening: een draaiende deur duwt een boot rustig opzij, maar verdwijnt nooit
+	const Vector2 p(x, z);
+	const auto naast = [&](const Variant& d, Vector2& n) {      // m van de boot tot de lijn van dit blad; n wijst altijd van deur a naar b
+		const Vector2 a = d["a"], b = d["b"], r = (b - a) / maxf(a.distance_to(b), 0.01);
+		n = Vector2(r.y, -r.x);
+		if (n.dot(lijst[static_cast<size_t>(a.distance_to(lijst[0].a) < 200.0 ? 0 : 1)].r) < 0.0) n = -n;
+		return (p - a).dot(n);
+	};
+	for (int64_t i = 0; i + 1 < dun.size(); i += 2) {      // steeds twee bladen van een paar deuren
+		const Vector2 punt[2] = {dun[i]["b"], dun[i + 1]["b"]}, scharnier[2] = {dun[i]["a"], dun[i + 1]["a"]};
+		if (punt[0].distance_to(punt[1]) > KIER * scharnier[0].distance_to(scharnier[1])) {      // nog aan het draaien: dun, anders verspringt hij als de boot langs de punt gaat
+			uit.append(dun[i]);
+			uit.append(dun[i + 1]);
+			continue;
+		}
+		const int bij = p.distance_to(scharnier[0]) < p.distance_to(scharnier[1]) ? 0 : 1;
+		Vector2 n;
+		const bool voorbij = naast(dun[i + bij], n) > 0.0;      // de boot ligt aan een kant van de V, en dus voor beide bladen aan dezelfde
+		for (int k = 0; k < 2; k++) {
+			const Variant& d = dun[i + k];
+			naast(d, n);
+			const Vector2 weg = n * (voorbij ? DEUR_R - DIK : DIK - DEUR_R);
+			uit.append(Variant::boek({{"a", Vector2(d["a"]) + weg}, {"b", Vector2(d["b"]) + weg}, {"r", DIK}}));
+		}
 	}
 }
 
