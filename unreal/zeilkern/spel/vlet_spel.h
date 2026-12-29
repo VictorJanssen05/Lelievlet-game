@@ -144,7 +144,7 @@ public:
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
-	void zet_start_steiger();                   // op de steiger van Maasgroep 18 naast je boot (steiger_begin.cpp), na vul_haven; geldt tot de volgende zet_start
+	void zet_start_steiger(); void begin_op(int plek, int motor = -1);      // op de steiger naast je boot (steiger_begin.cpp), na vul_haven; en op een van STARTPLEKKEN in je zeilboot of een motorboot (startplek.cpp). Geldt tot de volgende zet_start
 	int gekozen_boot() const;                   // van vloot(): waar je na een les weer in vaart; van de steiger stap je zo in een andere
 	const boten::Vloot& vloot() const;          // de boten van dit gebied
 	/// Kiest een boot van vloot() (vlet_boot.cpp). boot_nr is waar je nu in vaart: in een les is dat altijd een vlet.

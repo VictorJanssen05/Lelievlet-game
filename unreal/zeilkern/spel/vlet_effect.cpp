@@ -74,6 +74,7 @@ void VletSpel::effecten(const Punt& oog) {
 	for (size_t k = 0; k < i.liggers.size(); k++) {
 		const Deining::Ligger& l = i.deining.liggers()[k];
 		i.liggers[k] = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + Binnen::LIG_Y, l.p.y)});
+		i.liggers[k].zichtbaar = i.ligplaatsen->plas() || !i.ligplaatsen->kan();      // in Harderhaven liggen dan de echte Bootjes daar
 	}
 
 	i.ligplaatsen->deinen(vec(oog), water, [&](double x, double z) { return hek.hoogte(x, z); }, dt);

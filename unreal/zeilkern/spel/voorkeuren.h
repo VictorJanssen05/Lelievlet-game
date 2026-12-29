@@ -6,7 +6,7 @@
 
 namespace vletspel {
 
-enum Voorkeur { KIJK_SNELHEID, KIJK_OMGEKEERD, TRILLEN, MUIS_STUREN, VOL_ALLES, VOL_NATUUR, VOL_MOTOR, VOL_EFFECT, IN_BEELD, HULP_KORT, MELDINGEN, SNELHEID_IN, VAARREGELS, SPETTERS, WINDSTREPEN, TEKST_MAAT, KAARTJE, ANDERE_BOTEN, LESSEN_OPEN, FPS_TELLER, ONTWIKKEL, RIB_TURBO, VOORKEUREN };
+enum Voorkeur { KIJK_SNELHEID, KIJK_OMGEKEERD, BEELDHOEK, TRILLEN, MUIS_STUREN, VOL_ALLES, VOL_NATUUR, VOL_MOTOR, VOL_EFFECT, IN_BEELD, HULP_KORT, MELDINGEN, SNELHEID_IN, VAARREGELS, SPETTERS, WINDSTREPEN, TEKST_MAAT, KAARTJE, ANDERE_BOTEN, LESSEN_OPEN, FPS_TELLER, ONTWIKKEL, RIB_TURBO, VOORKEUREN };
 enum { INSTEL_KIJKEN, INSTEL_GELUID, INSTEL_BEELD, INSTEL_BEGELEIDER, INSTEL_GROEPEN };
 
 struct VoorkeurSoort {
@@ -19,6 +19,7 @@ struct VoorkeurSoort {
 	double min = 0.0, max = 1.0, stap = 1.0;
 	std::vector<const char*> opties = {};      // bij KEUZE, voor 0, 1, 2
 	int alleen_bij = -1;         // staat alleen op het scherm als deze voorkeur aan is
+	const char* eenheid = "%";   // bij SCHUIF: procenten van 1, of het getal zelf met dit erachter
 };
 const VoorkeurSoort& voorkeur(Voorkeur v);
 
@@ -35,6 +36,9 @@ void herstel_voorkeuren(int groep);
 
 /// Hoeveel de camera draait bij een beweging van de muis of de stick: maal de gekozen snelheid.
 void kijk_maat(double& opzij, double& op);
+
+/// Hoe breed je kijkt (de FOV), in graden van links naar rechts. breder: wat de RIB er bij hard varen bij doet (Meters::kijk_breder).
+double beeldhoek(double breder);
 
 /// Hoe hard iets klinkt, 0..1: alles maal VOL_NATUUR, VOL_MOTOR of VOL_EFFECT.
 inline double volume(Voorkeur v) { return wil(VOL_ALLES) * wil(v); }

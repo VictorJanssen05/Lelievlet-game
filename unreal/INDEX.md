@@ -248,8 +248,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sluiswachters: waar ze lopen en wat ze zeggen | `spel/sluiswacht.cpp` | `SluisWacht::stap` |
 | De bemanning juicht bij een finish of gehaalde les, en voelt een botsing | `spel/meeleven.cpp`, `wal/lijf_groet.cpp` | `Meeleven::stap`, `Lijf::juich`; test `spel/test_meeleven.cpp` |
 | Wie er overboord ligt: water trappelen, naar je kijken, zwaaien | `spel/drenkeling.cpp` | `Drenkeling::stap`; test `spel/test_drenkeling.cpp` |
+| Jos, de boze buurman van Aeolus: wanneer hij komt aanrennen, wat hij roept, zijn stootwil | `spel/buurman.cpp`, waar jij bent en hoe hij eruitziet `spel/vlet_buurman.cpp` | `bij_hem`, `stap`, `beweeg`; `zet_buurman`; test `spel/test_buurman.cpp` |
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
+| Waar de landvasten van elke motorboot heen gaan: de kant waar de wal echt ligt, palen, waar ze aan boord vastzitten | `spel/meerlijnen.cpp`, `spel/meerlijnen.h`, `boten/trossen.cpp` | `ligging`, `OGEN`, `maak_meerlijnen`, `bij_huis`; test `spel/test_meerlijnen.cpp` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
@@ -327,6 +329,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |
 | Grotere tekst en meters tijdens het varen | `spel/hud_maat.cpp` | `hud_maat`, `hud_groot` |
 | Turbo voor de RIB | `spel/vlet_motorboot.cpp`, natuurkunde in `zeilkern/bron/rib_physics.cpp` | `vaar_motorboot` |
+| Beeldhoek (FOV) die de speler kiest | `spel/voorkeuren.cpp`, in Unreal `Source/VletCamera.cpp` | `beeldhoek`, `ZetCamera` |
 | Het scherm Instellingen | `spel/instel_scherm.cpp`, in Unreal `Source/VletInstellen.cpp` | `teken_toetsen`, `neem_toets`, `OpenInstellingen`, `BewaarInstellingen` |
 | Is een toets van een actie ingedrukt | `Source/VletInstellen.cpp` | `Houdt`, `Drukt` |
 | Lijst met toetsen links onder in beeld | `spel/toets_hulp.cpp`, wanneer hij er staat `spel/voorkeuren.cpp` | `varen`, `lopen`, `motor`, `volg` |
@@ -344,6 +347,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |
+| De Thor: lak, antislipverf, zwarte onderkant en de stootrand van touw | `Python/plas/thorverf.py`, model en plaatjes uit `gereedschap/thor.py` | `thorstof`, `VAKKEN`, `LAK`, `stootrand`, `antislip` |
 | Hoe het zeildoek eruitziet | `Python/plas/zeildoek.py`, plaatjes uit `gereedschap/zeildoek.py` | `zeildoek`, `teken`, `relief` |
 | Volgorde van het bouwen van de levels | `Python/plas_bouw.py` | `bouw`, `bouw_niveau`, `onderdelen`, `stap`, `VERSIE` |
 | Bouwen in stukken, verder na een herstart, geheugen | `Python/plas/stand.py` | `Stand`, `neem`, `af`, `vol`, `geheugen` |
@@ -424,7 +428,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Een scout pakt je lijn aan als je aanlegt | `helling/lijn_aan.cpp`, wanneer in `spel/scouts_aan_wal.cpp`, hurken in `wal/lijf_verzet.cpp` | `pak_lijn`, `lijn_klaar`, `hand_aan_lijn`, `vraag_lijn`, `hurk` |
 | Loods: de scouts die er altijd klussen, hun karweien en wat ze zeggen | `helling/klussers.cpp` | `VAST`, `PRAAT`, `karweien`, `kies` |
 | Loods: oude schrammen op de reservevlet, bewaren wat er te klussen is, de scouts neerzetten | `spel/vlet_loods.cpp`, in Unreal `Source/VletLoods.cpp` | `OUD`, `schrammen`, `neem_over`, `zet_scouts`, `TekenLoods` |
-| De steiger van Maasgroep 18: welke boten er liggen, waar, en hun lijnen | `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp` | `BOXEN`, `box`, `hoort_er`, `deinen` |
+| De steigers van Maasgroep 18 en van de zeilschool in Harderhaven: welke boten er liggen, waar, en hun lijnen | `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp` | `BOXEN`, `SCHOOLBOXEN`, `box`, `hoort_er`, `deinen` |
+| Beginnen op een plek uit het menu, in je zeilboot of een motorboot | `spel/startplek.cpp`, plekken in `spel/gebied.h`; menu: `Source/VletKeuzes.cpp`, `Source/VletGebied.cpp`; test `spel/test_startplek.cpp` | `begin_op`, `KiesBoot`, `MotorNu`, `KiesPlek`, `BeginPlek` |
 | Beginnen op de steiger, en van daar in een andere boot stappen | `spel/steiger_begin.cpp` | `leg_klaar`, `naar_steiger`, `stap_in`, `neem` |
 | Die boten tekenen, de camera bij het begin, en foto's ervan (`-steigerfoto`) | `Source/VletSteiger.cpp` | `TekenLigplaatsen`, `KijkSteiger`, `SteigerFotos` |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |

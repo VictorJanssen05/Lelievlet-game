@@ -8,6 +8,7 @@ namespace vletspel {
 
 namespace {
 constexpr double INSTAP = 3.0, INSTAP_ZWEM = 4.5, HOOG = 2.6;      // m, zoals bij je eigen boot (vlet_wal.cpp)
+constexpr double ACHTER_JE = 1.0;                                  // m: zoveel telt een boot achter je rug verder weg
 constexpr double WACHT = 3.0;                                      // s op de server
 constexpr double ZICHT_STUK = 0.5, ZICHT_RUIM = 0.6;              // m langs de blik van de camera, en ruimte naast een schip
 constexpr double ZICHT_HOEK = 0.05, ZICHT_VOORKEUR = 0.4;         // rad; zoveel liever naar de ene kant, anders springt de camera heen en weer
@@ -15,7 +16,7 @@ constexpr double SPRONG = 0.45;                                    // m van de r
 }
 
 VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::leg_klaar() {
-	if (b.boot_nr == boten::RESERVE) {      // die gaat terug naar de loods
+	if (plas() && b.boot_nr == boten::RESERVE) {      // die gaat terug naar de loods
 		const bool club = b.loods->tweede.club;
 		b.neem_tuig(b.gekozen = b.loods->tweede.nr);
 		b.als_club = club;
@@ -24,7 +25,7 @@ VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::leg_klaar() {
 	gelegd = true;
 	elders.fill(false);
 	opzij.fill(false);
-	for (int i = 0; i < AANTAL; i++) leg_neer(i, box(i));
+	for (int i = 0; i < aantal(); i++) leg_neer(i, box(i));
 	const Ligt& l = ligt[static_cast<size_t>(mijn())];
 	b.start["plek"] = Variant::lijst({l.p.x, 0.0, l.p.y});
 	b.start["koers"] = rad_to_deg(GD_PI * 0.5 - l.yaw);
@@ -33,30 +34,32 @@ VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::leg_klaar() {
 
 /// Op het hart van de steiger, recht achter de spiegel; bij de Njord op de dwarse tak.
 void VletSpel::Binnen::Ligplaatsen::naar_steiger() {
-	const helling::Terrein& t = b.helling->t;
+	const helling::Terrein& t = grond();
 	const Vector2 p(b.vlet.pos.x, b.vlet.pos.z);
 	const helling::Plek boot = t.naar_terrein(p.x, p.y);
-	const bool langs = boot.d > 38.0;
+	const bool langs = plas() && boot.d > 38.0;
 	double x = 0.0, z = 0.0;
-	t.naar_kaart(langs ? helling::Plek{boot.a + 0.5, 37.9} : helling::Plek{12.0 - SPRONG, boot.d}, x, z);
+	t.naar_kaart(langs ? helling::Plek{boot.a + 0.5, 37.9} : helling::Plek{12.0 + (boot.a < 12.0 ? -SPRONG : SPRONG), boot.d}, x, z);
 	b.te_voet = true;
 	b.loper.zet(b.kaart, x, z, std::atan2(p.x - x, -(p.y - z)), 0.0);
 	b.lijf.volg(0.0, b.loper.stand());
 	b.laat_vlet_los();
 }
 
-std::string VletSpel::Binnen::Ligplaatsen::naam(int nr) const { return nr == EIGEN ? b.eigen->p.vlet.naam : boten::VLOOT[nr].naam; }
+std::string VletSpel::Binnen::Ligplaatsen::naam(int nr) const { return is_eigen(nr) ? b.eigen->p.vlet.naam : (*b.vloot)[nr].naam; }
 
 int VletSpel::Binnen::Ligplaatsen::bij_boot() const {
 	if (!b.te_voet || !kan() || b.helling->bezig()) return -1;
-	double ver = b.loper.zwemt ? INSTAP_ZWEM : INSTAP;
+	const Vector2 ik(b.loper.x, b.loper.z), kijkt(std::sin(b.loper.koers), -std::cos(b.loper.koers));
+	const auto rug = [&](const Vector2& p) { return !b.loper.zwemt && kijkt.dot(p - ik) < 0.0 ? ACHTER_JE : 0.0; };      // er kan aan allebei de kanten een boot liggen
+	double ver = 1e9, best = 1e9;
 	int uit = -1;
-	for (int i = 0; i < AANTAL; i++) {
+	for (int i = 0; i < aantal(); i++) {
 		if (!te_zien(i) || absf(b.loper.y - boot(i).boot.plek.y) > HOOG) continue;
-		const double l = tot(i);
-		if (l < ver) ver = l, uit = i;
+		const double l = tot(i), telt = l + rug(ligt[static_cast<size_t>(i)].p);
+		if (l < (b.loper.zwemt ? INSTAP_ZWEM : INSTAP) && telt < best) best = telt, ver = l, uit = i;
 	}
-	if (uit < 0 || (b.kan_in() && b.tot_boot() < ver) || (b.loods->bij_boot() && b.loods->tot() < ver)) return -1;
+	if (uit < 0 || (b.kan_in() && b.tot_boot() + rug(Vector2(b.vlet.pos.x, b.vlet.pos.z)) < best) || (b.loods->bij_boot() && b.loods->tot() < ver)) return -1;
 	return liever_motor(b.kan_motorboot(), ver, ligt[static_cast<size_t>(uit)].p) ? -1 : uit;
 }
 
@@ -97,10 +100,10 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 			if (t.plek < 0) laat(tweede(), {t.p, t.yaw, t.diep, t.lijnen, t.vast});
 			b.loods->herstel();
 		}
-		const int vloot = nr == EIGEN ? b.eigen->p.vlet.plek : nr;
+		const int vloot = is_eigen(nr) ? b.eigen->p.vlet.plek : nr;
 		b.neem_tuig(vloot);
 		b.gekozen = vloot;
-		b.als_club = nr != EIGEN && b.loods->is_eigen(vloot);
+		b.als_club = plas() && nr != EIGEN && b.loods->is_eigen(vloot);
 	}
 	b.invoer["main_hoist"] = b.invoer["jib_hoist"] = 0.0;
 	b.invoer["rif"] = 0.0;
@@ -154,6 +157,7 @@ double VletSpel::Binnen::Ligplaatsen::vrij_zicht(double afstand) const {
 double VletSpel::schuin_achter(double afstand) const {
 	if (!b->ligplaatsen->kan() || b->aan_stuur >= 0) return 0.0;
 	if (!b->te_voet) return b->ligplaatsen->vrij_zicht(afstand);
+	if (!b->ligplaatsen->plas()) return 0.0;      // daar ligt niets groots achter je
 	const helling::Plek p = b->helling->t.naar_terrein(b->loper.x, b->loper.z);
 	return std::fabs(p.a - 12.0) < 1.5 && p.d > 5.0 && p.d < 37.0 ? 1.35 : 0.0;
 }

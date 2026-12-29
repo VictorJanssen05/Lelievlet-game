@@ -52,7 +52,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	plat = move_toward(plat, dicht && maxf(vlet.main_hoist, vlet.jib_hoist) < 0.05 ? 1.0 : 0.0, dt / STRIJKTIJD);
 	const Vector2 ik = mijn_plek();
 	const boten::Wachtschip* schip = aan_stuur >= 0 ? motorboten[aan_stuur].boot->wachtschip() : nullptr;
-	if (schip && !te_voet && plas.op_route(ik.x)) {      // zijn mast gaat vanzelf plat, de stuurhut doe je zelf
+	if (schip && !te_voet && plas.op_route(ik.x)) {      // zijn mast gaat vanzelf plat, bij een brug en met de stuurhut; de stuurhut doe je zelf
 		double ver = 0.0;
 		const route::Brug* brug = plas.route->bruggen.bij(ik, BRUG_ZEG + 12.0, ver);
 		if (brug && brug->onder < HUT_HOOG && schip->hut < 0.5) meters.brug = "Lage brug, " + meter(brug->onder) + " hoog. Stuurhut omlaag";

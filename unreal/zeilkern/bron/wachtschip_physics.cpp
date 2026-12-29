@@ -156,7 +156,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double ua = scheef_langs ? absf(u) : U;
 	double us = scheef_langs ? u : U;
 	double y_lin = q1 * (yv * ondiep_y * v * ua + yr * ondiep_r * r * lwl * us);
-	double n_lin = q1 * lwl * (nv * ondiep_n * v * us + nr * ondiep_r * r * lwl * ua) + y_lin * x_clr;
+	double n_lin = q1 * lwl * (nv * ondiep_n * v * us + nr * draai_deel * ondiep_r * r * lwl * ua) + y_lin * x_clr;
 	double y_hull = y_lin;
 	double n_hull = n_lin;
 	// Dwarsstroom langs de 3D-gescande stroken (ronde romp + diepe loefbijter voor + achterscheg achter)
@@ -164,7 +164,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	for (Variant st : strips) {
 		double sx = getal(st[0]);
 		double vl = v + r * sx;
-		double f = -0.5 * RHO * getal(st[1]) * (CD_CROSS * getal(st[2]) + CD_FIN * getal(st[3])) * vl * absf(vl) * ondiep_dwars;
+		double f = -0.5 * RHO * getal(st[1]) * (glij_romp * getal(st[2]) + glij_scheg * getal(st[3])) * vl * absf(vl) * ondiep_dwars;
 		y_hull += f;
 		n_hull += f * sx;
 	}
@@ -219,7 +219,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 		double wa = lerpf(getal(ws[1]), getal(ws[2]), hf);
 		double vw_yi = vw_y0 - r * wx;
 		double vwi = std::sqrt(vw_x * vw_x + vw_yi * vw_yi);
-		double dfy = 0.5 * RHO_A * wa * 0.9 * vwi * vw_yi;
+		double dfy = 0.5 * RHO_A * wa * wind_opzij * vwi * vw_yi;
 		y_w += dfy;
 		n_w += dfy * wx;
 	}
