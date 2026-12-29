@@ -122,6 +122,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_startplek" "$spel"
 "$map/test_meerlijnen" "$spel"
 "$map/test_omleiding" "$spel"
+"$map/test_ole" "$spel"
 "$map/test_voordek" "$spel"
 "$map/test_frituur" "$spel"
 [ ! -f "$map/boten_godot.json" ] || "$map/test_boten" "$spel" "$map"
