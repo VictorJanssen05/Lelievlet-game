@@ -1,4 +1,4 @@
-// Jos van Aeolus (buurman.h): hij blijft thuis als je ver weg bent, rent naar je toe als je tussen zijn boten vaart of op zijn steiger loopt, valt nooit in het water en gaat weer naar huis.
+// Jos van Aeolus (buurman.h): hij loopt zijn ronde als je ver weg bent, rent naar je toe als je tussen zijn boten vaart of op zijn steiger loopt, valt nooit in het water en gaat daarna verder met zijn ronde.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -58,13 +58,30 @@ int test_buurman(VletSpel& s) {
 	s.zet_windkracht(1.0);
 
 	begin(2.0, 45.0, 0.0, 1.0);
-	for (int i = 0; i < 60 * 8; i++) tik(niets);
-	const helling::Plek huis = plek();
-	meld(huis.a > 36.0 && huis.a < 39.0 && huis.d < 0.0 && zinnen.empty(), "hij staat thuis en zegt niets als je bij Maasgroep 18 vaart (a, d)", huis.a, huis.d);
-
+	double d0 = 99.0, d1 = -99.0, opzij = 0.0;
+	for (int i = 0; i < 60 * 100; i++) {      // hij loopt zijn ronde
+		if (i % 600 == 0) begin(2.0, 45.0, 0.0, 1.0);
+		tik(niets);
+		d0 = std::fmin(d0, plek().d);
+		d1 = std::fmax(d1, plek().d);
+		opzij = std::fmax(opzij, std::fabs(plek().a - 36.1));
+	}
+	meld(d0 < 10.0 && d1 > 45.0 && opzij < 0.6, "vaar je bij Maasgroep 18, dan loopt hij heen en weer over zijn steiger (d van, tot)", d0, d1);
+	meld(hard < 1.5, "en hij rent dan niet (m/s)", hard);
 	begin(23.3, 3.1, -1.0, 0.0);
 	for (int i = 0; i < 60 * 4; i++) tik(niets);
-	meld(helling::afstand(plek(), huis) < 0.1 && zinnen.empty(), "ook niet op de ligplaats van de Baldur", plek().a, plek().d);
+	meld(hard < 1.5, "ook niet als je op de ligplaats van de Baldur ligt (m/s)", hard);
+
+	// je vaart recht op zijn haven af: hij moet er eerder zijn dan jij
+	begin(2.0, 40.0, 1.0, 0.0);
+	double er_t = -1.0, haven_t = -1.0;
+	for (int i = 0; i < 60 * 40 && haven_t < 0.0; i++) {
+		tik(niets);
+		if (er_t < 0.0 && hard > 3.0) er_t = i / 60.0;
+		if (jij().a > 24.0) haven_t = i / 60.0;
+	}
+	meld(er_t >= 0.0 && haven_t > er_t + 3.0, "hij begint te rennen voor je in zijn haven bent (s, s)", er_t, haven_t);
+	meld(helling::afstand(plek(), jij()) < 13.0, "en staat dan al klaar (m)", helling::afstand(plek(), jij()), plek().d);
 
 	// een boot in elke hoek van zijn haven
 	for (const helling::Plek& q : {helling::Plek{36.0, 57.0}, {40.5, 21.0}, {27.0, 48.0}, {57.0, 50.0}, {71.0, 24.0}, {52.0, 12.0}}) {
@@ -88,7 +105,9 @@ int test_buurman(VletSpel& s) {
 	// en weer weg: hij loopt terug
 	begin(2.0, 45.0, 0.0, 1.0);
 	for (int i = 0; i < 60 * 75; i++) tik(niets);
-	meld(helling::afstand(plek(), huis) < 0.1, "daarna loopt hij weer naar huis (a, d)", plek().a, plek().d);
+	was.er = false, hard = 0.0;
+	for (int i = 0; i < 60 * 20; i++) tik(niets);
+	meld(hard > 0.5 && hard < 1.5 && std::fabs(plek().a - 36.1) < 0.6, "daarna loopt hij zijn ronde weer (m/s, a)", hard, plek().a);
 
 	// te voet op zijn steiger
 	begin(38.9, 21.0, 0.0, 1.0);
@@ -121,7 +140,7 @@ int test_buurman(VletSpel& s) {
 
 	meld(laagst > 0.0 && hoogst < 0.8, "hij blijft op de steiger en de kade (laagst, hoogst, m)", laagst, hoogst);
 	meld(stap < 0.12 && draai < 0.12 && wilstap < 0.35, "hij springt en tolt niet (m, rad per beeld)", stap, draai);
-	meld(hard > 5.0 && hard < 6.4, "hij rent echt (m/s, grootste stap van zijn stootwil)", hard, wilstap);
+	meld(hard > 5.5 && hard < 6.4, "hij rent echt (m/s, grootste stap van zijn stootwil)", hard, wilstap);
 	for (const std::string& z : zinnen) std::printf("       %s\n", z.c_str());
 	s.zet_windkracht(4.0);
 	return mis;

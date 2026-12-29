@@ -37,6 +37,7 @@ struct Lichaam {
 	Massa massa;                         // allemaal 0: hij staat vast
 	double lijnen = 0.0;                 // N die zijn landvasten houden; pas bij een hardere duw schuift hij op
 	double zacht = 0.0;                  // m die hij in een muur mag drukken, omdat zijn eigen berekening daar al terugduwt
+	double stroef = 0.0;                 // wrijving van zijn stootrand tegen een andere boot, 0 = die van nat hout
 	std::vector<Muur> muren;             // steigers, palen en kades in de buurt
 
 	// wat er door het botsen verandert
