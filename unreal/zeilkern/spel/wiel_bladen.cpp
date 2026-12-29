@@ -93,7 +93,7 @@ void slepen(const Meters& m, WielBlad& b) {
 	if (!m.gesleept.empty()) return b.knoppen.push_back(knop("sleep_los", "Lijn losgooien", tik(&Invoer::slepen), "van de " + m.gesleept, true));
 	if (sleept) b.knoppen.push_back(knop("sleep_los", "Sleep losgooien", tik(m.haak_wie.empty() && m.hang_wie.empty() ? &Invoer::slepen : &Invoer::vastmaken), m.sleep_wie, true));
 	if (!m.hang_wie.empty()) return b.knoppen.push_back(knop("sleep_vast", "Laat je slepen", tik(&Invoer::slepen), "achter de " + m.hang_wie));
-	if (!m.haak_wie.empty() || (!sleept && !m.samen)) b.knoppen.push_back(knop("sleep_vast", sleept ? "Nog een boot erbij" : "Boot slepen", tik(&Invoer::slepen), m.haak_wie.empty() ? "vaar voor of achter een boot" : m.haak_wie));
+	if (!m.haak_wie.empty() || !sleept) b.knoppen.push_back(knop("sleep_vast", sleept ? "Nog een boot erbij" : "Boot slepen", tik(&Invoer::slepen), m.haak_wie.empty() ? "vaar voor of achter een boot" : m.haak_wie));
 }
 
 /// Wie er meevaart: elke druk een scout erbij, en na vol weer alleen jij.

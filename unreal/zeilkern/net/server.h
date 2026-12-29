@@ -113,6 +113,16 @@ private:
 	void keur_bootnamen();
 	void meld_bootnaam(const Speler& wie, int id);
 	void rond();                                               // iedereens stand
+	// server_boten.cpp
+	void geef(int nr, int id);
+	void lijn_los(int nr);
+	void zet_thuis(int nr);
+	void neem_motor(Speler& s, const Wens& w);
+	void van_boord(Vaartuig& v);
+	void zonder(int id);
+	void doe_lijn(Speler& s, const Wens& w);
+	void ligt_stil(int id, int nr);
+	void in_gebruik(int boot);
 	// server_spullen.cpp
 	void neem_kar(int id, const Wens& w);
 	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats
