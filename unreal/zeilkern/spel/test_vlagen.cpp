@@ -33,6 +33,28 @@ static bool loopt_door(const std::string& spel) {
 	return ok;
 }
 
+/// Harder dan windkracht 6 gaat niet, en bij harde wind zijn de golven iets hoger dan de groeiformule zegt.
+static bool harde_wind(const std::string& spel) {
+	VletSpel s;
+	s.laad([&](const char* naam) { return lees_los(spel, naam); });
+	const auto hoog = [&](double bft) {
+		s.zet_windkracht(bft);
+		s.verder(1.0 / 60.0, Invoer());
+		const std::vector<float>& v = s.golven(0.0, 0.0).veld;
+		float h = 0.0f;
+		for (size_t k = 0; k < v.size(); k += 4) h = std::fmax(h, v[k]);
+		return static_cast<double>(h);
+	};
+	const double vier = hoog(4.0), vijf = hoog(5.0), zes = hoog(6.0), acht = hoog(8.0), hoogste = s.meters().windkracht;
+	Invoer in;
+	in.windkracht = 1;
+	s.verder(1.0 / 60.0, in);
+	s.verder(1.0 / 60.0, Invoer());
+	const bool ok = vier > 0.10 && vijf > 1.3 * vier && zes > 1.3 * vijf && zes < 0.30 && acht == zes && hoogste == 6.0 && s.meters().windkracht == 6.0;
+	std::printf("%s golven bij windkracht 4, 5 en 6: %.3f, %.3f en %.3f m; harder dan %.0f gaat niet\n", ok ? "[GOED]" : "[FOUT]", vier, vijf, zes, hoogste);
+	return ok;
+}
+
 int test_vlagen(VletSpel& s, const std::string& spel) {
 	const auto toen = std::chrono::steady_clock::now();
 	const int was = s.golven(0.0, 0.0).versie;
@@ -53,5 +75,5 @@ int test_vlagen(VletSpel& s, const std::string& spel) {
 	}
 	const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 161 && erg < 1e-6;
 	std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld, verschil met de vlaag op de boot %.0e\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms, erg);
-	return (ok ? 0 : 1) + (loopt_door(spel) ? 0 : 1);
+	return (ok ? 0 : 1) + (loopt_door(spel) ? 0 : 1) + (harde_wind(spel) ? 0 : 1);
 }

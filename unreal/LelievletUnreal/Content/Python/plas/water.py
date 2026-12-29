@@ -62,21 +62,20 @@ float2 hstp = veld.xy;
 float r = saturate((hstp.y - Tp.x) / max(Tp.y - Tp.x, 0.0001)) * 31.0;
 int r0 = min(int(r), 30);
 float rf = r - float(r0);
-float amp[16];
-for (int b = 0; b < 4; b++) {
-  float4 t = lerp(Tabel.Load(int3(b, r0, 0)), Tabel.Load(int3(b, r0 + 1, 0)), rf) * hstp.x;
-  amp[b * 4] = t.x; amp[b * 4 + 1] = t.y; amp[b * 4 + 2] = t.z; amp[b * 4 + 3] = t.w;
-}
 float4 rest = lerp(Tabel.Load(int3(4, r0, 0)), Tabel.Load(int3(4, r0 + 1, 0)), rf);
 float lam = min(1.0, 0.95 / max(hstp.x * rest.x, 0.0001));
 float3 d = float3(p.x - stil.x, p.y + lam * hstp.x * hstp.x * rest.y, p.z - stil.z);
 float2 h = float2(0.0, 0.0);
 float xx = 1.0, zz = 1.0, xz = 0.0;
+float4 t = float4(0.0, 0.0, 0.0, 0.0);      // hoogte van vier keer drie golven tegelijk; geen lijst met een wisselend nummer, dat is traag op een videokaart
 for (int i = 0; i < 48; i++) {
+  if (i % 12 == 0) t = lerp(Tabel.Load(int3(i / 12, r0, 0)), Tabel.Load(int3(i / 12, r0 + 1, 0)), rf) * hstp.x;
   float4 g = Golven.Load(int3(i, 0, 0));
   if (ver * g.w > 163.36) break;
+  int q4 = (i / 3) % 4;
+  float a = (q4 == 0 ? t.x : q4 == 1 ? t.y : q4 == 2 ? t.z : t.w) * (1.0 - smoothstep(62.8, 163.36, ver * g.w));
+  if (a <= 0.0) continue;
   float2 u = lam * Golven.Load(int3(i, 1, 0)).xy;
-  float a = amp[i / 3] * (1.0 - smoothstep(62.8, 163.36, ver * g.w));
   float ph = dot(g.xy, p.xz) + g.z;
   float s = a * sin(ph), c = a * cos(ph);
   d += float3(-u.x * s, c, -u.y * s);
@@ -119,18 +118,16 @@ if (ver < 430.0) {      // verder weg is ook de langste rimpel (3 m) te klein om
 // en even snel; de rand is rafelig en ligt in slierten met de wind mee
 """ + VLAAG + """float vlaag = smoothstep(0.84, 1.30, kracht + 0.16 * (0.6 * ruis.v(langs * float2(0.035, 0.11)) + 0.4 * ruis.v(langs * float2(0.12, 0.33) + 5.0) - 0.5));
 vlek *= smoothstep(0.3, 0.9, kracht) * (1.0 + 0.9 * vlaag);
-// de kleinste rimpels, met hun rug dwars op de wind: zonder is water van dichtbij net gesmolten glas. In een vlaag zijn ze hoger, dus
-// daar is het water ruw; in de luwte vallen ze weg (vlek)
+// kleine rimpels, met hun rug dwars op de wind, vooral in een vlaag: daar is het water ruw. Daarbuiten blijven ze laag, anders krassen ze de
+// ronde golven kapot en spiegelt het water niet meer (zo was het in versie 52 tot 60, en dat vond Victor lelijk)
 // ze lopen zelf langzaam met de wind mee; de vlaag gaat er veel sneller overheen
 float2 dwarsop = float2(-wind.y, wind.x), rug = float2(dot(wp, wind), dot(wp, dwarsop));
 float2 k1 = (rug - float2(0.55 * T, 0.0)) * float2(2.6, 0.9), k2 = (rug - float2(0.40 * T, 0.0)) * float2(6.1, 2.3) + 13.0;
-float2 k3 = (rug - float2(0.28 * T, 0.0)) * float2(15.0, 7.0) + 29.0, stap = float2(0.35, 0.0);
-float3 weg = 1.0 - smoothstep(float3(60.0, 25.0, 10.0), float3(220.0, 90.0, 32.0), float3(ver, ver, ver));
+float2 stap = float2(0.35, 0.0), weg = float2(1.0 - smoothstep(60.0, 220.0, ver), 1.0 - smoothstep(25.0, 90.0, ver));
 float2 kopje = float2(0.0, 0.0);
 if (weg.x > 0.0) kopje.x = (ruis.v(k1 + stap) - ruis.v(k1 - stap)) * weg.x;
 if (weg.y > 0.0) kopje += weg.y * float2(ruis.v(k2 + stap) - ruis.v(k2 - stap), 0.5 * (ruis.v(k2 + stap.yx) - ruis.v(k2 - stap.yx)));
-if (weg.z > 0.0) kopje += weg.z * float2(ruis.v(k3 + stap) - ruis.v(k3 - stap), 0.6 * (ruis.v(k3 + stap.yx) - ruis.v(k3 - stap.yx)));
-fijn += (wind * kopje.x + dwarsop * kopje.y) * (6.0 + 4.0 * vlaag);
+fijn += (wind * kopje.x + dwarsop * kopje.y) * (1.3 + 3.2 * vlaag);
 n = normalize(n - float3(bult.x, 0.0, bult.y) - float3(fijn.x, 0.0, fijn.y) * 0.05 * vlek * Plek.z * (1.0 - 0.85 * max(e.w, sw.g)));
 // wit: toppen die omslaan, met een rafelige rand langs de top, en de boeggolf waar hij te steil wordt (shaders/water.gdshader)
 float dichtbij = 1.0 - smoothstep(150.0, 400.0, ver);
@@ -244,9 +241,9 @@ def water(assen):
     schuim = kanaal(400, a=True)
     vast(hlsl(m, masker, boot, unreal.CustomMaterialOutputType.CMOT_FLOAT1, 600), "", MP.MP_OPACITY_MASK)
     vast(hlsl(m, kleur_code(plek_code(assen), RUIS), schroef, float3, 700), "", MP.MP_BASE_COLOR)      # van het schuim
-    # wind maakt ook rimpeltjes die te klein zijn om te tekenen; zonder die spiegelt een wolk in harde vlekken met een rand
+    # wind maakt ook rimpeltjes die te klein zijn om te tekenen; bij 0.05 spiegelt een wolk in harde vlekken met een rand, bij 0.22 wordt het water dof
     ruw = knoop(m, unreal.MaterialExpressionLinearInterpolate, -200, 800, const_b=0.7)
-    mel.connect_material_expressions(knoop(m, unreal.MaterialExpressionScalarParameter, -400, 800, parameter_name="Waterruw", default_value=0.22), "", ruw, "A")
+    mel.connect_material_expressions(knoop(m, unreal.MaterialExpressionScalarParameter, -400, 800, parameter_name="Waterruw", default_value=0.09), "", ruw, "A")
     mel.connect_material_expressions(schuim, "", ruw, "Alpha")
     vast(ruw, "", MP.MP_ROUGHNESS)
     vast(getal(m, 0.255, 900), "", MP.MP_SPECULAR)
@@ -256,10 +253,10 @@ def water(assen):
     uit = knoop(m, unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0, 1100)
     pinnen = [str(q) for q in mel.get_material_expression_input_names(uit)]
     zeg("water-ingangen: %s" % pinnen)
-    # plaswater slikt vooral blauw en rood licht en is daardoor groen; slikt het blauw het minst, dan is het water in de schaduw zwembadblauw
+    # donker blauwgroen. Slikt het water meer blauw of strooit het meer licht terug, dan wordt het bruingroen en melkachtig (versie 56 tot 60)
     # fase 0.7: zonlicht gaat vooral rechtdoor, zodat water in de zon niet veel groener is dan in de schaduw
-    grond = drie("Waterkleur", (0.031, 0.044, 0.050), 1950)
-    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.70, 1200),
+    grond = drie("Waterkleur", (0.013, 0.031, 0.032), 1950)
+    waarden = {"scatter": hlsl(m, bellen_code(plek_code(assen)), schroef + [("Waterkleur", grond, "")], float3, 1100), "absor": kleur(m, 0.62, 0.42, 0.42, 1200),
                "phase": knoop(m, unreal.MaterialExpressionScalarParameter, -200, 1300, parameter_name="Waterfase", default_value=0.7)}
     for pin in pinnen:
         for begin, k in waarden.items():

@@ -152,7 +152,7 @@ public:
 	int boot_nr() const;
 	bool schouw() const;
 	std::string model(Deel d) const;            // naam van het model, leeg als deze boot dat deel niet heeft
-	void zet_windkracht(double bft);            // Beaufort, 0 tot 8
+	void zet_windkracht(double bft);            // Beaufort, 0 tot HARDSTE_WIND
 	void giet(double kg);                       // zoveel water in de boot, voor tests en foto's
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
 	void verder(double dt, const Invoer& in);

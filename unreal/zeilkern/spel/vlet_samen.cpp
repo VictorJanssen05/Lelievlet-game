@@ -96,7 +96,7 @@ void VletSpel::Binnen::Samen::weg(const std::string& zin) {
 void VletSpel::Binnen::Samen::neem_wind() {
 	wind_gezien = klant.wind_versie;
 	const net::Wind& w = klant.welkom.wind;
-	b.windkracht = clampf(w.bft, 0.0, 8.0);
+	b.windkracht = clampf(w.bft, 0.0, net::HARDSTE_WIND);
 	b.env.wind_base_from = b.env.wind_from = deg_to_rad(w.van);
 	b.zet_wind();
 }
@@ -252,7 +252,7 @@ void VletSpel::Binnen::Samen::na(double dt) {
 
 void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
 	if (!beheerder()) melding = "De wind kiest wie het spel opende";
-	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, 8.0), van, 0});
+	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, net::HARDSTE_WIND), van, 0});
 }
 
 // ---- VletSpel naar buiten toe ----

@@ -107,6 +107,8 @@ struct Hallo {
 	int boot = 0;
 };
 
+constexpr double HARDSTE_WIND = 6.0;      // Beaufort: harder waait het nergens in het spel
+
 struct Wind {
 	double bft = 4.0, van = 225.0;      // graden, kompas
 };

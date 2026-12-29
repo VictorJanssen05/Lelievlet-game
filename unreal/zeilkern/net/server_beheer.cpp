@@ -15,7 +15,7 @@ void Server::nieuwe_baas() {
 }
 
 void Server::zet_wind(const Wind& w) {
-	inst.wind = {std::clamp(w.bft, 0.0, 8.0), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
+	inst.wind = {std::clamp(w.bft, 0.0, HARDSTE_WIND), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
 	allen(pak_wind(inst.wind));
 }
 

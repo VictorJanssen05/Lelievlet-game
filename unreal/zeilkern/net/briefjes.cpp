@@ -93,7 +93,7 @@ bool lees_open(const std::string& t, Instellingen& i) {
 	i.naam = schoon(d[3], 40);
 	i.gebied = std::clamp(getal(d[4]), 0, 15);
 	i.race = d[5] == "1";
-	i.wind = {std::clamp(komma(d[6]), 0.0, 8.0), std::clamp(komma(d[7]), 0.0, 360.0)};
+	i.wind = {std::clamp(komma(d[6]), 0.0, HARDSTE_WIND), std::clamp(komma(d[7]), 0.0, 360.0)};
 	i.keus.soort = getal(d[8]);
 	i.keus.aftellen = std::clamp(getal(d[9]), 10, 600);
 	i.keus.zelf_start = d[10] == "1";

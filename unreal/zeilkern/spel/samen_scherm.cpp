@@ -235,7 +235,7 @@ void SamenScherm::doe(int id) {
 			break;
 		case OPNIEUW: spel.klant.wens({net::Wens::RACE_OPNIEUW, 0, 0.0, 0.0, 0}); break;
 		case WIND_MIN: spel.kies_wind(std::max(1.0, w.bft - 1.0), w.van); break;
-		case WIND_PLUS: spel.kies_wind(std::min(6.0, w.bft + 1.0), w.van); break;
+		case WIND_PLUS: spel.kies_wind(std::min(net::HARDSTE_WIND, w.bft + 1.0), w.van); break;
 		case WIND_OM: spel.kies_wind(w.bft, std::fmod(std::round(w.van / 45.0) * 45.0 + 45.0, 360.0)); break;
 		default: break;
 	}
