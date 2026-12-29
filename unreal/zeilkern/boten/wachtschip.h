@@ -1,6 +1,7 @@
 // Wachtschip Avontuur om zelf te varen (scripts/gameplay/wachtschip_mode.gd): hendel, stuurwiel, landvasten, de stuurhut die omlaag kan
 // voor lage bruggen, en de meters in de stuurhut. De natuurkunde staat in bron/wachtschip_physics.cpp.
 #pragma once
+#include "anker.h"
 #include "motorboot.h"
 #include "trossen.h"
 #include "vaarwater.h"
@@ -20,6 +21,8 @@ public:
 	Massa massa() const override;
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.rpm; }
+	double roer_vol() const override { return boot.roer_max; }
+	double neutraal() const override { return WachtschipPhysics::NEUTRAL; }
 	int64_t botsingen() const override { return boot.impact_count; }
 	double klap(double) const override { return boot.last_impact; }      // recht op de muur; zacht erlangs schuiven is geen botsing
 	Wachtschip* wachtschip() override { return this; }
@@ -38,6 +41,7 @@ public:
 	std::vector<Vector2> romprand() const;   // punten langs de rand van de romp, op de kaart
 
 	Trossen trossen;
+	Anker anker;
 	double hut = 0.0;                        // 0 = stuurhut omhoog, 1 = omlaag
 	Vaarwater water;                         // diepte en breedte van het vaarwater waar hij nu ligt
 	double olie = 0.0, temperatuur = 14.0, ampere = 0.0;      // bar, graden en A op de meters
@@ -50,12 +54,13 @@ protected:
 	void til(double hoogte) override { boot.pos.y += hoogte; }
 	void waarden(Stand& s) const override;
 	bool gas_gooit_los() const override { return false; }
+	bool voor_anker() const override { return anker.uit(); }
 
 private:
 	WachtschipPhysics boot;
 	Variant lijn_maten;
 	Vector3 thuis;
-	double thuis_yaw = 0.0, hut_doel = 0.0, laadtijd = 0.0;
+	double thuis_yaw = 0.0, hut_doel = 0.0, laadtijd = 0.0, onder_boeg = 1.3;      // onder_boeg: m water waar hij het laatst voer; aan zijn steiger 1,3
 	void meters();
 };
 

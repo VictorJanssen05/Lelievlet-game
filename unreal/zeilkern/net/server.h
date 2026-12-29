@@ -127,6 +127,7 @@ private:
 	void zonder(int id);
 	void doe_lijn(Speler& s, const Wens& w);
 	void ligt_stil(int id, int nr);
+	void bij_anker(int id, int nr);
 	void in_gebruik(int boot);
 	// server_spullen.cpp
 	void neem_kar(int id, const Wens& w);

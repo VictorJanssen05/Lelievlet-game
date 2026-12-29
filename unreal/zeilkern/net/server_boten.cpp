@@ -70,11 +70,11 @@ void Server::neem_motor(Speler& s, const Wens& w) {
 	allen(pak_vaartuigen(vaartuigen));
 }
 
-/// Niemand meer aan het stuur. Hangt hij aan een lijn, dan rekent de sleper hem verder uit.
+/// Niemand meer aan het stuur. Hangt hij aan een lijn, dan rekent de sleper hem verder uit; ligt hij voor anker, dan blijft wie uitstapte dat doen.
 void Server::van_boord(Vaartuig& v) {
 	v.schipper = 0;
 	if (const int voor = baas(v.achter); voor != 0) geef(static_cast<int>(&v - vaartuigen.data()), voor);
-	else v.rekent = 0;      // wat er leeg achter hangt houdt hij bij tot het stilligt
+	else if (v.achter >= 0 || v.staat.anker.fase == 0) v.rekent = 0;      // wat er leeg achter hangt houdt hij bij tot het stilligt
 }
 
 void Server::laat_motor(int id, bool thuis) {
@@ -97,6 +97,7 @@ void Server::zonder(int id) {
 		if (v.schipper != id && v.rekent != id) continue;
 		if (v.schipper == id) v.schipper = 0;
 		v.rekent = 0;
+		if (v.staat.anker.fase != 0) for (const Speler& p : spelers) if (p.id != id) v.rekent = p.id;      // voor anker: een ander let op hem
 	}
 	for (int i = 0; i < BOTEN; i++) if (vaartuigen[static_cast<size_t>(i)].rekent != 0) geef(i, vaartuigen[static_cast<size_t>(i)].rekent);
 	allen(pak_vaartuigen(vaartuigen));
@@ -135,6 +136,15 @@ void Server::ligt_stil(int id, int nr) {
 	if (nr >= BOTEN) return;
 	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
 	if (v.rekent == id && v.schipper == 0 && v.achter < 0) v.rekent = 0;
+	allen(pak_vaartuigen(vaartuigen));
+}
+
+/// Iemand op het voordek bedient de ankerlier. Rekent een ander het schip uit, dan hoort die het; is het van niemand, dan doet hij dat voortaan zelf.
+void Server::bij_anker(int id, int nr) {
+	if (nr >= MOTORBOTEN || inst.race) return;
+	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
+	if (v.rekent != 0 && v.rekent != id) return lijn.stuur(verbinding_van[v.rekent], pak_anker(id, nr), true);
+	if (v.rekent == 0) geef(nr, id);
 	allen(pak_vaartuigen(vaartuigen));
 }
 

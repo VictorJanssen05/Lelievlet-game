@@ -226,8 +226,26 @@ int test_motorvaart(VletSpel& s) {
 		for (const int k : {0, 1}) {
 			Invoer in;
 			in.roer = k == 0 ? -1.0 : 1.0;
-			for (int i = 0; i < 60 * 8; i++) tik(in);
+			for (int i = 0; i < 60 * 14; i++) tik(in);      // het roer van de Avontuur gaat langzaam
 			kant[k] = s.meters().motor_roer;
+		}
+		const auto bolletje = [&] {
+			for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) if (d.soort == MeterDing::VAK && d.kleur == kleur::WIT && d.punten[2] == 18.0f && d.punten[3] == 18.0f) return true;
+			return false;
+		};
+		const bool stil = bolletje();
+		Invoer vol, terug;
+		vol.gas = 1.0;
+		terug.motortrim = -1.0;      // bij de boten met een vaste hendel: in neutraal
+		for (int i = 0; i < 60 * 3; i++) tik(vol);
+		const bool met_gas = bolletje();
+		for (int i = 0; i < 60 * 3; i++) tik(terug);
+		meld(stil && !met_gas && bolletje(), ("wit bolletje bij neutraal, " + s.meters().motorboot).c_str(), stil, met_gas);
+		if (s.meters().motor_soort == "avontuur") {      // van vol stuurboord een paar tellen terug: het roer gaat tot 70 graden, dus de meter moet meteen meelopen
+			Invoer half;
+			half.roer = -1.0;
+			for (int i = 0; i < 60 * 3; i++) tik(half);
+			meld(s.meters().motor_roer > 0.2 && s.meters().motor_roer < 0.8, "de meter loopt tot het echte eind van het roer", s.meters().motor_roer, 0.0);
 		}
 		bool er = false;
 		for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) er = er || d.tekst == "Roer";

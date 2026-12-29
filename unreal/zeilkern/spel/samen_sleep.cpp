@@ -107,7 +107,7 @@ void VletSpel::Binnen::Samen::meld_stil() {
 		const net::Vaartuig& v = klant.vaartuigen[static_cast<size_t>(slot)];
 		if (v.rekent != klant.welkom.id || v.schipper != 0 || v.achter >= 0 || slot == mijn_motor || gevraagd.count(slot) > 0 || b.slepen->achter_wie(id_van(slot)) >= 0) continue;
 		if (std::any_of(klant.vaartuigen.begin(), klant.vaartuigen.end(), [&](const net::Vaartuig& w) { return w.achter == slot; })) continue;      // er hangt nog iets achter
-		const bool stil = slot >= net::MOTORBOTEN ? !b.slepen->drijft(slot - net::MOTORBOTEN) : slot >= static_cast<int>(b.motorboten.size()) || (!b.motorboten[slot].volgt && b.motorboten[slot].boot->vast);
+		const bool stil = slot >= net::MOTORBOTEN ? !b.slepen->drijft(slot - net::MOTORBOTEN) : slot >= static_cast<int>(b.motorboten.size()) || (!b.motorboten[slot].volgt && b.motorboten[slot].boot->vast && !(b.motorboten[slot].wacht() && b.motorboten[slot].wacht()->anker.uit()));
 		if (!stil || stil_gemeld[slot] == klant.vaartuigen_versie) continue;
 		stil_gemeld[slot] = klant.vaartuigen_versie;
 		klant.wens({net::Wens::LIGT, slot, 0.0, 0.0, 0});

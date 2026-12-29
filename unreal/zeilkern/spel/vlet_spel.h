@@ -62,7 +62,7 @@ struct Invoer {
 	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0, motortrim_naar = -1.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; motortrim_naar: de RIB meteen op deze stand, 0..1, -1 = laten staan
-	int landvast = 0; bool stuurhut = false, afduwen = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog; afduwen: in een motorboot, zolang je hem vasthoudt
+	int landvast = 0, anker = 0; bool stuurhut = false, afduwen = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog; anker: 1 laten zakken of ophalen, 2 meer ketting; afduwen: in een motorboot, zolang je hem vasthoudt
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
@@ -109,11 +109,11 @@ struct Meters {      // voor het scherm
 	bool turbo = false;          // de RIB met 100 pk
 	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
 	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
-	double motor_roer = 0.0;     // -1 vol bakboord .. 1 vol stuurboord: waar het roer of de motor van je motorboot echt staat
+	bool neutraal = false; double motor_roer = 0.0;     // -1 vol bakboord .. 1 vol stuurboord: waar het roer of de motor van je motorboot echt staat; neutraal: de schroef staat uit
 	std::string landvasten;      // welke er vastzitten: "koplijn, voorspring"
 	bool landvast_vast[4] = {};
 	std::string bolder, tros, tros_anders;      // wat je bij deze bolder kunt doen: "koplijn losgooien"; met een tros op het dek: wat vastmaken doet, en gebruiken; leeg = geen
-	bool stuurhut_laag = false;
+	bool stuurhut_laag = false, krabt = false, ketting_op = false; int anker = 0; double ketting = 0.0; std::string lier;      // anker: boten::Anker::Fase, met zoveel m ketting buiten; op: meer is er niet; lier: wat je op het voordek met het anker kunt doen
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
 	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie, mee_wie; bool kan_mee = false;      // mee_wie: wat er in je zeilboot aan een lijn kan, en kan_mee: vastmaken doet dat nu; gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet

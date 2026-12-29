@@ -120,6 +120,8 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	std::map<int, LijnVraag> lijn_open;    // nummer in Slepen: wat wij net vroegen, en tot wanneer we op antwoord wachten
 	void vraag_lijn(int id, int voor, bool achterkant);      // voor -1: los
 	void volg_lijnen();
+	void bij_lier(int nr);                 // vlet_anker.cpp: iemand op het voordek drukt op de knop van de ankerlier
+	void volg_ankers();
 	void meld_stil();
 	void mijn_sleep(net::Staat& s) const;
 	/// Zo hard trekt de lijn aan een boot die ik vaar; dat rekent uit wie de boot ervoor vaart.
@@ -188,5 +190,7 @@ private:
 
 /// Een motorboot die van niemand is, of die iemand anders vaart.
 net::MotorStaat motor_staat(const boten::Motorboot& m);
+/// Het anker van een Avontuur zoals een ander hem uitrekent; bij andere boten gebeurt er niets.
+void neem_anker(boten::Wachtschip* w, const net::AnkerStaat& a);
 
 }  // namespace vletspel

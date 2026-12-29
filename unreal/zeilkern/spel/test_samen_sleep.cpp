@@ -5,7 +5,6 @@
 using namespace velen;
 
 namespace {
-constexpr int BALDUR = 1;
 constexpr double GRADEN = 57.29577951308232;
 bool slecht = false;
 
