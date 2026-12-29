@@ -997,6 +997,107 @@
 					],
 					"draai": [],
 					"weg": "want_weg"
+				},
+				{
+					"deel": "anker",
+					"ouder": "romp",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"schuif": [
+						{
+							"langs": [
+								0.0,
+								-1.0,
+								0.0
+							],
+							"wat": "anker"
+						}
+					],
+					"weg": "anker_weg"
+				},
+				{
+					"deel": "lier_ketting",
+					"ouder": "romp",
+					"plek": [
+						11.12,
+						1.68,
+						-0.32
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								1.0
+							],
+							"maal": -1.0,
+							"wat": "lier"
+						}
+					]
+				},
+				{
+					"deel": "lier_onder",
+					"ouder": "romp",
+					"plek": [
+						10.86,
+						1.8,
+						-0.475
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								1.0
+							],
+							"maal": 1.0,
+							"wat": "lier"
+						}
+					]
+				},
+				{
+					"deel": "lier_boven",
+					"ouder": "romp",
+					"plek": [
+						11.02,
+						2.02,
+						-0.475
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								1.0
+							],
+							"maal": -1.7,
+							"wat": "lier"
+						}
+					]
+				},
+				{
+					"deel": "lier_hand",
+					"ouder": "romp",
+					"plek": [
+						10.86,
+						2.06,
+						-0.06
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								1.0
+							],
+							"maal": 0.35,
+							"wat": "lier"
+						}
+					]
 				}
 			],
 			"kijk": 26.0,

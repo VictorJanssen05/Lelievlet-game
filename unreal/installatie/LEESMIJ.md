@@ -44,7 +44,10 @@ het spel start, geluid heeft, je keuzes onthoudt en van dichtbij klussen goed to
 
 De starter kijkt in de release `unreal` van deze repo. Dat moet een voorlopige release zijn, anders denkt het Godot-spel dat dit zijn nieuwe versie is:
 
+    powershell -NoProfile -ExecutionPolicy Bypass -File unreal\installatie\windows\server_pakken.ps1 C:\pad\naar\doelmap\installatie 11.1
     unreal\installatie\windows\uitbrengen.bat C:\pad\naar\doelmap\installatie 11.1
+
+De eerste regel bouwt de server van Clubhuis, vanaf dezelfde commit als het spel. De server haalt dat pakket zelf op zodra `server-versie.txt` online staat; `uitbrengen.bat` zet dat als allerlaatste neer. Zet er dus nooit een proefversie.
 
 `versie.txt` gaat altijd als laatste. Laat de vorige `gegevens` en `lijst` staan tot iedereen klaar kan zijn met downloaden. Een bestand mag bij GitHub niet groter zijn dan 2 GB; `pakken` knipt de gegevens daarom in delen (`gegevens-11.1.bin`, `gegevens-11.1.bin.1`, ...). De tekst van de downloadpagina staat in `mee/downloadpagina.md`.
 Modellen van Fab zitten dan alleen ingepakt in het spel, niet los in de repo.

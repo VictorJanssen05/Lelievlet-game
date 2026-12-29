@@ -113,6 +113,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `sluisgast.h`, `sluisgast.cpp`: de vlet die met je mee de sluis in gaat; `test_sluisgast.cpp`
 - `test_sluisram.cpp`: met vol gas tegen dichte sluisdeuren en kades, geen boot komt erdoor
 - `sluisschipper.h`, `sluisschipper.cpp`: de rustige schipper die de Avontuur door de sluis vaart, voor de test en voor -avontuursluisfoto
+- `vlet_anker.cpp`: het anker van de Avontuur in het spel; `test_ankeren.cpp` en `test_samen_anker.cpp` (samen zeilen) proberen het uit
 - `test_avontuursluis.cpp`: een rustige schipper vaart de Avontuur door het Kralingseverlaat, heen en terug, en met harde wind eruit
 - `sluisramen.cpp`: welke ramen bij het Kralingseverlaat 's avonds verlicht zijn; maten uit `gereedschap/sluis/huis.py`
 - `sluiswacht.h`, `sluiswacht.cpp`: de sluiswachter bij elke sluis; `test_sluis.cpp` kijkt of hij bij de deuren staat
@@ -172,7 +173,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `botsing.h`, `botsing.cpp`: botsen met stoten en gewichten, los van het spel; `test_botsing.cpp`
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
-- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten
+- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten; `anker.h`, `anker.cpp`: haar anker aan de ketting, met `test_anker.cpp`
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
 - `volgboot.h`: een motorboot die een andere speler vaart
 - `test_vaargedrag.cpp`: proefvaarten met de Avontuur (topsnelheid, uitlopen, stoppen, draaien, wind, ondiep water)
@@ -198,7 +199,7 @@ Een programma op zich, zonder Unreal; Unreal bouwt deze map niet. Gebruikt `net/
 - `server_main.cpp`, `keuzes.h`, `keuzes.cpp` (server.txt)
 - `beheer_daden.h`, `beheer_daden.cpp`, `beheer_stand.cpp`, `beheer_lezen.h` (velden uit een opdracht), `beheer_web.h`, `beheer_web.cpp`
 - `pagina/`: de webpagina zelf (html, js, css)
-- `server.sh` (bouwen, ook voor Windows), `test.sh`, `test_beheer.cpp` (met `kijken` erachter blijft hij staan voor een browser)
+- `server.sh` (bouwen, ook voor Windows), `test.sh`, `test_beheer.cpp` (met `kijken` erachter blijft hij staan voor een browser), `test_verbind.cpp` (proef tegen een server die al draait, niet in `test.sh`)
 - `derden/`: cpp-httplib en JSON for Modern C++, niet zelf geschreven en niet wijzigen
 
 ## De botenhelling en de botenloods: `zeilkern/helling/`
@@ -418,5 +419,5 @@ Het terrein van de zeilschool en het tonnendepot ernaast, naar de luchtfoto's va
 - `starter/test_bijwerken.cpp`, `test.sh`: test zonder Windows
 - `test_gegevens.sh` met `zet_gegevens_klaar.py` en `test_gegevens.cpp`: zit alles wat het spel zelf leest in de losse versie
 - `mee/`: `LEESMIJ.txt` (uitleg voor spelers) en `BRONNEN.txt` (makers en licenties), gaan met het spel mee; `downloadpagina.md`, de tekst op GitHub
-- `windows/`: `installatie_maken.bat`, `uitbrengen.bat` (online zetten), `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`; `naam_weg.ps1` haalt de gebruikersnaam van de pc uit het programma; `proef_download.ps1` installeert wat er echt online staat
+- `windows/`: `installatie_maken.bat`, `uitbrengen.bat` (online zetten), `server_pakken.ps1` (de server die zichzelf op stam bijwerkt), `starter_bouwen.bat`, en de proef `proef.ps1` met `proefserver.py`; `naam_weg.ps1` haalt de gebruikersnaam van de pc uit het programma; `proef_download.ps1` installeert wat er echt online staat
 - `mac/`: `installatie_maken.sh` en de proef `proef.sh`

@@ -59,6 +59,7 @@ std::vector<Regel> motor(const Meters& m) {
 	if (avontuur) {
 		r.push_back({samen({LANDVAST_1, LANDVAST_2, LANDVAST_3, LANDVAST_4}, " "), "L3", "een landvast los, vast"});
 		r.push_back({toets_naam(STUURHUT_TOETS), "L3", "stuurhut omlaag, omhoog"});
+		r.push_back({samen({ANKER_TOETS, KETTING_TOETS}), "L3", "anker, meer ketting"});
 	}
 	if (m.aan_boord_max > 1) r.push_back({toets_naam(SCOUTS_OM), "L3", "mensen aan boord"});
 	if (avontuur || m.motor_soort == "thor") r.push_back({toets_naam(HOORN_TOETS), "A", "scheepshoorn"});

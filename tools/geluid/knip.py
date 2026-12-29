@@ -101,6 +101,8 @@ roepen("reiger",825293,[(5.0,5.6),(5.9,6.6),(7.1,7.8)],-15,"highpass=f=500",.08)
 roepen("stootwil",528425,[(4.0,4.4),(13.7,14.1),(15.1,15.6),(20.3,20.8)],-20,"highpass=f=200,lowpass=f=3500",.05)
 roepen("hoos",508178,[(.3,2.2),(10.7,12.3)],-16,"highpass=f=150",.06)
 roepen("anker",675781,[(8.6,12.2)],-14,"highpass=f=60",.3)
+lus("anker_uit",675781,1.8,8.0,.5,-20,"highpass=f=60")
+lus("anker_op",477129,1,17,.6,-22,"highpass=f=60")
 # --- motoren en bruggen ---
 lus("viertakt_laag",637203,98,121,.25,-18,"highpass=f=50")
 lus("viertakt_hoog",637203,398,428,.25,-16,"highpass=f=50")

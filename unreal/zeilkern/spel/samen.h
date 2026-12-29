@@ -116,6 +116,8 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void vraag_lijn(int id, int motor, bool achterkant);      // motor -1: los
 	void gooi_naar(int speler, int motor);
 	void volg_lijnen();
+	void bij_lier(int nr);                 // vlet_anker.cpp: iemand op het voordek drukt op de knop van de ankerlier
+	void volg_ankers();
 	void meld_stil();
 	void mijn_sleep(net::Staat& s) const;
 	/// Zo hard trekt de lijn aan de motorboot die ik vaar; dat rekent uit wie mij sleept.
@@ -186,5 +188,7 @@ private:
 
 /// Een motorboot die van niemand is, of die iemand anders vaart.
 net::MotorStaat motor_staat(const boten::Motorboot& m);
+/// Het anker van een Avontuur zoals een ander hem uitrekent; bij andere boten gebeurt er niets.
+void neem_anker(boten::Wachtschip* w, const net::AnkerStaat& a);
 
 }  // namespace vletspel

@@ -41,7 +41,7 @@ void pak(Schrijver& s, const MotorStaat& v) {
 	for (const double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) s.klein(as[i], 1.0);
 	for (const double w : {v.vx, v.vy, v.vz}) s.klein(w, SNEL);
 	for (const double w : v.w) s.f32(w);
-	s.u8(v.vast);
+	pak(s.u8(v.vast), v.anker);
 }
 
 void lees(Lezer& l, MotorStaat& v) {
@@ -49,7 +49,7 @@ void lees(Lezer& l, MotorStaat& v) {
 	for (double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) as[i] = l.klein(1.0);
 	for (double* w : {&v.vx, &v.vy, &v.vz}) *w = l.klein(SNEL);
 	for (double& w : v.w) w = l.f32();
-	v.vast = l.u8() != 0;
+	v.vast = l.u8() != 0, lees(l, v.anker);
 	const auto lang = [](const double* a) { return a[0] * a[0] + a[1] * a[1] + a[2] * a[2]; };
 	if (std::fabs(lang(v.ax) - 1.0) > 0.1 || std::fabs(lang(v.ay) - 1.0) > 0.1) l.goed = false;      // geen echte assen
 }

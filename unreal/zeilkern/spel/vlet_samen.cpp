@@ -243,7 +243,7 @@ void VletSpel::Binnen::Samen::na(double dt) {
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();
 	meld_kar();
-	meld_stil();
+	meld_stil(), volg_ankers();
 	klant.stuur(mijn(), nu());
 	maak_lopers();
 	teken_overstap(dt);

@@ -126,6 +126,10 @@ WielBlad motorboot(const Meters& m) {
 	if (avontuur) {
 		b.knoppen.push_back(knop(m.landvasten.empty() && !m.motor_vast ? "vast" : "los", m.landvasten.empty() && !m.motor_vast ? "Vastmaken" : "Alles losgooien", tik(&Invoer::vastmaken)));
 		b.knoppen.push_back(knop("stuurhut", m.stuurhut_laag ? "Stuurhut omhoog" : "Stuurhut omlaag", tik(&Invoer::stuurhut)));
+		const bool ligt = m.anker == 1 || m.anker == 2;      // boten::Anker::Fase
+		const std::string uit = m.anker == 0 ? "" : std::to_string(static_cast<int>(std::lround(m.ketting))) + " m ketting uit";
+		b.knoppen.push_back(knop(ligt ? "anker_op" : "anker", ligt ? "Anker ophalen" : "Anker laten zakken", stap(&Invoer::anker, 1), uit, ligt));
+		if (m.anker != 0) b.knoppen.push_back(knop("ketting", "Meer ketting", stap(&Invoer::anker, 2), m.ketting_op ? "alles is uit" : uit));
 	}
 	if (avontuur || m.motor_soort == "thor") b.knoppen.push_back(knop("hoorn", "Scheepshoorn", nullptr));      // die houdt Pad nog even vast
 	b.knoppen.push_back(m.op_schip ? knop("stuurwiel_los", "Stuurwiel loslaten", tik(&Invoer::in_uit)) : eruit(m.kan_uit));
@@ -163,6 +167,7 @@ WielBlad lopen(const Meters& m) {
 		if (!m.tros_anders.empty()) k.push_back(knop("gebruiken", "Andere lijn", tik(&Invoer::gebruiken), m.tros_anders));
 	} else if (!m.bolder.empty()) k.push_back(knop("vast", "Landvast", tik(&Invoer::vastmaken), m.bolder));
 	else if (m.kan_in && (m.vast != 0 || m.kan_vast != 0)) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "ligt los"));
+	if (!m.lier.empty()) k.push_back(knop("anker", m.lier, tik(&Invoer::gebruiken)));
 	for (const KnopTip& t : m.knoppen) if (t.actie == GEBRUIKEN) k.push_back(knop("gebruiken", t.wat, tik(&Invoer::gebruiken)));
 	return b;
 }

@@ -62,6 +62,7 @@ public:
 	virtual double koers() const = 0;               // rad, kompas
 	virtual void neem_vaart(const Vector3&) {}      // zo hard voer hij toen iemand anders hem nog had (samen zeilen); alleen bij een schip met een dek
 	virtual double gas() const = 0;                 // -1..1, de hendel
+	virtual double neutraal() const { return 0.02; }      // zolang de hendel hier onder blijft, drijft de schroef niets aan
 	virtual double toeren() const = 0;
 	virtual double roer_vol() const { return deg_to_rad(70.0); }      // rad, zo ver gaat het roer of de motor opzij; 70 is van de Avontuur
 	virtual int64_t botsingen() const = 0;          // met de oever; al het andere gaat via lichaam() en stoot()
@@ -108,6 +109,7 @@ protected:
 	virtual double afzetten() const { return 0.0; }      // N waarmee je de boeg van de kant duwt bij het losgooien
 
 	virtual bool gas_gooit_los() const { return true; }
+	virtual bool voor_anker() const { return false; }      // dan ligt hij aan zijn anker, ook zonder iemand aan boord
 	void maak_vast(const Vector3& p, double koers_) {
 		vast = true;
 		vast_plek = p;

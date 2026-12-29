@@ -10,7 +10,7 @@
 namespace vletspel {
 
 /// Opnames die doorlopen. Vanaf L_BUITENBOORD zijn het de motoren van boten waar je zelf niet in vaart.
-enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_HIJS, L_WRIK, L_SLUIS_WATER, L_SLUIS_DEUR, L_SLUIS_LEK, L_BRUG, L_KINDEREN, L_WEG, L_ANDER_VAART, L_ANDER_KLAPPER,
+enum Lus { L_RIET, L_BLAD, L_OEVER, L_STAD, L_KREKELS, L_VALLEN, L_KABBEL, L_VAART, L_RITSEL, L_KLAPPER, L_SCHOOT, L_ZWEM, L_TUIG, L_HIJS, L_WRIK, L_SLUIS_WATER, L_SLUIS_DEUR, L_SLUIS_LEK, L_BRUG, L_KINDEREN, L_WEG, L_ANKER_UIT, L_ANKER_OP, L_ANDER_VAART, L_ANDER_KLAPPER,
 	L_BUITENBOORD, L_BUITENBOORD_HOOG, L_DIESEL, L_SCHIP, L_SCHIP_HOOG, L_VIERTAKT, L_VIERTAKT_HOOG, LUSSEN };
 extern const char* const LUS_OPNAME[LUSSEN];
 /// Bij welke schuif van de instellingen een geluid hoort.
@@ -64,6 +64,7 @@ struct KlankStand {
 	// hijst: zo snel gaat er een zeil of het zwaard op of neer (deel per s); hoe hard je wrikt 0..1
 	double klap = 0.0;                     // m/s van een botsing in dit beeld
 	SluisKlank sluis;
+	struct Anker { double uit = 0.0, op = 0.0; bool plons = false; Punt plek; } anker;      // de ankerketting van de Avontuur loopt uit of komt binnen, m/s; plons: het anker valt nu in het water
 	std::vector<Dier> dieren;              // de vogels die er echt zwemmen (zwanen.h)
 	struct Motor { double toeren = 0.0, gas = 0.0, ver = 0.0; Punt plek; } motor[KLANKEN];      // per soort motor (geluid.h) de luidste boot van een ander
 	/// In dit beeld gestart of afgeslagen. eigen: die waar je zelf aan het stuur zit.

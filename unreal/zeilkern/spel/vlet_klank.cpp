@@ -125,6 +125,7 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 	s.loop = te_voet ? loper.vaart : 0.0;
 	luister_motoren(s);
 	luister_anderen(s, dt);
+	luister_anker(s, dt);
 	luister_wal(s);
 	luister_hol(s);
 	klanken.verder(s, [this](VogelPlek w, double x, double z) {
