@@ -24,7 +24,7 @@ double Geluid::klap_sterkte(double snelheid) { return snelheid < BOTS_MIN ? 0.0 
 double Geluid::dreun_deel(double snelheid) { return zacht(0.5, 1.4, snelheid); }
 
 Klank motorklank(const std::string& sleutel) {
-	if (sleutel == "thor") return Klank::DIESEL;
+	if (sleutel == "thor" || sleutel == "aphrodite") return Klank::DIESEL;
 	if (sleutel == "avontuur") return Klank::SCHIP;
 	return sleutel == "baldur" || sleutel == "whaly" || sleutel == "animal" ? Klank::VIERTAKT : Klank::BUITENBOORD;
 }

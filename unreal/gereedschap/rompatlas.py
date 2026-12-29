@@ -56,8 +56,6 @@ def tot_de_spiegel(vak, romp, spiegel):
 def hoogtes():
     """Hoe hoog het plaatje van elke soort boot is, in m."""
     uit = {naam: romp["h"] for naam, romp in motorrompen().items()}
-    with open(os.path.join(BRON, "aphrodite.json"), encoding="utf-8") as f:
-        uit["aphrodite"] = json.load(f)["romp"]["h"]
     for naam, bestand in (("vlet", "vlet.json"), ("schouw", "schouw.json")):
         with open(os.path.join(BRON, bestand), encoding="utf-8") as f:
             r = json.load(f)["romp"]

@@ -16,6 +16,7 @@ const SchroefSoort SOORTEN[] = {
 	{"whaly", 0.23, 0.32, 0.80, 900.0, 1.0, 5.0, 0.08},
 	{"animal", 0.28, 0.36, 0.72, 1350.0, 1.0, 5.0, 0.08},
 	{"thor", 0.507, 0.42, 1.15, 4600.0, 0.85, 5.5, 0.35},      // een grote, trage schroef diep onder water slaat minder lucht in
+	{"aphrodite", 0.40, 0.36, 1.05, 2700.0, 0.85, 5.5, 0.30},
 	{"avontuur", 0.75, 0.60, 2.00, 6400.0, 0.75, 6.0, 0.70},
 };
 }  // namespace

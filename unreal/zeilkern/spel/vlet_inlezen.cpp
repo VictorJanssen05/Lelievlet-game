@@ -57,7 +57,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (!goed) return "kielzog.json";
 	const std::string golf = lees("kielzog.bin");
 	const auto lees_hek = [&](Hekgolf& h, const char* boot) {
-		const Variant& hv = kop["boten"][boot];
+		const Variant& hv = kop["boten"][kop["boten"].has(boot) ? boot : "thor"];      // van de Aphrodite is geen golf berekend; de Thor is bijna even lang en zwaar
 		return h.lees(golf, static_cast<int>(geheel(kop["nx"])), static_cast<int>(geheel(kop["ny"])), getal(kop["x0"]), getal(kop["dx"]), getal(kop["stap"]),
 				static_cast<int>(geheel(hv["laag"])), static_cast<int>(geheel(hv["lagen"])), getal(hv["v0"]));
 	};
@@ -67,20 +67,16 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (scene.has("obstakels")) {
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4]), v.size() > 5 && getal(v[5]) > 0.5});
 	}
-	const Variant zeeschouw = gebied == 0 ? json("aphrodite.json") : Variant();
-	if (gebied == 0 && !goed) return "aphrodite.json";
-	for (const Variant& v : scene["haven_vletten"]) {
-		const bool zij = v[0].tekst() == "haven_aphrodite";
-		if (zij) b->aphrodite = {static_cast<int>(b->deining.liggers().size()), {zeeschouw["romp"]["x0"], zeeschouw["romp"]["y0"], zeeschouw["romp"]["w"], zeeschouw["romp"]["h"], zeeschouw["romp"]["breedte"]}};
-		if (zij) b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])), zeeschouw["lengte"], zeeschouw["breed"]);
-		else b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])));
-	}
+	for (const Variant& v : scene["haven_vletten"]) b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])));
 	if (scene.has("haven_schepen")) for (const Variant& v : scene["haven_schepen"]) b->schepen.push_back({v[0].tekst(), houding({draai_y(deg_to_rad(getal(v[4]))), Vector3(getal(v[1]), getal(v[2]), getal(v[3]))})});
 	b->vlaggen.begin(gebied);
-	if (b->aphrodite.nr >= 0) b->vlaggen.erbij({Vlaggen::APHRODITE, 0, "nederland", punt(vec(zeeschouw["vlag"][0])), punt(vec(zeeschouw["vlag"][1])), zeeschouw["vlag_lang"]});
 	b->liggers.resize(b->deining.liggers().size());
 	const Variant motor = json("motorboot_beeld.json"), motormaten = json("motorboten.json");
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
+	if (motormaten.has("aphrodite")) {
+		const Variant& a = motormaten["aphrodite"];
+		if (gebied == 0) b->vlaggen.erbij({Vlaggen::APHRODITE, 0, "nederland", punt(vec(a["vlag"][0])), punt(vec(a["vlag"][1])), a["vlag_lang"]});
+	}
 	for (Binnen::Motorplek& m : b->motorboten) if (!lees_hek(m.hek, m.sleutel.c_str())) return "kielzog.bin";
 	if (!b->kaart.lees(lees("loopkaart.bin"))) return "loopkaart.bin";
 	if (!b->groei.lees(lees("groeikaart.bin"), b->kaart)) return "groeikaart.bin";
@@ -94,6 +90,7 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	b->lijf.word(1);      // jij
 	const std::string zittend = b->houdingen.lees(lees("aan_boord.json"), lees("aan_boord.bin"));
 	if (!zittend.empty()) return zittend;
+	b->houdingen.motor["aphrodite"] = aan_helmstok(b->lijf, b->houdingen.motor["thor"]);
 	b->env.wind_from = b->env.wind_base_from = deg_to_rad(getal(b->start["wind"]));
 	b->zet_wind();
 	b->vlet.load_config(b->maten);

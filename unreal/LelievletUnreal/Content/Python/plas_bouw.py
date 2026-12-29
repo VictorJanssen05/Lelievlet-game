@@ -20,7 +20,7 @@ from plas.eigen import eigen
 from plas.groei import planten, soorten
 from plas.gegevens import gegevens_mee
 from plas.gevel import gevels, verf_stad
-from plas.haven import aphrodite, jachtboten, spetters, walboten
+from plas.haven import jachtboten, spetters, walboten
 from plas.haventerrein import haventerrein, sprieten, zeilschool
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
@@ -42,9 +42,9 @@ from plas.zwanen import zwanen
 VERSIE = 61      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
-MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_")
+MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_", "aphrodite_")
 # alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
-OP_DE_PLAS = {"haven_aphrodite": aphrodite, "ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "waterkant": waterkant, "beschoeiing": beschoeiing, "terreingras": sprieten, "sluisgroen": sluis.groen}
+OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "waterkant": waterkant, "beschoeiing": beschoeiing, "terreingras": sprieten, "sluisgroen": sluis.groen}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 
@@ -201,9 +201,9 @@ def stap(n, s, assen):
         bewaar_als(m, naam.removeprefix("vlet_"))
     elif naam.startswith(MOTORBOOT):      # motorboten, elk deel los
         m = mesh(n)
-        if n.endswith("_touw"):
+        if n.endswith("_touw") or n == "aphrodite_romp":      # bij haar zit het want aan de romp vast
             lijnen_dikker(m, n)
-        else:      # ook de kleine delen: Unreal kan maar weinig losse schaduwen zonder nanite aan
+        if not n.endswith("_touw"):      # ook de kleine delen: Unreal kan maar weinig losse schaduwen zonder nanite aan
             probeer("nanite " + n, nanite, m, not n.endswith("_glas"))      # doorzichtig kan niet met nanite
             probeer("lak " + n, motorverf, m, naam)
         bewaar_als(m, naam)

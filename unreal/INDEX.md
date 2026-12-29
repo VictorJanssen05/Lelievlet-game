@@ -228,7 +228,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen bij samen zeilen: wie rekent welke boot uit, de lijnen van anderen | `spel/samen_sleep.cpp` | `neem_over`, `volg_lijnen`, `zet_schaduw` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
-| Zeeschouw Aphrodite aan de kade: model, gewicht, ligplaats, landvasten | `gereedschap/aphrodite/maak_aphrodite.py`, `Python/plas/haven.py`; deinen, vlag en water eruit: `spel/vlet_inlezen.cpp`, `spel/vlet_effect.cpp` | `zakt`, `in_scene`, `aphrodite` |
+| Zeeschouw Aphrodite: model, delen, ligplaats, gewicht en maten uit het model | `gereedschap/aphrodite/maak_aphrodite.py`, `gereedschap/aphrodite/varen.py`, `gereedschap/aphrodite/in_bron.py` | `zakt`, `spanten`, `beeld` |
+| Aphrodite op de motor: weerstand, motor en schroef, roer, wind; rollen en stampen; proefvaarten met grenzen | `boten/zeeschouw.cpp`, `boten/zeeschouw_golf.cpp`, `boten/test_zeeschouw.cpp` | `weerstand`, `op_roer`, `deinen` |
+| Aphrodite: de schipper aan de helmstok, en wie er meevaart | `spel/zitjes.cpp`; hoe hij meeloopt: `MEE` in `gereedschap/aphrodite/maak_aphrodite.py` | `aan_helmstok`, `IN_APHRODITE` |
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
 | Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
 | Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |

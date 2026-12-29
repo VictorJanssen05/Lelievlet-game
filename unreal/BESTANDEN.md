@@ -173,6 +173,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `botsing.h`, `botsing.cpp`: botsen met stoten en gewichten, los van het spel; `test_botsing.cpp`
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
 - `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten
+- `zeeschouw.h`, `zeeschouw.cpp`, `zeeschouw_golf.cpp`: zeeschouw Aphrodite op de motor; `test_zeeschouw.cpp`: haar proefvaarten
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
 - `volgboot.h`: een motorboot die een andere speler vaart
 - `test_vaargedrag.cpp`: proefvaarten met de Avontuur (topsnelheid, uitlopen, stoppen, draaien, wind, ondiep water)

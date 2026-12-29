@@ -31,7 +31,6 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Schip { std::string soort; Houding boot; };
 	std::vector<Schip> schepen;    // die altijd in de haven liggen
 	std::vector<Houding> liggers;
-	struct Zeeschouw { int nr = -1; RompVak vak; } aphrodite;      // de hoeveelste van de liggers zij is, en haar romp (Bron/aphrodite.json)
 	EffectBeeld effect;
 	double effect_tijd = 0.0, boot_y = 0.0;
 	Klanken klanken;               // wat je om je heen hoort (vlet_klank.cpp)

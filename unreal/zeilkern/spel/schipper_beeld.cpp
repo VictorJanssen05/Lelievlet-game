@@ -22,7 +22,7 @@ void VletSpel::Binnen::zet_schipper(MotorBeeld& uit, int nr, double dt, const st
 		for (size_t k = 0; k < m.delen.size(); k++) if (m.delen[k].naam == naam) return static_cast<int>(k);
 		return -1;
 	};
-	const int man = zoek("man"), wiel = zoek("wiel"), motor = zoek("motor"), stuur = wiel >= 0 ? wiel : motor;
+	const int man = zoek("man"), wiel = zoek("wiel"), motor = zoek(uit.sleutel == "aphrodite" ? "roer" : "motor"), stuur = wiel >= 0 ? wiel : motor;
 	if (man < 0) return;
 	const auto recht = [&](int k) {      // met alles in het midden
 		Vector3 p;

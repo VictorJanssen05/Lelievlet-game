@@ -16,10 +16,10 @@ struct Gebied {
 	const char* laadtitel;       // op het laadscherm (VletLaadscherm.cpp)
 	const char* laadfoto;        // in Bron/menu, als er geen film is
 	const char* laadfilm;        // in Content/Movies, zonder .mp4; leeg is geen film
-	const char* motorboten[4];   // waaruit je kiest, volgorde van motorboot_beeld.json (test_startplek)
+	const char* motorboten[5];   // waaruit je kiest, volgorde van motorboot_beeld.json (test_startplek); wat over is, is leeg
 };
 constexpr Gebied GEBIEDEN[] = {
-	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS, false, "Lelievlet op de Kralingse Plas", "laad_plas.jpg", "laadfilm", {"RIB", "Baldur", "Thor", "Avontuur"}},
+	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS, false, "Lelievlet op de Kralingse Plas", "laad_plas.jpg", "laadfilm", {"RIB", "Baldur", "Thor", "Avontuur", "Aphrodite"}},
 	{"harderhaven", "kaart.json", "Harderhaven", &boten::DE_ZEILSCHOOL, true, "Lelievlet in Harderhaven", "laad_harderhaven.jpg", "", {"RIB", "Baldur", "Whaly", "Animal"}},
 };
 
@@ -41,6 +41,12 @@ constexpr Startplek STARTPLEKKEN[] = {
 	{"Harderbrug", 1, -540.0, 130.0, 230.0, Startplek::WATER},
 };
 constexpr int PLEK_MAASGROEP = 1, PLEK_HARDERHAVEN = 6;
+
+constexpr int aantal_motorboten(const Gebied& g) {
+	int n = 0;
+	for (const char* m : g.motorboten) n += m ? 1 : 0;
+	return n;
+}
 
 /// Waar dit bestand voor dit gebied staat, zoals VletSpel::laad het vraagt.
 inline std::string gebied_pad(const Gebied& g, const std::string& naam) {

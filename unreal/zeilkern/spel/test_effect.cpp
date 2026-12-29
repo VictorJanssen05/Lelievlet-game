@@ -166,7 +166,7 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 		tik(gas);
 		langs = std::fmax(langs, rol());
 	}
-	meld(s.liggers().size() == 6 && hoog - laag > 0.0005 && hoog < 0.4, "vijf vletten en de Aphrodite deinen op de golven (m laagste, hoogste)", laag, hoog);
+	meld(s.liggers().size() == 5 && hoog - laag > 0.0005 && hoog < 0.4, "vijf vletten deinen op de golven (m laagste, hoogste)", laag, hoog);
 	meld(langs > stil + 0.003 && langs < 0.24, "ze rollen als de RIB langs vaart (rad stil, langs)", stil, langs);
 	// waar geen water hoort: in alle boten, op volgorde van afstand
 	const auto bij = [&](double x, double z, int vorm, double& ver) {
@@ -184,7 +184,6 @@ int test_effect(VletSpel& s, const std::string& plaat) {
 	double ver_romp = 0.0;
 	const Punt lig = s.liggers()[0].plek;
 	int vletten = bij(lig.x, lig.z, Rompen::vorm("vlet"), ver_romp);
-	meld(bij(lig.x, lig.z, Rompen::vorm("aphrodite"), ver_romp) == 1, "en ook niet in de Aphrodite");
 	meld(vletten >= 5, "geen water in de vletten die er liggen (aantal, m tot de verste)", vletten, ver_romp);
 	meld(bij(lig.x, lig.z, Rompen::vorm("thor"), ver_romp) == 2, "en niet in de Thor en de sleper van Stella Maris");
 	const Houding& rubber = s.motorboten()[0].boot;
