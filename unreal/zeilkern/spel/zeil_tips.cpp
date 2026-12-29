@@ -1,12 +1,9 @@
-// Wanneer een tip komt en weer gaat, en wat er dan staat. De grenzen zijn die van Godot (scripts/ui/hud_controller.gd, update_hud).
+// Wanneer een tip komt en weer gaat. Wat er dan staat, bepaalt melding.cpp. De grenzen zijn die van Godot (scripts/ui/hud_controller.gd, update_hud).
 #include "zeil_tips.h"
 
 #include <cmath>
 
 #include "../lessen/les_stand.h"
-#include "meterbeeld.h"
-#include "pad_namen.h"
-#include "toetsen.h"
 
 namespace vletspel {
 
@@ -65,54 +62,6 @@ void ZeilTips::stap(const zeil::BoatPhysics& vlet, bool vaart, double vlaagsterk
 	if (nieuw == tip || (tip != ZeilTip::GEEN && staat < BLIJFT)) return;
 	tip = nieuw;
 	staat = 0.0;
-}
-
-std::string zeiltip_tekst(const Meters& m, const MeterVraag& v) {
-	const auto doe = [&](const std::string& wat, Actie a, const char* pad) { return wat + ": " + (v.controller ? *pad ? pad_tekst(pad) : "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(a)); };
-	switch (m.zeiltip) {
-		case ZeilTip::GIEK: return doe("De giek sleept door het water. Schoot aantrekken", GROOT_AAN, "RT");
-		case ZeilTip::HELLING: return doe("Je helt te veel. Grootschoot vieren", GROOT_VIER, "RB");
-		case ZeilTip::BOEG_DIEP: return doe("De boeg ligt te diep. Bemanning naar achteren", BEM_ACHTER, "");
-		case ZeilTip::SPIEGEL_DIEP: return doe("De achterkant ligt te diep. Bemanning naar voren", BEM_VOOR, "");
-		case ZeilTip::DRIJFT_AF: return m.zwaard < 0.5 ? doe("Je drijft opzij weg. Zwaard omlaag", ZWAARD_OP_NEER, "B") : "Te weinig vaart: je drijft opzij weg";
-		case ZeilTip::KLEM: 
-			if (m.wrikt || m.roeit) return "Je ligt klem. Houd " + (v.controller ? pad_tekst("LT") : toets_naam(GROOT_VIER)) + " vast om af te duwen";
-			return "Je ligt klem. Strijk de zeilen om af te duwen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast en kies Wrikken" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK));
-		case ZeilTip::IN_WIND_LINKS:
-		case ZeilTip::IN_WIND_RECHTS: {      // met de fok bak draait de boeg het snelst weg
-			const bool links = m.zeiltip == ZeilTip::IN_WIND_LINKS;
-			const std::string stuur = std::string("naar ") + (links ? "links" : "rechts") + (v.controller ? std::string() : ": " + toets_naam(links ? ROER_BB : ROER_SB));
-			if (!m.fok_op || m.fok_bak) return "Je ligt stil in de wind. Stuur " + stuur;
-			return "Je ligt stil in de wind. Fok bak: " + (v.controller ? pad_tekst("A") : toets_naam(FOK_OVER)) + ", en stuur " + stuur;
-		}
-		case ZeilTip::TE_LOS: return doe("Je zeil staat te los. Schoot aantrekken", GROOT_AAN, "RT");
-		case ZeilTip::TE_STRAK: return doe("Je zeil staat te strak. Schoot vieren", GROOT_VIER, "RB");
-		case ZeilTip::WRIKT_TEGEN:
-			if (!m.brug.empty()) return "Tegen deze wind in wrik je niet onder de brug door. Minder wind: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(WIND_MINDER));
-			return "Tegen de wind in wrik je langzaam. Zeilen hijsen en kruisen: " + (v.controller ? "houd " + pad_naam(PAD_L3) + " vast" : toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK));
-		case ZeilTip::GEEN: break;
-	}
-	return "";
-}
-
-std::string zeilstand_tekst(const Meters& m, const MeterVraag& v) {
-	if (!m.grootzeil_op && !m.fok_op && m.vast == 0) {      // zonder zeilen drijf je maar wat, dus staat erbij hoe je verder komt
-		if (m.roeit) return "";
-		const std::string wrik = "Zeilen neer. Wrikken: " + (v.controller ? pad_tekst("RT") : toets_naam(GROOT_AAN)), houd = ": houd " + pad_naam(PAD_L3) + " vast";
-		if (v.controller) return wrik + (m.kan_roeien ? ". Hijsen of roeien" : ". Hijsen") + houd;
-		return wrik + ". Hijsen: " + toets_naam(HIJS_GROOT) + " en " + toets_naam(HIJS_FOK) + (m.kan_roeien ? ". Roeien: " + toets_naam(ROEIEN_OM) : "");
-	}
-	std::string uit;
-	const auto erbij = [&](bool is_zo, const std::string& wat) {
-		if (is_zo) uit += (uit.empty() ? "" : ", ") + wat;
-	};
-	erbij(m.zwaard < 0.5, "zwaard omhoog");
-	erbij(!m.grootzeil_op, "grootzeil neer");
-	erbij(m.grootzeil_op && m.rif > 0, "rif " + std::to_string(m.rif));
-	erbij(!m.fok_op, "fok neer");
-	erbij(m.fok_op && m.stormfok, "stormfok");
-	if (!uit.empty()) uit[0] = static_cast<char>(uit[0] - 'a' + 'A');
-	return uit;
 }
 
 }  // namespace vletspel

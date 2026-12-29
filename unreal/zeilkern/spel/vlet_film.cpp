@@ -10,7 +10,6 @@ constexpr double STIJGEN = 29.0;                     // s doet de drone over de 
 const Vector2 LAAG(13.0, 1.7), HOOG(72.0, 20.0);     // m achter de vlet en boven het water, aan het begin en aan het eind
 constexpr double VLET_IN_BEELD = 8.7;                // graden onder het midden: net boven de balk van het laadscherm
 constexpr double RUIMTE = 0.10;                      // de vlet vaart naar rechts, dus daar wat meer ruimte
-constexpr double WIEL = 0.9;                         // per s: zo snel draait het stuurwiel van de Avontuur
 
 struct Plaats { int vloot; double verder, rechts, koers; };
 constexpr Plaats ZEILERS[] = {{5, 64.0, -54.0, 315.0}, {4, 28.0, 132.0, 135.0}, {0, 120.0, -8.0, 316.0}, {1, 34.0, -39.0, 315.0}, {2, 74.0, 62.0, 314.0},
@@ -67,7 +66,7 @@ void Film::stap(double dt, const Vector2& held, const Vector2& held_vaart, EnvSt
 	volg = volg + vaart * dt + (held - volg) * (dt / 4.0);
 }
 
-const boten::MotorInvoer* Film::stuur(const std::string& sleutel, const boten::Motorboot& boot, double dt) {
+const boten::MotorInvoer* Film::stuur(const std::string& sleutel, const boten::Motorboot& boot) {
 	for (Motor& m : motoren) {
 		if (m.sleutel != sleutel) continue;
 		const Vector2 p(boot.plek().x, boot.plek().z);
@@ -86,10 +85,6 @@ const boten::MotorInvoer* Film::stuur(const std::string& sleutel, const boten::M
 		}
 		m.in.gas = clampf((m.hendel - boot.gas()) * 8.0, -1.0, 1.0);
 		m.in.stuur = clampf((m.boeien.empty() ? 1.5 : 1.2) * bocht, -0.6, 0.6);
-		if (sleutel == "avontuur") {      // zijn stuurwiel blijft staan waar je het laat
-			m.in.stuur = clampf((m.in.stuur - m.wiel) / (WIEL * dt), -1.0, 1.0);
-			m.wiel += m.in.stuur * WIEL * dt;
-		}
 		return &m.in;
 	}
 	return nullptr;

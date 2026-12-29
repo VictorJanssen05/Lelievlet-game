@@ -37,7 +37,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Tekst naast Zeillessen en Parkoersen ("Begin hier", hoeveel er gehaald is) | `spel/oefenweg.cpp`, in beeld `Source/VletMenu.cpp` | `lessen_stand`, `banen_stand`, `Stand` |
 | Hoe het startmenu eruitziet en bedient | `Source/VletMenu.cpp` | `Construct`, `OnKeyDown` |
 | Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
-| Meters, waarschuwingen en uitleg in beeld | `spel/meterbeeld.cpp`, `spel/windroos.cpp` | `meterbeeld`, `snelheid`, `windroos`, `streken` |
+| Meters in beeld | `spel/meterbeeld.cpp`, `spel/windroos.cpp` | `meterbeeld`, `snelheid`, `windroos`, `streken` |
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
 | Vorm van het getekende zeildoek: rond achterlijk, fok langs de mast | `spel/vlet_doek.cpp` | `maak_zeil`, `langs_mast`, `verfijn` |
@@ -232,7 +232,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Waar je op de Thor kunt staan, de deur | `wal/scheepsdek.cpp` | `sta`, `mag`, `bij_deur` |
 | Motorboten: ligplaats, draaiende delen, getallen | `spel/motorboot_beeld.cpp` | `lees_motorboten`, `meng_motorboten` |
 | Motorboten: tekenen, toetsen, foto's | `Source/VletMotorboot.cpp` | `TekenMotorboten`, `LeesMotorboot`, `MotorFotos` |
-| RIB: bredere kijkhoek, schudden, waarschuwingen, tijd van 0 naar 40 | `spel/rib_gevoel.cpp`, camera in `Source/VletCamera.cpp` | `stap`, `vul`, `rib_tekst`, `ZetCamera` |
+| RIB: bredere kijkhoek, schudden, tijd van 0 naar 40 | `spel/rib_gevoel.cpp`, camera in `Source/VletCamera.cpp` | `stap`, `vul`, `ZetCamera` |
 | Motorboten: de tip dat je klem zit, planeren zonder flikkeren | `spel/motor_tips.h` | `stap`, `klem` |
 | Aan wal: pijltjes naar je boot, de motorboten en de loods | `spel/wegwijzer.cpp`, tekenen in `spel/meterbeeld.cpp` | `zoek_wegen` |
 | Motorboten: snelheid en gas in beeld | `spel/meterbeeld.cpp` | `motorboot` |
@@ -249,7 +249,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
-| Bij een sluis: hooguit twee meldingen, links | `spel/meterbeeld.cpp` | `bij_sluis` |
+| De ene kleine melding in beeld: wat voorgaat, de woorden, en het knopje erbij | `spel/melding.cpp` | `kies_melding`, `teken_melding`, `teken_knop` |
 | Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |
 | Sluis: hoe snel het water loopt, de schuiven, de stroming op een boot | `route/sluizen.cpp` | `kolk_peil`, `straal`, `stroom`, `schuif_open` |
 | Sluis: vast aan een bolder op de kade, lijnen vieren en inhalen | `spel/vlet_aanleggen.cpp`, de bolders in `route/sluizen.cpp` | `zoek_wal`, `trek_lijnen`, `steiger_v`, `Sluizen::bolder` |
@@ -317,7 +317,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sterren en doelpijl op het scherm | `spel/scherm_delen.cpp` | `sterren_rij`, `doel_pijl` |
 | Welke toets wat doet, andere toets kiezen, naam van een toets in een tekst | `spel/toetsen.cpp` | `SOORT`, `zet_toets`, `toetsen_van`, `met_toetsen` |
 | Voorkeuren: rondkijken, geluidssterkte, wat er in beeld staat | `spel/voorkeuren.cpp` | `soort`, `wil`, `instel_regel` |
-| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen; bij vrij zeilen ook stil in de wind en een schoot die verkeerd staat) | `spel/zeil_tips.cpp`, `spel/vlet_spel.cpp` (`zeil_koers`: wat de tips van de boot weten) | `stap`, `kijk`, `zeiltip_tekst`, `zeilstand_tekst` |
+| Tips tijdens het varen (vlaag, helling, giek in het water, boeg te diep, afdrijven, klem liggen; bij vrij zeilen ook stil in de wind en een schoot die verkeerd staat) | `spel/zeil_tips.cpp`, `spel/vlet_spel.cpp` (`zeil_koers`: wat de tips van de boot weten) | `stap`, `kijk` |
 | Kaartje op weg naar de Coolhaven, met hoe ver het nog is | `spel/routekaart.cpp`, wanneer `spel/vlet_minikaart.cpp` | `ververs`, `weg`, `beeld`, `voorbij_kaart` |
 | Kaartje van de plas met de vlagen (Tab) | `spel/minikaart.cpp`, wie erop staan, en de namen op het grote, `spel/vlet_minikaart.cpp`, plaatjes `gereedschap/plaskaart.py` | `beeld`, `namen`, `ververs`, `kaart_verder`, `teken` |
 | Sturen met de muis en de knoppen van de ontwikkelmodus | `spel/bedien_paneel.cpp`, muis lezen in `Source/VletInvoer.cpp`, toepassen in `spel/vlet_bestuur.cpp` | `werk`, `beeld`, `LeesPaneel`, `neem_schuiven` |

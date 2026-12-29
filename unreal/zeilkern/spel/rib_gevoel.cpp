@@ -5,8 +5,6 @@
 #include <cstdio>
 
 #include "meterbeeld.h"
-#include "pad_namen.h"
-#include "toetsen.h"
 
 namespace vletspel {
 
@@ -77,19 +75,6 @@ void RibGevoel::vul(Meters& m) const {
 	m.rib_let_op = let_op;
 	m.sprint_s = toon_sprint > 0.0 ? laatste : sprint > 0.05 ? sprint : 0.0;
 	m.sprint_beste = toon_sprint > 0.0 ? beste : 0.0;
-}
-
-std::string rib_tekst(const Meters& m, const MeterVraag& v) {
-	const std::string recht = ": " + (v.controller ? pad_tekst("LB") : toets_naam(MOTOR_IN));
-	switch (m.rib_let_op) {
-		case RibLetOp::GAAT_OM: return "Hij slaat bijna om! Gas eraf";
-		case RibLetOp::LUCHT: return "De schroef hapt lucht. Even gas terug";
-		case RibLetOp::WIEBELT: return "Hij wiebelt te hard. Motor rechtop" + recht;
-		case RibLetOp::STAMPT: return "De boeg stampt. Motor rechtop" + recht;
-		case RibLetOp::TE_STEIL: return "Te steil! Gas terug";
-		case RibLetOp::NIETS: break;
-	}
-	return "";
 }
 
 std::string sprint_tekst(const Meters& m) {
