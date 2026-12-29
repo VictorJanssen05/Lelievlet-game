@@ -2,7 +2,7 @@
 
 Kleur, ruwheid en metaal blijven die van het model: die koos Victor. motorverf() kiest er per vak een stof bij die echt aanvoelt:
 gladde lak met een blanke laag, doffe verf, kunststof, rubber, antislip, metaal of hout. Een vak zonder regel in _stof houdt zijn eigen stof.
-Er zijn maar twee materialen, M_deel_lak en M_deel_mat; elk vak krijgt daarvan een variant met eigen getallen. Dat scheelt veel shaders.
+Er zijn maar drie materialen, M_deel_lak, M_deel_mat en M_deel_huid (de Avontuur); elk vak krijgt daarvan een variant met eigen getallen. Dat scheelt veel shaders.
 De Thor heeft voor zijn verf en touw eigen stoffen: thorverf.py.
 """
 import json
@@ -20,6 +20,7 @@ from .thorverf import thorstof
 REEKS = "M_deel1_"      # hoger maken als de code van de twee materialen verandert: een deelbouw houdt wat er al is (plas/deel.py)
 GETALLEN = {"lak": {"Ruw": 0.3, "Golf": 1.0, "Streep": 0.0, "Grens": 9.0},
             "mat": {"Ruw": 0.5, "Metaal": 0.0, "Korrel": 0.3, "Maat": 400.0, "Kras": 0.0, "Streep": 0.0}}
+GETALLEN["huid"] = GETALLEN["mat"]      # de verf van de Avontuur: als mat, maar egaal van kleur
 # hout van de Avontuur, herkend aan de kleur in het model
 HOUT = {(0.254, 0.089, 0.026): "binnenhout", (0.509, 0.287, 0.105): "eik", (0.233, 0.119, 0.047): "loopplank"}
 FEL = 0.75      # lichter dan dit kaatst verf in het echt ook niet; Victor vond het beeld te fel
@@ -78,17 +79,17 @@ def _korrel(m, p, g):
     return hlsl(m, "return normalize(N - G + N * dot(N, G));", [("N", n, ""), ("G", helling, "")], F3, 1200)
 
 
-def _mat(naam=REEKS + "mat", plaat=None, **anders):
-    """Alles zonder blanke laag. Met plaat komt de kleur daarvandaan (het doek van de RIB, met zijn opdruk)."""
+def _mat(naam=REEKS + "mat", plaat=None, egaal=False, **anders):
+    """Alles zonder blanke laag. Met plaat komt de kleur daarvandaan (het doek van de RIB, met zijn opdruk). egaal: bijna geen vlekken in kleur en glans."""
     m, p, g = _nieuw(naam, "mat", **anders)
     if plaat:
         kleur = ("Kleur", knoop(m, unreal.MaterialExpressionTextureSample, -900, 100, texture=plaat), "RGB")
     else:
         kleur = _param(m, "Kleur", (0.1, 0.1, 0.1), 100)
-    code = RUIS + "float3 k = Kleur * lerp(0.88, 1.06, s.n(P * 3.1)) * lerp(0.94, 1.03, s.n(P * 41.0));\n" + STREPEN + "return k;"
+    code = RUIS + "float3 k = Kleur * lerp(%.3f, %.3f, s.n(P * 3.1)) * lerp(0.94, 1.03, s.n(P * 41.0));\n" % ((0.985, 1.01) if egaal else (0.88, 1.06)) + STREPEN + "return k;"
     vast(hlsl(m, code, [("P", p, ""), kleur, g["Streep"]], F3, 0), "", MP.MP_BASE_COLOR)
     # vingers en opgedroogd water; op aluminium ook krassen in de lengte
-    code = RUIS + "float kras = s.n(P * float3(3.0, 170.0, 170.0)) - 0.5;\nreturn saturate(Ruw * lerp(0.86, 1.22, s.n(P * 9.0) * s.n(P * 2.3) * 1.6) + Kras * kras);"
+    code = RUIS + "float kras = s.n(P * float3(3.0, 170.0, 170.0)) - 0.5;\nreturn saturate(Ruw * lerp(%.3f, %.3f, s.n(P * 9.0) * s.n(P * 2.3) * 1.6) + Kras * kras);" % ((0.97, 1.04) if egaal else (0.86, 1.22))
     vast(hlsl(m, code, [("P", p, ""), g["Ruw"], g["Kras"]], F1, 500), "", MP.MP_ROUGHNESS)
     vast(g["Metaal"][1], "", MP.MP_METALLIC)
     vast(_korrel(m, p, g), "", MP.MP_NORMAL)
@@ -108,7 +109,7 @@ def _variant(soort, kleur, **getallen):
     naam = REEKS + soort + "_" + "_".join("%d" % round(q * 1000) for q in (*kleur, *getallen.values()))
 
     def maak():
-        ouder = _eens(REEKS + soort, _lak if soort == "lak" else _mat)
+        ouder = _eens(REEKS + soort, {"lak": _lak, "mat": _mat, "huid": lambda: _mat(REEKS + "huid", egaal=True)}[soort])
         if eal.does_asset_exist(MAP + "/materialen/" + naam):
             eal.delete_asset(MAP + "/materialen/" + naam)
         v = unreal.AssetToolsHelpers.get_asset_tools().create_asset(naam, MAP + "/materialen", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
@@ -125,8 +126,7 @@ def _keus(vak, stof, bestand):
     """Welke stof hoort bij dit vak: ("hout", naam), ("lak" of "mat", kleur, getallen), of None voor wat zo blijft."""
     q = stof.get("pbrMetallicRoughness", {})
     kleur, ruw, metaal = tuple(q.get("baseColorFactor", (1.0, 1.0, 1.0))[:3]), q.get("roughnessFactor", 1.0), q.get("metallicFactor", 1.0)
-    schip = bestand.startswith("avontuur_")                                         # een oud stalen schip: grotere deuken
-    veeg = 1.0 if bestand in ("avontuur_romp", "avontuur_roer") else 0.0      # en vegen op de romp
+    schip = bestand.startswith("avontuur_")      # glad geverfd staal: deuken en vegen leken op de lange zijkant op schaduwbobbels (Victor, 2026-12-29)
     if metaal < 0.3 and max(kleur) > FEL:
         kleur = tuple(k * FEL / max(kleur) for k in kleur)
     for begin, hout in (("doft_", "doft"), ("vlonder_", "vlonder"), ("oregon_pine_", "oregon")):
@@ -152,12 +152,14 @@ def _keus(vak, stof, bestand):
     if vak.startswith("kunststof_"):      # gegoten kunststof: een beetje als sinaasappelschil, met lichte krassen
         return "mat", kleur, {"Ruw": ruw, "Korrel": 0.10, "Maat": 260.0, "Kras": 0.10}
     if vak.startswith("antislip_") or ruw >= 0.7:      # antislip, rubber, doek van kussens, ankerlijn, zwart onder water
-        return "mat", kleur, {"Ruw": ruw, "Korrel": 0.30 if vak.startswith("antislip_") else 0.14, "Maat": 420.0, "Streep": 0.5 * veeg}
+        return "mat", kleur, {"Ruw": ruw, "Korrel": 0.30 if vak.startswith("antislip_") else 0.14, "Maat": 420.0}
     if ruw <= 0.38:
-        return "lak", kleur, {"Ruw": ruw, "Golf": 1.8 if schip else 1.0, "Streep": 0.7 * veeg}
+        return "lak", kleur, {"Ruw": ruw, "Golf": 0.5 if schip else 1.0}
+    if schip and not bestand.endswith("_kussens"):
+        return "huid", kleur, {"Ruw": ruw * 0.78 if ruw <= 0.46 else ruw, "Korrel": 0.03, "Maat": 300.0}
     if ruw <= 0.46 and not bestand.endswith("_kussens"):      # halfglans: de blanke laag is altijd even glad, dus dat gaat zonder
-        return "mat", kleur, {"Ruw": ruw * 0.78, "Korrel": 0.06, "Maat": 7.0, "Streep": 0.7 * veeg}
-    return "mat", kleur, {"Ruw": ruw, "Korrel": 0.07, "Maat": 300.0, "Streep": 0.7 * veeg}
+        return "mat", kleur, {"Ruw": ruw * 0.78, "Korrel": 0.06, "Maat": 7.0}
+    return "mat", kleur, {"Ruw": ruw, "Korrel": 0.07, "Maat": 300.0}
 
 
 def _doek_rib(bestand):
