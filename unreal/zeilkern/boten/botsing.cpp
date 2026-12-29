@@ -284,8 +284,9 @@ std::vector<Raak> bots(std::vector<Lichaam>& boten, double dt) {
 		for (size_t k = 0; k < loop.size(); k++) {
 			Loop& o = loop[k];
 			const Lichaam& l = *o.l;
-			o.l->d_plek += l.d_vaart * h + duw[k];      // apart bijhouden: zonder botsing blijft dit precies 0
-			o.l->d_koers += l.d_draait * h + draai[k];
+			const double schuif = duw[k].length() + absf(draai[k]) * l.rand->ver(), deel = minf(1.0, UIT_ELKAAR * h / maxf(schuif, 1e-9));      // alle raakpunten samen
+			o.l->d_plek += l.d_vaart * h + duw[k] * deel;      // apart bijhouden: zonder botsing blijft dit precies 0
+			o.l->d_koers += l.d_draait * h + draai[k] * deel;
 			const double t = (stuk + 1.0) / stukken;
 			o.plek = l.van + (l.naar - l.van) * t + l.d_plek;
 			o.h = l.koers_van + wrapf(l.koers - l.koers_van, -GD_PI, GD_PI) * t + l.d_koers;
