@@ -232,6 +232,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Langszij: naast welk schip dat kan, en waar de drie lijnen vastzitten | `spel/langszij_waar.cpp` | `zoek`, `past`, `maak`, `OGEN`, `BOORD` |
 | Langszij: hoe hard een lijn trekt en hoe hij wordt ingehaald | `boten/zijlijnen.cpp`, `boten/zijlijnen.h` | `leg`, `stap` |
 | Langszij bij samen zeilen: de schim van een schip dat een ander uitrekent, en hoe hard er geduwd wordt | `spel/samen_langszij.cpp`; de server in `net/server_boten.cpp` | `volg_server`, `volg_schim`, `neem_duw`, `doe_langs`, `maat`; test `spel/test_samen_langszij.cpp` |
+| Landvasten van de Avontuur bij samen zeilen: wat wie op het dek staat gooit, naar wie stuurt | `spel/samen_tros.cpp` (berichten: `net/afspraken_boten.cpp`, `Tros` en `LijnStaat`) | `lijnen_van`, `volg_trossen`, `neem_lijnen` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
 | Lijnen blijven achter een paal haken en liggen er omheen: sleep, landvasten van de Avontuur, neus aan een paal | `boten/omleiding.cpp`, `boten/omleiding.h`; de palen in `spel/vlet_inlezen.cpp` | `volg`, `haak`, `laat_los`, `punten`, `Palen`; test `spel/test_omleiding.cpp` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
@@ -275,7 +276,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | Waar de landvasten van elke motorboot heen gaan: de kant waar de wal echt ligt, palen, waar ze aan boord vastzitten | `spel/meerlijnen.cpp`, `spel/meerlijnen.h`, `boten/trossen.cpp` | `ligging`, `OGEN`, `maak_meerlijnen`, `bij_huis`; test `spel/test_meerlijnen.cpp` |
-| Met een tros op het dek van de Avontuur: een lijn om een paal leggen terwijl hij vaart, welke paal en welke lijn, het touw in zijn handen | `spel/voordek.cpp`, `spel/voordek.h`; de krachten in `boten/trossen.cpp` | `vastmaken`, `zoek`, `kies_lijn`, `handen`, `leg_om`, `kracht`; test `spel/test_voordek.cpp` |
+| Met een tros op het dek van de Avontuur: een lijn om een paal leggen terwijl hij vaart, welke paal en welke lijn, het touw in zijn handen | `spel/voordek.cpp`, `spel/voordek.h`; de krachten in `boten/trossen.cpp` | `vastmaken`, `zoek`, `kies_lijn`, `handen`, `leg_om`, `kracht`; test `spel/test_voordek.cpp`, met drie spelers `spel/test_samen_voordek.cpp` |
 | Waar alle palen van de kaart staan | `gereedschap/palen.py` (`spel/palen.h`) | `palen`, `sluispalen` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
@@ -363,7 +364,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen, en eruit als je er dwars in steekt | `spel/vlet_laden.cpp` | `zoek_vormen`, `duw_uit_steiger` |
 | Botsen: alle boten tegen elkaar, een steiger of de oever, met hun echte gewicht en zonder terugveren | rekenen: `boten/botsing.cpp`; wie er meedoet: `spel/vlet_botsen.cpp` | `bots`, `bolle_rand`; `reken`, `zeilboot`, `motoren`, `oever_bij`, `voel` |
-| Botsen: grip van een stootrand (schuin duwen), en een boot zonder schipper die midden op het water ligt | `boten/motorboot.h`, `spel/vlet_botsen.cpp` | `stroef`; `aan_kant`, `zwerft` |
+| Botsen: grip van een stootrand (schuin duwen), en een boot zonder schipper die midden op het water ligt | `boten/motorboot.h`, `spel/botsen_leeg.cpp`; samen zeilen: `spel/samen_sleep.cpp`, `net/server_boten.cpp` | `stroef`; `aan_kant`, `losse`, `gaat_mee`; `duw_weg`, `weggeduwd` |
 | Hoe zwaar een motorboot aanvoelt, en wat een stoot met hem doet | `boten/motorboot.cpp`, `boten/motorboten.cpp`, `boten/wachtschip.cpp` | `lichaam`, `stoot`, `massa`, `geef_stoot` |
 | Afduwen van een steiger, de wal of een andere boot (S of LT, in een motorboot F of pijltje omlaag) | `spel/vlet_afduwen.cpp` | `zoek_kant`, `zet_af`, `knop` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
@@ -375,6 +376,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |
+| De Baldur: bruine motorkap met 25, vlaggenstok, zonder kimplaten | `gereedschap/baldur.py`; de vlag zelf in `spel/vlaggen.cpp` | `motor`, `romp`, `cijfer`, `BALDUR` |
+| De Baldur klapt achteruit door | `zeilkern/bron/baldur_physics.h`, `zeilkern/bron/baldur_physics.cpp` | `KLAP` |
 | De Thor: lak, antislipverf, zwarte onderkant en de stootrand van touw | `Python/plas/thorverf.py`, model en plaatjes uit `gereedschap/thor.py` | `thorstof`, `VAKKEN`, `LAK`, `stootrand`, `antislip` |
 | Hoe het zeildoek eruitziet | `Python/plas/zeildoek.py`, plaatjes uit `gereedschap/zeildoek.py` | `zeildoek`, `teken`, `relief` |
 | Volgorde van het bouwen van de levels | `Python/plas_bouw.py` | `bouw`, `bouw_niveau`, `onderdelen`, `stap`, `VERSIE` |

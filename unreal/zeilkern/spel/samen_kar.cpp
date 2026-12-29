@@ -29,7 +29,8 @@ net::MotorStaat motor_staat(const boten::Motorboot& m) {
 	u.vz = v.z;
 	std::copy(s.w, s.w + boten::WAARDEN, u.w);
 	u.vast = m.vast;
-	if (const auto* w = dynamic_cast<const boten::Wachtschip*>(&m)) {
+	if (const boten::Wachtschip* w = m.wachtschip()) {
+		lijnen_naar(w->trossen, u);
 		const boten::Anker& a = w->anker;
 		u.anker = {a.fase, a.grond, a.ketting, a.doel, a.plek.x, a.plek.y, a.bodem, a.lier, a.krabt};
 	}

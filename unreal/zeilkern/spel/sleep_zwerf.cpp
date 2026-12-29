@@ -26,7 +26,19 @@ void VletSpel::Binnen::Slepen::volg(int id, boten::LichteBoot& boot, double& roe
 }
 
 void VletSpel::Binnen::Slepen::hinder(Botser& bij) {
-	for (auto& [nr, z] : zwervers) bij.lichte_boot(z.boot, z.vorig, z.nieuw, b.ligplaatsen->schouw(nr), [this, i = nr](const BootStand& s) { b.ligplaatsen->schuif(i, s); });
+	for (auto& [nr, z] : zwervers) {
+		bij.lichte_boot(z.boot, z.vorig, z.nieuw, b.ligplaatsen->schouw(nr), [this, i = nr](const BootStand& s) { b.ligplaatsen->schuif(i, s); });
+		bij.telt(z.geduwd);
+	}
+}
+
+void VletSpel::Binnen::Slepen::stoot_ligger(int nr, const boten::Lichaam& q) {
+	maak_los(LIGGER + nr);
+	Zwerver& z = zwervers.at(nr);
+	z.boot.stoot(q);
+	z.nieuw.plek = z.boot.plek();
+	z.nieuw.yaw = z.boot.yaw();
+	b.ligplaatsen->schuif(nr, z.nieuw);
 }
 
 void VletSpel::Binnen::Slepen::stap_zwervers() {
@@ -45,6 +57,7 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 			it = zwervers.erase(it);
 			continue;
 		}
+		z.geduwd += STAP;
 		volg(id, z.boot, z.roer, STAP);
 		boten::Bediening in;
 		in.roer = z.roer;
@@ -53,7 +66,7 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 		z.vorig = z.nieuw;
 		z.nieuw = {z.boot.plek(), z.boot.yaw(), z.boot.hoogte, z.boot.duik, z.boot.phi, 0.0, 0.0, z.roer, 0.0};
 		b.ligplaatsen->drijf(nr, z.nieuw);
-		if (achter_wie(id) < 0 && !b.langszij->vast(id) && z.boot.snelheid().length() < LIGT_STIL) {
+		if (achter_wie(id) < 0 && !b.langszij->vast(id) && z.boot.snelheid().length() < LIGT_STIL && z.geduwd > DUW_NA) {
 			b.ligplaatsen->lig_stil(nr);
 			it = zwervers.erase(it);
 		} else ++it;

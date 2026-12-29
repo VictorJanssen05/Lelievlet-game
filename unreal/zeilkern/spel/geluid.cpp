@@ -10,6 +10,7 @@ static constexpr double WIND_MAX = 0.18, WATER_MAX = 0.42;
 static constexpr double MOTOR_LAAG = 900.0, MOTOR_HOOG = 4500.0, MOTOR_MAX = 0.5, DIESEL = 1100.0;      // toeren van de opnames
 static constexpr double SCHIP_LAAG = 575.0, SCHIP_HOOG = 1800.0, SCHIP_MAX = 0.55;
 static constexpr double VIER_LAAG = 840.0, VIER_HOOG = 4530.0;      // gemeten: de krukas draait in de opname 14 en 75,5 keer per seconde
+static constexpr double VIER_FEL = 0.25;      // op toeren klinkt de buitenboordmotor zoveel hoger dan de opname (Victor, 2026-12-29)
 static constexpr double BOTS_MIN = 0.15;      // m/s: zachter aanleggen maakt geen geluid
 static constexpr double BOTS_RUST = 0.25;     // s tussen twee klappen, anders ratelt het langs een steiger
 
@@ -44,6 +45,7 @@ MotorMix motormix(double toeren, double gas, Klank klank) {
 	const double laag = schip ? SCHIP_LAAG : vier ? VIER_LAAG : MOTOR_LAAG, hoog = schip ? SCHIP_HOOG : vier ? VIER_HOOG : MOTOR_HOOG;
 	m.toon_laag = toon(laag);
 	m.toon_hoog = toon(hoog);
+	if (vier) m.toon_hoog *= 1.0 + VIER_FEL * zacht(1500.0, 5200.0, toeren);
 	const double hoek = zacht(laag + 0.15 * (hoog - laag), laag + 0.75 * (hoog - laag), toeren) * std::acos(-1.0) * 0.5;
 	const double sterkte = schip ? SCHIP_MAX * (0.6 + 0.4 * g) : MOTOR_MAX * (0.55 + 0.45 * g);
 	m.laag = sterkte * std::cos(hoek);

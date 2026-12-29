@@ -11,7 +11,6 @@ namespace {
 constexpr double WAL_Y = 0.26;                           // m boven het dek van de steiger ligt de lijn om de bolder
 constexpr double BOORD_R = 0.107, WAL_R = 0.137, TOUW = 0.016;      // m, straal van een slag om de bolder aan boord en op de steiger, en van het touw
 constexpr double KOPLIJN = 11.4, SCHUIN = 3.0;           // m van het midden tot waar de koplijn over de boeg gaat, en zoveel wijst hij in een sluis naar achteren
-constexpr double LIGT_STIL = 0.15;                       // m/s: vaart een ander niet harder, dan ligt hij in de sluis aan zijn lijnen
 constexpr double WORP_HOOG = 0.8;                        // m hoger dan een rechte lijn vliegt een gegooide lus
 constexpr int STUKJES = 12;                              // per lijn
 constexpr double DAK_TIL = 0.26, DAK_ZAK = 0.96;         // m dat het dak omhoog komt, en dat het onder zijn oude plek op de platte ramen ligt
@@ -60,7 +59,7 @@ void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) 
 /// De bolder waar je bij staat, of -1.
 int VletSpel::Binnen::bolder_bij() {
 	Motorplek* m = schip();
-	if (!m || !m->hut || !m->dek->aan_boord || !m->boot->wachtschip()) return -1;
+	if (!m || !m->hut || !m->dek->aan_boord || !m->wacht()) return -1;
 	m->wacht()->trossen.richt_los(ligging(*m));      // de lijnen horen bij de bolders aan de kant van de wal
 	Vector3 plek[4];
 	const auto& lijnen = m->wacht()->trossen.lijnen;
@@ -73,8 +72,8 @@ int VletSpel::Binnen::bolder_bij() {
 void VletSpel::Binnen::wissel_bolder() {
 	const int i = bolder_bij();
 	if (i < 0) meters.bericht = slepen->wissel(static_cast<int>(schip() - motorboten.data()), false);
-	else if (samen->aan()) meters.bericht = "Pak eerst het stuurwiel";      // wie stuurt, rekent het schip uit
-	else meters.bericht = schip()->wacht()->wissel_lijn(i, ligging(*schip()));
+	else if (const int nr = static_cast<int>(schip() - motorboten.data()); samen->neem_lijnen(nr)) meters.bericht = schip()->wacht()->wissel_lijn(i, ligging(*schip()));
+	else samen->vraag_tros({schip()->wacht()->trossen.lijnen[static_cast<size_t>(i)].vast ? net::Tros::LOS : net::Tros::THUIS, 0, nr, i});      // wie stuurt, rekent het schip uit
 }
 
 /// Wat het dek van dit beeld moet weten.
@@ -113,23 +112,10 @@ void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) co
 void VletSpel::Binnen::maak_trossen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const {
 	uit.clear();
 	const boten::Wachtschip* w = m.wacht();
-	const bool volgt = !m.boot->wachtschip();      // van een ander weten we alleen of hij op zijn plek vastligt
 	const Basis terug = st.basis.inverse();
-	Vector3 rand[2], bolder[2];      // ligt een ander ermee stil in een kolk, dan liggen de koplijn en het achterlandvast om de bolders
-	const bool kolk = volgt && !m.thuis(0.5) && m.boot->vaart() < LIGT_STIL && sluisbolders(st.plek, st.basis.kolom(0), rand, bolder);
-	boten::Ligging daar;
-	if (kolk) daar.kant = (bolder[0] - st.plek).dot(st.basis.kolom(2)) < 0.0 ? -1.0 : 1.0;
-	else if (volgt && m.boot->vast) daar = ligging(m);
 	for (size_t i = 0; i < w->trossen.lijnen.size() && i < 4; i++) {
-		boten::Trossen::Lijn l = w->trossen.lijnen[i];
-		if (volgt) boten::Trossen::richt(l, i, daar);
-		if (kolk && (i == 0 || i == 3)) {
-			l.wal = rand[i / 3];
-			l.om = bolder[i / 3];
-			l.in_sluis = true;
-			l.lengte = l.spanning = 0.0;
-		} else if (volgt ? !daar.er[i] : !l.vast) continue;
-		if (volgt && !kolk && l.elders) l.lengte = l.spanning = 0.0;
+		const boten::Trossen::Lijn& l = w->trossen.lijnen[i];      // vaart een ander hem, dan zoals die ze stuurt (samen_tros.cpp)
+		if (!l.vast) continue;
 		const Vector3 q = terug * (l.wal + Vector3(0.0, l.in_sluis || l.om_paal ? 0.0 : l.elders ? 0.03 : WAL_Y, 0.0) - st.plek);
 		const double binnen = l.bolder.distance_to(l.uit), buiten = l.uit.distance_to(q), slap = maxf(l.lengte - binnen - buiten, 0.0);
 		const double hang = l.spanning < 1.0 ? clampf(std::sqrt(slap * buiten) * 0.6, 0.02, 1.6) : 0.02;
@@ -142,7 +128,7 @@ void VletSpel::Binnen::maak_trossen(const Motorplek& m, const Stand3& st, std::v
 			lus(uit, lucht, WAL_R + 0.08, TOUW);
 			continue;
 		}
-		if (!volgt && l.om_palen.haakt() > 0) {      // hij ligt onderweg om een andere paal
+		if (l.om_palen.haakt() > 0) {      // hij ligt onderweg om een andere paal
 			const std::vector<Vector3> langs = l.om_palen.punten(st * l.uit, st * q, n + l.om_palen.extra());
 			for (size_t k = 1; k < langs.size(); k++) maak_lijn(uit, terug * (langs[k - 1] - st.plek), terug * (langs[k] - st.plek), TOUW);
 		} else touw(uit, l.uit, q, hang, TOUW, n);

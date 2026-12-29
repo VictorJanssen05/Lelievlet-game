@@ -19,6 +19,7 @@ constexpr Vlaggen::Vlag DE_PLAS[] = {
 	{Vlaggen::WAL, 0, "scouting", {-594.181, 9.615, -56.866}, {-594.181, 8.685, -56.866}, 1.5},        // aan de ra
 	{Vlaggen::WAL, 0, "nederland", {-564.416, 9.558, -81.685}, {-564.416, 8.442, -81.685}, 1.8},        // aan zijn eigen mast
 	{Vlaggen::AVONTUUR, 0, "nederland", {-12.080, 3.546, 0.0}, {-11.776, 2.730, 0.0}, 1.32},           // aan de schuine stok op de spiegel
+	{Vlaggen::BALDUR, 0, "nederland", {-0.619, 1.971, 0.245}, {-0.534, 1.580, 0.245}, 0.6},                // aan de stok op de beting (gereedschap/baldur.py)
 };
 constexpr Vlaggen::Vlag HARDERHAVEN[] = {
 	{Vlaggen::WAL, 0, "nederland", {-388.0, 9.408, -417.2}, {-388.0, 8.288, -417.2}, 1.8},
