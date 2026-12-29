@@ -186,7 +186,7 @@ void VletSpel::Binnen::Slepen::alleen_eigen() {
 /// Een boot die een ander uitrekent achter een boot van jou. Zijn echte plek komt te laat binnen om een strakke lijn aan te hangen; daarom trekt de lijn
 /// aan een schaduw met hetzelfde gewicht, die steeds naar de echte boot toe schuift. Wat de lijn dan trekt sturen we aan wie hem vaart.
 void VletSpel::Binnen::Slepen::zet_schaduw(int id, boten::Sleepling& s, const Vector3& v) {
-	constexpr double BIJ = 0.5, SPRONG = 4.0;      // s; m
+	constexpr double BIJ = 1.0, SPRONG = 4.0;      // s; m
 	const Vector3 oog = s.stand * s.boeg + s.plek;
 	const Vector2 e(oog.x, oog.z), snel(v.x, v.z);
 	auto [i, nieuw] = schaduw.try_emplace(id, Schaduw{e, snel, Vector2()});
@@ -200,8 +200,9 @@ void VletSpel::Binnen::Slepen::zet_schaduw(int id, boten::Sleepling& s, const Ve
 void VletSpel::Binnen::Slepen::duw_schaduw(int id, const Vector3& f) {
 	const auto i = schaduw.find(id);
 	if (i == schaduw.end()) return;
-	i->second.v += Vector2(f.x, f.z) * (STAP / kg(id));
-	i->second.f += (Vector2(f.x, f.z) - i->second.f) * 0.15;      // gemiddeld over een tiende seconde, want zo vaak gaat het de deur uit
+	Schaduw& q = i->second;
+	q.v += Vector2(f.x, f.z) * (STAP / kg(id));
+	q.f += (Vector2(f.x, f.z) - q.f) * 0.15;      // gemiddeld over een tiende seconde, want zo vaak gaat het de deur uit
 }
 
 void VletSpel::Binnen::Slepen::zeg_trek(std::vector<net::Staat::Trek>& uit) const {

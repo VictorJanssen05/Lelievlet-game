@@ -55,6 +55,9 @@ public:
 	const std::vector<Kuil>& kuil() const { return putten; }
 	int deuk_versie() const { return deuken_versie; }
 
+	/// De leiding repareert alle deuken, of al het lakwerk. Hoeveel het er waren; schuurplekken op goede verf tellen niet.
+	int leiding(Schade& s, bool deuken);
+
 	/// Werk het beeld bij.
 	const SchadeBeeld& beeld();
 

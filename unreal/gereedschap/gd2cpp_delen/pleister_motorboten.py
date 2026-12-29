@@ -117,7 +117,7 @@ def baldur(s, pleister, zonder):
     for i, as_ in enumerate("xyz"):
         s = re.sub(r"\bbasis\.%s\b" % as_, "basis.kolom(%d)" % i, s)
     lees = "\n".join("	%s = maten[\"%s\"]" % (v, v) for v in
-                     "massa_kg lang breed statisch vermogen schroef_eta kantel_vrij staart lucht c_zuig c_wrijf c_schuin c_grip c_zij poot rem_los uitloop golf_lang golf_deel stil vinnen".split())
+                     "massa_kg lang breed statisch vermogen schroef_eta kantel_vrij staart lucht c_zuig c_wrijf c_schuin c_grip c_zij poot rem_los uitloop lang_demp golf_lang golf_deel stil vinnen".split())
     s = pleister(s, [
         ("var soort := Bijboot.BALDUR\n", "", 1),
         ("const KLEM := ", "const _KLEM := ", 1), ("const VIN_PLAAT := ", "const _VIN_PLAAT := ", 1),

@@ -36,6 +36,7 @@ void VletSpel::Binnen::zet_vlaggen(double dt) {
 	for (size_t k = 0; k < vlaggen.lijst().size(); k++) {
 		const Vlaggen::Vlag& v = vlaggen.lijst()[k];
 		if (v.aan == Vlaggen::PONTON && v.nr < static_cast<int>(vlot_beeld.size())) vlaggen.zet(k, vlot_beeld[v.nr], {});
+		if (v.aan == Vlaggen::APHRODITE) vlaggen.zet(k, liggers[static_cast<size_t>(aphrodite.nr)], {});
 		for (size_t m = 0; v.aan == Vlaggen::AVONTUUR && m < motorboten.size(); m++) {
 			if (!motorboten[m].hut) continue;
 			Houding h = motor_beeld[m].boot;
@@ -73,7 +74,7 @@ void VletSpel::effecten(const Punt& oog) {
 	i.deining.verder(water, [&](double x, double z) { return hek.hoogte(x, z); }, Vector2(oog.x, oog.z), dt);
 	for (size_t k = 0; k < i.liggers.size(); k++) {
 		const Deining::Ligger& l = i.deining.liggers()[k];
-		i.liggers[k] = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + Binnen::LIG_Y, l.p.y)});
+		i.liggers[k] = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + (static_cast<int>(k) == i.aphrodite.nr ? 0.0 : Binnen::LIG_Y), l.p.y)});
 		i.liggers[k].zichtbaar = i.ligplaatsen->plas() || !i.ligplaatsen->kan();      // in Harderhaven liggen dan de echte Bootjes daar
 	}
 
@@ -114,13 +115,16 @@ void VletSpel::effecten(const Punt& oog) {
 const std::vector<float>& VletSpel::rompen(double x, double z) {
 	Binnen& i = *b;
 	i.rompen.begin(x, z);
-	static const int VLET = Rompen::vorm("vlet"), SCHOUW = Rompen::vorm("schouw");
+	static const int VLET = Rompen::vorm("vlet"), SCHOUW = Rompen::vorm("schouw"), APHRODITE = Rompen::vorm("aphrodite");
 	i.rompen.erbij(i.schouw ? SCHOUW : VLET, i.beeld.boot, i.vak);
 	for (const MotorBeeld& m : i.motor_beeld) if (m.zichtbaar) i.rompen.erbij(Rompen::vorm(m.sleutel), m.boot, m.romp);
 	for (const AndereBoot& a : i.anderen) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
 	if (const AndereBoot& a = i.loods->beeld; i.loods->ligt()) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
 	for (int k = 0; k < ligplaatsen(); k++) if (const AndereBoot& a = i.ligplaatsen->boot(k); i.ligplaatsen->te_zien(k)) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
-	for (const Houding& h : i.liggers) i.rompen.erbij(VLET, h, i.tuigen[0].vak);
+	for (size_t k = 0; k < i.liggers.size(); k++) {
+		if (static_cast<int>(k) == i.aphrodite.nr) i.rompen.erbij(APHRODITE, i.liggers[k], i.aphrodite.vak);
+		else i.rompen.erbij(VLET, i.liggers[k], i.tuigen[0].vak);
+	}
 	for (const Binnen::Schip& s : i.schepen) {
 		for (const MotorBeeld& m : i.motor_beeld) {
 			if (m.sleutel != s.soort) continue;

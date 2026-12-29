@@ -228,6 +228,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen bij samen zeilen: wie rekent welke boot uit, de lijnen van anderen | `spel/samen_sleep.cpp` | `neem_over`, `volg_lijnen`, `zet_schaduw` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
+| Zeeschouw Aphrodite aan de kade: model, gewicht, ligplaats, landvasten | `gereedschap/aphrodite/maak_aphrodite.py`, `Python/plas/haven.py`; deinen, vlag en water eruit: `spel/vlet_inlezen.cpp`, `spel/vlet_effect.cpp` | `zakt`, `in_scene`, `aphrodite` |
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
 | Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
 | Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
@@ -251,7 +252,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB: bredere kijkhoek, schudden, tijd van 0 naar 40 | `spel/rib_gevoel.cpp`, camera in `Source/VletCamera.cpp` | `stap`, `vul`, `ZetCamera` |
 | Motorboten: de tip dat je klem zit, planeren zonder flikkeren | `spel/motor_tips.h` | `stap`, `klem` |
 | Aan wal: pijltjes naar je boot, de motorboten en de loods | `spel/wegwijzer.cpp`, tekenen in `spel/meterbeeld.cpp` | `zoek_wegen` |
-| Motorboten: snelheid, gas en waar het roer staat in beeld | `spel/meterbeeld.cpp` | `motorboot`, `roerstand` |
+| Motorboten: snelheid, gas en waar het roer staat in beeld | `spel/meterbeeld.cpp` | `motorboot`, `vaart_tekst`, `roerstand` |
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
@@ -350,6 +351,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen, en eruit als je er dwars in steekt | `spel/vlet_laden.cpp` | `zoek_vormen`, `duw_uit_steiger` |
 | Botsen: alle boten tegen elkaar, een steiger of de oever, met hun echte gewicht en zonder terugveren | rekenen: `boten/botsing.cpp`; wie er meedoet: `spel/vlet_botsen.cpp` | `bots`, `bolle_rand`; `reken`, `zeilboot`, `motoren`, `oever_bij`, `voel` |
+| Botsen: grip van een stootrand (schuin duwen), en een boot zonder schipper die midden op het water ligt | `boten/motorboot.h`, `spel/vlet_botsen.cpp` | `stroef`; `aan_kant`, `zwerft` |
 | Hoe zwaar een motorboot aanvoelt, en wat een stoot met hem doet | `boten/motorboot.cpp`, `boten/motorboten.cpp`, `boten/wachtschip.cpp` | `lichaam`, `stoot`, `massa`, `geef_stoot` |
 | Afduwen van een steiger, de wal of een andere boot (S of LT, in een motorboot F of pijltje omlaag) | `spel/vlet_afduwen.cpp` | `zoek_kant`, `zet_af`, `knop` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
@@ -463,6 +465,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenloods: materialen in Unreal, vuil en algen | `Python/plas/loods.py` | `STOFFEN`, `VUIL`, `stof`, `glas` |
 | Klussen in de loods: beginnen, stoppen, rondkijken, waar de spullen liggen, geluid | `spel/vlet_klus.cpp` | `pak_op`, `stop`, `neem_invoer`, `LIGT`, `klank` |
 | Klussen: wat elk gereedschap doet, tips en opdrachten in beeld | `spel/klus_doen.cpp` | `werk`, `doe_plek`, `doe_deuk`, `doe_gaaf`, `zet_stand` |
+| Klussen: één plek zelf, daarna doet de leiding de rest van die soort (toets L, vierkantje) | `spel/klus_hulp.cpp`, `BootSchade::leiding` | `zelf_klaar`, `aanbod`, `roep_leiding`, `week_verder` |
 | Klussen: waaraan, je eigen vlet, de reservevlet of het houtwerk; omdraaien | `spel/klus_waar.cpp` | `kies_waar`, `stand_van`, `draai_om` |
 | Klussen: wat Unreal ervan tekent en laat horen | `spel/klus_beeld.h` | `KlusBeeld`, `KlusStand`, `KlusGeluid` |
 | Klussen: het scherm met vizier, spullen en stappen | `spel/klus_hud.cpp` | `klus_scherm` |

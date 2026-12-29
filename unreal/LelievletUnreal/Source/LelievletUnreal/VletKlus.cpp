@@ -251,6 +251,7 @@ void AVletPawn::LeesKlus(vletspel::Invoer& In) const
 	In.kijk_y = -Op * MUIS;
 	In.klus_werk = Speler->IsInputKeyDown(EKeys::LeftMouseButton);
 	In.klus_draai = Speler->WasInputKeyJustPressed(EKeys::F);
+	In.klus_hulp = Speler->WasInputKeyJustPressed(EKeys::L);
 	static const FKey Cijfers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero, EKeys::Hyphen, EKeys::Equals, EKeys::BackSpace };
 	for (int32 I = 0; I < eigen::SPULLEN; I++) if (Speler->WasInputKeyJustPressed(Cijfers[I])) In.klus_kies = I;
 	const bool bVerder = Speler->WasInputKeyJustPressed(EKeys::MouseScrollDown) || Speler->WasInputKeyJustPressed(EKeys::Tab);

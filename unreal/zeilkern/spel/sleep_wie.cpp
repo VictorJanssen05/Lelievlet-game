@@ -166,12 +166,13 @@ int VletSpel::Binnen::Slepen::zoek(int id, bool ook_liggers) const {
 		Vector3 v;
 		if (!mag(eind, wie) || zeilt(wie) || !haal(wie + kant, s, v) || (!ook_liggers && ligt_thuis(wie)) || (kant != 0 && !leeg(wie))) return;
 		const Vector3 oog = s.stand * s.boeg + s.plek;
-		const double roep = std::hypot(oog.x - p.x, oog.z - p.z), d = wie >= VRIJ && wie < LIGGER && roep < ROEP_VER ? roep : af(eind, oog);
-		if (d > 1e8 || d - voorkeur >= ver) return;
+		const double d = std::hypot(oog.x - p.x, oog.z - p.z);      // wat het dichtst bij het eind ligt komt eerst, dan blijft het een nette rij
+		if (!(wie >= VRIJ && wie < LIGGER && d < ROEP_VER) && af(eind, oog) > 1e8) return;
+		if (d - voorkeur >= ver) return;
 		ver = d - voorkeur;
 		beste = wie + kant;
 	};
-	kijk(EIGEN, b.vast == 0 ? 100.0 : 0.0);      // je eigen boot gaat voor, behalve als hij vastligt
+	kijk(EIGEN, b.vast == 0 && eind == id ? 4.0 : 0.0);      // je eigen boot gaat voor als hij ongeveer even dichtbij is
 	for (size_t i = 0; i < b.motorboten.size(); i++) {
 		if (stil && b.motorboten[i].volgt) continue;
 		kijk(MOTOR + static_cast<int>(i), 0.0);

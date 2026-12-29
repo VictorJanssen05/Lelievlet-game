@@ -223,7 +223,7 @@ func _run() -> void:
 	# Bas haakt achteraan
 	var p: BoatPhysics = w.boten[ik]["phys"]
 	b.ship.lever = 0.0
-	await _wacht(9.0, func() -> bool: return b.ship.speed < 0.5 and p.get_world_velocity().length() < 0.6)
+	await _wacht(30.0, func() -> bool: return b.ship.speed < 0.5 and p.get_world_velocity().length() < 0.6)
 	var f := p.get_boat_transform().basis.x
 	var q := p.pos - f * 9.5
 	w.boten[hij]["phys"].reset_state(q.x, q.z, p.get_compass_heading() if p.has_method("get_compass_heading") else PI * 0.5 - p.yaw)

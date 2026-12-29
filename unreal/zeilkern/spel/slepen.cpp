@@ -11,6 +11,9 @@ namespace vletspel {
 namespace {
 const char* const NIETS = "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
 constexpr double ROEP_S = 40.0;                       // zo lang wacht een vlet met gestreken zeilen op je
+constexpr double LAAT_GAAN = 2.0;                     // s na de laatste duw: wie een zware boot duwt krijgt hem anders nooit op gang
+constexpr double NET_DEMP = 0.9;                      // van kritisch
+constexpr double NET_VEER = 3.0;                      // (rad/s)2: een lichte boot die een ander uitrekent hangt aan een rekbaarder lijn, anders gaat hij door de vertraging slingeren
 constexpr double UITGEDREVEN = 0.15;                  // m/s: dan is een losgegooide boot uitgedreven
 constexpr double ZEIL_EA = 6.0e4, ZEIL_SLIP = 900.0;      // N: de lijn achter een zeilboot, en de voorste houdt niet meer dan de slag om de klamp; een aanname
 }
@@ -233,6 +236,12 @@ void VletSpel::Binnen::Slepen::trek_lijn(int voor) {
 	if (!motor) nu.ea = ZEIL_EA, nu.slip = ZEIL_SLIP;
 	if (!motor || aan_achter(voor)) nu.hek_x = a.hek.x;      // de lijn zit aan het uiteinde zelf
 	if (achter_wie(voor) >= 0) nu.slip = 0.0;      // midden in een sleep ligt hij belegd
+	if (!hij) {
+		const double m = kg(id);
+		nu.ea = minf(nu.ea, m * sleep.links[0].lang * NET_VEER);
+		nu.demp = maxf(nu.demp, 2.0 * NET_DEMP * m * std::sqrt(NET_VEER));
+		nu.ver = 3.0;      // de rekbare lijn mag ver uitrekken voor we denken dat de boot is teruggezet
+	}
 	nu.beting = a.hek;
 	std::vector<boten::Sleep::Kracht> k;
 	const Vector3 f = nu.stap(a.stand, a.plek, {s}, k, STAP);
@@ -263,7 +272,7 @@ void VletSpel::Binnen::Slepen::trek() {
 		if (achter_wie(id) >= 0) {
 			if (m.vast) maak_los(id);
 			m.drijft = true;
-		} else if (m.drijft && m.vaart() < UITGEDREVEN) m.drijft = false;
+		} else if (m.drijft && m.vaart() < UITGEDREVEN && m.raak_s() > LAAT_GAAN) m.drijft = false;
 	}
 }
 

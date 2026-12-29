@@ -32,13 +32,20 @@ constexpr Vlaggen::Vlag HARDERHAVEN[] = {
 void Vlaggen::begin(int gebied) {
 	if (gebied == 0) vlaggen.assign(std::begin(DE_PLAS), std::end(DE_PLAS));
 	else vlaggen.assign(std::begin(HARDERHAVEN), std::end(HARDERHAVEN));
-	standen.assign(vlaggen.size(), Stand());
-	uit.assign(vlaggen.size(), VlagBeeld());
-	for (size_t i = 0; i < vlaggen.size(); i++) {
-		standen[i].klok = 7.3 * static_cast<double>(i);      // elke vlag op zijn eigen moment
-		uit[i].soort = vlaggen[i].soort;
-		uit[i].zichtbaar = vlaggen[i].aan == WAL;
-	}
+	standen.clear();
+	uit.clear();
+	const std::vector<Vlag> alle = std::move(vlaggen);
+	vlaggen.clear();
+	for (const Vlag& v : alle) erbij(v);
+}
+
+void Vlaggen::erbij(const Vlag& v) {
+	vlaggen.push_back(v);
+	standen.emplace_back();
+	standen.back().klok = 7.3 * static_cast<double>(standen.size() - 1);      // elke vlag op zijn eigen moment
+	uit.emplace_back();
+	uit.back().soort = v.soort;
+	uit.back().zichtbaar = v.aan == WAL;
 }
 
 void Vlaggen::zet(size_t nr, const Houding& h, const Punt& vaart) {

@@ -12,7 +12,7 @@ extends RibPhysics
 ##
 ## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel op de vinnen, met de neus uit het water en
 ## de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij gas los valt hij binnen een
-## paar seconden terug tot onder de rompsnelheid, en daarna ligt hij snel stil. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
+## paar seconden terug tot de rompsnelheid; daarna loopt hij rustig uit op de weerstand van zijn romp. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
 ## Met een sleep (sleept) staat de motor recht en hangt de stuurman tegen de lijn in; zo blijft het achterdek droog.
 ## Assen en gebruik als RibPhysics, zodat water, golven en camera hetzelfde werken.
 
@@ -36,8 +36,11 @@ const KANTEL := -0.24              # rad, de motor staat uitgetrimd: de schroef 
 const KANTEL_SLEEP := 0.0          # rad, met een sleep staat de motor recht: anders trekt hij de spiegel nog dieper
 const STAART := 0.0034             # m², weerstand van de staart onder water
 const REM := 0.02                  # m², erbij zonder gas: de schroef wordt dan door het water rondgeduwd en remt
-const REM_LOS := 0.022             # m², daar nog bij in neutraal: de Baldur valt van het gas af meteen terug naar de rompsnelheid (Victor)
-const UITLOOP := 200.0             # N·s/m, zonder gas en zonder lijn: de zware romp zuigt water mee en ligt zo snel stil (Victor)
+const REM_LOS := 0.022             # m², daar nog bij in neutraal boven de rompsnelheid: van het gas af valt hij meteen terug (Victor)
+const UITLOOP := 200.0             # N·s/m, ook alleen boven de rompsnelheid, zonder gas en zonder lijn (Victor)
+const ROMP_VAN := 2.4              # m/s, hieronder is hij een gewone waterverplaatser en loopt hij uit op zijn eigen weerstand
+const ROMP_TOT := 3.2              # m/s, hierboven werkt de rem van het gas-los helemaal
+const LANG_DEMP := 0.0             # deel van C_DEMP dat onder de rompsnelheid ook rechtuit remt; dat hoort bij golven, niet bij uitlopen
 const C_DRUK := 1.15
 const C_PLANEER := 0.2
 const C_ZIJ := 1.0                 # hetzelfde voor de schuine zijkanten: die geven in de bocht grip en duwen de buitenkant omhoog
@@ -90,6 +93,7 @@ var c_zij := C_ZIJ
 var poot := POOT
 var rem_los := REM_LOS
 var uitloop := UITLOOP
+var lang_demp := LANG_DEMP
 var golf_lang := 3.6               # m, waterlijn voor de golfweerstand
 var golf_deel := 1.0               # golfweerstand van deze romp naast die van de Baldur
 var water_z := 0.42                # m uit het midden: daar meet hij de hoogte van het water
@@ -221,6 +225,8 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 	water_weerstand = 0.0
 	var alles := 0.0
 	var vlak := Vector2(vel.x, vel.z).length()
+	var hard := smoothstep(ROMP_VAN, ROMP_TOT, vlak)      # 0 onder de rompsnelheid, 1 erboven
+	var kalm := (1.0 - lang_demp) * (1.0 - hard) * vel.dot(basis.x)
 	var schuin := vel.dot(basis.z) / maxf(vel.length(), 2.0)      # > 0: hij glijdt naar stuurboord weg
 	for i in _pts.size():
 		var a := _area[i]
@@ -247,7 +253,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 			stuw = -0.5 * RHO * a * C_DRUK * vn * (vn + C_PLANEER * vl) * clampf(1.0 + c_schuin * schuin * _pts[i].z, 0.2, 2.0)
 		else:
 			stuw = minf(0.5 * RHO * a * c_zuig * -vn * vl, ZUIG_MAX * RHO * G * a * d + 60.0 * a)
-		f += n * (stuw - C_DEMP * a * vn) * deel
+		f += n * (stuw - C_DEMP * a * (vn - kalm * basis.x.dot(n))) * deel
 		if _nrm[i].y <= -0.7:      # kiel, kimmen en vinnen snijden in het water: grip in de bocht
 			var dw := vp.dot(basis.z)
 			f -= basis.z * (0.5 * RHO * a * c_grip * dw * (absf(dw) + 0.35 * vl) * deel)
@@ -312,6 +318,7 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		f -= zij * (0.5 * RHO * poot * (3.2 * lang_ * dwars + 1.2 * dwars * absf(dwars)))
 		# van het gas af; met een lijn eraan loopt hij langer uit, anders vaart de sleep hem achterop
 		var los := maxf(0.0, 1.0 - absf(throttle) / 0.1) if trek.is_empty() and not sleept else 0.0
+		los *= hard
 		f -= basis.x * (0.5 * RHO * (staart + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35) + rem_los * los) * ux * absf(ux))
 		force -= basis.x * (uitloop * los * clampf(wet_frac / 0.4, 0.0, 1.0) * ux)
 		force += f
