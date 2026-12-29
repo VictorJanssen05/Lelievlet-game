@@ -1,6 +1,7 @@
 // De motorboten inlezen (motorboot_beeld.json uit gereedschap/export/motorboten.gd), hoe hun delen staan, en hun getallen voor de meters.
 #include "botser.h"
 #include "meevaren.h"
+#include "langszij.h"
 #include "slepen.h"
 
 #include <iterator>
@@ -114,6 +115,7 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 		if (m.hut) maak_trossen(m, {s.basis, s.plek}, uit.touwen);
 		else maak_meerlijnen(m, {s.basis, s.plek}, uit.touwen);
 		slepen->teken(static_cast<int>(i), {s.basis, s.plek}, t, uit.touwen);
+		langszij->teken(static_cast<int>(i), {s.basis, s.plek}, t, uit.touwen);
 		slepen->teken_zelf(Slepen::MOTOR + static_cast<int>(i), {s.basis, s.plek}, t, uit.touwen);
 		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt || slepen->stuurt(static_cast<int>(i)) || (film && !m.boot->vast);
 		std::vector<Stand3> st(m.delen.size());

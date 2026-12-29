@@ -7,6 +7,8 @@
 #include "botser.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "voordek.h"
+#include "langszij.h"
 #include "ole.h"
 #include "meevaren.h"
 #include "palen.h"
@@ -16,7 +18,7 @@
 
 namespace vletspel {
 
-VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), ligplaatsen(new Ligplaatsen(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)), gast(new SluisGast(*this)), golfburen(new Golfburen(*this)), botser(new Botser(*this)), mee(new Meevaren(*this)), slepen(new Slepen(*this)), voordek(new Voordek(*this)), ole(new Ole(*this)) {}
+VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), ligplaatsen(new Ligplaatsen(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)), gast(new SluisGast(*this)), golfburen(new Golfburen(*this)), botser(new Botser(*this)), mee(new Meevaren(*this)), slepen(new Slepen(*this)), langszij(new Langszij(*this)), voordek(new Voordek(*this)), ole(new Ole(*this)) {}
 VletSpel::Binnen::~Binnen() { samen.reset(); }
 
 VletSpel::VletSpel(bool zoals_godot) : b(new Binnen) { b->zoals_godot = zoals_godot; }

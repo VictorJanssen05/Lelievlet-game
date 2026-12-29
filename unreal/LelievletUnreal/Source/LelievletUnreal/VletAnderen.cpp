@@ -8,6 +8,7 @@
 #include "VletHulp.h"
 #include "meterbeeld.h"
 #include "roepen.h"
+#include "wolken.h"
 #include "../../../zeilkern/boten/vloot.h"
 
 namespace
@@ -130,7 +131,7 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false, bVer);
 }
 
-/// De namen boven de andere boten en boven wie er loopt, op een scherm van 1080 hoog.
+/// De namen boven de andere boten en boven wie er loopt, en de spraakwolken, op een scherm van 1080 hoog.
 std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 {
 	std::vector<vletspel::MeterDing> Lijst;
@@ -139,15 +140,23 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 	if (!Speler || !bGeladen) return Lijst;
 	Speler->GetViewportSize(Breed, Hoog);
 	if (Hoog < 1) return Lijst;
-	const auto Bord = [&](const std::string& Naam, uint32 Kleur, const Punt& Waar, double Boven, bool bHeel = false)
+	const auto Bord = [&](const std::string& Naam, uint32 Kleur, const Punt& Waar, double Boven)
 	{
 		FVector2D Op;
 		if (Naam.empty() || !Speler->ProjectWorldLocationToScreen(Plek(Waar) + FVector(0.0, 0.0, Boven * 100.0), Op, true)) return;      // achter de camera
-		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Kleur, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog, bHeel ? Breed * 1080.0 / Hoog : 0.0);
+		const std::vector<vletspel::MeterDing> Een = vletspel::naambordje(Naam, Kleur, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog);
 		Lijst.insert(Lijst.end(), Een.begin(), Een.end());
 	};
 	for (const vletspel::AndereBoot& B : Spel->anderen()) Bord(vletspel::bordnaam(B.naam, B.roept), Vloot()[B.vloot].scherm, Spel->naam_plek(B), 0.0);
 	for (const auto* Lopers : { &Spel->andere_lopers(), &Spel->klussers() })
-		for (const vletspel::AndereLoper& L : *Lopers) Bord(vletspel::bordnaam(L.naam, L.roept), L.zegt ? vletspel::kleur::WIT : Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG, L.zegt);
+		for (const vletspel::AndereLoper& L : *Lopers) if (!L.zegt) Bord(vletspel::bordnaam(L.naam, L.roept), Vloot()[L.vloot].scherm, L.plek, LOPER_HOOG);
+	std::vector<vletspel::WolkPlek> Zinnen;
+	for (const vletspel::Wolk& W : Spel->wolken())
+	{
+		FVector2D Op;
+		if (Speler->ProjectWorldLocationToScreen(Plek(W.plek), Op, true)) Zinnen.push_back({ W.tekst, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog, W.zicht });
+	}
+	const std::vector<vletspel::MeterDing> Zeggen = vletspel::spraakwolken(Zinnen, Breed * 1080.0 / Hoog);
+	Lijst.insert(Lijst.end(), Zeggen.begin(), Zeggen.end());
 	return Lijst;
 }

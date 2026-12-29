@@ -113,6 +113,7 @@ public:
 	Lijst<Vector3> _vin;
 	Lijst<Vector3> _paneel_v;  // oppervlak als vector, naar buiten
 	PackedInt32Array _sectie;
+	double dwars_vrij = 0.0;  // zoveel van de demping door golven telt onder de rompsnelheid niet mee als hij opzij drijft
 	double _x0 = 0.0;
 	double _rust = 0.0;  // idem, gladgestreken over 0,3 s
 	double stil = 0.0;  // rad, zo ligt hij stil

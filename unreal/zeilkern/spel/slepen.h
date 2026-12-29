@@ -10,6 +10,7 @@
 namespace vletspel {
 
 struct VletSpel::Binnen::Slepen {
+	friend struct Langszij;
 	explicit Slepen(Binnen& binnen) : b(binnen) {}
 
 	/// Nummers van de boten: jouw zeilboot, dan de motorboten, de vletten die rondvaren (Vrij), die aan de steiger liggen (Ligplaatsen), en

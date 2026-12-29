@@ -1,7 +1,6 @@
 // Welke boot achter welke hangt: aanhaken, losgooien, en wat elke lijn trekt. Uitleg staat in slepen.h.
-#include "slepen.h"
-
 #include "helling.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "vrij.h"
@@ -168,6 +167,7 @@ std::string VletSpel::Binnen::Slepen::los_van(int id) {
 std::string VletSpel::Binnen::Slepen::wissel(int motor, bool ook_liggers) {
 	const int ik = MOTOR + motor;
 	const Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
+	if (b.langszij->vast(ik) || (leeg(ik) && achter_wie(ik) < 0)) if (const std::string zin = b.langszij->wissel(motor); !zin.empty()) return zin;
 	if (!leeg(ik)) return los(ik);
 	if (achter_wie(ik) >= 0) return los_van(ik);
 	if (const Keus k = kies(ik, ook_liggers); k.id >= 0) return m.boot->vast && motor == b.aan_stuur ? "Vaar eerst weg" : haak(k.voor, k.id);
@@ -185,7 +185,7 @@ void VletSpel::Binnen::Slepen::alles_los() {
 	for (const auto& [voor, s] : zeilers) if (b.samen->reken_ik(voor)) wie.push_back(voor);
 	for (const int id : wie) los(id);
 	laat_los(EIGEN);
-	stop_hulp();
+	b.langszij->vergeet(), stop_hulp();
 }
 
 void VletSpel::Binnen::Slepen::vergeet() {

@@ -37,6 +37,10 @@ def thor(s, pleister, zonder):
         ("	for deel: float in [RUDDER_IN_PROP, 1.0 - RUDDER_IN_PROP]:\n", "	for deel: float in PackedFloat64Array([RUDDER_IN_PROP, 1.0 - RUDDER_IN_PROP]):\n", 1),
         ("bots[\"raak\"] and", "bool(bots[\"raak\"]) and", 1),
         ("env != null", "true", 5), ("env.sim_time if true else 0.0", "env.sim_time", 1),
+        ("var spanten: Array", "var eigen_zij := false               # dwarskrachten van water en wind komen uit boten/zijvlak.cpp\nvar zij_water := Vector3.ZERO        # N vooruit, N naar stuurboord, N.m\nvar zij_wind := Vector3.ZERO\nvar spanten: Array", 1),
+        ("	f_rudder = _roer()\n", "	if eigen_zij:\n		y_hull = zij_water.y\n		n_hull = zij_water.z\n\n	f_rudder = _roer()\n", 1),
+        ("	var bots := SchipBotsing", "	var n_w := y_w * x_w\n	var x_wind := 0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx\n	if eigen_zij:\n		y_w = zij_wind.y\n		n_w = zij_wind.z\n		x_wind = zij_wind.x + zij_water.x\n\n	var bots := SchipBotsing", 1),
+        ("0.5 * RHO_A * WIND_A_FRONT * 0.8 * vw * vwx + float", "x_wind + float", 1), ("+ y_w * x_w +", "+ n_w +", 1),
         ("	var eta: Array[float] = []\n", "	var eta := PackedFloat64Array()\n", 1),
         ("float(_vak[i][3])", "float(_vak[i][3])", 1),
     ], "thor_physics.gd")
@@ -61,6 +65,9 @@ var straal_x := 0.0                  # N, van schroefwater dat het roer opzij bu
 var straal_y := 0.0
 var traag := 0.25                    # deel van zijn lengte: hoe ver zijn gewicht naar voren en achteren zit
 var roer_opzij := 1.0                # zoveel keer schuift het roer hem opzij; meer legt zijn draaipunt naar voren
+var eigen_zij := false               # dwarskrachten van water en wind komen uit boten/zijvlak.cpp
+var zij_water := Vector3.ZERO        # N vooruit, N naar stuurboord, N.m
+var zij_wind := Vector3.ZERO
 var glij_romp := CD_CROSS            # weerstand van de romp recht opzij
 var glij_scheg := CD_FIN             # hetzelfde voor scheg en loefbijter
 var draai_deel := 1.0                # zoveel van de weerstand tegen draaien
@@ -103,7 +110,9 @@ def wachtschip(s, pleister, zonder):
         ("## Deinen, rollen en stampen alleen", "## Hoogte van het water a m voor en b m rechts van het midden.\nfunc _op_water(env: EnvState, a: float, b: float) -> float:\n"
          "	var p := pos + forward() * a + starboard() * b\n	return env.water_height(p.x, p.z, env.sim_time)\n\n\n## Deinen, rollen en stampen alleen", 1),
         (", \"mat\": \"staal\"}     # zwemmers: AvontuurLopen.mag houdt ze buiten de romp", "}", 1),
-        ("+ ROUGH + cr) * u * absf(u)", "+ ROUGH + cr) * u * absf(u) * tegen_water * tegen_water", 1),
+        ("+ ROUGH + cr) * u * absf(u)", "+ ROUGH + cr) * u * absf(u) * tegen_water * tegen_water + zij_water.x", 1),
+        ("var y_hull := y_lin\n", "var y_hull := zij_water.y if eigen_zij else y_lin\n", 1), ("var n_hull := n_lin\n", "var n_hull := zij_water.z if eigen_zij else n_lin\n", 1),
+        ("a_front * 0.7 * vw * vw_x", "a_front * 0.7 * vw * vw_x * (0.0 if eigen_zij else 1.0) + zij_wind.x", 1), ("var y_w := 0.0\n", "var y_w := zij_wind.y\n", 1), ("var n_w := 0.0\n", "var n_w := zij_wind.z\n", 1),
         ("	var q1 := 0.5 * RHO * lwl * lwl * U\n", "	var q1 := 0.5 * RHO * lwl * lwl\n	var ua := absf(u) if scheef_langs else U\n	var us := u if scheef_langs else U\n", 1),
         ("(yv * v + yr * r * lwl)", "(yv * ondiep_y * v * ua + yr * ondiep_r * r * lwl * us)", 1),
         ("(nv * v + nr * r * lwl)", "(nv * ondiep_n * v * us + nr * draai_deel * ondiep_r * r * lwl * ua)", 1),
@@ -143,6 +152,9 @@ def baldur(s, pleister, zonder):
         ("var _x0 := 0.0\n", "var _x0 := 0.0\nvar _rust := 0.0                   # idem, gladgestreken over 0,3 s\n", 1), ("	u = 0.0\n	lever = 0.0\n", "	_rust = 0.0\n	u = 0.0\n	lever = 0.0\n", 1),
         ("j / 2 + 0.5", "floorf(j / 2.0) + 0.5", 1),
         ("		torque += m\n		scheef", "		torque += m\n		scheef", 1),
+        ("(vn - kalm * basis.kolom(0).dot(n))", "(vn - kalm * basis.kolom(0).dot(n) - kalm_dwars * basis.kolom(2).dot(n))", 1),
+        ("	var schuin := vel", "	var kalm_dwars := dwars_vrij * (1.0 - hard) * vel.dot(basis.kolom(2))\n	var schuin := vel", 1),
+        ("var _x0 := 0.0\n", "var dwars_vrij := 0.0              # zoveel van de demping door golven telt onder de rompsnelheid niet mee als hij opzij drijft\nvar _x0 := 0.0\n", 1),
         ("var cp := BoatPhysics.", "var cp: Array = BoatPhysics.", 1),
         ("var dv: Vector2 = cp[0] - cp[1]", "var dv: Vector2 = (cp[0] as Vector2) - (cp[1] as Vector2)", 1),
         ("Vector3(cp[0].x - pos.x, 0.0, cp[0].y - pos.z)", "Vector3((cp[0] as Vector2).x - pos.x, 0.0, (cp[0] as Vector2).y - pos.z)", 1),
