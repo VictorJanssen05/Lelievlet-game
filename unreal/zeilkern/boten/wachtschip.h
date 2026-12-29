@@ -26,6 +26,7 @@ public:
 	int64_t botsingen() const override { return boot.impact_count; }
 	double klap(double) const override { return boot.last_impact; }      // recht op de muur; zacht erlangs schuiven is geen botsing
 	Wachtschip* wachtschip() override { return this; }
+	const Wachtschip* wachtschip() const override { return this; }
 
 	/// Alle landvasten los, of weer vast aan de wal van waar; ver van zijn ligplaats gaat hij daar in een keer aan vast.
 	std::string wissel_alles(const Ligging& waar);
