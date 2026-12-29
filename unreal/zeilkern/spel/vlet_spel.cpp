@@ -247,7 +247,12 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->zoek_wegen(in.lopen.kijk);
 	b->maak_uitleg(dt);
 	samen.na(dt);
+	for (const auto* wie : {&klussers(), &andere_lopers()})
+		for (const AndereLoper& l : *wie) if (l.zegt) b->wolken.zeg(l.lijf, {l.plek.x, l.plek.y + Wolken::HOOFD, l.plek.z}, l.naam, l.hoorbaar);
+	b->wolken.verder(dt, b->mijn_plek());
 }
+
+const std::vector<Wolk>& VletSpel::wolken() const { return b->wolken.nu(); }
 
 Houding VletSpel::boot() const { return b->beeld.boot; }
 Houding VletSpel::deel(Deel d) const { return b->beeld.deel[d]; }

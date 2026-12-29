@@ -12,7 +12,7 @@
 #include "../eigen/boot_schade.h"
 #include "../wal/groei.h"
 #include "../wal/loper.h"
-#include "beeld.h"
+#include "wolken.h"
 #include "effect.h"
 #include "hekgolf.h"
 #include "helling_beeld.h"
@@ -251,7 +251,7 @@ public:
 	std::string samen_zet_open();               // zonder scherm: zet een spel open zoals de keuze is en ga erin (voor foto's); leeg als het lukt
 	void sluit_scherm();                        // het scherm van samen zeilen dicht, je blijft meedoen
 	bool samen() const;                         // je vaart nu met anderen: het menu zet het spel dan niet stil
-	const std::vector<AndereLoper>& andere_lopers() const;
+	const std::vector<AndereLoper>& andere_lopers() const; const std::vector<Wolk>& wolken() const;      // en de spraakwolken van dit beeld (wolken.h)
 	std::string samen_keuze() const;            // naam en keuzes om te bewaren, als een regel tekst
 	void zet_samen_keuze(const std::string& regel);
 	void ook_server(const std::string& adres, const std::string& naam);      // een server op internet om ook naar te kijken

@@ -35,6 +35,7 @@
 #include "hozer.h"
 #include "roeier.h"
 #include "wrikker.h"
+#include "wolken.h"
 #include "stootwillen.h"
 #include "zwaardhand.h"
 #include "zeil_tips.h"
