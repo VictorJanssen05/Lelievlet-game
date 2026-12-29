@@ -4,7 +4,6 @@
 // zeiler), samen_kar.cpp (je eigen stand en de botenkar), samen_ponton.cpp (om de beurt oefenen), samen_race.cpp (de wedstrijd) en samen_scherm.cpp (kiezen en meedoen).
 #pragma once
 #include <optional>
-#include <set>
 
 #include "uiterlijk.h"
 #include "../net/huis.h"
@@ -103,21 +102,6 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void nieuwe_sluizen();
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
 
-	// samen_sleep.cpp
-	std::set<int> gevraagd;                // boten zonder schipper die ik net aan de lijn nam; de server moet het nog zeggen
-	const net::Vaartuig* vaartuig(int slot) const;
-	bool van_mij(int slot) const;
-	bool van_ander(int slot) const;
-	bool reken_ik(int id) const;
-	bool stand_van(int slot, net::MotorStaat& uit) const;
-	void vraag_lijn(int id, int motor, bool achterkant);      // motor -1: los
-	void gooi_naar(int speler, int motor);
-	void volg_lijnen();
-	void meld_stil();
-	void mijn_sleep(net::Staat& s) const;
-	/// Zo hard trekt de lijn aan de motorboot die ik vaar; dat rekent uit wie mij sleept.
-	Vector3 trekt_aan(int slot, int sleper) const;
-
 	// samen_roepen.cpp
 	RoepKeuze roep_keus;
 	void roep(double dt, const Invoer& in);
@@ -157,8 +141,6 @@ private:
 	double terug_tot = 0.0, probeer_t = 0.0;
 	std::string melding;                   // komt aan het eind van dit beeld onderin te staan
 	Doel doel;
-	int lijn_vraag = -1;                   // vaartuigen_versie toen ik voor het laatst iets over een lijn vroeg
-	std::map<int, int> stil_gemeld;        // per vaartuig, de versie waarbij ik zei dat het stilligt
 	int mijn_motor = -1;                   // die ik van de server heb of vroeg
 	int motor_vraag = -1;                  // vaartuigen_versie toen ik hem vroeg
 	bool mijn_kar = false;                 // ik heb de botenkar, of vroeg hem net

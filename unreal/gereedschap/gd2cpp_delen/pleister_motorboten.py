@@ -54,6 +54,7 @@ var ondiep_r := 1.0                  # weerstand tegen draaien
 var ondiep_dwars := 1.0              # weerstand tegen opzij schuiven
 var ondiep_mee := 1.0                # water dat opzij meebeweegt
 var inzakken := 0.0                  # m dat hij dieper ligt door zijn vaart
+var roer_snel := RUDDER_RATE         # rad/s
 var glij_romp := CD_CROSS            # weerstand van de romp recht opzij
 var glij_scheg := CD_FIN             # hetzelfde voor scheg en loefbijter
 var draai_deel := 1.0                # zoveel van de weerstand tegen draaien
@@ -82,6 +83,7 @@ def wachtschip(s, pleister, zonder):
         ("	for st: Vector4 in strips:\n		var sx := st.x\n", "	for st: Array in strips:\n		var sx := float(st[0])\n", 1),
         ("st.y * (CD_CROSS * st.z + CD_FIN * st.w)", "float(st[1]) * (glij_romp * float(st[2]) + glij_scheg * float(st[3]))", 1),
         ("	for ws: Vector3 in w_strips:\n		var wa := lerpf(ws.y, ws.z, hf)\n", "	for ws: Array in w_strips:\n		var wx := float(ws[0])\n		var wa := lerpf(float(ws[1]), float(ws[2]), hf)\n", 1),
+        ("rudder_cmd * RUDDER_MAX, RUDDER_RATE * dt", "rudder_cmd * RUDDER_MAX, roer_snel * dt", 1),
         ("wa * 0.9 * vwi", "wa * wind_opzij * vwi", 1), ("r * ws.x", "r * wx", 1), ("dfy * ws.x", "dfy * wx", 1),
         ("vorm[\"hull_pts\"], obstacles", "omtrek, obstacles", 1),
         ("float(bots[\"klap\"]) > 0.3 and", "float(bots[\"klap\"]) > 0.3 and", 1),

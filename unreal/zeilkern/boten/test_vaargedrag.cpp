@@ -97,7 +97,7 @@ static void stuur_los(const Variant& maten) {
 		eis("vaart daarbij", w.vaart() * 3.6, "km/u", 5.0, 10.5);
 		eis("roer draait door na loslaten", meest - los, "graden", 0.0, 0.2);
 		eis("roer schiet door het midden", -minst, "graden", -0.1, 0.1);
-		eis("roer in het midden na", midden, "s", duur * 0.1, 5.5);
+		eis("roer in het midden na", midden, "s", duur * 0.1, 4.0);
 		const double k = w.koers();
 		vaar(0.0, 0.0, 10.0);
 		eis("schip draait daarna nog in 10 s", absf(graden(wrapf(w.koers() - k, -GD_PI, GD_PI))), "graden", 0.0, 1.5);

@@ -47,7 +47,6 @@ struct VletSpel::Binnen::Ligplaatsen {
 	void drijf(int nr, const BootStand& s);
 	void toon(int nr, const BootStand& s);
 	void lig_stil(int nr);
-	void volg_server();                    // samen_sleep.cpp
 	void schuif(int nr, const BootStand& s);
 	bool schouw(int nr) const { return is_schouw(nr); }
 	void in_de_weg(const Vector2& bij, Variant& uit) const;      // voor wie zijn weg zoekt (sleep_hulp.cpp)

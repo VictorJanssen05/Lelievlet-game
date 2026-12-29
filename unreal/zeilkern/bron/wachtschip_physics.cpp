@@ -83,7 +83,7 @@ void WachtschipPhysics::stop_engine() {
 void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	t += dt;
 	// Stuurwerk: het roer volgt het stuurwiel met een vaste snelheid
-	rudder = move_toward(rudder, rudder_cmd * RUDDER_MAX, RUDDER_RATE * dt);
+	rudder = move_toward(rudder, rudder_cmd * RUDDER_MAX, roer_snel * dt);
 	gear = absf(lever) < NEUTRAL ? 0 : (lever > 0.0 ? 1 : -1);
 
 	// Schroef (aan de schroefzijde)

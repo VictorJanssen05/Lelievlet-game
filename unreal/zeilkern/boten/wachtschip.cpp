@@ -4,8 +4,8 @@
 namespace boten {
 
 static constexpr double HENDEL = 0.55;      // per s
-static constexpr double UIT = WachtschipPhysics::RUDDER_RATE / WachtschipPhysics::RUDDER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
-static constexpr double TERUG = 0.2;      // per s: laat je het stuur los, dan loopt het in hooguit 5 s terug naar het midden
+static constexpr double UIT = Vaarwater::ROER_SNEL / WachtschipPhysics::RUDDER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
+static constexpr double TERUG = 0.27;      // per s: laat je het stuur los, dan loopt het in hooguit 4 s terug naar het midden
 static constexpr double HUT_TIJD = 8.0;                 // s om de stuurhut te strijken of op te zetten
 
 static constexpr double PUNT_OM = 0.5;                  // m tussen de punten langs de romp waarmee hij de oever voelt

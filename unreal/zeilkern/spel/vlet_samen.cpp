@@ -4,7 +4,6 @@
 #include "loods.h"
 #include "ligplaatsen.h"
 #include "samen.h"
-#include "slepen.h"
 
 #include "../boten/vuile_wind.h"
 #include "gebied.h"
@@ -77,7 +76,6 @@ void VletSpel::Binnen::Samen::weg(const std::string& zin) {
 	if (!was_aan) return;
 	anderen.clear();
 	lopers.clear();
-	b.slepen->alleen_eigen();
 	volg_motorboten();
 	mijn_motor = -1;
 	b.helling->alleen();
@@ -168,8 +166,7 @@ void VletSpel::Binnen::Samen::welkom() {
 	stand = AAN;
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;
 	race_ronde = race_soort = -1;
-	mijn_motor = motor_vraag = lijn_vraag = -1, gevraagd.clear(), stil_gemeld.clear();
-	b.slepen->alleen_eigen();
+	mijn_motor = motor_vraag = -1;
 	mijn_kar = false;
 	kar_vraag = 0;
 	kar_gezien = -1;
@@ -219,9 +216,7 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	kijk(dt);
 	passen();
 	neem_sluizen();
-	if (klant.vaartuigen_versie > lijn_vraag) gevraagd.clear();
 	volg_motorboten();
-	volg_lijnen();
 	volg_kar();
 	if (race()) race_beeld();
 	else if (!geplaatst) ligplek();
@@ -243,7 +238,6 @@ void VletSpel::Binnen::Samen::na(double dt) {
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();
 	meld_kar();
-	meld_stil();
 	klant.stuur(mijn(), nu());
 	maak_lopers();
 	teken_overstap(dt);

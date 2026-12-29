@@ -2,7 +2,6 @@
 // botsen met alles om zich heen (botser.h), en blijven na het losgooien liggen waar ze uitdrijven.
 #include "botser.h"
 #include "ligplaatsen.h"
-#include "samen.h"
 #include "slepen.h"
 #include "vrij.h"
 #include "../bron/boat_physics.h"
@@ -36,10 +35,6 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 		if (!b.ligplaatsen->te_zien(nr)) {      // jij stapte erin, of hij is er even niet
 			laat_los(id);
 			b.ligplaatsen->lig_stil(nr);
-			it = zwervers.erase(it);
-			continue;
-		}
-		if (!b.samen->reken_ik(id)) {      // een ander nam hem over
 			it = zwervers.erase(it);
 			continue;
 		}

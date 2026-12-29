@@ -148,7 +148,7 @@ int VletSpel::Binnen::Samen::vrije_rib() const {
 	for (size_t k = 0; k < ribben.size(); k++) {
 		const int i = ribben[(begin + k) % ribben.size()];
 		const Motorplek& m = b.motorboten[i];
-		if (m.volgt || (i < static_cast<int>(klant.vaartuigen.size()) && klant.vaartuigen[i].rekent != 0)) continue;
+		if (m.volgt || (i < static_cast<int>(klant.vaartuigen.size()) && klant.vaartuigen[i].schipper != 0)) continue;
 		if (m.weg || Vector2(m.boot->plek().x, m.boot->plek().z).distance_to(m.lig) < THUIS) return i;
 		if (anders < 0) anders = i;      // deze liet iemand ergens achter
 	}
@@ -169,8 +169,8 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 	for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) {
 		Motorplek& m = b.motorboten[i];
 		const net::Vaartuig v = aan() && i < static_cast<int>(klant.vaartuigen.size()) ? klant.vaartuigen[i] : net::Vaartuig();
-		const bool bezet = v.schipper != 0 && v.schipper != klant.welkom.id, ander = van_ander(i), mij = van_mij(i);
-		if (bezet && i == mijn_motor && klant.vaartuigen_versie > motor_vraag) {      // net te laat
+		const bool ander = v.schipper != 0 && v.schipper != klant.welkom.id;
+		if (ander && i == mijn_motor && klant.vaartuigen_versie > motor_vraag) {      // net te laat
 			mijn_motor = -1;
 			if (b.aan_stuur == i) {
 				b.aan_stuur = -1;
@@ -196,19 +196,18 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			m.boot = std::move(m.echt);
 			m.volgt = false;
 			b.leg_neer(m, p.x, p.z, koers);
-			if ((i == mijn_motor || mij) && !vast) {      // je nam het stuur over terwijl hij vaart, of je sleept hem nu
+			if (i == mijn_motor && !vast) {      // je nam het stuur over terwijl hij vaart
 				m.boot->vast = false;
-				m.boot->drijft = i != mijn_motor;
 				m.boot->neem_vaart(vaart);
 			}
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();
 		}
-		if (nieuws && v.rekent == 0 && !mij && !v.bekend && i != mijn_motor && !m.volgt) {      // van niemand: op zijn ligplaats, ook als de beheerder hem terughaalde
+		if (nieuws && v.schipper == 0 && !v.bekend && i != mijn_motor && !m.volgt) {      // van niemand: op zijn ligplaats, ook als de beheerder hem terughaalde
 			const Vector3 p = m.boot->plek();
 			if (m.extra || std::hypot(p.x - m.lig.x, p.z - m.lig.y) > THUIS) b.leg_motorboot(m);
 		}
-		if (nieuws && v.rekent == 0 && !mij && v.bekend && i != mijn_motor && !m.volgt) {
+		if (nieuws && v.schipper == 0 && v.bekend && i != mijn_motor && !m.volgt) {
 			const Vector3 p = m.boot->plek();
 			m.weg = m.extra && std::hypot(v.staat.x - m.lig.x, v.staat.z - m.lig.y) < THUIS;      // teruggestuurd, of ergens achtergelaten
 			if (std::hypot(p.x - v.staat.x, p.z - v.staat.z) < SCHEEF) continue;
@@ -222,8 +221,14 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 /// Legt de motorboot van een ander waar hij na deze rekenstap ligt.
 void VletSpel::Binnen::Samen::zet_volgboot(int nr) {
 	auto& boot = static_cast<boten::VolgBoot&>(*b.motorboten[nr].boot);
-	net::MotorStaat s;
-	if (!stand_van(nr, s)) return;
+	net::MotorStaat s = klant.vaartuigen[nr].staat;
+	bool er = klant.vaartuigen[nr].bekend;
+	net::Staat q;
+	if (klant.zien(klant.vaartuigen[nr].schipper, b.env.sim_time + STAP, q) && q.motor == nr) {
+		s = q.vaartuig;
+		er = true;
+	}
+	if (!er) return;
 	boot.doel.plek = Vector3(s.x, s.y, s.z);
 	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
 	boot.doel.basis = Basis(x, y, x.cross(y)).orthonormalized();

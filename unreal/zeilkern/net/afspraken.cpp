@@ -10,7 +10,6 @@ namespace {
 constexpr double VER = 20000.0;      // m: verder weg is er geen kaart
 constexpr double RIF_MEEST = 2.54;    // m doek om de giek
 constexpr double ERF = 80.0;          // m: verder van de helling komt de botenkar niet
-constexpr double HARDST = 60000.0;   // N in een sleeplijn
 constexpr double SNEL = 60.0;        // m/s: harder gaat geen boot
 
 constexpr int SOORTEN = vletspel::LijfStand::LAATSTE, SPULLEN = eigen::SPULLEN;
@@ -74,12 +73,6 @@ void pak(Schrijver& s, const Staat& v) {
 		s.u8(v.motor);
 		pak(s, v.vaartuig);
 	}
-	const size_t n = std::min(v.mee.size(), static_cast<size_t>(MEE_MEEST));
-	s.u8(static_cast<int>(n));
-	for (size_t i = 0; i < n; i++) pak(s.u8(v.mee[i].first), v.mee[i].second);
-	const size_t lijnen = std::min(v.trek.size(), static_cast<size_t>(MEE_MEEST));
-	s.u8(static_cast<int>(lijnen));
-	for (size_t i = 0; i < lijnen; i++) s.u8(v.trek[i].nr).klein(v.trek[i].x, HARDST).klein(v.trek[i].z, HARDST);
 }
 
 bool lees(Lezer& l, Staat& v) {
@@ -139,18 +132,6 @@ bool lees(Lezer& l, Staat& v) {
 		lees(l, v.vaartuig);
 	}
 	if (v.motor >= MOTORBOTEN || v.sleper >= MOTORBOTEN) l.goed = false;
-	v.mee.resize(std::min(static_cast<size_t>(l.u8()), static_cast<size_t>(MEE_MEEST)));
-	for (auto& [nr, m] : v.mee) {
-		nr = l.u8();
-		lees(l, m);
-		if (nr >= BOTEN) l.goed = false;
-	}
-	v.trek.resize(std::min(static_cast<size_t>(l.u8()), static_cast<size_t>(MEE_MEEST)));
-	for (Staat::Trek& t : v.trek) {
-		t.nr = l.u8();
-		t.x = l.klein(HARDST);
-		t.z = l.klein(HARDST);
-	}
 	return l.goed;
 }
 
@@ -244,6 +225,26 @@ bool lees_wedloop(const Bytes& b, Wedloop& w) {
 	return klaar(l);
 }
 
+Bytes pak_vaartuigen(const std::vector<Vaartuig>& lijst) {
+	Schrijver s = begin(VAARTUIGEN);
+	s.u8(static_cast<int>(lijst.size()));
+	for (const Vaartuig& v : lijst) {
+		s.u8(v.schipper).u8(v.bekend);
+		if (v.bekend) pak(s, v.staat);
+	}
+	return s.b;
+}
+bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& lijst) {
+	Lezer l = open(b);
+	lijst.resize(static_cast<size_t>(l.u8()));
+	for (Vaartuig& v : lijst) {
+		v.schipper = l.u8();
+		v.bekend = l.u8() != 0;
+		if (v.bekend) lees(l, v.staat);
+	}
+	return klaar(l);
+}
+
 Bytes pak_sluizen(const std::vector<Sluisstand>& lijst) {
 	Schrijver s = begin(SLUIZEN);
 	s.u8(static_cast<int>(lijst.size()));
@@ -272,7 +273,7 @@ Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a)
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::LIGT) return false;
+	if (soort > Wens::ROEP) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
 	w.a = l.f64();
