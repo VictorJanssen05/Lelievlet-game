@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "voorkeuren.h"
 #include "../route/sluizen.h"
 #include "lees_los.h"
 #include "schroefwater.h"
@@ -130,6 +131,7 @@ int test_sluis(const std::string& spel) {
 			// hooguit twee meldingen, en die staan links
 			MeterVraag vraag;
 			vraag.bericht = "Windkracht 3";
+			zet_voorkeur(MELDINGEN, 1.0);
 			int pillen = 0;
 			double rechts = 0.0;
 			for (const MeterDing& d : meterbeeld(s.meters(), vraag)) if (d.soort == MeterDing::VAK && d.punten[1] > 180.0f && d.punten[1] < 600.0f) {
