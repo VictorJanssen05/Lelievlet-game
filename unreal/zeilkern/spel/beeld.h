@@ -93,6 +93,7 @@ struct AndereLoper {
 	Houding hand;                              // en waar dat is, op de kaart
 	bool zegt = false;                         // naam is wat hij zegt: wit in plaats van de kleur van zijn boot
 	std::string roept = {};                    // net als bij AndereBoot
+	bool zit = false;                          // hij vaart mee en staat al bij de mensen van die boot: hier telt alleen zijn naam
 };
 
 /// Welk stuk van de boot zijn vak in rompatlas.png laat zien: vanaf x0 en y0, w lang en h hoog (m). Wit is breedte m vanaf het midden.
@@ -114,6 +115,7 @@ struct MotorBeeld {
 	double kijk = 8.0;           // m, zo ver erachter hangt de camera
 	std::vector<Houding> touwen; // landvasten, in de boot; zelfde model als lijnen()
 	bool bemand = false, zichtbaar = true;
+	bool vol = false; int ik = -1;           // er zit iemand in, ook zonder stuurman; en wie in mensen jij bent
 	std::shared_ptr<Bemanning> mensen;      // leeg zolang er nog niemand mee voer
 	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };

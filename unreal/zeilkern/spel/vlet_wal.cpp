@@ -2,13 +2,15 @@
 #include "helling.h"
 #include "klus.h"
 #include "ligplaatsen.h"
+#include "meevaren.h"
 #include "slepen.h"
 
 namespace vletspel {
 
 namespace {
 constexpr double INSTAP = 3.0, INSTAP_ZWEM = 4.5, HOOG = 2.6;      // m tot de hartlijn van de boot, en hoogteverschil
-constexpr double UIT_V = 0.8;                                      // m/s: sneller kun je niet uitstappen
+constexpr double UIT_V = 0.8, UIT_HARD = 2.5;                      // m/s: zo rustig stap je over het boord; tot zo hard haal je de kant met een sprong, daarboven wordt het water
+constexpr double VRIJ = 0.7, RAND_HOOG = 0.5;                      // m naast het boord waar je in het water springt, en hoe hoog je dan begint
 constexpr double HALF_LANG = 2.3;                                  // m, de hartlijn waar je dichtbij moet staan
 constexpr double DICHTBIJ = 9.0;                                   // m, zo ver kijken we naar rompen
 }
@@ -22,8 +24,8 @@ double VletSpel::Binnen::tot_boot() {
 }
 
 /// De droge plek naast de boot die het dichtst bij je zitplaats is.
-bool VletSpel::Binnen::uitstap(double& x, double& z) const {
-	if (std::hypot(vlet.u, vlet.v) > UIT_V) return false;
+bool VletSpel::Binnen::uitstap(double& x, double& z, double hoogstens) const {
+	if (std::hypot(vlet.u, vlet.v) > hoogstens) return false;
 	const Vector2 ik = mijn_zitplek();
 	const Vector3 f = stand(beeld.boot).basis * Vector3(half_lang - half_breed, 0.0, 0.0);
 	const Vector2 m(vlet.pos.x, vlet.pos.z), as(f.x, f.z);
@@ -47,41 +49,74 @@ bool VletSpel::Binnen::uitstap(double& x, double& z) const {
 	return beste < 1e9;
 }
 
+/// Overboord springen, ook als de boot vaart. motor: de motorboot waar je in zit, -1 je eigen boot. Nee als er nergens open water naast ligt.
+bool VletSpel::Binnen::spring_af(int motor) {
+	if (motor < 0 && helling->droog()) return false;
+	const Vector3 f = stand(beeld.boot).basis * Vector3(half_lang - half_breed, 0.0, 0.0);
+	const Vorm romp = motor >= 0 ? motorboten[static_cast<size_t>(motor)].vorm() : Vorm{Vector2(vlet.pos.x - f.x, vlet.pos.z - f.z), Vector2(vlet.pos.x + f.x, vlet.pos.z + f.z), half_breed, true};
+	const Vector2 ik = mijn_zitplek(), as = (romp.b - romp.a).normalized(), opzij(-as.y, as.x);
+	const double lang = romp.a.distance_to(romp.b), hier_langs = clampf((ik - romp.a).dot(as), 0.0, lang), zij = (ik - romp.a).dot(opzij) < 0.0 ? -1.0 : 1.0;
+	const auto vrij = [&](const Vector2& p) {
+		if (!kaart.op(p.x, p.y).water || kaart.houdt_tegen(p.x, p.y)) return false;
+		for (const Vorm& v : vormen) if (wedstrijd::afstand_lijnstuk(p, v.a, v.b) < v.r + 0.3) return false;
+		for (int i = 0; i < static_cast<int>(motorboten.size()); i++) if (i != motor && motorboten[static_cast<size_t>(i)].tot(p.x, p.y) < 0.3) return false;
+		return true;
+	};
+	for (const double langs : {0.0, -1.0, 1.0, -2.0, 2.0, 3.0}) {
+		for (const double kant : {zij, -zij}) {
+			const Vector2 rand = romp.a + as * clampf(hier_langs + langs, 0.0, lang), p = rand + opzij * (kant * (romp.r + VRIJ));
+			if (!vrij(p)) continue;
+			te_voet = true;
+			aan_stuur = -1;
+			overboord.stop();
+			loper.spring_af(p.x, plas.water_y(env, p.x, p.y, env.sim_time) + RAND_HOOG, p.y, std::atan2(opzij.x * kant, -opzij.y * kant));
+			lijf.volg(0.0, loper.stand());
+			return true;
+		}
+	}
+	return false;
+}
+
 bool VletSpel::Binnen::kan_in() {
-	return te_voet && !helling->droog() && absf(loper.y - vlet.pos.y) < HOOG && tot_boot() < (loper.zwemt ? INSTAP_ZWEM : INSTAP);
+	return te_voet && !mee->zit() && !helling->droog() && absf(loper.y - vlet.pos.y) < HOOG && tot_boot() < (loper.zwemt ? INSTAP_ZWEM : INSTAP);
 }
 
 void VletSpel::Binnen::in_uit() {
 	if (aan_stuur >= 0) return uit_motorboot_stappen();
+	if (mee->zit()) return mee->enter();
 	if (helling->enter()) return;
 	const int motor = kan_motorboot();
 	if (const int nr = ligplaatsen->bij_boot(); nr >= 0) return ligplaatsen->stap_in(nr);
 	if (loods->bij_boot()) return loods->stap_in();
 	if (motor >= 0 && (!kan_in() || ligplaatsen->liever_motor(motor, tot_boot(), Vector2(vlet.pos.x, vlet.pos.z)))) return in_motorboot_stappen(motor);
 	if (te_voet) {
+		if (!kan_in() && mee->ga_zitten()) return;
 		if (schip() && schip()->dek->aan_boord && !kan_in()) {
 			meters.bericht = "Loop door de deur naar het stuurwiel";
 			return;
 		}
 		if (!kan_in()) {
-			meters.bericht = helling->droog() ? "Je boot staat op het droge" : "Loop eerst naar je boot";
+			meters.bericht = helling->droog() ? "Je boot staat op het droge" : "Hier is geen boot";
 			return;
 		}
 		te_voet = false;
 		begin_overboord(false, -1);
 		invoer["sheet"] = 0.55;
 		invoer["jib_sheet"] = 0.5;
-		meters.bericht = vast != 0 ? "Aan boord. Gooi eerst los" : "Aan boord";
+		meters.bericht = "Aan boord";
 		return;
 	}
 	double x = 0.0, z = 0.0;
-	if (uitstap(x, z)) {
+	if (uitstap(x, z, UIT_HARD)) {
+		const bool rustig = std::hypot(vlet.u, vlet.v) <= UIT_V;
 		te_voet = true;
 		loper.zet(kaart, x, z, std::atan2(x - vlet.pos.x, -(z - vlet.pos.z)), 0.0);
 		lijf.volg(0.0, loper.stand());
-		begin_overboord(true, -1);
+		if (rustig) begin_overboord(true, -1);
+		else overboord.stop();
 		meters.bericht = vast != 0 ? "Je staat aan wal" : "Je boot ligt nog los!";
-	} else meters.bericht = std::hypot(vlet.u, vlet.v) > UIT_V ? "Eerst stilliggen" : "Hier kun je niet uitstappen";
+	} else if (spring_af(-1)) meters.bericht = vast != 0 ? "Je ligt in het water" : "Overboord! Je boot vaart zonder jou verder";
+	else meters.bericht = "Hier kun je niet uitstappen";
 }
 
 /// Niemand aan boord van de vlet: roer los, schoten los.
@@ -96,6 +131,7 @@ void VletSpel::Binnen::laat_vlet_los() {
 void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	meters.bericht.clear();
 	laat_vlet_los();
+	if (mee->zit()) return;
 	if (helling->bezig()) return helling->bedien(in);
 	if (in.gebruiken && (klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
@@ -133,8 +169,8 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 bool VletSpel::te_voet() const { return b->te_voet; }
 Punt VletSpel::loper() const { return {b->loper.x, b->loper.y, b->loper.z}; }
 double VletSpel::loper_koers() const { return b->loper.koers; }
-double VletSpel::loper_vaart() const { return b->loper.vaart; }
-double VletSpel::loper_oog() const { return 1.15 - 0.6 * b->loper.zak(); }
+double VletSpel::loper_vaart() const { return b->mee->zit() ? b->motorboten[static_cast<size_t>(b->mee->motor)].boot->vaart() : b->loper.vaart; }
+double VletSpel::loper_oog() const { return b->mee->zit() ? b->mee->oog() : 1.15 - 0.6 * b->loper.zak(); }
 const Lijf& VletSpel::lijf() const { return b->lijf; }
 double VletSpel::vrij_zicht(const Punt& a, const Punt& b_) const {
 	constexpr double STUK = 0.2, RUIM = 0.35;      // m

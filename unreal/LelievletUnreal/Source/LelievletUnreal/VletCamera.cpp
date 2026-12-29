@@ -20,17 +20,19 @@ void AVletPawn::ZetCamera(float DeltaSeconds)
 	// de boot ligt ineens ergens anders (een les begint): meteen erachter gaan kijken
 	if (Stand != ECamera::AanBoord && bKijkKlaar && FMath::Square(KijkDoel.x - Wie.x) + FMath::Square(KijkDoel.z - Wie.z) > 25.0) bKijkKlaar = bMenu;
 	const double Schuin = Spel->schuin_achter(KijkAfstand);      // aan de steiger ligt de Avontuur achter je
+	const bool bOgen = bLoopt && (Stand == ECamera::AanBoord || (Spel->meters().in_kajuit && Stand != ECamera::Boven));      // te voet door zijn eigen ogen
 	if (!bKijkKlaar)
 	{
-		KijkRichting = Stand == ECamera::AanBoord ? 0.0 : Koers + UE_DOUBLE_PI + Schuin;
+		KijkRichting = Stand == ECamera::AanBoord && !bLoopt ? 0.0 : Koers + UE_DOUBLE_PI + Schuin;
 		KijkHoogte = Stand == ECamera::AanBoord ? 0.05 : !bLoopt && Schuin != 0.0 ? 0.30 : 0.22;      // naast de boot kijk je over die van de buren heen
 		KijkDoel = { Wie.x, Wie.y + Oogpunt, Wie.z };
 	}
-	if (bLoopt && Spel->meters().in_kajuit && Stand != ECamera::Boven)
+	if (bOgen)
 	{
-		// in de kajuit van de Thor kijk je door zijn eigen ogen: een camera achter hem zou in de wand zitten
+		// gekozen, of in de kajuit van de Thor: een camera achter hem zou daar in de wand zitten
 		const double C = FMath::Cos(KijkHoogte);
-		Oog = { Wie.x, Wie.y + Oogpunt + 0.45, Wie.z };
+		const double Golf = Spel->waterhoogte(Wie.x, Wie.z) + 0.25;      // wie zwemt houdt zijn hoofd boven water
+		Oog = { Wie.x, Spel->meters().zwemt ? Golf : FMath::Max(Wie.y + Oogpunt + 0.45, Golf), Wie.z };
 		Doel = { Oog.x - FMath::Cos(KijkRichting) * C, Oog.y - FMath::Sin(KijkHoogte), Oog.z + FMath::Sin(KijkRichting) * C };
 		KijkDoel = { Wie.x, Wie.y + Oogpunt, Wie.z };
 	}

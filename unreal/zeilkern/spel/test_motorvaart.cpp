@@ -119,8 +119,6 @@ int test_motorvaart(VletSpel& s) {
 	}
 	meld(plan && klap < 0.3 && snel > 35.0 && snel < 70.0, "RIB planeren (hoogste km per uur, klap)", snel, klap);
 	meld(sprong < 0.4 && s.meters().toeren > 3000.0, "RIB vloeiend (m per beeld, toeren)", sprong, s.meters().toeren);
-	tik(wissel);
-	meld(s.aan_stuur() == 0, "RIB op volle vaart kun je niet uitstappen", 0.0, 0.0);
 	Hekgolf& h = s.hekgolf();
 	h.begin();
 	for (int i = 0; i < Hekgolf::BLOKKEN; i++) h.blok(i);

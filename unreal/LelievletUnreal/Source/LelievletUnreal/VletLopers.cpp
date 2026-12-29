@@ -45,7 +45,7 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 		FLoper& W = Wie[I];
 		const bool bEr = I < static_cast<int32>(Lopers.size());
 		W.Sinds += Dt;
-		if (bEr && !vletunreal::Zonder(TEXT("mensen")))
+		if (bEr && !Lopers[I].zit && !vletunreal::Zonder(TEXT("mensen")))
 		{
 			const FVector Waar = Plek(Lopers[I].plek);
 			const double Wacht = Mens.Er() ? 0.0 : Tempo(Oog, Kijk, Waar);
@@ -63,7 +63,7 @@ void AVletPawn::TekenLopers(TArray<FLoper>& Wie, const std::vector<vletspel::And
 	{
 		FLoper& W = Wie[I];
 		const bool bEr = I < static_cast<int32>(Lopers.size());
-		W.Mens->SetVisibility(bEr);
+		W.Mens->SetVisibility(bEr && !Lopers[I].zit);
 		if (W.Vast) W.Vast->SetVisibility(bEr && !Lopers[I].vast.empty());
 		if (!bEr) continue;
 		const vletspel::AndereLoper& L = Lopers[I];

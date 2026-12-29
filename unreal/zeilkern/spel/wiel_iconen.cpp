@@ -253,6 +253,16 @@ const std::map<std::string, Teken> ICONEN = {
 	{"roep_goed", [](const Stift& s) { s.praat(); s.vlak({{0.0, 0.3}, {-0.45, -0.18}, {-0.36, -0.46}, {-0.12, -0.46}, {0.0, -0.28}, {0.12, -0.46}, {0.36, -0.46}, {0.45, -0.18}}, 1.0, {0.0, 0.0}, ROOD); }},
 	{"roep_ja", [](const Stift& s) { s.praat(); s.lijn({{-0.4, -0.15}, {-0.1, 0.15}, {0.42, -0.45}}, GROEN, 0.2); }},
 	{"roep_nee", [](const Stift& s) { s.praat(); s.lijn({{-0.3, -0.45}, {0.3, 0.15}}, ROOD, 0.2); s.lijn({{0.3, -0.45}, {-0.3, 0.15}}, ROOD, 0.2); }},
+	{"instappen", [](const Stift& s) { s.mens({0.4, 0.0}); s.pijl({-0.95, 0.1}, {-0.1, 0.1}, GEEL); }},
+	{"stuurwiel", [](const Stift& s) {
+		s.boog({0.0, 0.0}, 0.55, 0.0, 2.0 * PI, W);
+		for (int i = 0; i < 4; i++) {
+			const P u = P{std::cos(i * PI * 0.25), std::sin(i * PI * 0.25)} * 0.78;
+			s.lijn({P{0.0, 0.0} - u, u}, W, 0.09);
+		} }},
+	{"gebruiken", [](const Stift& s) {      // een deur met een klink
+		s.vlak({{-0.5, -0.85}, {0.5, -0.85}, {0.5, 0.85}, {-0.5, 0.85}});
+		s.stip({0.28, 0.05}, 0.15, GEEL); }},
 	{"uitstappen", [](const Stift& s) { s.mens({-0.4, 0.0}); s.pijl({0.1, 0.1}, {0.95, 0.1}, GEEL); }},
 };
 
