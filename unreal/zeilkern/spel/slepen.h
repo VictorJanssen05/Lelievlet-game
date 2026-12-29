@@ -21,8 +21,15 @@ struct VletSpel::Binnen::Slepen {
 		return id >= MOTOR && id < VRIJ ? id - MOTOR : id >= LIGGER && id < SPELER ? net::MOTORBOTEN + id - LIGGER : -1;
 	}
 	static int id_van(int slot) { return slot < net::MOTORBOTEN ? MOTOR + slot : LIGGER + slot - net::MOTORBOTEN; }
-	/// De motorboot waar deze achter hangt, of -1.
+	/// Wie er sleept: het nummer van een motorboot, ZEIL is jouw zeilboot, en ZEIL + n bij samen zeilen die van speler n.
+	static constexpr int ZEIL = net::MOTORBOTEN;
+	static int nummer(int sleper) { return sleper < ZEIL ? MOTOR + sleper : sleper == ZEIL ? EIGEN : SPELER + sleper - ZEIL; }
+	boten::Sleep& lijnen(int sleper) const;
+	std::vector<int> slepers() const;
+	/// De sleper waar deze achter hangt, of -1. voor: ook voor de zeilboot van een ander.
 	int achter_wie(int id) const;
+	int voor(int id) const;
+	std::string kale_naam(int sleper) const;      // zonder "de"
 	std::string naam(int id) const;        // "de Thor"
 	std::string kant(int id) const;        // en bij de Avontuur aan welke kant de lijn zit of komt
 	std::string sleept(int motor) const;   // namen van alles wat erachter hangt; leeg = niets
@@ -42,6 +49,7 @@ struct VletSpel::Binnen::Slepen {
 	void alles_los();
 	void vergeet();                        // opnieuw beginnen: ook de boten die nog ronddrijven
 	void bedien();                         // de knop Invoer::slepen
+	void wiel(int wat);                    // Invoer::sleep, in je zeilboot
 	/// Voor elke rekenstap, na de landvasten: wat elke lijn trekt.
 	void trek();
 	/// Na elke rekenstap: de boten van de steiger die nu niet vastliggen, en de sleepboot van de computer.
@@ -51,6 +59,8 @@ struct VletSpel::Binnen::Slepen {
 	/// Alle lijnen achter deze motorboot, behalve die van jouw zeilboot; in de assen van de motorboot.
 	void toon(double t);                   // de boten van de steiger die nu varen, tussen twee stappen in
 	void teken(int motor, const Stand3& st, double t, std::vector<Houding>& uit) const;
+	/// De lijn naar een zeilboot die deze sleept, in de assen van deze: aan een zeilboot zelf hangt in beeld alleen zijn eigen lijn.
+	void teken_zelf(int id, const Stand3& st, double t, std::vector<Houding>& uit) const;
 	/// Waar de lijn aan de boot of de sleper ervoor vastzit, op de kaart.
 	Vector3 haakpunt(int motor, size_t nr, double t) const;
 
@@ -79,6 +89,7 @@ struct VletSpel::Binnen::Slepen {
 
 private:
 	Binnen& b;
+	mutable std::map<int, boten::Sleep> zeilers;      // de lijnen achter een zeilboot
 	struct Zwerver {
 		boten::LichteBoot boot;
 		BootStand vorig, nieuw;

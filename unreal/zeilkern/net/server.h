@@ -115,6 +115,7 @@ private:
 	void rond();                                               // iedereens stand
 	// server_boten.cpp
 	void geef(int nr, int id);
+	int baas(int sleper) const;
 	void lijn_los(int nr);
 	void zet_thuis(int nr);
 	void neem_motor(Speler& s, const Wens& w);

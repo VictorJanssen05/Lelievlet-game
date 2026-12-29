@@ -56,13 +56,12 @@ void VletSpel::Binnen::span_lijn(std::vector<Houding>& uit, const Stand3& boot, 
 
 /// Altijd evenveel stukjes, want het beeld ligt tussen twee stappen in.
 void VletSpel::Binnen::maak_sleeplijn(std::vector<Houding>& uit) {
-	const int nr = sleper >= 0 ? motorboten[sleper].sleep.plek(Slepen::EIGEN) : -1;
+	const int nr = sleper >= 0 ? slepen->lijnen(sleper).plek(Slepen::EIGEN) : -1;
 	if (nr < 0) {
 		for (int i = 0; i < STUKJES; i++) maak_lijn(uit, Vector3(), Vector3(), STRAAL);
 		return;
 	}
-	const Motorplek& m = motorboten[sleper];
-	const boten::Sleep::Link& l = m.sleep.links[static_cast<size_t>(nr)];
+	const boten::Sleep::Link& l = slepen->lijnen(sleper).links[static_cast<size_t>(nr)];
 	const Stand3 ik{vlet.get_boat_basis(), vlet.pos};
 	span_lijn(uit, ik, boeg, slepen->haakpunt(sleper, static_cast<size_t>(nr), 1.0), l.lang, l.f);
 }
@@ -85,10 +84,24 @@ void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std:
 	}
 }
 
+void VletSpel::Binnen::Slepen::teken_zelf(int id, const Stand3& st, double t, std::vector<Houding>& uit) const {
+	const int sleper = achter_wie(id);
+	boten::Sleepling s;
+	Vector3 v;
+	if (sleper < ZEIL || !haal(id, s, v)) return;
+	const size_t nr = static_cast<size_t>(lijnen(sleper).plek(id));
+	const boten::Sleep::Link& l = lijnen(sleper).links[nr];
+	if (id < VRIJ && aan_achter(id)) {
+		const Vector3& h = b.motorboten[static_cast<size_t>(id - MOTOR)].hanepoot;
+		for (const double kant : {-1.0, 1.0}) maak_lijn(uit, Vector3(h.x, h.y, h.z * kant), s.boeg, STRAAL);
+	}
+	b.span_lijn(uit, st, s.boeg, haakpunt(sleper, nr, minf(t, 0.999)), l.lang, l.f);
+}
+
 void VletSpel::Binnen::meters_sleep() {
-	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = "";
+	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = meters.mee_wie = "";
 	meters.sleep_n = 0.0;
-	meters.kan_haken = false;
+	meters.kan_haken = meters.kan_mee = false;
 	meters.hulp = slepen->hulp_tip();
 	meters.hulp_er = slepen->hulp.doet == Slepen::Hulp::KOMT || slepen->hulp.doet == Slepen::Hulp::SLEEPT;
 	const Motorplek* dek = te_voet ? schip() : nullptr;
@@ -98,22 +111,30 @@ void VletSpel::Binnen::meters_sleep() {
 		const int voor = slepen->achter_wie(Slepen::MOTOR + op);
 		const bool leeg = slepen->leeg(op);
 		const Slepen::Keus hier = leeg && voor < 0 ? slepen->kies(op, false) : Slepen::Keus(), nog = slepen->kies(op, true);
-		if (voor >= 0) meters.gesleept = motorboten[voor].naam;
+		if (voor >= 0) meters.gesleept = slepen->kale_naam(voor);
 		meters.sleep_wie = slepen->sleept(op);
-		if (nog.id >= 0) (nog.motor == op ? meters.haak_wie : meters.hang_wie) = nog.motor == op ? slepen->kant(nog.id) : motorboten[nog.motor].naam;
+		if (nog.id >= 0) (nog.motor == op ? meters.haak_wie : meters.hang_wie) = nog.motor == op ? slepen->kant(nog.id) : slepen->kale_naam(nog.motor);
 		if (!leeg) meters.sleper = m.naam, meters.sleep_n = m.sleep.links.empty() ? 0.0 : m.sleep.links[0].f;      // ook te voet aan dek
 		if (aan_stuur >= 0) {
 			meters.kan_haken = hier.id >= 0 && !m.boot->vast;
 			if (const boten::Wachtschip* w = m.boot->wachtschip(); w && (w->trossen.aantal_vast() > 0 || ligging(m).kant != 0.0)) meters.kan_haken = false;      // langs de kant gaan de landvasten voor
-		} else meters.dek_sleep = !leeg ? "Sleep losgooien" : voor >= 0 ? "Lijn losgooien" : hier.id < 0 ? "" : hier.motor == op ? "Sleep vastmaken" : "Achter de " + motorboten[hier.motor].naam + " hangen";
-	} else if (sleper >= 0) {
-		const Motorplek& m = motorboten[sleper];
-		meters.sleper = m.naam;
-		meters.sleep_n = m.sleep.links[static_cast<size_t>(m.sleep.plek(Slepen::EIGEN))].f;
+		} else meters.dek_sleep = !leeg ? "Sleep losgooien" : voor >= 0 ? "Lijn losgooien" : hier.id < 0 ? "" : hier.motor == op ? "Sleep vastmaken" : "Achter de " + slepen->kale_naam(hier.motor) + " hangen";
+		return;
+	}
+	if (!te_voet) {      // in je zeilboot
+		const auto nog = slepen->kies(Slepen::ZEIL, true);
+		meters.sleep_wie = slepen->sleept(Slepen::ZEIL);
+		if (nog.id >= 0) meters.mee_wie = nog.motor == Slepen::ZEIL ? slepen->kant(nog.id) : "achter de " + slepen->kale_naam(nog.motor);
+	}
+	if (sleper >= 0) {
+		const boten::Sleep& s = slepen->lijnen(sleper);
+		meters.sleper = slepen->kale_naam(sleper);
+		meters.sleep_n = s.links[static_cast<size_t>(s.plek(Slepen::EIGEN))].f;
 	} else if (!te_voet && vast == 0 && slepen->hulp.doet != Slepen::Hulp::KOMT) {
-		const int bij = slepen->zoek_sleper(Slepen::EIGEN, false);
-		meters.kan_haken = bij >= 0;
-		if (bij >= 0) meters.haak_wie = motorboten[bij].naam;
+		const auto k = slepen->kies(Slepen::ZEIL, false);
+		meters.kan_haken = k.id == Slepen::EIGEN;
+		meters.kan_mee = k.id >= 0 && !meters.kan_haken && slepen->leeg(Slepen::ZEIL);
+		if (meters.kan_haken) meters.haak_wie = slepen->kale_naam(k.motor);
 	}
 }
 

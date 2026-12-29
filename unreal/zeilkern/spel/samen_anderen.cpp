@@ -1,6 +1,7 @@
 // Wat de anderen doen bij samen zeilen: hun boten in beeld en in de weg, wie er loopt, wie welke motorboot vaart, en de sluizen.
 #include "meevaren.h"
 #include "samen.h"
+#include "slepen.h"
 #include "uiterlijk.h"
 
 #include "../boten/volgboot.h"
@@ -82,7 +83,8 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 
 void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, const Tuig& t) const {
 	uit.sleeplijn.clear();
-	const int nr = a.toen.sleper;
+	const int nr = van_net(a.toen.sleper);
+	if (nr >= Slepen::ZEIL) b.span_lijn(uit.sleeplijn, vletspel::stand(uit.boot), t.boeg, b.slepen->haakpunt(nr, 0, 0.5), 0.0, 0.0);
 	if (nr < 0 || nr >= static_cast<int>(b.motorboten.size())) return;
 	const Motorplek& m = b.motorboten[nr];
 	boten::Motorboot::Stand s = m.boot->los();

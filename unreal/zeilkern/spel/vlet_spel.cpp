@@ -163,6 +163,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();
 		if (in.slepen) b->slepen->bedien();
+		if (in.sleep != 0) b->slepen->wiel(in.sleep);
 		b->kies_wind(in);
 	}
 	if (in.opnieuw && dt > 0.0 && !(baan && b->baan.tegen())) b->meters.bericht = "Opnieuw";

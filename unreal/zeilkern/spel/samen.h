@@ -118,6 +118,8 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void meld_stil();
 	void mijn_sleep(net::Staat& s) const;
 	/// Zo hard trekt de lijn aan de motorboot die ik vaar; dat rekent uit wie mij sleept.
+	int naar_net(int sleper) const;
+	int van_net(int sleper) const;
 	Vector3 trekt_aan(int slot, int sleper) const;
 
 	// samen_roepen.cpp

@@ -220,6 +220,7 @@ void VletSpel::Binnen::Vrij::maak(std::vector<AndereBoot>& uit, double t, double
 		const BootStand s = meng(boten[i].vorig, boten[i].nieuw, t);
 		b.maak_ander(uit[i], s, b.tuigen[0], {{boten[i].hijs, boten[i].hijs}});
 		b.stuur_ander(uit[i], s.roer, dt);
+		b.slepen->teken_zelf(Slepen::VRIJ + static_cast<int>(i), stand(uit[i].boot), t, uit[i].sleeplijn);
 	}
 }
 

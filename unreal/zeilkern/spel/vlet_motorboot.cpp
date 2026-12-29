@@ -135,7 +135,11 @@ void VletSpel::neem_motorboot(int nr) {
 	b->in_motorboot_stappen(nr);
 }
 
-void VletSpel::stap_over(int nr) { b->in_motorboot_stappen(nr); }
+void VletSpel::stap_over(int nr) {
+	if (nr >= 0) return b->in_motorboot_stappen(nr);
+	b->aan_stuur = -1;
+	b->te_voet = false;
+}
 
 void VletSpel::leg_motorboot(int nr, double x, double z, double koers) {
 	neem_motorboot(nr);

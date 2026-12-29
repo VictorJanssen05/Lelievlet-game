@@ -83,7 +83,7 @@ struct Staat {
 	std::vector<std::pair<int, MotorStaat>> mee;      // wat hij verder uitrekent: Vaartuig, en hoe die ligt
 	struct Trek { int nr = 0; double x = 0.0, z = 0.0; };
 	std::vector<Trek> trek;      // N op de kaart: zo hard trekt zijn sleeplijn aan Vaartuig nr, dat een ander uitrekent
-	int sleper = -1;             // achter welke motorboot zijn boot hangt, of -1
+	int sleper = -1;             // achter welke boot de zijne hangt, zoals Vaartuig::achter, of -1
 	bool droog = false, kaal = false;      // zijn boot staat op de kar of in de loods; en mast, zeilen en roer zijn eraf
 	int loods = -1;              // op deze plek in de botenloods, of -1
 	bool heeft_kar = false;
@@ -152,7 +152,7 @@ struct Vaartuig {
 	int schipper = 0, rekent = 0;
 	bool bekend = false;
 	MotorStaat staat;
-	int achter = -1, plaats = 0;     // achter welke motorboot hij hangt, en als hoeveelste
+	int achter = -1, plaats = 0;     // achter welke motorboot hij hangt, of MOTORBOTEN + n: achter de zeilboot van speler n; en als hoeveelste
 	bool andersom = false;           // met zijn achterkant aan de lijn
 };
 

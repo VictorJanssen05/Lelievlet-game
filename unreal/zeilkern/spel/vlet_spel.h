@@ -55,7 +55,7 @@ struct Invoer {
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
 	bool gebruiken = false;      // te voet: een deur, het touw of de kar
-	bool slepen = false;         // nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
+	int sleep = 0; bool slepen = false;         // sleep, uit het keuzewiel van je zeilboot: 1 een boot aan een lijn, 2 de sleep los; slepen: nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
 	bool klus_werk = false, klus_draai = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien
@@ -116,7 +116,7 @@ struct Meters {      // voor het scherm
 	bool stuurhut_laag = false;
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
-	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie;      // gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
+	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie, mee_wie; bool kan_mee = false;      // mee_wie: wat er in je zeilboot aan een lijn kan, en kan_mee: vastmaken doet dat nu; gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
 	std::string hulp; bool hulp_er = false;          // een zin over de sleepboot van de computer; hij is er
 	double sleep_n = 0.0; bool oefent = false;      // N in de sleeplijn; bij een ponton van de zeilschool
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
@@ -193,7 +193,7 @@ public:
 	const std::vector<MotorBeeld>& motorboten() const;
 	/// Het kaartje met de vlagen (minikaart.h); leeg als het uitstaat of in een les, parkoers of wedstrijd, want die hebben er zelf een.
 	std::vector<MeterDing> kaartje(double breed) const;
-	void neem_motorboot(int nr); void stap_over(int nr); void leg_motorboot(int nr, double x, double z, double koers);      // er meteen in, op zijn ligplaats of ergens anders (graden), of waar hij nu ligt; voor foto's en tests
+	void neem_motorboot(int nr); void stap_over(int nr); void leg_motorboot(int nr, double x, double z, double koers);      // er meteen in, op zijn ligplaats of ergens anders (graden), of waar hij nu ligt, -1 je zeilboot; voor foto's en tests
 	void neem_sleper(int nr);                   // er meteen in, op open water vlak voor je eigen boot (voor foto's en tests)
 	Houding vaartuig() const;                   // de boot waar je in zit: een motorboot, anders de vlet
 	/// Golven ten opzichte van dit punt op de kaart.

@@ -1,5 +1,5 @@
 // Samen zeilen: de Avontuur en andere boten slepen, leeg of met iemand erin, en iedereen ziet hetzelfde.
-//   test_samen_sleep <map van het spel> [leeg|bemand|zelf|vlet|steiger|over] [wifi]
+//   test_samen_sleep <map van het spel> [leeg|bemand|zelf|zeil|vlet|steiger|over] [wifi]
 #include "test_samen_velen.h"
 
 using namespace velen;
@@ -153,6 +153,71 @@ void vlet() {
 	w.kijk(s(CASPER).meters().sleper.empty() && s(ANNA).meters().sleep_wie.empty(), "Anna gooit hem los");
 }
 
+/// Anna sleept onder zeil: een lege Baldur, de RIB met Bram erin, en daarna de zeilboot van Casper.
+void onder_zeil() {
+	const auto wiel = [](int wie, int wat) { in(wie).sleep = wat, w.loop(1.0); };
+	const auto achter = [](double x) { const Houding h = s(ANNA).boot(); return Punt{h.plek.x - h.x.x * x, 0.0, h.plek.z - h.x.z * x}; };
+	const auto koers = [] { const Houding h = s(ANNA).boot(); return std::atan2(h.x.x, -h.x.z) * GRADEN; };
+	const auto vaar = [&](double t, double schoot = 0.4, double hoek = 100.0) {
+		const Punt was = s(ANNA).boot().plek;
+		w.tot(t, [&] {
+			const auto trim = [&](double nu) { return std::fabs(nu - schoot) < 0.03 ? 0.0 : nu < schoot ? 1.0 : -1.0; };
+			const double fout = std::remainder(s(ANNA).meters().wind_uit - hoek - koers(), 360.0);
+			in(ANNA).roer = std::fabs(fout) < 2.0 ? 0.0 : fout > 0.0 ? 1.0 : -1.0;
+			in(ANNA).grootschoot = trim(s(ANNA).meters().grootschoot);
+			in(ANNA).fokkenschoot = trim(s(ANNA).meters().fokkenschoot);
+			return false;
+		});
+		in(ANNA).roer = in(ANNA).grootschoot = in(ANNA).fokkenschoot = 0.0;
+		return ver(s(ANNA).boot().plek, was);
+	};
+	s(ANNA).zet_start(0.0, 60.0, s(ANNA).meters().wind_uit - 90.0);
+	vaar(25.0, 1.0, 45.0);      // schoten los, tot ze bijna stilligt
+	Punt q = achter(8.0);
+	s(BRAM).leg_motorboot(BALDUR, q.x, q.z, koers());
+	w.loop(0.5);
+	s(BRAM).neem_motorboot(0);
+	w.loop(1.0);
+	wiel(ANNA, 1);
+	w.kijk(s(ANNA).meters().sleep_wie == "de Baldur", "Anna sleept onder zeil een lege Baldur: " + s(ANNA).meters().bericht);
+	const double weg = vaar(20.0);
+	w.kijk(weg > 3.0 && ver(plek(CASPER, BALDUR), s(ANNA).boot().plek) < 13.0 && ver(plek(CASPER, BALDUR), plek(ANNA, BALDUR)) < 1.0, "Casper ziet hem meegaan, " + getal(weg) + " m, " + getal(ver(plek(CASPER, BALDUR), plek(ANNA, BALDUR))) + " m naast waar Anna hem heeft");
+	w.kijk(touwen(CASPER, BALDUR) >= 10, "en de lijn");
+	wiel(ANNA, 2);
+	w.kijk(s(ANNA).meters().sleep_wie.empty() && touwen(CASPER, BALDUR) < 10, "losgegooid");
+	s(CASPER).leg_motorboot(BALDUR, -100.0, 0.0, 0.0);
+	w.loop(0.5);
+	vaar(15.0, 1.0, 45.0);
+	q = achter(7.5);
+	s(BRAM).leg_motorboot(0, q.x, q.z, koers());
+	w.loop(0.7);
+	w.kijk(s(BRAM).meters().hang_wie == "boot van Anna", "Bram kan met de RIB achter de " + s(BRAM).meters().hang_wie);
+	tik(BRAM, &Invoer::slepen);
+	w.kijk(s(BRAM).meters().gesleept == "boot van Anna" && s(ANNA).meters().sleep_wie == "de RIB", "en hangt eraan, bij Anna: " + s(ANNA).meters().sleep_wie);
+	const Punt was = plek(CASPER, 0);
+	vaar(25.0);
+	w.kijk(ver(plek(CASPER, 0), was) > 3.0 && ver(plek(BRAM, 0), s(ANNA).boot().plek) < 13.0 && touwen(CASPER, 0) >= 10, "Bram gaat mee, " + getal(ver(plek(CASPER, 0), was)) + " m");
+	tik(BRAM, &Invoer::slepen);
+	w.kijk(s(BRAM).meters().gesleept.empty() && s(ANNA).meters().sleep_wie.empty(), "Bram gooit los");
+	vaar(15.0, 1.0, 45.0);
+	q = achter(8.5);
+	s(CASPER).stap_over(-1);
+	s(CASPER).zet_start(q.x, q.z, koers());
+	in(CASPER).hijs_groot = in(CASPER).hijs_fok = true;
+	w.loop(0.5);
+	for (int i = 0; i < 4 && s(CASPER).meters().sleper.empty(); i++) wiel(ANNA, 1);
+	w.kijk(s(CASPER).meters().sleper == "boot van Anna" && s(ANNA).meters().sleep_wie == "de boot van Casper", "Casper hangt achter de " + s(CASPER).meters().sleper + ", " + s(ANNA).meters().bericht);
+	vaar(15.0);
+	w.kijk(ver(s(CASPER).boot().plek, s(ANNA).boot().plek) < 14.0 && !s(CASPER).meters().sleper.empty(), "de lijn houdt, " + getal(ver(s(CASPER).boot().plek, s(ANNA).boot().plek)) + " m");
+	w.kijk(s(BRAM).anderen().size() == 2, "Bram ziet ze allebei");
+	bool lijn = false;
+	for (const AndereBoot& a : s(BRAM).anderen()) lijn |= a.sleeplijn.size() >= 10;
+	w.kijk(lijn, "met de lijn ertussen");
+	s(ANNA).sluit_samen();
+	w.loop(3.0);
+	w.kijk(s(CASPER).meters().sleper.empty(), "Anna gaat weg: Casper is los");
+}
+
 /// Een lege vlet van de steiger; en wie later meedoet ziet hem ook daar.
 void steiger() {
 	const auto lig = [](int bij, int nr) { return s(bij).ligplaats_boot(nr).boot.plek; };
@@ -222,6 +287,7 @@ int main(int argc, char** argv) {
 	if (deel == "leeg") leeg();
 	if (deel == "bemand") bemand();
 	if (deel == "zelf") zelf();
+	if (deel == "zeil") onder_zeil();
 	if (deel == "vlet") vlet();
 	if (deel == "steiger") steiger();
 	if (deel == "over") over();

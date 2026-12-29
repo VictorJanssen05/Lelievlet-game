@@ -45,7 +45,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 	const Tuig& tuig_van(int nr) const;
 	BootStand stand_nu(int nr) const;
 	void drijf(int nr, const BootStand& s);
-	void toon(int nr, const BootStand& s);
+	void toon(int nr, const BootStand& s, double t = 1.0);
 	void lig_stil(int nr);
 	void volg_server();                    // samen_sleep.cpp
 	void hinder(const Vector2& bij, Variant& uit) const;

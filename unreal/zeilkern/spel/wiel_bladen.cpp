@@ -47,6 +47,8 @@ WielBlad zeilen(const Meters& m) {
 	}
 	if (!m.in_les) k.push_back(eruit(m.kan_uit));
 	if (!m.in_les && !(m.sleper.size() > 0 && !m.hulp_er)) k.push_back(m.kan_haken ? knop("sleep_vast", "Laat je slepen", tik(&Invoer::slepen), "achter de " + m.haak_wie) : knop(m.hulp_er ? "sleep_los" : "sleep_vast", m.hulp_er ? "Sleepboot wegsturen" : "Sleepboot roepen", tik(&Invoer::slepen), m.hulp_er ? "" : "hij sleept je", m.hulp_er));
+	if (!m.in_les && !m.sleep_wie.empty()) k.push_back(knop("sleep_los", "Sleep losgooien", stap(&Invoer::sleep, 2), m.sleep_wie, true));
+	if (!m.in_les && !m.mee_wie.empty()) k.push_back(knop("sleep_vast", m.sleep_wie.empty() ? "Lijn vastmaken" : "Nog een boot erbij", stap(&Invoer::sleep, 1), m.mee_wie));
 	if (!m.ponton.empty()) k.push_back(knop("oefenen", m.oefent ? "Andere oefening" : "Oefenen", tik(&Invoer::oefenen), "bij het ponton", m.oefent));
 	k.push_back(knop(m.grootzeil_op ? "groot_neer" : "groot_op", m.grootzeil_op ? "Grootzeil strijken" : "Grootzeil hijsen", tik(&Invoer::hijs_groot), m.grootzeil_op ? "staat" : "gestreken", m.grootzeil_op));
 	k.push_back(knop(m.fok_op ? "fok_neer" : "fok_op", m.fok_op ? "Fok strijken" : "Fok hijsen", tik(&Invoer::hijs_fok), m.fok_op ? "staat" : "gestreken", m.fok_op));

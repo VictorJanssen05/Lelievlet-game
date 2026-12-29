@@ -12,6 +12,9 @@ void Server::geef(int nr, int id) {
 	for (int i = 0; i < BOTEN; i++) if (const Vaartuig& v = vaartuigen[static_cast<size_t>(i)]; v.achter == nr && v.schipper == 0) geef(i, id);
 }
 
+/// Wie de boot uitrekent die sleept: een motorboot, of vanaf MOTORBOTEN de zeilboot van een speler.
+int Server::baas(int sleper) const { return sleper < 0 ? 0 : sleper < MOTORBOTEN ? vaartuigen[static_cast<size_t>(sleper)].rekent : sleper - MOTORBOTEN; }
+
 /// Deze boot los van zijn sleper, met alles wat daarachter aan dezelfde sleep hangt.
 void Server::lijn_los(int nr) {
 	const Vaartuig v = vaartuigen[static_cast<size_t>(nr)];
@@ -41,7 +44,7 @@ void Server::neem_motor(Speler& s, const Wens& w) {
 /// Niemand meer aan het stuur. Hangt hij aan een lijn, dan rekent de sleper hem verder uit.
 void Server::van_boord(Vaartuig& v) {
 	v.schipper = 0;
-	v.rekent = v.achter >= 0 ? vaartuigen[static_cast<size_t>(v.achter)].rekent : 0;
+	v.rekent = baas(v.achter);
 }
 
 void Server::laat_motor(int id, bool thuis) {
@@ -59,6 +62,7 @@ void Server::laat_motor(int id, bool thuis) {
 /// Deze speler is weg: wat hij uitrekende gaat naar wie de sleper vaart, en blijft anders liggen.
 void Server::zonder(int id) {
 	bool anders = false;
+	for (int i = 0; i < BOTEN; i++) if (vaartuigen[static_cast<size_t>(i)].achter == MOTORBOTEN + id) lijn_los(i), anders = true;      // zijn zeilboot is er niet meer
 	for (Vaartuig& v : vaartuigen) {
 		if (v.schipper != id && v.rekent != id) continue;
 		if (v.schipper == id) v.schipper = 0;
@@ -73,21 +77,25 @@ void Server::zonder(int id) {
 void Server::doe_lijn(Speler& s, const Wens& w) {
 	if (inst.race) return;
 	const bool los = !(w.a >= 0.0);
-	const int nr = w.nr, sleper = los ? -1 : static_cast<int>(std::min(w.a, 255.0));
+	const int nr = w.nr, sleper = los ? -1 : static_cast<int>(std::min(w.a, 999.0));
 	const bool zelf = nr < MOTORBOTEN && vaartuigen[static_cast<size_t>(nr)].schipper == s.id;      // die hangt zichzelf ergens achter
-	if (!los && (sleper >= MOTORBOTEN || (!zelf && vaartuigen[static_cast<size_t>(sleper)].rekent != s.id))) return allen(pak_vaartuigen(vaartuigen));
+	if (!los && ((sleper >= MOTORBOTEN && !staat_van(sleper - MOTORBOTEN)) || (!zelf && baas(sleper) != s.id))) return allen(pak_vaartuigen(vaartuigen));
 	if (nr == Wens::EEN_SPELER) {      // een zeilboot rekent zijn eigen schipper uit: die haakt hem zelf aan
 		const Staat* ander = staat_van(w.ronde);
-		if (!ander || w.ronde == s.id || (los && (ander->sleper < 0 || vaartuigen[static_cast<size_t>(ander->sleper)].rekent != s.id))) return;
+		if (!ander || w.ronde == s.id || (los && (ander->sleper < 0 || baas(ander->sleper) != s.id))) return;
 		return lijn.stuur(verbinding_van[w.ronde], pak_lijn(s.id, sleper), true);
 	}
 	if (nr >= BOTEN) return;
 	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
 	if (los) {
-		if (v.achter >= 0 && (v.rekent == s.id || vaartuigen[static_cast<size_t>(v.achter)].rekent == s.id)) lijn_los(nr);
+		if (v.achter >= 0 && (v.rekent == s.id || baas(v.achter) == s.id)) lijn_los(nr);
 	} else {
 		bool mag = v.achter < 0;
-		for (int k = sleper, n = 0; k >= 0 && n < MOTORBOTEN; k = vaartuigen[static_cast<size_t>(k)].achter, n++) mag = mag && k != nr;      // geen kring
+		for (int k = sleper, n = 0; k >= 0 && n < 2 * BOTEN; n++) {      // geen kring
+			mag = mag && k != nr;
+			const Staat* zeilt = k < MOTORBOTEN ? nullptr : staat_van(k - MOTORBOTEN);
+			k = k < MOTORBOTEN ? vaartuigen[static_cast<size_t>(k)].achter : zeilt ? zeilt->sleper : -1;
+		}
 		for (const Speler& p : spelers) mag = mag && MOTORBOTEN + p.boot != nr;
 		if (mag) {
 			int plaats = 0;
@@ -96,7 +104,7 @@ void Server::doe_lijn(Speler& s, const Wens& w) {
 			v.plaats = plaats;
 			v.andersom = w.b > 0.5;
 			if (v.schipper == 0) geef(nr, s.id);
-			if (vaartuigen[static_cast<size_t>(sleper)].rekent == 0) geef(sleper, s.id);      // een lege boot: wie eraan hangt houdt hem bij
+			if (baas(sleper) == 0) geef(sleper, s.id);      // een lege boot: wie eraan hangt houdt hem bij
 		}
 	}
 	allen(pak_vaartuigen(vaartuigen));
