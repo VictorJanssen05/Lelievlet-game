@@ -226,6 +226,13 @@ int test_tips(VletSpel& s) {
 	m.motorboot = "RIB";
 	m.motor_soort = "rib";
 	m.kan_uit = m.gas_hoe = true;
+	const auto vaart = [&](const char* soort, double ms) {
+		m.motor_soort = soort;
+		m.vaart_ms = ms;
+		return meterbeeld(m, MeterVraag())[1].tekst;
+	};
+	meld(vaart("avontuur", 2.5) == "9,0" && vaart("thor", 2.53) == "9,1" && vaart("baldur", 12.0) == "43,2" && vaart("rib", 2.53) == "9", "snelheid met een cijfer achter de komma, in de RIB niet", 0.0, 0.0);
+	m.vaart_ms = 0.0;
 	hoort("in de RIB", "[W] Gas geven [Enter] Uitstappen ");
 	m = Meters();
 	m.te_voet = m.kan_in = true;

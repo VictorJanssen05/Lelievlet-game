@@ -31,6 +31,8 @@ struct KlusStand {
 	Kleur balk_kleur = GOUD, vizier = WIT;
 	double boog = 0.0;                       // 0..1, rond het vizier
 	double donker = 0.0;                     // 0..1, zwart over het hele scherm
+	std::string aanbod;                      // de knop om de leiding in te schakelen; leeg = niet te zien
+	std::string week, dag;                   // op het zwart, terwijl de leiding bezig is
 };
 
 struct KlusBeeld {
