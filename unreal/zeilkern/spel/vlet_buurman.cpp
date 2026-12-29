@@ -5,7 +5,7 @@
 namespace vletspel {
 
 namespace {
-constexpr double ZICHT = 160.0, HOORT = 45.0;      // m: verder weg zie je hem niet, en lees je niet wat hij roept
+constexpr double ZICHT = 160.0, HOORT = 60.0;      // m: verder weg zie je hem niet, en lees je niet wat hij roept
 constexpr int GRIJS = 5;                           // eigen::HAAR
 }
 
@@ -22,6 +22,15 @@ void VletSpel::Binnen::zet_buurman(double dt, std::vector<AndereLoper>& uit) {
 	}
 	Buurman::Ziet ziet;
 	ziet.jij = t.naar_terrein(ik.x, ik.y);
+	Vorm romp{ik, ik, 0.0, true};
+	if (!te_voet && aan_stuur >= 0) romp = motorboten[static_cast<size_t>(aan_stuur)].vorm();
+	else if (!te_voet) {
+		const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
+		romp = {ik + Vector2(f.x, f.z), ik - Vector2(f.x, f.z), half_breed, true};
+	}
+	ziet.voor = t.naar_terrein(romp.a.x, romp.a.y);
+	ziet.achter = t.naar_terrein(romp.b.x, romp.b.y);
+	ziet.half = romp.r;
 	ziet.te_voet = te_voet;
 	ziet.zwemt = te_voet && loper.zwemt;
 	ziet.telt = !bezig();

@@ -9,25 +9,36 @@ namespace vletspel {
 using namespace helling;
 
 namespace {
-constexpr Plek HUIS{37.6, -1.6}, KIJKT{34.0, 14.0};           // op de kade aan het begin van zijn steiger, met zicht op het water
+constexpr Plek HUIS{37.6, -1.6};                              // op de kade aan het begin van zijn steiger
+constexpr struct { Plek p, naar; } RONDE[] = {{{36.4, 9.0}, {28.0, 14.0}}, {{36.1, 27.0}, {28.0, 34.0}}, {{35.8, 46.0}, {31.0, 60.0}}, {{36.1, 27.0}, {46.0, 34.0}}};      // waar hij even blijft staan, en waar hij dan heen kijkt
 constexpr double A0 = 24.0, A0_KADE = 30.0, D_KADE = 6.0;     // vlak bij de kade begint het verder, want daar ligt de Baldur
 constexpr double A1 = 78.0, D0 = -0.5, D1 = 58.0;   // zijn twee steigers met alles wat eraan ligt
 constexpr double WAL_A0 = 34.0, WAL_D0 = 0.8;                 // te voet begint het pas op zijn steiger: de kade is van iedereen
 constexpr Vak WOONBOOT{37.9, 48.4, 0.4, 5.4};                 // het clubschip van Aeolus, daar loopt hij omheen
 constexpr double MAAT = 0.25, VOET = 0.14;                    // m: een vakje van zijn route, en hoe breed hij op een vingersteiger staat
 constexpr double DROOG = 0.12;                                  // m boven het water: lager is het modder
-constexpr double REN = 5.6, LOOP = 1.5, OPTREK = 5.0;         // m/s, m/s2
+constexpr double REN = 6.2, LOOP = 1.3, OPTREK = 6.0;         // m/s, m/s2
 constexpr double DRAAI = 6.5, TREDE = 2.0;                    // rad/s; m/s omhoog of omlaag bij een opstap
 constexpr double NIEUW = 0.4, VERZET = 1.0;                   // s en m: pas dan zoekt hij een andere plek
-constexpr double BIJ_JOU = 1.5, BEREIK = 3.4;                 // m: zo dicht komt hij als je loopt; ligt het midden van je boot zo dichtbij, dan houdt hij af
+constexpr double BIJ_JOU = 1.5, BEREIK = 2.5;                 // m: zo dicht komt hij als je loopt; is het boord van je boot zo dichtbij, dan houdt hij af
+constexpr double VOORUIT = 8.0, MIK = 1.5, VAART = 0.4, HARDST = 10.0;      // s: zo ver kijkt hij vooruit of je zijn haven in vaart, en waar hij heen rent; m/s: langzamer drijf je maar wat, en harder telt niet mee
+constexpr double RUST = 5.0, MOPPERT = 22.0;                  // s dat hij op zijn ronde stilstaat, en tussen twee keer mopperen
 constexpr double KALM = 4.0;                                  // s nadat je weg bent gaat hij terug
 constexpr double ZEGT = 3.2, STIL = 5.0, OOG = 1.6;           // s, s, m
 constexpr double TAU = 6.283185307179586;
 
-const char* const VAART[] = {"Hé! Kijk uit voor mijn boot!", "Afhouden! Afhouden!", "Wegwezen hier!", "Dit is Aeolus, geen botsbaan!", "Kan dat niet ergens anders?", "Ik zie je wel, hoor!"};
-const char* const LOOPT[] = {"Hé! Van mijn steiger af!", "Dit is Aeolus, hoor!", "Ga naar je eigen steiger!", "Wat moet jij hier?", "Wegwezen!"};
-const char* const KLAP[] = {"Zie je wel! Een kras!", "Dat ga jij betalen!", "Mijn boot! Mijn mooie boot!"};
-const char* const WEG[] = {"En waag het niet nog eens!", "Hmpf. Altijd die vletten.", "Ik hou je in de gaten!"};
+const char* const VAART_Z[] = {"Kijk uit je doppen, sukkel!", "Donder op met die schuit!", "Afhouden, stelletje prutsers!", "Ben je helemaal besodemieterd?", "Rot op met die drijvende badkuip!",
+	"Een zak aardappels stuurt nog beter!", "Verdorie, moet je mij weer hebben?", "Heb je dat diploma bij de snackbar gehaald?", "Wegwezen, klungels!"};
+const char* const LOOPT[] = {"Oprotten van mijn steiger!", "Heb je stront in je oren? Wegwezen!", "Moet ik je het water in flikkeren?", "Wat moet je hier, pannenkoek?", "Donder op naar je eigen steiger!", "Weg jij, voor ik deze stootwil gooi!"};
+const char* const KLAP[] = {"Mijn boot, stomme kluns!", "Dat ga je betalen, sukkel!", "Een kras! Idioot die je bent!", "Verdomme! Kun je niet kijken?"};
+const char* const WEG[] = {"En blijf weg, stelletje prutsers!", "Opgeruimd staat netjes!", "Altijd gedonder met die vletten.", "Rot maar lekker op!"};
+const char* const MOPPER[] = {"Laat ze maar komen, die prutsers.", "Vandaag blijft iedereen van mijn boten af.", "Pff. Weer van die padvinders.", "Als ik er een te pakken krijg..."};
+/// Het punt op je boot dat het dichtst bij q ligt.
+Plek op_boot(const Buurman::Ziet& z, const Plek& q) {
+	const double a = z.voor.a - z.achter.a, d = z.voor.d - z.achter.d, l = a * a + d * d;
+	const double f = l > 0.0 ? std::clamp(((q.a - z.achter.a) * a + (q.d - z.achter.d) * d) / l, 0.0, 1.0) : 0.0;
+	return {z.achter.a + a * f, z.achter.d + d * f};
+}
 }
 
 bool Buurman::bij_hem(const Plek& q, bool te_voet) {
@@ -63,18 +74,29 @@ void Buurman::begin(const Terrein& t) {
 		if (d > 0) rij.push_back(k - v.na);
 		if (d < v.nd - 1) rij.push_back(k + v.na);
 	}
-	p = doel = HUIS;
-	const double ver = afstand(HUIS, KIJKT);
-	kijk_a = (KIJKT.a - HUIS.a) / ver;
-	kijk_d = (KIJKT.d - HUIS.d) / ver;
+	p = doel = RONDE[0].p;
+	const Plek& naar = RONDE[0].naar;
+	const double ver = afstand(p, naar);
+	kijk_a = (naar.a - p.a) / ver;
+	kijk_d = (naar.d - p.d) / ver;
+	rust = RUST;
 	er = true;
 }
 
-const Plek& Buurman::dichtste(const Plek& bij, double minstens) const {
+bool Buurman::komt_eraan(const Ziet& z) const {
+	const double v = std::hypot(va, vd);
+	if (z.te_voet || v < VAART) return false;
+	for (double t = 1.0; t <= VOORUIT; t += 1.0) if (bij_hem({z.voor.a + va * t, z.voor.d + vd * t}, false) || bij_hem({z.achter.a + va * t, z.achter.d + vd * t}, false)) return true;
+	return false;
+}
+
+/// Waar hij het dichtst bij je boot kan staan als die zo ver opschuift, of vlak voor je als je loopt.
+const Plek& Buurman::dichtste(const Ziet& z, double sa, double sd) const {
+	const double minstens = z.te_voet ? BIJ_JOU : 0.0;
 	const Plek* beste = &HUIS;
 	double ver = 1e9;
 	for (const Plek& q : plekken) {
-		const double l = std::fabs(afstand(q, bij) - minstens) + (minstens > 0.0 ? 0.3 : 0.02) * afstand(q, p);      // het liefst niet te ver, en niet langs jou heen
+		const double l = std::fabs(afstand({q.a - sa, q.d - sd}, op_boot(z, {q.a - sa, q.d - sd})) - minstens) + (z.te_voet ? 0.3 : 0.02) * afstand(q, p);      // het liefst niet te ver, en niet langs jou heen
 		if (l < ver) ver = l, beste = &q;
 	}
 	return *beste;
@@ -128,8 +150,17 @@ void Buurman::stap(double dt, const Terrein& t, const Ziet& z) {
 	if (!er) {
 		begin(t);
 		klappen = z.klappen;
+		was = z.jij;
 	}
-	const bool last = z.telt && bij_hem(z.jij, z.te_voet && !z.zwemt), klap = z.boot == boot && z.klappen > klappen;
+	if (dt > 0.0) {
+		const double na = (z.jij.a - was.a) / dt, nd = (z.jij.d - was.d) / dt, v = std::hypot(na, nd), mee = std::fmin(1.0, dt * 3.0);
+		const bool echt = z.boot == boot && v < 45.0;      // anders ben je ergens anders neergezet of overgestapt
+		const double f = v > HARDST ? HARDST / v : 1.0;
+		va = echt ? va + (na * f - va) * mee : 0.0;
+		vd = echt ? vd + (nd * f - vd) * mee : 0.0;
+	}
+	was = z.jij;
+	const bool last = z.telt && (bij_hem(z.jij, z.te_voet && !z.zwemt) || komt_eraan(z)), klap = z.boot == boot && z.klappen > klappen;
 	klappen = z.klappen;
 	boot = z.boot;
 	stil_t -= dt;
@@ -141,28 +172,39 @@ void Buurman::stap(double dt, const Terrein& t, const Ziet& z) {
 		zoek_t -= dt;
 		if (!bezig || zoek_t <= 0.0) {
 			zoek_t = NIEUW;
-			const Plek naar = dichtste(z.jij, z.te_voet ? BIJ_JOU : 0.0);
+			const Plek naar = dichtste(z, z.te_voet ? 0.0 : va * MIK, z.te_voet ? 0.0 : vd * MIK);
 			if (!bezig || afstand(naar, doel) > VERZET) {
 				ga(naar);
 				doet = RENT;
 			}
 		}
 		if (klap) roep(KLAP, static_cast<int>(std::size(KLAP)), STIL);
-		else if (stil_t <= 0.0) z.te_voet ? roep(LOOPT, static_cast<int>(std::size(LOOPT)), STIL) : roep(VAART, static_cast<int>(std::size(VAART)), STIL);
+		else if (stil_t <= 0.0) z.te_voet ? roep(LOOPT, static_cast<int>(std::size(LOOPT)), STIL) : roep(VAART_Z, static_cast<int>(std::size(VAART_Z)), STIL);
 	} else if (bezig && weg_t > KALM) {
 		doet = TERUG;
-		ga(HUIS);
+		punt = 0;
+		for (int i = 1; i < static_cast<int>(std::size(RONDE)); i++) if (afstand(p, RONDE[i].p) < afstand(p, RONDE[punt].p)) punt = i;
+		ga(RONDE[punt].p);
 		roep(WEG, static_cast<int>(std::size(WEG)), STIL);
 	}
 
+	if (doet == WACHT && pad.empty() && (rust -= dt) <= 0.0) {
+		punt = (punt + 1) % static_cast<int>(std::size(RONDE));
+		rust = RUST;
+		ga(RONDE[punt].p);
+		if (stil_t <= 0.0) roep(MOPPER, static_cast<int>(std::size(MOPPER)), MOPPERT);
+	}
 	const bool liep = !pad.empty();
-	loop(dt, doet == TERUG ? LOOP : REN);
+	loop(dt, doet == TERUG || doet == WACHT ? LOOP : REN);
 	if (!liep) {
-		const bool naast = !z.te_voet && last && afstand(p, z.jij) < BEREIK;
-		if (doet == TERUG) doet = THUIS;
-		else if (doet != THUIS) doet = naast ? HOUDT_AF : BOOS;
-		if (doet == THUIS) draai(KIJKT.a - HUIS.a, KIJKT.d - HUIS.d, dt * 0.3);
-		else draai(z.jij.a - p.a, z.jij.d - p.d, dt * 0.6);
+		const Plek boot_plek = op_boot(z, p);
+		const bool naast = !z.te_voet && last && afstand(p, boot_plek) < z.half + BEREIK;
+		if (doet == TERUG) {
+			doet = WACHT;
+			rust = RUST;
+		} else if (doet != WACHT) doet = naast ? HOUDT_AF : BOOS;
+		if (doet == WACHT) draai(RONDE[punt].naar.a - p.a, RONDE[punt].naar.d - p.d, dt * 0.3);
+		else draai(boot_plek.a - p.a, boot_plek.d - p.d, dt * 0.6);
 	}
 	double x = 0.0, y = 0.0;
 	t.naar_kaart(p, x, y);
@@ -176,7 +218,7 @@ Stand3 Buurman::beweeg(double dt, const Terrein& t, const Ziet& z, const std::ve
 	naar(zwaai, doet == BOOS);
 	naar(hurkt, doet == HOUDT_AF);
 	lijf->volg(dt, {LijfStand::GANG, vaart, 0.0, doet == BOOS && !zegt.empty()});
-	if (doet != THUIS && doet != TERUG && pad.empty()) lijf->kijk(0.0, std::clamp(std::atan2((z.te_voet && !z.zwemt ? OOG : 0.6) - OOG, std::fmax(0.8, afstand(p, z.jij))), -0.5, 0.2));
+	if (doet != WACHT && doet != TERUG && pad.empty()) lijf->kijk(0.0, std::clamp(std::atan2((z.te_voet && !z.zwemt ? OOG : 0.6) - OOG, std::fmax(0.8, afstand(p, z.jij))), -0.5, 0.2));
 	if (hurkt > 0.0) lijf->hurk(zacht(hurkt), {0.42, 0.16, -0.12}, {0.50, 0.14, 0.10});      // de stootwil hangt over de rand
 
 	// zijn rechterhand dicht om het touwtje; als hij boos is gaat die op en neer, met de stootwil eraan

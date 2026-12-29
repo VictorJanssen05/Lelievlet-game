@@ -2,6 +2,7 @@
 // kijkt nu nodig heeft, met de stappen en een balk.
 #include <cmath>
 
+#include "melding.h"
 #include "meterbeeld.h"
 #include "pad_namen.h"
 #include "toetsen.h"
@@ -69,7 +70,13 @@ std::vector<MeterDing> klus_scherm(const KlusStand& s, double breed, bool contro
 	Doek d;
 	const double mx = breed * 0.5;
 	if (s.donker > 0.0) d.vak(0, 0, breed, 1080, half(0x000000FF, s.donker), 0);
+	if (!s.week.empty()) {      // alleen de week die voorbijgaat
+		d.tekst(mx, 490.0, s.week, half(WIT, s.donker), 34, 0);
+		d.tekst(mx, 550.0, s.dag, half(GEEL, s.donker), 28, 0);
+		return d.uit;
+	}
 	vizier(d, s, mx, 540.0);
+	if (!s.aanbod.empty()) teken_melding(d, {"", {{controller ? pad_naam(PAD_X) : "L", s.aanbod}}}, mx, 28.0);
 	d.tekst(mx, 1046.0, bediening(controller), half(WIT, 0.85), 21, 0);
 	if (!s.uitleg.empty()) d.tekst(mx, 1010.0, s.uitleg, WIT, 23, 0);
 	double y = riem(d, s, breed, 986.0) - 28.0;
