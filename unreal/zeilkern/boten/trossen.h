@@ -49,7 +49,7 @@ public:
 	void om_bolder(int i, const Vector3& rand, const Vector3& bolder, const WachtschipPhysics& schip);
 	/// De dekknecht gooit lijn i om een paal, met welke vaart het schip ook langskomt. sluis: om een bolder op de kade, en wal is dan de rand.
 	void leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder, const WachtschipPhysics& schip);
-	/// De bolder en de kluis van lijn i aan de kant van het schip waar deze plek ligt.
+	/// De bolder van deze lijn, en waar hij over het boord gaat, aan de kant van het schip waar deze plek ligt.
 	static void naar_kant(Lijn& l, const Vector3& wal, const Vector3& pos, double yaw);
 	void vlieg(double dt);                    // elke rekenstap: de lussen die nog in de lucht zijn
 	/// Ligt het schip hier bij zijn eigen steiger, dan horen de lijnen aan de bolders daar, aan de goede kant en aan het goede eind.

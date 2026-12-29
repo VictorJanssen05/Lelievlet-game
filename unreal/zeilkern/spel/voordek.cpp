@@ -15,6 +15,7 @@ constexpr double ONDER_KOP = 0.15, DUN = 0.2, ZELFDE = 0.35;   // m onder de kop
 constexpr double BOVEN_WATER = 1.2;                            // m, bij een paal waarvan we de hoogte niet weten
 constexpr double WAL_Y = 0.26, WAL_R = 0.12;                   // m: de bolders op zijn eigen steiger
 constexpr double TOUW = 0.016, BOORD_R = 0.107;                // m, zoals in vlet_avontuur.cpp
+constexpr double STRAKS = 2.0;                                 // s vooruit kijken bij het kiezen van de lijn
 constexpr double PAKT = 0.35;                                  // s
 constexpr double VAART = 0.6;                                  // m/s: langzamer maakt hij aan zijn eigen steiger gewoon vast
 const char* const KORT[4] = {"koplijn", "voorspring", "achterspring", "achterlandvast"};
@@ -67,14 +68,14 @@ void VletSpel::Binnen::Voordek::zoek(const Motorplek& m, double kijk) {
 	}
 }
 
-/// Ligt de paal voorbij de bolder, dan een landvast; ligt hij meer naar het midden van het schip, dan een spring.
+/// Ligt de paal straks voorbij de bolder, dan een landvast; ligt hij dan meer naar het midden van het schip, dan een spring. Vooruit varend is dat voorop dus al gauw de spring.
 void VletSpel::Binnen::Voordek::kies_lijn(const Motorplek& m, int waar) {
 	const int land = waar == 0 ? 0 : 3, spring = waar == 0 ? 1 : 2;
 	if (kiest && los(m, lijn)) return;
 	kiest = false;
 	int wil = lijn == land || lijn == spring ? lijn : spring;
 	if (doel.er) {
-		const double over = m.dek->naar_schip(doel.wal).x - m.wacht()->trossen.lijnen[static_cast<size_t>(spring)].thuis_bolder.x;
+		const double over = m.dek->naar_schip(doel.wal).x - m.wacht()->trossen.lijnen[static_cast<size_t>(spring)].thuis_bolder.x - m.boot->snelheid().dot(m.boot->houding().kolom(0)) * STRAKS;
 		wil = (waar == 0 ? over : -over) > 0.0 ? land : spring;
 	}
 	lijn = los(m, wil) ? wil : wil == land ? spring : land;

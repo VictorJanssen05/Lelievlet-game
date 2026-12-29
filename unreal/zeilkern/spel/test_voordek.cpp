@@ -106,6 +106,7 @@ void elke_paal(Proef& p) {
 
 /// Varend langs een paal midden op het water, met de knoppen.
 void knoppen(Proef& p, bool voor) {
+	// voorop is de spring het beste als hij erlangs vaart; achterop wordt het een landvast zodra de paal voorbij is
 	const std::string eind = voor ? "voorop" : "achterop", spring = voor ? "voorspring" : "achterspring", land = voor ? "koplijn" : "achterlandvast";
 	const int s = voor ? 1 : 2, l = voor ? 0 : 3;
 	const double lx = voor ? 8.6 : -9.0, V = 2.0;
@@ -126,7 +127,7 @@ void knoppen(Proef& p, bool voor) {
 	kijk(p.s.meters().tros == "tros wegleggen" && !p.s.doel(doel), eind + ", de paal is nog te ver: " + p.s.meters().tros);
 	int i = 0;
 	while (i++ < 300 && !p.b->voordek->paal().er) tik(false, false);
-	kijk(p.s.meters().tros == (voor ? land : spring) + " om de paal" && p.s.doel(doel), eind + ", hij komt eraan (m/s): " + p.s.meters().tros, p.w().vaart());
+	kijk(p.s.meters().tros == spring + " om de paal" && p.s.doel(doel), eind + ", hij komt eraan (m/s): " + p.s.meters().tros, p.w().vaart());
 	for (int k = 0; k < 60 && p.m().dek->naar_schip(pl).x > lx - 1.0; k++) tik(false, false);
 	tik(false, true);
 	tik(false, false);

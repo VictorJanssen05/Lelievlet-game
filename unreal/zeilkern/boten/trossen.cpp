@@ -83,9 +83,12 @@ void Trossen::terug(Lijn& l) {
 }
 
 void Trossen::naar_kant(Lijn& l, const Vector3& wal, const Vector3& pos, double yaw) {
-	const double kant = (wal - pos).dot(stand(yaw, 0.0, 0.0).kolom(2)) < 0.0 ? -1.0 : 1.0;
+	const Vector3 daar = wal - pos;
+	const double kant = daar.dot(stand(yaw, 0.0, 0.0).kolom(2)) < 0.0 ? -1.0 : 1.0, langs = daar.dot(stand(yaw, 0.0, 0.0).kolom(0));
 	l.bolder = Vector3(l.thuis_bolder.x, l.thuis_bolder.y, l.thuis_bolder.z * kant);
 	l.uit = Vector3(l.thuis_uit.x, l.thuis_uit.y, l.thuis_uit.z * kant);
+	// een landvast naar een paal naast het schip gaat vanaf de bolder aan die kant recht over het boord, niet om de boeg of de kont heen
+	if (l.bolder.distance_to(l.uit) > 0.5 && absf(langs) < absf(l.uit.x)) l.uit = l.bolder = Vector3(l.bolder.x, l.bolder.y, absf(l.bolder.z) * kant);
 }
 
 void Trossen::leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder, const WachtschipPhysics& s) {
