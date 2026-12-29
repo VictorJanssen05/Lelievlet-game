@@ -15,7 +15,7 @@ from PIL import Image
 HIER = os.path.dirname(os.path.abspath(__file__))
 BRON = os.path.join(HIER, "..", "LelievletUnreal", "Bron")
 # waar de spiegel staat (m, in de assen van de boot). Daarachter steken alleen drijvers, een motorsteun of een zwemplateau uit en ligt gewoon water
-SPIEGEL = {"whaly": -1.02, "animal": -1.165, "thor": -3.28}
+SPIEGEL = {"whaly": -1.02, "animal": -1.165, "thor": -3.28, "jeugd": -1.25}
 
 
 def lees(naam):
