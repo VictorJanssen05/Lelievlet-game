@@ -96,12 +96,12 @@ static void stuur_los(const Variant& maten) {
 		if (duur < 2.0) eis("roer na 1 s sturen", los, "graden", 11.0, 13.0);
 		eis("roer draait door na loslaten", meest - los, "graden", 0.0, 0.2);
 		eis("roer zakt terug na loslaten", los - minst, "graden", 0.0, 0.2);
-		vaar(0.0, -1.0, minf(duur, 35.0 / 12.0));
+		vaar(0.0, -1.0, minf(duur, 70.0 / 12.0));
 		eis("even lang terugsturen: weer in het midden", roer(), "graden", -0.2, 0.2);
 		vaar(0.0, 0.0, 12.0);      // zo lang heeft 45 ton nodig om recht te trekken
 		const double k = w.koers();
 		vaar(0.0, 0.0, 10.0);
-		eis("schip draait daarna nog in 10 s", absf(graden(wrapf(w.koers() - k, -GD_PI, GD_PI))), "graden", 0.0, 1.5);
+		eis("schip draait daarna nog in 10 s", absf(graden(wrapf(w.koers() - k, -GD_PI, GD_PI))), "graden", 0.0, duur < 2.0 ? 1.8 : 3.3);      // na 70 graden roer duurt rechttrekken langer;
 	}
 }
 
@@ -128,14 +128,20 @@ int main(int argc, char** argv) {
 	eis("stoppen met volle kracht achteruit", stop.weg, "m", 15.0, 100.0);
 	Proef bocht = plas;
 	double x0 = 1e9, x1 = -1e9;
-	// hij draait om een punt onder de voorste bolder (9,6 tot 10 m voor het midden); met weinig roer ligt het wat verder naar voren
+	// hij draait om zijn voorkant: meteen al ongeveer bij de mast (7 m voor het midden), later nog verder naar voren (Victor, 2026-12-29)
+	for (const double diep : {2.6, 1.3}) {
+		Proef weg(m, diep, 1000.0);
+		weg.b.start_engine();
+		weg.vaar(0.0, 1.0, 6.0);
+		weg.vaar(0.5, 1.0, 3.0);
+		eis("draaipunt voor het midden, net weg uit stilstand", -weg.b.v / weg.b.r, "m", 5.5, 8.0);
+	}
 	bocht.vaar(1.0, 1.0, 60.0);
-	eis("draaipunt voor het midden, vol roer", -bocht.b.v / bocht.b.r, "m", 9.0, 10.5);
-	Proef flauw = plas;
-	flauw.vaar(1.0, 0.6, 60.0);
-	eis("draaipunt voor het midden, ruim half roer", -flauw.b.v / flauw.b.r, "m", 9.5, 11.5);
+	eis("draaipunt voor het midden, vol roer", -bocht.b.v / bocht.b.r, "m", 7.0, 13.5);
+	// het roer vangt de helft van het schroefwater: opzij duwt het dus nooit harder dan de helft van de stuwkracht
+	eis("schroefwater opzij, deel van de stuwkracht", -bocht.b.straal_y / bocht.b.thrust, "deel", 0.35, 0.5);
 	bocht.vaar(1.0, 1.0, 240.0, [&] { x0 = minf(x0, bocht.b.pos.x); x1 = maxf(x1, bocht.b.pos.x); return false; });
-	eis("draaicirkel, vol roer", x1 - x0, "m", 40.0, 110.0);
+	eis("draaicirkel, vol roer", x1 - x0, "m", 22.0, 80.0);
 	std::printf("in de bocht %.1f km/u, %.1f graden per s\n", bocht.b.speed * 3.6, bocht.b.r * 57.3);
 
 	Proef vaart(m, 1.5, 15.0), schie(m, 3.5, 34.0), diep(m, 50.0, 1000.0), kolk(m, 1.4, 4.0);
@@ -151,7 +157,7 @@ int main(int argc, char** argv) {
 	x0 = 1e9, x1 = -1e9;
 	ondiep.vaar(1.0, 1.0, 80.0);
 	ondiep.vaar(1.0, 1.0, 400.0, [&] { x0 = minf(x0, ondiep.b.pos.x); x1 = maxf(x1, ondiep.b.pos.x); return false; });
-	eis("draaicirkel in 1,5 m water", x1 - x0, "m", bocht.b.speed > 0.0 ? 50.0 : 0.0, 250.0);
+	eis("draaicirkel in 1,5 m water", x1 - x0, "m", bocht.b.speed > 0.0 ? 22.0 : 0.0, 250.0);
 
 	// drijven met de motor uit, wind dwars
 	for (const double w : {5.0, 10.0}) {

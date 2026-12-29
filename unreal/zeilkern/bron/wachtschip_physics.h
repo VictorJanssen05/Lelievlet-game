@@ -123,6 +123,12 @@ public:
 	double ondiep_mee = 1.0;  // water dat opzij meebeweegt
 	double inzakken = 0.0;  // m dat hij dieper ligt door zijn vaart
 	double roer_snel = RUDDER_RATE;  // rad/s
+	double roer_max = RUDDER_MAX;  // rad
+	double roer_slip = SLIP_FRAC;  // zoveel van de schroefstraal telt mee in de kracht op het roer
+	double straal_x = 0.0;  // N, van schroefwater dat het roer opzij buigt (boten/vaarwater.cpp)
+	double straal_y = 0.0;
+	double traag = 0.25;  // deel van zijn lengte: hoe ver zijn gewicht naar voren en achteren zit
+	double roer_opzij = 1.0;  // zoveel keer schuift het roer hem opzij; meer legt zijn draaipunt naar voren
 	double glij_romp = CD_CROSS;  // weerstand van de romp recht opzij
 	double glij_scheg = CD_FIN;  // hetzelfde voor scheg en loefbijter
 	double draai_deel = 1.0;  // zoveel van de weerstand tegen draaien
