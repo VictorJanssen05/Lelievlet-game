@@ -1,5 +1,6 @@
 // De motorboten in het spel: vanuit het water instappen, het haventje uit varen, planeren, een bocht, en weer aan wal.
 #include <array>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -112,7 +113,8 @@ int test_motorvaart(VletSpel& s) {
 	for (int i = 0; i < 60 * 14; i++) {      // vol gas in een bocht naar open water; rechtdoor ligt een steiger
 		Invoer in;
 		in.gas = 1.0;
-		in.roer = i > 240 && i < 275 ? 1.0 : 0.0;
+		const Houding nu = s.vaartuig();      // eerst rechtuit langs de steiger: bijsturen zoals een mens, want de wind zet hem opzij
+		in.roer = i > 240 ? (i < 275 ? 1.0 : 0.0) : std::clamp(3.0 * std::remainder(110.0 / 57.29578 - std::atan2(nu.x.x, -nu.x.z), 6.2831853), -0.5, 0.5);
 		tik(in);
 		const Punt p = s.vaartuig().plek;
 		snel = std::fmax(snel, s.meters().vaart_ms * 3.6);

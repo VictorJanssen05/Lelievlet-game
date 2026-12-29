@@ -132,7 +132,7 @@ int test_altijd(VletSpel& s) {
 		tik(roep);
 		const int nr = s.aan_stuur();
 		gas.gas = open;
-		for (int i = 0; i < 240; i++) s.verder(1.0 / 60.0, gas);
+		for (int i = 0; i < 420; i++) s.verder(1.0 / 60.0, gas);      // tot hij op snelheid is
 		const double voor_vaart = s.meters().vaart_ms;
 		const auto die = [&] { return s.motorboten()[static_cast<size_t>(nr)].boot.plek; };
 		Invoer eraf = gas;
