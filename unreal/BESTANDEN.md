@@ -121,6 +121,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `drenkeling.h`, `drenkeling.cpp`, `drenkeling_redden.cpp`: de mens die in een les of parkoers overboord ligt; `test_drenkeling.cpp`, `test_loefkant.cpp`; `_redden`: hoe hij aan boord klimt en als vierde gaat zitten
 - `test_voordoen.cpp`: "Doe het voor" bij elke vaarles in het echte spel
 - `buurman.h`, `buurman.cpp`, `vlet_buurman.cpp`: Jos, de boze buurman van Aeolus; `test_buurman.cpp`
+- `praters.h`, `praters.cpp`, `praters_balkon.cpp`, `praters_zinnen.cpp`, `vlet_praters.cpp`: pratende mensen op het balkon, bij Aeolus en bij het welpenlokaal; `test_praters.cpp`
 - `sluiskijkers.h`, `sluiskijkers.cpp`: wandelaars die bij de sluizen blijven kijken, en hoe zij en de sluiswachter kijken en zwaaien; `test_sluiskijkers.cpp`
 - `hemel.h`, `hemel.cpp`: stand van de zon en het weer in de lucht; `test_hemel.cpp` kijkt dat na
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_vlagen.cpp` kijkt naar de windvlagen op het water en of ze vloeiend doorlopen; `test_hekschuif.cpp` of de golf achter de boot niet schokt naast de romp; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is

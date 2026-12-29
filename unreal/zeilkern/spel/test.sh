@@ -73,6 +73,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" gewicht 6
 "$map/test_spel" "$spel" "$map" walscouts
 "$map/test_spel" "$spel" "$map" buurman
+"$map/test_spel" "$spel" "$map" praters
 "$map/test_spel" "$spel" "$map" ankeren
 "$map/test_spel" "$spel" "$map" drenkeling
 "$map/test_spel" "$spel" "$map" loefkant

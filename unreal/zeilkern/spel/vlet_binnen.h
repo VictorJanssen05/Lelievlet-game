@@ -142,6 +142,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	bool samen_mee() const; struct Ligplaatsen; std::unique_ptr<Ligplaatsen> ligplaatsen;      // samen->doet_mee(); de steiger van Maasgroep 18 (ligplaatsen.h)
 	struct Loods; std::unique_ptr<Loods> loods;      // de reservevlet en de klussende scouts (loods.h)
 	SluisWacht sluiswacht; Wolken wolken;      // de sluiswachter bij elke sluis; wie iets zegt, krijgt een wolkje (wolken.h)
+	Praters praters; void zet_praters(double dt, std::vector<AndereLoper>& uit);      // wie er op de wal van alles roept (praters.h)
 	SluisKijkers sluiskijkers; Buurman buurman; void zet_buurman(double dt, std::vector<AndereLoper>& uit); Drenkeling drenkeling;     // en de wandelaars die blijven kijken; wie er in een les overboord ligt
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
