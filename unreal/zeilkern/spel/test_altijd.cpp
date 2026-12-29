@@ -126,6 +126,27 @@ int test_altijd(VletSpel& s) {
 	roep.roep_motorboot = true;
 	tik(roep);
 
+	// spring je eraf met het gas open, dan vaart hij door op die toeren, ook als je daarna in een andere boot zit
+	for (const double open : {1.0, 0.4}) {
+		s.zet_start(-283.0, -351.0, 73.0);
+		tik(roep);
+		const int nr = s.aan_stuur();
+		gas.gas = open;
+		for (int i = 0; i < 240; i++) s.verder(1.0 / 60.0, gas);
+		const double voor_vaart = s.meters().vaart_ms;
+		const auto die = [&] { return s.motorboten()[static_cast<size_t>(nr)].boot.plek; };
+		Invoer eraf = gas;
+		eraf.in_uit = true;
+		tik(eraf, 5.0);
+		const Punt a = die();
+		tik({}, 3.0);
+		const double daarna = ver(die(), a) / 3.0;
+		kijk(s.te_voet() && std::fabs(daarna - voor_vaart) < 0.25 * voor_vaart + 0.3, "met het gas open vaart hij door (m/s ervoor en erna)", voor_vaart, daarna);
+		tik(roep);
+		kijk(s.aan_stuur() == nr && ver(die(), s.loper()) < 60.0, "en je roept hem gewoon weer bij je");
+		tik(roep);
+	}
+
 	// een wedstrijd: niet terug naar het begin, en geen RIB
 	kijk(s.begin_parkoers("R-DRIEHOEK", false) && s.in_les(), "een wedstrijd begint");
 	for (int i = 0; i < 600; i++) s.verder(1.0 / 60.0, koers);

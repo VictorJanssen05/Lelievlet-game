@@ -92,6 +92,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void hinder(Botser& bij) const;
 	bool plek_vrij(const Vector2& p) const; Vector2 naast(const Vector2& s, double koers, int over) const;
 	/// Mag ik in deze motorboot? Vraagt hem aan de server; blijkt hij net bezet, dan sta je weer waar je stond.
+	bool van_mij(int nr) const { return nr == mijn_motor; }      // jij rekent die motorboot uit
 	bool vraag_motor(int nr);
 	/// De RIB die je kunt oproepen: liefst een die nergens in gebruik is. -1 als iedereen er al een heeft.
 	int vrije_rib() const;

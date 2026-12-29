@@ -14,6 +14,7 @@ namespace vletspel {
 namespace {
 constexpr double INSTAP = 1.9, HOOG = 2.6, UIT_V = 1.0;           // m vanaf de romp, hoogteverschil, en m/s waarbij je er nog rustig uit stapt
 constexpr double UIT_HARD = 2.5, UITGEVAREN = 0.4;                // m/s: tot zo hard haal je de kant nog; en zo langzaam blijft een lege boot liggen
+constexpr double DRAAIT = 0.05;                                   // gas: minder is stationair
 constexpr double MOTOR = 0.55;                                    // m naast het midden
 }
 
@@ -103,8 +104,16 @@ bool VletSpel::Binnen::uit_motorboot(double& x, double& z, double hoogstens, int
 	return false;
 }
 
+/// Je gaat van het stuur af: de motor blijft draaien zoals hij stond. Alleen in zijn vrij vaart de boot uit.
+void VletSpel::Binnen::laat_draaien(Motorplek& m) const {
+	const bool hand = m.sleutel == "rib";      // daar is gas wat je indrukt; bij de andere boten blijft de hendel zelf staan
+	m.door_gas = hand ? motor_in.gas : 0.0;
+	m.door = !m.boot->vast && absf(hand ? motor_in.gas : m.boot->gas()) > DRAAIT;
+}
+
 void VletSpel::Binnen::uit_motorboot_stappen() {
 	Motorplek& m = motorboten[aan_stuur];
+	laat_draaien(m);
 	if (m.dek) return laat_stuur_los();
 	double x = 0.0, z = 0.0;
 	const int was = aan_stuur;
@@ -112,7 +121,7 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 	if (!uit_motorboot(x, z, UIT_HARD)) {
 		if (spring_af(was)) {
 			m.drijft = !m.boot->vast;
-			meters.bericht = m.drijft ? "Overboord! De " + m.naam + " vaart zonder jou uit" : "Je ligt in het water";
+			meters.bericht = m.drijft ? "Overboord! De " + m.naam + (m.door ? " vaart door zonder jou" : " vaart zonder jou uit") : "Je ligt in het water";
 		} else meters.bericht = "Hier kun je niet uitstappen";
 		return;
 	}
@@ -123,8 +132,8 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 	lijf.volg(0.0, loper.stand());
 	if (rustig) begin_overboord(true, was);
 	else overboord.stop();
-	m.drijft = !rustig;
-	meters.bericht = "De " + m.naam + (rustig ? " ligt vast" : " vaart zonder jou uit");
+	m.drijft = !rustig || m.door;
+	meters.bericht = "De " + m.naam + (m.door ? " vaart door zonder jou" : rustig ? " ligt vast" : " vaart zonder jou uit");
 }
 
 void VletSpel::neem_motorboot(int nr) {
@@ -228,9 +237,15 @@ void VletSpel::Binnen::stap_motorboten() {
 		if (m.volgt) samen->zet_volgboot(i);
 		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot) : slepen->stuurt(i);      // in de film vaart iedereen
 		const bool bemand = i == aan_stuur || m.volgt || mee;
-		if (m.drijft) m.boot->iemand = m.drijft = !bemand && te_voet && !m.boot->vast && m.boot->vaart() > UITGEVAREN;
+		// bij samen zeilen reken jij hem alleen uit zolang je te voet bent en nog geen andere motorboot nam; vaart er een speler mee, dan gaat de motor uit en krijgt die het stuur
+		const bool mee_ander = samen->aan() && std::any_of(samen->anderen.begin(), samen->anderen.end(), [&](const Samen::Ander& a) { return Samen::vaart_mee(a) == i; });
+		if (mee_ander || bemand || m.boot->vast || bezig() || samen->race() || slepen->achter_wie(Slepen::MOTOR + i) >= 0 || (samen->aan() && (!te_voet || !samen->van_mij(i)))) m.door = false;
+		boten::MotorInvoer alleen;
+		alleen.gas = m.door_gas;
+		alleen.turbo = motor_in.turbo;
+		if (m.drijft) m.boot->iemand = m.drijft = !bemand && te_voet && !m.boot->vast && (m.door || m.boot->vaart() > UITGEVAREN);
 		m.boot->lading = m.volgt ? Variant::lijst({}) : this->mee->lading(i);
-		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas);
+		m.boot->stap(mee ? *mee : m.door ? alleen : motor_in, bemand || m.door, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas);
 		if (boten::Wachtschip* s = m.boot->wachtschip(); s && s->vast && s->trossen.aantal_vast() == 0) s->lijnen_aan(ligging(m));      // de bemanning maakte hem vast
 	}
 }
