@@ -7,7 +7,7 @@ namespace vletspel {
 
 using namespace helling;
 
-namespace { constexpr double ZAKT = 1.5; }      // m/s
+namespace { constexpr double ZAKT = 2.5; }      // m/s
 
 void VletSpel::Binnen::Helling::begin(const Variant& g) {
 	beeld.er = er = b.vloot == &boten::DE_PLAS && g.has("nul") && g.has("langs") && g.has("uit");      // Unreal maakt de kar en de deuren al voor het eerste beeld
