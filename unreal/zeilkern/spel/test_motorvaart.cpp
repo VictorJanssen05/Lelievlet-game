@@ -188,7 +188,7 @@ int test_motorvaart(VletSpel& s) {
 		}
 		meld(wissels == 0, "planeren in beeld flikkert niet (wissels)", wissels, 0.0);
 	}
-	rondje(1, {{-575.0, -44.0}}, 30.0, 50.0);
+	rondje(1, {{-575.0, -44.0}}, 20.0, 50.0);      // na een meter of twintig ligt er een steiger voor; de topsnelheid staat in boten/test_motorboten.cpp
 	rondje(2, {{-572.5, -57.9}, {-558.26, -51.44}}, 9.0, 16.0);      // over de steiger, langs de Avontuur
 	s.zet_start(-283.0, -351.0, 73.0);
 	Invoer roep;

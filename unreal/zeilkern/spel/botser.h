@@ -26,7 +26,7 @@ struct VletSpel::Binnen::Botser {
 
 	// afduwen (vlet_afduwen.cpp)
 	double duw = 0.0, duw_stuur = 0.0;     // 0..1 zo hard duwt de bemanning dit beeld, en -1..1 welke kant de boeg op moet
-	double knop(double hoeveel, double stuur);      // de knop die ook van een schoot is; geeft terug hoe hard er geduwd wordt
+	double knop(double hoeveel, double stuur, double dt);      // de knop die ook van een schoot is; geeft terug hoe hard er geduwd wordt
 	bool duwt = false;                     // ze staan nu te duwen
 	bool ligt_ergens() const { return stil_t > 3.0; }      // je motorboot ligt al even stil tegen iets aan
 
@@ -42,13 +42,14 @@ private:
 	std::vector<Variant> eigen_muren;
 
 	struct Kant { Vector2 punt, n; double ruimte = 0.0; int ander = -1; };      // waar je je tegen afduwt
-	double stil_t = 0.0;
+	double stil_t = 0.0, wacht = 0.0;
 	bool vastgehouden = false, afduwen = false;
 	bool zoek_kant(size_t ik, double stuur, double reik, Kant& uit) const;
 	void zet_af();
 	void zeilboot();
 	void motoren();
 	void muren_bij(boten::Lichaam& l, const std::vector<Vorm>& rond) const;
+	void oever_bij(boten::Lichaam& l) const;
 	void voel(const boten::Raak& r, bool ik_eerst);
 	Variant raakt(const Wie& w) const;
 };

@@ -133,7 +133,7 @@ int main(int argc, char** argv) {
 	kijk(p.s.in_reserve(), "nog steeds de reservevlet");
 	const helling::Plek ligt = waar(p, p.s.boot());
 	eruit(p);
-	pad(p, {{12.0, ligt.d}, {12.0, lag.d}});
+	pad(p, {{12.0, ligt.d}, {12.0, lag.d}, {11.5, lag.d}});
 	kijk(p.s.meters().kan_motorboot == boten::VLOOT[mijn].naam, "bij je eigen boot: instappen in de " + p.s.meters().kan_motorboot);
 	p.druk([](Invoer& i) { i.in_uit = true; });
 	p.stap(120);

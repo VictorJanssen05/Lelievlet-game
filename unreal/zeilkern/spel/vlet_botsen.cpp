@@ -17,6 +17,7 @@ constexpr double ZACHT = 0.04;                   // m die de zeilboot in een ste
 constexpr double LEEG = 750.0, SCHOUW_KG = 800.0;      // kg, een afgemeerde boot zonder bemanning
 constexpr double LIJNEN = 5000.0;                // N die zijn landvasten houden
 constexpr double BIJ = 2.0;                      // m om een romp: wat verder weg is raakt hij deze stap niet
+constexpr double UIT_DE_KANT = 0.5, SMAL = 0.05;         // m uit de kant waar een punt van de romp stuit; langszij en in een smalle sloot minder, daar duwt zijn eigen berekening zacht terug
 constexpr double RUST = 0.3, HARD = 0.6, TIK = 0.05;   // s los, of zo hard (m/s): dan is het een nieuwe klap; zachter dan TIK telt niet
 }
 
@@ -71,6 +72,25 @@ void VletSpel::Binnen::Botser::muren_bij(Lichaam& l, const std::vector<Vorm>& ro
 	for (const Vorm& v : rond) if (wedstrijd::afstand_lijnstuk(l.naar, v.a, v.b) < ruim + v.r) l.muren.push_back({v.a, v.b, v.r});
 }
 
+/// De oever: elk punt van de romp dat de kant in wil, krijgt daar een stukje muur voor zich. Staat er een kade of steiger, dan telt die.
+void VletSpel::Binnen::Botser::oever_bij(Lichaam& l) const {
+	const double midden = b.plas.land_sdf(l.naar.x, l.naar.y), ver = l.rand->ver() + 1.0;
+	if (midden < -ver || b.helling->t.geul(l.naar.x, l.naar.y)) return;
+	double half = 0.0;
+	for (const Vector2& p : l.rand->punten) half = maxf(half, absf(p.y));
+	const double uit = clampf(-midden - half - l.rand->rond - SMAL, 0.0, UIT_DE_KANT), c = std::cos(l.koers), s = std::sin(l.koers);
+	const size_t vast = l.muren.size();
+	for (const Vector2& p : l.rand->punten) {
+		const Vector2 q = l.naar + Vector2(p.x * c - p.y * s, p.x * s + p.y * c);
+		const double land = b.plas.land_sdf(q.x, q.y) + l.rand->rond + uit;      // zo ver steekt hij erin
+		if (land < -1.0) continue;
+		const Vector2 g = b.plas.land_grad(q.x, q.y), kant = q + g * (l.rand->rond - land), langs(-g.y * 0.4, g.x * 0.4);
+		bool muur = false;
+		for (size_t i = 0; i < vast && !muur; i++) muur = wedstrijd::afstand_lijnstuk(kant, l.muren[i].a, l.muren[i].b) < l.muren[i].r + 1.5;
+		if (!muur) l.muren.push_back({kant + g * 0.5 - langs, kant + g * 0.5 + langs, 0.5});
+	}
+}
+
 /// Je eigen zeilboot is altijd nummer 0. Zijn muren zijn die van zijn eigen berekening, ook de deuren van een sluis.
 void VletSpel::Binnen::Botser::zeilboot() {
 	BoatPhysics& v = b.vlet;
@@ -94,6 +114,7 @@ void VletSpel::Binnen::Botser::zeilboot() {
 		l.muren.push_back({a, c, r});
 		eigen_muren.push_back(o);
 	}
+	oever_bij(l);
 	erbij(std::move(l), [&v](const Lichaam& q) {
 		const Vector3 snel = v.get_world_velocity() + Vector3(q.d_vaart.x, 0.0, q.d_vaart.y);
 		v.pos += Vector3(q.d_plek.x, 0.0, q.d_plek.y);
@@ -125,6 +146,7 @@ void VletSpel::Binnen::Botser::motoren() {
 			Variant deur = Variant::lijst({});
 			b.plas.deuren(l.naar.x, l.naar.y, b.env.sim_time, deur);
 			for (const Variant& d : deur) l.muren.push_back({d["a"], d["b"], getal(d["r"])});
+			if (!m.boot->vast) oever_bij(l);
 		}
 		erbij(std::move(l));
 		alle.back().motor = i;
@@ -143,6 +165,14 @@ Variant VletSpel::Binnen::Botser::raakt(const Wie& w) const {
 void VletSpel::Binnen::Botser::voel(const Raak& r, bool ik_eerst) {
 	BoatPhysics& v = b.vlet;
 	const bool boot = r.muur < 0;
+	if (r.muur >= static_cast<int>(eigen_muren.size())) {      // de oever
+		if (r.vn > TIK && !v.on_land && v.afduw_t <= 0.0) {
+			v._register_impact(r.vn, "wal", r.punt);
+			if (v.wal_cb) v.wal_cb(v.u >= 0.0, -r.vt, r.vn, v.mass);
+		}
+		v.afduw_t = BoatPhysics::AFDUW_NA;
+		return;
+	}
 	if (r.vn > TIK && (boot ? los_t > RUST || r.vn > HARD : !v.in_contact)) v._register_impact(r.vn, "steiger", r.punt);
 	const Variant ob = boot ? raakt(alle[static_cast<size_t>(ik_eerst ? r.ander : r.wie)]) : eigen_muren[static_cast<size_t>(r.muur)];
 	if (boot) {

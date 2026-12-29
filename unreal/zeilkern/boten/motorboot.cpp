@@ -7,6 +7,7 @@ static constexpr double OM_NA = 2.0;                 // s omgeslagen, dan ligt h
 static constexpr double LOS_BIJ = 0.16;              // zoveel gas gooit de lijnen los
 static constexpr double LIJN_N = 2000.0, LIJN_KG = 4.0;      // N die de landvasten houden, en wat daar per kg van de boot bij komt
 static constexpr double RUST = 0.3, HARD = 0.6;       // s los, of zo hard (m/s): dan is het een nieuwe klap
+static constexpr double SCHIP = 0.3;                 // m/s, zachter langs de kant schuiven is voor een schip van 45 ton geen botsing
 static constexpr double DUW_S = 1.6, DUW_X = 1.5;    // s dat je afzet, en m voor het midden
 
 bool Insteek::in(double x, double z, double rand) const {
@@ -93,6 +94,7 @@ Lichaam Motorboot::lichaam() const {
 }
 
 void Motorboot::stoot(const Lichaam& l, double klap) {
+	if (wachtschip() && klap < SCHIP) klap = minf(klap, 0.0);
 	if (klap >= 0.0) {
 		if (raak_t > RUST || klap > HARD) klap_ms = maxf(klap_ms, klap);
 		raak_t = 0.0;

@@ -185,7 +185,11 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		} else b->eigen->na_stap(false);
 		b->vrij->stap();
 		b->gast->stap();
-		if (!b->bezig()) b->stap_motorboten();
+		if (!b->bezig()) {      // in een les of parkoers zijn dit de steigers daarvan
+			b->stap_motorboten();
+			b->vlet.obstacles = Variant::lijst({});
+			b->plas.deuren(b->vlet.pos.x, b->vlet.pos.z, b->env.sim_time, b->vlet.obstacles);
+		}
 		b->botser->reken();
 		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		if (b->film) b->film->stap(STAP, Vector2(b->vlet.pos.x, b->vlet.pos.z), Vector2(b->vlet.get_world_velocity().x, b->vlet.get_world_velocity().z), b->env, b->plas);

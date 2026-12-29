@@ -204,8 +204,6 @@ void VletSpel::Binnen::stap_motorboten() {
 		const bool bemand = i == aan_stuur || m.volgt || mee;
 		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas);
 	}
-	vlet.obstacles = Variant::lijst({});
-	plas.deuren(vlet.pos.x, vlet.pos.z, env.sim_time, vlet.obstacles);
 }
 
 }  // namespace vletspel

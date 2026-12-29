@@ -64,7 +64,8 @@ struct Proef {
 		b.landvasten.clear();
 		b.te_voet = false;
 		b.invoer["main_hoist"] = b.invoer["jib_hoist"] = zeilen ? 1.0 : 0.0;
-		b.vlet.u = vaart;
+		b.vlet.pos.x = m.x + x, b.vlet.pos.z = m.y + z, b.vlet.yaw = GD_PI * 0.5 - deg_to_rad(koers);      // zet_start vaart alvast een paar meter
+		b.vlet.u = vaart, b.vlet.v = b.vlet.r = 0.0;
 		b.vlet.obstacles = Variant::lijst({});
 	}
 	int nr(const char* wie) const {
@@ -201,7 +202,6 @@ int test_botsen(VletSpel& s) {
 			k = t.koers();
 		});
 		p.meld(p.diep < 0.1 && tik < 0.2 && wiebel < 0.3, "Thor duwt rustig tegen de Avontuur: hardste tik (m/s), draaien (rad)", tik, wiebel);
-		std::printf("  Thor schoof %.2f m, gas %.2f, koers %.1f\n", snel(t.plek() - begin), t.gas(), rad_to_deg(t.koers()));
 		p.meld(snel(a.snelheid()) < 0.3, "in elkaar (m), en de vaart van de Avontuur (m/s)", p.diep, snel(a.snelheid()));
 	}
 	// afduwen aan lager wal: de wind drukt je tegen de steiger
@@ -265,7 +265,6 @@ int test_botsen(VletSpel& s) {
 		b.zet_wind();
 		p.vlet(q.x - p.m.x, q.y - p.m.y, rad_to_deg(std::atan2(g.x, -g.y)) + 90.0, 0, false);
 		for (int i = 0; i < 90 && b.vlet.afduw_t <= 0.0; i++) p.stap(1.0);
-		std::printf("  oever: afduw_t %.2f, grond %.3f, %d vormen erbij, vaart %.3f\n", b.vlet.afduw_t, b.vlet.grond_romp, int(b.vormen_rond(q, 12.0).size()), snel(b.vlet.get_world_velocity()));
 		const Vector2 van(b.vlet.pos.x, b.vlet.pos.z);
 		p.in.grootschoot = 1.0;
 		double verst = 0.0;
@@ -289,7 +288,7 @@ int test_botsen(VletSpel& s) {
 			if (hard > 1.0 && heen < 0.3 * hard) p.in.gas = 0.0;
 			terug = std::fmax(terug, -heen);
 		});
-		std::printf("  %s op de oever: %.1f m/s, midden tot %.2f m, terug met %.2f m/s\n", wie, hard, diepst, terug);
+		p.meld(hard > 2.0 && diepst < (zeil ? -2.5 : -1.4) && terug < 0.6, (std::string(wie) + " hard op de oever: midden tot het land (m), terug met (m/s)").c_str(), diepst, terug);
 	}
 	return p.mis;
 }

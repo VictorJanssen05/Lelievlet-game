@@ -147,9 +147,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct SluisGast;              // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	std::unique_ptr<SluisGast> gast;
 	struct Golfburen;              // de golven van andere boten (golfburen.h)
-	std::unique_ptr<Golfburen> golfburen;
-	struct Botser;                 // wat er tegen elkaar kan botsen (botser.h)
-	std::unique_ptr<Botser> botser;
+	std::unique_ptr<Golfburen> golfburen; struct Botser; std::unique_ptr<Botser> botser;      // en wat er tegen elkaar kan botsen (botser.h)
 	Binnen();
 	~Binnen();
 

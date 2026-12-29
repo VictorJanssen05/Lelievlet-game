@@ -11,7 +11,7 @@ using namespace zeil;
 namespace {
 constexpr double STUK = 0.2;             // m die een boot hooguit beweegt voor we weer kijken
 constexpr int STUKKEN = 10, RONDES = 30, KLEM = 300;      // KLEM: rondes als een boot klem zit tussen iets zwaars en de wal
-constexpr double WRIJVING = 0.3;
+constexpr double WRIJVING = 0.15;        // natte stootranden en wrijfhout langs glad hout of een begroeide muur
 constexpr double SPELING = 0.003;        // m die ze in elkaar mogen, dan blijft het raakpunt bestaan
 constexpr double UIT_ELKAAR = 3.0;       // m/s waarmee boten die al in elkaar steken uit elkaar schuiven
 constexpr double MARGE = 0.02;           // m

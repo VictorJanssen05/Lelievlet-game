@@ -15,6 +15,7 @@ constexpr double ONDIEP = 2.0;                   // m: zo ver voor de wal staat 
 constexpr double TEMPO = 1.5;                    // m/s, sneller loopt een duwer niet mee
 constexpr double TRAAG = 1.0;                    // m/s, harder langs iets op varen: dan kun je niet duwen
 constexpr double LOPEN = 0.6;                    // deel van de halve bootlengte dat ze naar voren of achteren kunnen
+constexpr double WACHT = 1.0;                    // s
 constexpr double STAPJE = 0.25;                  // m tussen twee plekken langs het boord
 constexpr double LIGT = 0.25, RUSTIG = 0.25;       // m en m/s: zo lig je ergens tegenaan
 
@@ -117,14 +118,18 @@ void VletSpel::Binnen::Botser::zet_af() {
 	duwt = true;
 }
 
-/// Van de knop van de grootschoot of de fok naar duwen. Alleen als je ergens tegenaan ligt en dan pas de knop indrukt; hij blijft het tot je loslaat.
-double VletSpel::Binnen::Botser::knop(double hoeveel, double stuur) {
+/// Van de knop van de grootschoot of de fok naar duwen, en dat blijft hij tot je loslaat. Lig je al ergens tegenaan, dan meteen; hield je hem
+/// al vast toen je aankwam, dan pas na een tel, want wie aanlegt viert vaak net zijn schoot.
+double VletSpel::Binnen::Botser::knop(double hoeveel, double stuur, double dt) {
 	const BoatPhysics& v = b.vlet;
-	if (hoeveel < 0.1) vastgehouden = afduwen = false;
-	else if (!vastgehouden) {
-		vastgehouden = true;
-		afduwen = v.afduw_t > 0.0 && std::hypot(v.u, v.v) < TRAAG && b.vast == 0 && b.landvasten.empty();
+	const bool kan = v.afduw_t > 0.0 && std::hypot(v.u, v.v) < TRAAG && b.vast == 0 && b.landvasten.empty();
+	if (hoeveel < 0.1) afduwen = false, wacht = 0.0;
+	else if (!afduwen) {
+		if (!vastgehouden) wacht = kan ? WACHT : 0.0;
+		wacht = kan ? wacht + dt : 0.0;
+		afduwen = wacht > WACHT;
 	}
+	vastgehouden = hoeveel >= 0.1;
 	if (!afduwen) return 0.0;
 	duw = hoeveel;
 	duw_stuur = stuur;
