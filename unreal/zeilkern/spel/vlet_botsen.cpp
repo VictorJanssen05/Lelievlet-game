@@ -5,6 +5,7 @@
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
+#include "sloepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
 
@@ -77,9 +78,7 @@ void VletSpel::Binnen::Botser::lichte_boot(boten::LichteBoot& boot, const BootSt
 	l.draait = boot.r;
 	l.massa = boot.massa();
 	if (boot.gestreken) {      // wie zeilt kijkt zelf uit voor de kant
-		muren_bij(l, b.vormen);
-		deuren_bij(l);
-		oever_bij(l);
+		kant_bij(l);
 	}
 	erbij(std::move(l), [&boot, &nieuw, daarna](const Lichaam& q) {
 		boot.stoot(q);
@@ -87,6 +86,12 @@ void VletSpel::Binnen::Botser::lichte_boot(boten::LichteBoot& boot, const BootSt
 		nieuw.yaw = boot.yaw();
 		if (daarna) daarna(nieuw);
 	});
+}
+
+void VletSpel::Binnen::Botser::kant_bij(Lichaam& l) const {
+	muren_bij(l, b.vormen);
+	deuren_bij(l);
+	oever_bij(l);
 }
 
 void VletSpel::Binnen::Botser::computerboot(boten::Schipper& s, const BootStand& vorig, BootStand& nieuw) { lichte_boot(s.boot, vorig, nieuw, false); }
@@ -235,6 +240,7 @@ void VletSpel::Binnen::Botser::reken() {
 		motoren();
 		b.vrij->hinder(*this);
 		b.gast->hinder(*this);
+		b.sloepen->hinder(*this);
 		b.loods->hinder(*this);
 		b.ligplaatsen->hinder(*this);
 		b.slepen->hinder(*this);

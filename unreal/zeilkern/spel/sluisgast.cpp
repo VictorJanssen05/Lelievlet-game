@@ -6,6 +6,7 @@
 
 #include "eigen.h"
 #include "samen.h"
+#include "sloepen.h"
 #include "voorkeuren.h"
 #include "vrij.h"
 
@@ -60,6 +61,10 @@ bool VletSpel::Binnen::SluisGast::vrij_voor(const Vector2& p, const Vector2& r, 
 		if (boot.weg) continue;
 		const Vorm v = boot.vorm();
 		if (bezet(v.a, v.b, v.r)) return false;
+	}
+	for (const Sloepen::Sloep& s : b.sloepen->lijst) {
+		const double half = (Sloepen::LANG - Sloepen::BREED) * 0.5;
+		if (bezet(s.nu.plek - s.boeg() * half, s.nu.plek + s.boeg() * half, Sloepen::BREED * 0.5)) return false;
 	}
 	return true;
 }

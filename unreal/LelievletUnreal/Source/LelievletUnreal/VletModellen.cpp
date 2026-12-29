@@ -119,6 +119,7 @@ void AVletPawn::Teken()
 	TekenAnderen();
 	TekenAndereLopers();
 	TekenMotorboten();
+	TekenSloepen();
 	TekenEffecten();
 	TekenWater();
 }

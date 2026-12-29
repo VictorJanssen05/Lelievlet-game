@@ -2,7 +2,6 @@
 #include <cstdio>
 
 #include "samen.h"
-#include "sluisgast.h"
 
 namespace vletspel {
 
@@ -68,19 +67,8 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	if (knop && te_voet && kaart.plank_op(loper.x, loper.z)) meters.bericht = "Loop eerst van de sluisdeur af";
 	else if (const std::string wie = knop ? samen->op_plank() : ""; !wie.empty()) meters.bericht = wie + " staat nog op de sluisdeur";
 	else if (knop) {
-		std::vector<Vector2> boten{Vector2(vlet.pos.x, vlet.pos.z)}, romp;
-		for (const Motorplek& m : motorboten) {
-			if (m.weg) continue;
-			boten.push_back(Vector2(m.boot->plek().x, m.boot->plek().z));
-			if (boten::Wachtschip* w = m.boot->wachtschip()) romp = w->romprand();
-			else if (m.hut) {      // een ander vaart hem
-				const Vorm v = m.vorm();
-				const Vector2 f = (v.b - v.a).normalized() * v.r;
-				romp = {v.a - f, v.a, v.b, v.b + f};
-			}
-		}
-		gast->punten(boten);
-		if (samen->aan()) for (const wedstrijd::Vaartuig& v : samen->vaartuigen()) boten.push_back(v.plek);
+		std::vector<Vector2> boten, romp;
+		sluis_boten(boten, romp);
 		meters.bericht = plas.route->sluizen.schut(ik, env.sim_time, boten, romp);
 		if (meters.bericht.empty()) samen->druk_sluis();
 	}

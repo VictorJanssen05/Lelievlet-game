@@ -6,7 +6,7 @@ import unreal
 
 from .basis import BRON, MP, eal, mel, zeg
 from .bootverf import F1, F3, RUIS, plek
-from .inlezen import mesh, nanite, plaatje, slots
+from .inlezen import bewaar_als, mesh, nanite, plaatje, slots
 from .materialen import bewaar, getal, hlsl, knoop, lijnen_dikker, nieuw_materiaal, vast
 from .motorverf import motorverf
 from .neerzetten import schaduw_vast, zet_model
@@ -79,6 +79,16 @@ def aphrodite(assen):
     c.get_owner().set_editor_property("tags", ["ligt_%d" % nr])
     c.get_owner().set_actor_location_and_rotation(assen.punt(p[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-p[4]), False, True)
     eal.save_loaded_asset(m)
+
+
+def sloepen(assen):
+    """De sloepen van andere mensen (gereedschap/jachten/maak_sloepen.py). Ze staan niet in het level: Source/VletSloepen.cpp laat ze varen."""
+    stof = _deinend("M_sloep", palet(), assen, True, False)
+    for i in range(3):
+        m = mesh("sloep_%d" % i)
+        m.set_material(0, stof)
+        nanite(m)
+        bewaar_als(m, "sloep_%d" % i)
 
 
 def palet():
