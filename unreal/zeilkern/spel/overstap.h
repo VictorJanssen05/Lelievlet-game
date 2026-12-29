@@ -102,7 +102,7 @@ private:
 	std::vector<float> vuist[2];                      // hoe zijn handen om de val of de giek zitten
 	void ga(double dt, double ver, double naar, double wacht);
 	void zet_voeten(double dt, bool meteen, const double (&wil)[2][3], const Omgeving& om);
-	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, double opzij, const Omgeving& om);
+	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, double opzij, bool stuurt, const Omgeving& om);
 	void pak_stok(const Zitplaats& z, const std::array<double, 3>& heup, const Omgeving& om);
 	void stuurhanden(double dt, bool meteen, const Zitplaats& z, Verzet& v);
 	void fokhanden(double dt, bool meteen, const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, Verzet& v);

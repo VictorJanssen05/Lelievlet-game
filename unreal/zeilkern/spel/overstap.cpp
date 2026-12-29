@@ -51,7 +51,7 @@ void Overstap::ga(double dt, double ver, double naar, double wacht) {
 }
 
 /// Bukken als de giek boven zijn hoofd langs komt, of daar zo is.
-void Overstap::kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, double opzij, const Omgeving& om) {
+void Overstap::kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, double opzij, bool stuurt, const Omgeving& om) {
 	const double hoek = om.giek[2];
 	if (!meteen && dt > 1e-6) giek_snel += (std::clamp((hoek - giek_was) / dt, -4.0, 4.0) - giek_snel) * (1.0 - std::exp(-dt * 15.0));
 	giek_was = hoek;
@@ -59,14 +59,14 @@ void Overstap::kijk_giek(double dt, bool meteen, const std::array<double, 3>& he
 	// waar zijn gebukte hoofd is telt alleen zolang er iets beweegt, anders blijft hij gebukt zitten
 	const double telt = steekt_over ? 1.0 : glad(0.02, 0.12, std::fabs(giek_snel));
 	const double ver_uit = 1.0 - 0.4 * glad(GIEK_UIT - 0.2, GIEK_UIT + 0.1, std::fabs(hoek));      // dan staat hij er bijna dwars op
-	for (int i = 0; i < 3; i++) {      // zijn heupen, zijn hoofd, en waar dat is als hij rechtop zit
+	for (int i = 0; i < (stuurt ? 2 : 3); i++) {      // zijn heupen, zijn hoofd, en waar dat is als hij rechtop zit; de stuurman heeft genoeg aan de eerste twee
 		std::array<double, 3> p = i == 1 ? hoofd : heup;
 		if (i == 2) p[0] += 0.18;
 		if (i == 1 && std::fabs(hoek) > GIEK_UIT) continue;      // met de giek ver uit brengt voorover buigen zijn hoofd er juist onder
 		const double achter = om.giek[0] - p[0];
 		if (om.giek[3] < 0.1 || achter < (steekt_over ? 0.02 : 0.15)) continue;
-		const double straks = hoek + giek_snel * 0.5, a = achter * std::tan(std::clamp(hoek, -1.4, 1.4)) - p[2], b = achter * std::tan(std::clamp(straks, -1.4, 1.4)) - p[2] - opzij * 0.3;
-		const double naast = a * b < 0.0 ? 0.0 : std::min(std::fabs(a), std::fabs(b)), top = heup[1] + HOOFD;
+		const double straks = hoek + giek_snel * 0.5, a = achter * std::tan(std::clamp(hoek, -1.4, 1.4)) - p[2], b = achter * std::tan(std::clamp(straks, -1.4, 1.4)) - p[2], c = b - opzij * 0.3;
+		const double naast = a * b < 0.0 || a * c < 0.0 ? 0.0 : std::min({std::fabs(a), std::fabs(b), std::fabs(c)}), top = heup[1] + HOOFD;
 		wil = std::max(wil, (i == 1 ? telt : 1.0) * (1.0 - glad(-0.10, 0.05, achter - om.giek[3])) * (1.0 - glad(0.20 * ver_uit, 0.48 * ver_uit, naast)) * std::clamp((top + 0.10 - om.giek[1]) / 0.2, 0.0, 1.0));
 	}
 	buk = meteen ? wil : naar_toe(buk, wil, dt * 4.2);
@@ -134,7 +134,7 @@ const std::vector<float>& Overstap::volg(double dt, Lijf& lijf, const Zitplaats&
 	v.draai = kant * 0.98 * uit;
 	std::array<double, 3> heup = lijf.heup_in(basis);
 	for (size_t k = 0; k < 3; k++) heup[k] += v.schuif[k];
-	kijk_giek(dt, meteen, heup, meteen ? heup : lijf.hoofd_in(nu), snel * (h1[2] - h0[2]), om);
+	kijk_giek(dt, meteen, heup, meteen ? heup : lijf.hoofd_in(nu), snel * (h1[2] - h0[2]), z.stuurt, om);
 	v.buk = ((z.stuurt ? BUK_ROER : BUK + z.dieper) + std::max(0.0, lijf.achterover(basis))) * buk - 0.42 * uit - ACHTEROVER * achteruit / ACHTERUIT * (1.0 - buk);
 
 	// zijn voeten gaan hem een stukje voor
