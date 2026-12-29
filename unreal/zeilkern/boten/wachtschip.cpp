@@ -83,7 +83,9 @@ void Wachtschip::zet_neer(double x, double z, double koers_) {
 		thuis_yaw = boot.yaw;
 		trossen.lees(lijn_maten, thuis, thuis_yaw);
 	}
-	trossen.zet_alle(op_zijn_plek(0.5));
+	Ligging daar;
+	trossen.zet_alle(false);
+	if (op_zijn_plek(0.5) && trossen.bij_huis(boot.pos, boot.yaw, daar)) trossen.leg(daar, boot.pos, boot.yaw);
 }
 
 void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) {
@@ -103,7 +105,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	hut = move_toward(hut, hut_doel, STAP / HUT_TIJD);
 	boot.hut_f = hut;
 	boot.obstacles = dichtbij(obstakels);
-	boot.lijn_kracht = vast || trossen.aantal_vast() == 0 ? Vector3() : trossen.kracht(boot, trossen.alles_vast() && op_zijn_plek(3.0), STAP);
+	boot.lijn_kracht = vast || trossen.aantal_vast() == 0 ? Vector3() : trossen.kracht(boot, trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(3.0), STAP);
 	for (const Variant& l : trek) {      // sleeplijnen
 		const Vector3 p = l[0], f = l[1];
 		const double fx = f.dot(boot.forward()), fy = f.dot(boot.starboard());
@@ -118,7 +120,8 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	boot.lever = hendel;
 	meters();
 	// alle lijnen vast en ingehaald: hij ligt weer stil op zijn plek
-	if (!vast && trossen.alles_vast() && op_zijn_plek(0.25) && absf(wrapf(boot.yaw - thuis_yaw, -GD_PI, GD_PI)) < 0.03 && boot.speed < 0.1) maak_vast(thuis, GD_PI * 0.5 - thuis_yaw);
+	const double scheef = wrapf(boot.yaw - thuis_yaw, -GD_PI, GD_PI), om = absf(scheef) > GD_PI * 0.5 ? GD_PI : 0.0;      // hij mag ook andersom liggen
+	if (!vast && trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(0.25) && absf(absf(scheef) - om) < 0.03 && boot.speed < 0.1) maak_vast(thuis, GD_PI * 0.5 - thuis_yaw - om);
 }
 
 void Wachtschip::houd_vast(const Vector3& p, double k) {
@@ -153,19 +156,21 @@ void Wachtschip::waarden(Stand& s) const {
 	s.w[W_KOERS] = -boot.yaw;
 }
 
-std::string Wachtschip::wissel_alles(bool bij_kant) {
+std::string Wachtschip::wissel_alles(const Ligging& waar) {
 	if (vast || trossen.aantal_vast() > 0) {
 		vast = false;
 		trossen.zet_alle(false);
 		return "Alle landvasten los, je vaart vrij";
 	}
 	if (boot.speed > 0.4) return "Eerst stilliggen, dan vastmaken";
-	if (op_zijn_plek(6.0)) {
+	if (waar.kant == 0.0) return "Te ver van de kant om vast te maken";
+	if (waar.thuis) {
 		int n = 0;
+		trossen.richt_los(waar);
 		for (int i = 0; i < static_cast<int>(trossen.lijnen.size()); i++) n += trossen.zet(i, true, boot) ? 1 : 0;
 		if (n > 0) return trossen.alles_vast() ? "Alle landvasten vast. De bemanning haalt ze in" : std::to_string(n) + " landvasten vast";
 	}
-	if (!bij_kant) return "Te ver van de kant om vast te maken";
+	lijnen_aan(waar);
 	maak_vast(plek(), koers());
 	return "De Avontuur ligt vast";
 }
@@ -173,12 +178,15 @@ std::string Wachtschip::wissel_alles(bool bij_kant) {
 std::string Wachtschip::vast_in_sluis(const Vector3 rand[2], const Vector3 bolder[2]) {
 	if (boot.speed > 0.4) return "Eerst stilliggen, dan vastmaken";
 	if (trossen.lijnen.size() < 4) return "";
+	Ligging daar;      // het schip ligt met deze kant aan de kade
+	daar.kant = (bolder[0] - boot.pos).dot(boot.starboard()) < 0.0 ? -1.0 : 1.0;
+	trossen.richt_los(daar);
 	trossen.om_bolder(0, rand[0], bolder[0], boot);
 	trossen.om_bolder(3, rand[1], bolder[1], boot);
 	return "Vast. Je bemanning houdt de lijnen in de hand";
 }
 
-std::string Wachtschip::wissel_lijn(int i) {
+std::string Wachtschip::wissel_lijn(int i, const Ligging& waar) {
 	if (i < 0 || i >= static_cast<int>(trossen.lijnen.size())) return "";
 	Trossen::Lijn& l = trossen.lijnen[static_cast<size_t>(i)];
 	std::string naam = l.naam;
@@ -188,7 +196,9 @@ std::string Wachtschip::wissel_lijn(int i) {
 		vast = false;
 		return naam + (trossen.aantal_vast() > 0 ? " los" : " los, je vaart vrij");
 	}
-	if (vast) return "Hij ligt hier al vast";      // aan een andere kant
+	if (vast) return "Hij ligt hier al vast";      // en hier kan deze lijn nergens heen
+	trossen.richt_los(waar);
+	if (waar.kant == 0.0 || !waar.er[i]) return naam + ": te ver van de kant";
 	return trossen.zet(i, true, boot) ? naam + " vast" : naam + ": te ver weg, of nog te veel vaart";
 }
 

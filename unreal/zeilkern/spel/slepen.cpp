@@ -51,7 +51,9 @@ std::string VletSpel::Binnen::Slepen::haak(int motor, int id) {
 	Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
 	boten::Sleepling s;
 	Vector3 v;
-	if (!mag(motor, id) || !haal(id, s, v)) return "Die boot kan niet aan de lijn";
+	const bool om = id >= ACHTER, er = haal(id, s, v);
+	id %= ACHTER;
+	if (!mag(motor, id) || !er) return "Die boot kan niet aan de lijn";
 	const size_t nr = m.sleep.links.size();
 	Vector3 was = m.boot->snelheid();
 	if (nr > 0) {
@@ -71,8 +73,9 @@ std::string VletSpel::Binnen::Slepen::haak(int motor, int id) {
 	}
 	maak_los(id);
 	m.sleep.haak(id, p.distance_to(oog));
+	if (id >= MOTOR && id < VRIJ) andersom = (andersom & ~(1u << id)) | (om ? 1u << id : 0u);
 	if (id == EIGEN) b.sleper = motor;
-	return wie + " hangt aan de lijn. Geef rustig gas";
+	return wie + (om ? " hangt met de achterkant aan de lijn" : " hangt aan de lijn") + ". Geef rustig gas";
 }
 
 std::string VletSpel::Binnen::Slepen::los(int motor) {
@@ -85,7 +88,8 @@ std::string VletSpel::Binnen::Slepen::wissel(int motor, bool ook_liggers) {
 	const Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
 	if (!m.sleep.links.empty()) return los(motor);
 	if (const int id = zoek(motor, ook_liggers); id >= 0) return m.boot->vast && motor == b.aan_stuur ? "Vaar eerst weg" : haak(motor, id);
-	return zoek(motor, true) >= 0 ? "Vaar eerst weg" : "Geen boot dichtbij. Vaar vlak voor de boot die je wilt slepen";
+	if (const int id = zoek(motor, true); id >= 0) return m.boot->vast ? "Vaar eerst weg" : haak(motor, id);
+	return "Geen boot dichtbij. Vaar vlak voor de boot die je wilt slepen";
 }
 
 void VletSpel::Binnen::Slepen::laat_los(int id) {

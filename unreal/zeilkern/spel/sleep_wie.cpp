@@ -13,16 +13,23 @@ constexpr double THUIS = 1.0;          // m
 }
 
 std::string VletSpel::Binnen::Slepen::naam(int id) const {
+	id %= ACHTER;
 	if (id == EIGEN) return "je eigen boot";
 	if (id >= LIGGER) return "de " + b.ligplaatsen->naam(id - LIGGER);
 	if (id >= VRIJ) return "de " + std::string((*b.vloot)[b.vrij->boten[static_cast<size_t>(id - VRIJ)].vloot].naam);
 	return "de " + b.motorboten[static_cast<size_t>(id - MOTOR)].naam;
 }
 
+std::string VletSpel::Binnen::Slepen::kant(int id) const {
+	const int nr = id % ACHTER;
+	if (nr < MOTOR || nr >= VRIJ || !b.motorboten[static_cast<size_t>(nr - MOTOR)].hut) return naam(id);
+	return naam(id) + (aan_achter(id) ? ", aan de achterkant" : ", aan de voorkant");
+}
+
 std::string VletSpel::Binnen::Slepen::sleept(int motor) const {
 	std::string uit;
 	const auto& links = b.motorboten[static_cast<size_t>(motor)].sleep.links;
-	for (size_t i = 0; i < links.size(); i++) uit += (i == 0 ? "" : i + 1 == links.size() ? " en " : ", ") + naam(links[i].id);
+	for (size_t i = 0; i < links.size(); i++) uit += (i == 0 ? "" : i + 1 == links.size() ? " en " : ", ") + kant(links[i].id);
 	return uit;
 }
 
@@ -37,7 +44,7 @@ bool VletSpel::Binnen::Slepen::haal(int id, boten::Sleepling& s, Vector3& vaart)
 		vaart = b.vlet.get_world_velocity();
 		return !b.helling->droog();
 	}
-	if (id >= LIGGER) {
+	if (id >= LIGGER && id < ACHTER) {
 		const int nr = id - LIGGER;
 		if (nr >= Ligplaatsen::AANTAL || !b.ligplaatsen->te_zien(nr)) return false;
 		const Tuig& t = b.ligplaatsen->tuig_van(nr);
@@ -47,12 +54,13 @@ bool VletSpel::Binnen::Slepen::haal(int id, boten::Sleepling& s, Vector3& vaart)
 		vaart = Vector3();
 		return true;
 	}
-	if (id >= VRIJ) {
+	if (id >= VRIJ && id < LIGGER) {
 		if (static_cast<size_t>(id - VRIJ) >= b.vrij->boten.size()) return false;
 		return licht(b.vrij->boten[static_cast<size_t>(id - VRIJ)].schipper.boot, b.tuigen[0]), true;
 	}
-	const Motorplek& m = b.motorboten[static_cast<size_t>(id - MOTOR)];
-	s = {m.boot->houding(), m.boot->plek(), m.oog_voor, m.sleep.beting};
+	const bool om = aan_achter(id);
+	const Motorplek& m = b.motorboten[static_cast<size_t>(id % ACHTER - MOTOR)];
+	s = {m.boot->houding(), m.boot->plek(), om ? m.sleep.beting : m.oog_voor, om ? m.oog_voor : m.sleep.beting};
 	vaart = m.boot->snelheid();
 	return !m.weg && !m.volgt;
 }
@@ -110,21 +118,24 @@ int VletSpel::Binnen::Slepen::zoek(int motor, bool ook_liggers) const {
 	const Vector3 p = haakpunt(motor, m.sleep.links.size(), 1.0);
 	int beste = -1;
 	double ver = 1e9;
-	const auto kijk = [&](int id, double voorkeur) {
+	const auto kijk = [&](int id, double voorkeur, int kant = 0) {
 		boten::Sleepling s;
 		Vector3 v;
-		if (!mag(motor, id) || !haal(id, s, v) || (!ook_liggers && ligt_thuis(id))) return;
+		if (!mag(motor, id) || !haal(id + kant, s, v) || (!ook_liggers && ligt_thuis(id))) return;
 		const Vector3 oog = s.stand * s.boeg + s.plek;
 		const double d = std::hypot(oog.x - p.x, oog.z - p.z);
 		const bool zeilt = id >= VRIJ && id < LIGGER;
 		if (!(zeilt ? d < ROEP_VER : boten::Sleep::kan(p, oog, Vector3())) || d - voorkeur >= ver) return;
 		ver = d - voorkeur;
-		beste = id;
+		beste = id + kant;
 	};
 	kijk(EIGEN, b.vast == 0 ? 100.0 : 0.0);      // je eigen boot gaat voor, behalve als hij vastligt
-	for (size_t i = 0; i < b.motorboten.size(); i++) kijk(MOTOR + static_cast<int>(i), 0.0);
+	for (size_t i = 0; i < b.motorboten.size(); i++) {
+		kijk(MOTOR + static_cast<int>(i), 0.0);
+		if (b.motorboten[i].hut) kijk(MOTOR + static_cast<int>(i), 0.0, ACHTER);      // de dichtstbijzijnde kant
+	}
 	for (size_t i = 0; i < b.vrij->boten.size(); i++) kijk(VRIJ + static_cast<int>(i), 0.0);
-	for (int i = 0; b.ligplaatsen->kan() && i < Ligplaatsen::AANTAL; i++) kijk(LIGGER + i, 0.0);
+	for (int i = 0; b.ligplaatsen->kan() && i < b.ligplaatsen->aantal(); i++) kijk(LIGGER + i, 0.0);
 	return beste;
 }
 

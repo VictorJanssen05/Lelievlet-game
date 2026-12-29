@@ -102,7 +102,22 @@ void VletSpel::Binnen::Samen::neem_wind() {
 bool VletSpel::Binnen::Samen::plek_vrij(const Vector2& p) const {
 	if (b.plas.land_sdf(p.x, p.y) > -VAN_WAL || b.vormen_rond(p, 4.0).size() > 0) return false;
 	for (const Ander& a : anderen) if (a.er && std::hypot(a.nu.boot.x - p.x, a.nu.boot.z - p.y) < UIT_ELKAAR - 2.0) return false;
+	for (const Motorplek& m : b.motorboten) if (m.tot(p.x, p.y) < UIT_ELKAAR - 4.0) return false;
 	return true;
+}
+
+/// Een vrije plek bij s, in rijen van vijf naast elkaar. over: zoveel vrije plekken laat je voor anderen.
+Vector2 VletSpel::Binnen::Samen::naast(const Vector2& s, double koers, int over) const {
+	const Vector2 langs(std::sin(koers), -std::cos(koers)), opzij(std::cos(koers), std::sin(koers));
+	Vector2 p = s;
+	for (int n = 0; n < 60; n++) {
+		const int rij = n / 5, k = n % 5;
+		const Vector2 q = s - langs * (rij * 1.5 * UIT_ELKAAR) + opzij * ((k % 2 ? 1.0 : -1.0) * ((k + 1) / 2) * UIT_ELKAAR);
+		if (!plek_vrij(q)) continue;
+		p = q;
+		if (over-- <= 0) break;
+	}
+	return p;
 }
 
 /// Naast elkaar bij de startplek, ieder zijn eigen plaats.
@@ -121,16 +136,7 @@ void VletSpel::Binnen::Samen::ligplek() {
 	const Startplek& hier = *std::find_if(std::begin(STARTPLEKKEN), std::end(STARTPLEKKEN), [&](const Startplek& p) { return p.gebied == gebied; });
 	const Vector3 s(hier.x, 0.0, hier.z);
 	const double koers = deg_to_rad(hier.koers);
-	const Vector2 langs(std::sin(koers), -std::cos(koers)), opzij(std::cos(koers), std::sin(koers));
-	int over = klant.ik() ? klant.ik()->plek : 0;
-	Vector2 p(s.x, s.z);
-	for (int n = 0; n < 60; n++) {
-		const int rij = n / 5, k = n % 5;
-		const Vector2 q = Vector2(s.x, s.z) - langs * (rij * 1.5 * UIT_ELKAAR) + opzij * ((k % 2 ? 1.0 : -1.0) * ((k + 1) / 2) * UIT_ELKAAR);
-		if (!plek_vrij(q)) continue;
-		p = q;
-		if (over-- <= 0) break;
-	}
+	const Vector2 p = naast(Vector2(s.x, s.z), koers, klant.ik() ? klant.ik()->plek : 0);
 	b.start["plek"] = Variant::lijst({p.x, 0.0, p.y});
 	b.start["koers"] = hier.koers;
 	b.begin();

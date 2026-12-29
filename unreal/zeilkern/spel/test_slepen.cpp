@@ -55,7 +55,7 @@ double paar(const std::string& map, int voor, int achter) {
 	s.zet_start(0.0, 0.0, 90.0);
 	p.op_een_rij(voor, achter, af);
 	p.knop(&Invoer::slepen);
-	kijk(s.meters().sleep_wie == std::string("de ") + NAAM[achter], wat + ": " + s.meters().bericht);
+	kijk(s.meters().sleep_wie.find(std::string("de ") + NAAM[achter]) == 0, wat + ": " + s.meters().bericht);
 	const double vaart = p.sleep(30.0);
 	const Houding h = s.motorboten()[static_cast<size_t>(achter)].boot, v = s.vaartuig();
 	kijk(!s.meters().sleep_wie.empty() && ver(h.plek, v.plek) < af + 8.0 && h.y.y > 0.8 && v.y.y > 0.8, wat + " (m/s na 30 s, m ertussen)", vaart, ver(h.plek, v.plek));
@@ -76,6 +76,44 @@ void gewichten(const std::string& map, int voor) {
 		const double alleen = p.sleep(30.0);
 		kijk(vaart[RIB] > 0.85 * alleen, "de Avontuur merkt de RIB amper (m/s met en zonder)", vaart[RIB], alleen);
 	} else kijk(vaart[AVONTUUR] > 0.02 && vaart[AVONTUUR] < 0.5 * vaart[voor == THOR ? BALDUR : THOR], std::string("45 ton achter de ") + NAAM[voor] + " komt traag op gang (m/s, en met een lichtere boot)", vaart[AVONTUUR], vaart[voor == THOR ? BALDUR : THOR]);
+}
+
+/// Een lijn naar de voorkant of de achterkant van de Avontuur, vanaf elke boot; los in het water of nog vast aan zijn eigen steiger.
+void kanten(const std::string& map, int voor) {
+	for (const bool achter : {false, true}) for (const bool steiger : {false, true}) {
+		Proef p(map);
+		VletSpel& s = p.s;
+		s.zet_start(0.0, 0.0, 90.0);
+		if (!steiger) s.leg_motorboot(AVONTUUR, 0.0, 60.0, 90.0);
+		p.stap(2);
+		const double eind = achter ? -12.6 : 11.5;
+		const auto punt = [&](double x) { const Houding h = s.motorboten()[AVONTUUR].boot; return Punt{h.plek.x + h.x.x * x, 0.0, h.plek.z + h.x.z * x}; };
+		const Punt was = punt(eind);
+		Punt q = punt(eind + (achter ? -7.0 : 7.0));
+		const Houding a = s.motorboten()[AVONTUUR].boot;
+		double koers = std::atan2(a.x.x, -a.x.z) * GRADEN + (achter ? 180.0 : 0.0);
+		if (steiger) {      // opzij, aan bakboord: daar is water, en de Baldur ligt er vlak naast
+			if (voor != BALDUR) s.leg_motorboot(BALDUR, 0.0, 60.0, 90.0);
+			q = punt(eind);
+			q.x += a.x.z * 7.0;
+			q.z -= a.x.x * 7.0;
+			koers = std::atan2(a.x.z, a.x.x) * GRADEN;
+		}
+		s.leg_motorboot(voor, q.x, q.z, koers);
+		p.tijd(0.2);
+		const std::string wat = std::string(NAAM[voor]) + (achter ? ", achterkant" : ", voorkant") + (steiger ? ", aan de steiger" : "");
+		const std::string bied = s.meters().haak_wie;
+		p.knop(&Invoer::vastmaken);
+		kijk(bied == s.meters().sleep_wie && bied.find(achter ? "achterkant" : "voorkant") != std::string::npos, wat + ": " + s.meters().bericht + " [" + bied + "]");
+		p.sleep(40.0);
+		const Punt nu = punt(eind), midden = punt(0.0), ik = s.vaartuig().plek;
+		kijk(!s.meters().sleep_wie.empty() && ver(nu, was) > (voor == THOR && !steiger ? 20.0 : 5.0) && ver(nu, ik) < 14.0 && ver(nu, ik) < ver(midden, ik) - 3.0, wat + " trekt (m gevaren, m aan de lijn)", ver(nu, was), ver(nu, ik));
+		int stukjes = 0;
+		for (const Houding& t : s.motorboten()[static_cast<size_t>(voor)].touwen) stukjes += t.zichtbaar ? 1 : 0;
+		kijk(stukjes >= 10, wat + ": de lijn is te zien (stukjes)", stukjes);
+		p.knop(&Invoer::vastmaken);
+		kijk(s.meters().sleep_wie.empty(), wat + ": weer los");
+	}
 }
 
 /// De Avontuur met een hele sleep: je eigen vlet, de Baldur en de RIB achter elkaar. En een boot die je niet kwijtraakt als je uitstapt.
@@ -230,6 +268,7 @@ int main(int argc, char** argv) {
 	if (argc < 2) return 1;
 	const std::string map = argv[1], deel = argc > 2 ? argv[2] : "";
 	if (deel.empty() || deel.rfind("gewicht", 0) == 0) for (int k = 0; k < 4; k++) if (deel.size() < 8 || deel[7] == '0' + k) gewichten(map, k);
+	if (deel.empty() || deel.rfind("kanten", 0) == 0) for (int k = 0; k < 3; k++) if (deel.size() < 7 || deel[6] == '0' + k) kanten(map, k);
 	if (deel.empty() || deel == "trein") trein(map);
 	if (deel.empty() || deel == "steiger") steiger(map);
 	if (deel.empty() || deel == "rondvaarder") rondvaarder(map);

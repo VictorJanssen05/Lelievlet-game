@@ -17,7 +17,6 @@
 namespace
 {
 	const TCHAR* const SAMEN = TEXT("samen,");      // en dan het spel waar je in gaat, zie VletSpel::samen_verder
-	constexpr int32 STEIGER = 1;            // in STARTPLEKKEN: Maasgroep 18, daar begin je op de steiger naast je boot
 	constexpr double BEDENKTIJD = 0.8;      // s: zo lang kun je in het menu nog verder klikken voor de andere kaart geladen wordt
 
 	FString LevelPad(int32 Nr) { return FString(TEXT("/Game/Plas/")) + UTF8_TO_TCHAR(vletspel::GEBIEDEN[Nr].level); }
@@ -34,7 +33,7 @@ void AVletPawn::LeesGebied()
 	ReisDoel = UGameplayStatics::ParseOption(Opties, TEXT("doel"));
 	const FString PlekOptie = UGameplayStatics::ParseOption(Opties, TEXT("plek"));
 	if (!PlekOptie.IsEmpty()) PlekNr = FMath::Clamp(FCString::Atoi(*PlekOptie), 0, static_cast<int32>(UE_ARRAY_COUNT(vletspel::STARTPLEKKEN)) - 1);
-	else if (FParse::Param(FCommandLine::Get(), TEXT("harderhaven"))) PlekNr = 2;
+	else if (FParse::Param(FCommandLine::Get(), TEXT("harderhaven"))) PlekNr = vletspel::PLEK_HARDERHAVEN;
 	bPlekVast = !PlekOptie.IsEmpty() || FParse::Param(FCommandLine::Get(), TEXT("harderhaven"));
 }
 
@@ -56,20 +55,35 @@ void AVletPawn::Reis(int32 Nr, const TCHAR* Doel)
 	PlekNr = Nr;
 	WisselTijd = 0.0;
 	if (bGeladen) BewaarKeuzes();
+	const FString Mee = bGeladen && MotorNu() < 2 ? FString::Printf(TEXT("?motor=%d"), MotorNu()) : FString();      // LeesKeuzes
 	const vletspel::Startplek& P = vletspel::STARTPLEKKEN[Nr];
 	UE_LOG(LogVlet, Display, TEXT("Op weg naar %s"), UTF8_TO_TCHAR(P.naam));
-	UGameplayStatics::OpenLevel(this, FName(*LevelPad(P.gebied)), true, FString::Printf(TEXT("plek=%d?doel=%s"), Nr, Doel));
+	UGameplayStatics::OpenLevel(this, FName(*LevelPad(P.gebied)), true, FString::Printf(TEXT("plek=%d?doel=%s%s"), Nr, Doel, *Mee));
 }
 
 /// Een andere plek gekozen in het menu.
 void AVletPawn::KiesPlek(int32 Nr)
 {
-	if (Spel->samen())      // iedereen ligt op dezelfde kaart
+	if (Spel->in_les())
 	{
-		BerichtTekst = TEXT("Ga eerst uit het spel bij Samen zeilen");
+		BerichtTekst = TEXT("Stop eerst met deze les of wedstrijd");
 		BerichtTijd = 4.0;
 		return;
 	}
+	if (Spel->samen())
+	{
+		if (vletspel::STARTPLEKKEN[Nr].gebied != Gebied)      // iedereen ligt op dezelfde kaart
+		{
+			BerichtTekst = TEXT("Ga eerst uit het spel bij Samen zeilen");
+			BerichtTijd = 4.0;
+			return;
+		}
+		MotorKeuze = MotorNu();
+		PlekNr = Nr;
+		bNieuweTocht = true;
+		return;
+	}
+	MotorKeuze = MotorNu();
 	PlekNr = Nr;
 	bOnderweg = false;      // een andere plek is een nieuwe tocht
 	WisselTijd = PlekElders() ? BEDENKTIJD : 0.0;
@@ -101,14 +115,18 @@ void AVletPawn::KomAan()
 /// Achter het startmenu vaart de boot altijd.
 bool AVletPawn::AchterMenu() const { return !bGeladen || (bMenu && !bOnderweg); }
 
-/// Waar de boot nu begint: achter het menu op de plas, ook als je zo op de steiger begint.
-int32 AVletPawn::BeginNr() const { return AchterMenu() && !MetFotos() && PlekNr == STEIGER ? 0 : PlekNr; }
+/// Waar de boot nu begint: achter het menu op open water, ook als je zo op de steiger of in een vaart begint.
+int32 AVletPawn::BeginNr() const
+{
+	if (!AchterMenu() || MetFotos() || vletspel::STARTPLEKKEN[PlekNr].soort == vletspel::Startplek::RUIM) return PlekNr;
+	return Gebied == 0 ? 0 : vletspel::PLEK_HARDERHAVEN;
+}
 
 void AVletPawn::BeginPlek()
 {
 	const vletspel::Startplek& P = vletspel::STARTPLEKKEN[BeginNr()];
-	if (BeginNr() == STEIGER && !MetFotos()) Spel->zet_start_steiger();
-	else Spel->zet_start(P.x, P.z, P.koers);
+	if (MetFotos()) Spel->zet_start(P.x, P.z, P.koers);
+	else Spel->begin_op(BeginNr(), MotorKeuze);
 	MenuTijd = 0.0;
 	bKijkKlaar = false;
 }

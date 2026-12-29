@@ -77,6 +77,9 @@ void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std:
 		const Vector3 oog = stand_op(l.id, t) * s.boeg, van = i == 0 ? st * m.sleep.beting : haakpunt(motor, i, t);
 		const Vector3 hier = terug * (van - st.plek);
 		if (i == 0 && m.hanepoot.z > 0.0) for (const double kant : {-1.0, 1.0}) maak_lijn(uit, Vector3(m.hanepoot.x, m.hanepoot.y, m.hanepoot.z * kant), hier, STRAAL);
+		if (const Motorplek* w = l.id >= MOTOR && l.id < VRIJ ? &b.motorboten[static_cast<size_t>(l.id - MOTOR)] : nullptr; w && w->hanepoot.z > 0.0 && aan_achter(l.id)) {
+			for (const double kant : {-1.0, 1.0}) maak_lijn(uit, terug * (stand_op(l.id, t) * Vector3(w->hanepoot.x, w->hanepoot.y, w->hanepoot.z * kant) - st.plek), terug * (oog - st.plek), STRAAL);
+		}
 		if (l.id != EIGEN) b.span_lijn(uit, st, hier, oog, l.lang, l.f);      // die van jouw boot hoort bij die boot
 	}
 }
@@ -93,11 +96,11 @@ void VletSpel::Binnen::meters_sleep() {
 		const Motorplek& m = motorboten[op];
 		const int hier = m.sleep.links.empty() ? slepen->zoek(op, false) : -1, nog = slepen->zoek(op, true);
 		meters.sleep_wie = slepen->sleept(op);
-		if (nog >= 0) meters.haak_wie = slepen->naam(nog);
+		if (nog >= 0) meters.haak_wie = slepen->kant(nog);
+		if (!m.sleep.links.empty()) meters.sleper = m.naam, meters.sleep_n = m.sleep.links[0].f;      // ook te voet aan dek
 		if (aan_stuur >= 0) {
-			if (!m.sleep.links.empty()) meters.sleper = m.naam, meters.sleep_n = m.sleep.links[0].f;
 			meters.kan_haken = hier >= 0 && !m.boot->vast;
-			if (const boten::Wachtschip* w = m.boot->wachtschip(); w && (w->trossen.aantal_vast() > 0 || kant_naast(m))) meters.kan_haken = false;      // langs de kant gaan de landvasten voor
+			if (const boten::Wachtschip* w = m.boot->wachtschip(); w && (w->trossen.aantal_vast() > 0 || ligging(m).kant != 0.0)) meters.kan_haken = false;      // langs de kant gaan de landvasten voor
 		} else meters.dek_sleep = !m.sleep.links.empty() ? "Sleep losgooien" : hier >= 0 ? "Sleep vastmaken" : "";
 	} else if (sleper >= 0) {
 		const Motorplek& m = motorboten[sleper];

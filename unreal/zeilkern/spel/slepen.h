@@ -12,10 +12,11 @@ struct VletSpel::Binnen::Slepen {
 	explicit Slepen(Binnen& binnen) : b(binnen) {}
 
 	/// Nummers van de boten in boten::Sleep: jouw zeilboot, dan de motorboten, de vletten die rondvaren (Vrij) en die aan de steiger liggen (Ligplaatsen).
-	enum { EIGEN = 0, MOTOR = 1, VRIJ = 100, LIGGER = 200 };
+	enum { EIGEN = 0, MOTOR = 1, VRIJ = 100, LIGGER = 200, ACHTER = 1000 };      // ACHTER erbij: aan zijn achterkant, voor een schip dat lang genoeg is om te kiezen (de Avontuur)
 	/// De motorboot waar deze achter hangt, of -1.
 	int achter_wie(int id) const;
 	std::string naam(int id) const;        // "de Thor"
+	std::string kant(int id) const;        // en bij de Avontuur aan welke kant de lijn zit of komt
 	std::string sleept(int motor) const;   // namen van alles wat erachter hangt; leeg = niets
 	/// De boot die deze motorboot nu aan zijn sleep kan hangen, of -1. ook_liggers: ook boten die op hun eigen plek vastliggen.
 	int zoek(int motor, bool ook_liggers) const;
@@ -63,6 +64,8 @@ private:
 		BootStand vorig, nieuw;
 		double roer = 0.0;
 	};
+	unsigned andersom = 0;                 // een bit per motorboot: hangt met zijn achterkant aan de lijn
+	bool aan_achter(int id) const { return id >= ACHTER || (id >= MOTOR && id < VRIJ && (andersom >> id & 1u) != 0 && achter_wie(id) >= 0); }
 	std::map<int, Zwerver> zwervers;       // nummer in Ligplaatsen
 	bool haal(int id, boten::Sleepling& s, Vector3& vaart) const;
 	Stand3 stand_op(int id, double t) const;

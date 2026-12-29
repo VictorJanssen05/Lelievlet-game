@@ -31,7 +31,7 @@ std::vector<Vector2> VletSpel::Binnen::Slepen::vaarweg(const Vector2& p, const V
 	};
 	for (const Vorm& v : b.vormen) leg(v.a, v.b, v.r);
 	for (const Motorplek& m : b.motorboten) if (!m.weg && m.boot->vast) leg(m.vorm().a, m.vorm().b, m.breed);
-	for (int i = 0; b.ligplaatsen->kan() && i < Ligplaatsen::AANTAL; i++) {
+	for (int i = 0; b.ligplaatsen->kan() && i < b.ligplaatsen->aantal(); i++) {
 		if (!b.ligplaatsen->te_zien(i)) continue;
 		const Punt& w = b.ligplaatsen->boot(i).boot.plek;
 		leg(Vector2(w.x, w.z), Vector2(w.x, w.z), 1.5);

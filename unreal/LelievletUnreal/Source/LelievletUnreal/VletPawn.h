@@ -95,7 +95,7 @@ private:
 	bool Pauze() const;
 	FBootVerf& Verf(int32 Nr);
 	void VerfBoot(int32 Nr, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Naam);
-	void ZetBoot(int32 Nr);
+	void ZetBoot(int32 Nr); void KiesBoot(int32 Nr); int32 MotorNu() const;
 	void VolgBoot();
 	void VerfBootje(const FBootVerf& V, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, bool bZwaard);
 	TArray<FString> BootNamen() const;
@@ -253,10 +253,10 @@ private:
 	// startmenu
 	TSharedPtr<SVletMenu> Menu;
 	TSharedPtr<SVletMeters> MeterVlak;
-	bool bMenu = false, bOnderweg = false;
+	bool bMenu = false, bOnderweg = false, bNieuweTocht = false;      // bNieuweTocht: bij samen zeilen begint je andere plek of boot pas als het menu dicht gaat
 	bool bMenuFoto = false;            // -menufoto: foto's van het menu maken en weer stoppen
 	int32 ToonNr = -1;                 // de boot die er nu staat (VolgBoot)
-	int32 BootNr = 3, PlekNr = 0, BeeldNr = 1, BeginWind = 1;
+	int32 BootNr = 3, MotorKeuze = -1, PlekNr = 0, BeeldNr = 1, BeginWind = 1;
 	double MenuTijd = 0.0;
 	TArray<FVletKeuze> KeuzeLijst;
 	int32 Gebied = 0;                  // welke van vletspel::GEBIEDEN

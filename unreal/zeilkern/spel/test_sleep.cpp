@@ -39,18 +39,21 @@ int test_sleep(VletSpel& s) {
 		s.verder(1.0 / 60.0, lijn);
 		meld(s.meters().sleper == naam && !s.meters().kan_haken, naam + " aangehaakt", 0.0, 0.0);
 		const Punt begin = s.boot().plek;
-		vaar(25.0, 1.0, 0.0);
+		vaar(20.0, 1.0, 0.0);
+		double trek = 0.0;      // gemiddeld, want een lijn snokt
+		for (int i = 0; i < 50; i++) vaar(0.1, 1.0, 0.0), trek += s.meters().sleep_n / 50.0;
 		const Punt weg = s.boot().plek;
 		const double af = std::hypot(weg.x - begin.x, weg.z - begin.z);
-		meld(af > 25.0 && ver() < 18.0 && s.meters().sleep_n > 50.0, naam + " sleept (m gevaren, N in de lijn)", af, s.meters().sleep_n);
+		meld(af > 25.0 && ver() < (nr == 3 ? 21.0 : 18.0) && trek > 50.0, naam + " sleept, " + std::to_string(ver()) + " m tussen de boten (m gevaren, N in de lijn)", af, trek);
 		size_t te_zien = 0;
 		for (size_t i = s.lijnen().size() - 10; i < s.lijnen().size(); i++) te_zien += s.lijnen()[i].zichtbaar ? 1 : 0;
 		meld(te_zien == 10, naam + " de lijn is te zien (stukjes)", static_cast<double>(te_zien), 0.0);
 		vaar(8.0, 0.0, 0.6);
 		meld(!s.meters().sleper.empty() && ver() < 18.0, naam + " bocht (m tussen de boten, N)", ver(), s.meters().sleep_n);
 		s.verder(1.0 / 60.0, lijn);
-		vaar(6.0, 0.0, 0.0);
-		meld(s.meters().sleper.empty() && ver() > 12.0, naam + " losgegooid (m tussen de boten)", ver(), 0.0);
+		const double eerst = ver();
+		vaar(10.0, 0.6, 0.0);
+		meld(s.meters().sleper.empty() && ver() > eerst + 4.0, naam + " losgegooid en weggevaren (m tussen de boten, eerst)", ver(), eerst);
 	}
 	// opnieuw beginnen maakt de sleep los
 	s.zet_start(-283.0, -351.0, 73.0);

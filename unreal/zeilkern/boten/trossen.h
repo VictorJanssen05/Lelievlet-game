@@ -10,6 +10,15 @@ namespace boten {
 
 using namespace zeil;
 
+/// Hoe een schip met zijn vier lijnen aan de wal ligt: aan welke kant die ligt, en waar elke lijn daar heen gaat.
+struct Ligging {
+	double kant = 0.0;               // 1 stuurboord, -1 bakboord, 0 geen wal
+	bool er[4] = {}, paal[4] = {};   // paal: om een paal; anders ligt de lus op de wal zelf
+	Vector3 wal[4];
+	double straal[4] = {};           // m, van die paal
+	bool thuis = false;              // aan de bolders van zijn eigen steiger, met de boeg de ene of de andere kant op
+};
+
 class Trossen {
 public:
 	struct Lijn {
@@ -20,6 +29,9 @@ public:
 		bool vast = true;
 		Vector3 thuis_wal, om;       // de bolder op zijn eigen steiger; en in een sluis de bolder op de kade, dan is wal waar de lijn over de rand gaat
 		bool in_sluis = false;
+		Vector3 thuis_bolder, thuis_uit;      // zoals het schip met stuurboord aan de wal ligt; anders wordt dat gespiegeld
+		bool elders = false, om_paal = false;      // niet aan de bolders van zijn eigen steiger; en dan om een paal of met een lus op de wal
+		double straal = 0.0;                  // m, van die paal
 	};
 	std::vector<Lijn> lijnen;
 
@@ -32,11 +44,22 @@ public:
 	bool zet(int i, bool aan, const WachtschipPhysics& schip);
 	/// In een sluis: lijn i over de rand van de kade om een bolder. Losgooien brengt hem terug naar zijn eigen steiger.
 	void om_bolder(int i, const Vector3& rand, const Vector3& bolder, const WachtschipPhysics& schip);
+	/// Ligt het schip hier bij zijn eigen steiger, dan horen de lijnen aan de bolders daar, aan de goede kant en aan het goede eind.
+	bool bij_huis(const Vector3& pos, double yaw, Ligging& uit) const;
+	/// Lijn i zoals hij bij deze ligging hoort. Alleen de plekken; los of vast blijft zoals het was.
+	static void richt(Lijn& l, size_t i, const Ligging& waar);
+	/// Alle lijnen die nog los zijn; ligt er al een vast, dan alleen als dat aan dezelfde kant is.
+	void richt_los(const Ligging& waar);
+	/// Alles vast zoals hij nu ligt.
+	void leg(const Ligging& waar, const Vector3& pos, double yaw);
+	bool aan_huis() const;           // elke vaste lijn zit aan een bolder van zijn eigen steiger
 	/// Trekkracht op het schip: x = vooruit (N), y = stuurboord (N), z = moment (Nm, + = naar stuurboord). inhalen: de bemanning trekt hem naar zijn plek.
 	Vector3 kracht(WachtschipPhysics& schip, bool inhalen, double dt);
 	static Basis stand(double yaw, double pitch, double roll);
 
 private:
+	Vector3 thuis_plek;
+	double thuis_yaw = 0.0;
 	static void terug(Lijn& l);
 	static double tot(const Lijn& l, const Basis& b, const Vector3& p);
 };

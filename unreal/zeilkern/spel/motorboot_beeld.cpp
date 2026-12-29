@@ -109,6 +109,7 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 		uit.boot = houding({s.basis, s.plek});
 		uit.touwen.clear();
 		if (m.hut) maak_trossen(m, {s.basis, s.plek}, uit.touwen);
+		else maak_meerlijnen(m, {s.basis, s.plek}, uit.touwen);
 		slepen->teken(static_cast<int>(i), {s.basis, s.plek}, t, uit.touwen);
 		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt || slepen->stuurt(static_cast<int>(i)) || (film && !m.boot->vast);
 		std::vector<Stand3> st(m.delen.size());
