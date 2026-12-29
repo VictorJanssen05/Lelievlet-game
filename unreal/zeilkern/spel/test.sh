@@ -92,6 +92,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_schade" "$spel" "$map"
 "$map/test_klus" "$spel"
 "$map/test_klus_hulp" "$spel"
+"$map/test_radio" "$spel"
 "$map/test_loods" "$spel"
 "$map/test_reserve" "$spel"
 "$map/test_ligplaatsen" "$spel"

@@ -210,6 +210,8 @@ struct FVletKlanken
 	float GalmNu = 0.0f;                                             // hoe hard die nu staat, 0..1
 	bool bDof = false;                                               // je zit binnen
 	UPROPERTY() TObjectPtr<USoundAttenuation> Richting;              // alleen links of rechts; hoe hard rekent het spel uit
+	UPROPERTY() TObjectPtr<UAudioComponent> Radio;                   // in de botenloods (VletRadio.cpp)
+	int32 RadioKeer = 0; bool bRadioAan = true;
 	double Aanloop = 1.0;                                            // zo hard klinkt je eigen motor al na het starten
 	double Verslag = 0.0;                                            // s tot de volgende regel in het log (-geluid)
 };

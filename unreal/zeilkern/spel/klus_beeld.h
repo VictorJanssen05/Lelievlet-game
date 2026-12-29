@@ -18,6 +18,17 @@ struct KlusGeluid {
 	double bel_toon = 0.5;
 };
 
+/// De radio in de loods (klus_radio.cpp). Hij is er ook als je niet klust.
+struct RadioBeeld {
+	bool aan = true;
+	int nummer = 0, keer = 0;                // radio_<nummer + 1>; gaat keer omhoog, begin dan dit nummer van voren af aan
+	double sterkte = 0.0;                    // 0..1, op de plek waar je nu bent; 0 = niet te horen
+	bool dof = false;                        // je hoort hem door de dichte deuren
+	Punt plek;
+};
+struct RadioNummer { const char *titel, *maker; double duur; };      // s
+extern const std::vector<RadioNummer> RADIO_NUMMERS;
+
 /// Het scherm bij het klussen (klus_hud.cpp maakt er de tekenlijst van).
 struct KlusStand {
 	enum Kleur { WIT, GOUD, GROEN, BLAUW, ORANJE };
@@ -32,6 +43,8 @@ struct KlusStand {
 	double boog = 0.0;                       // 0..1, rond het vizier
 	double donker = 0.0;                     // 0..1, zwart over het hele scherm
 	std::string aanbod;                      // de knop om de leiding in te schakelen; leeg = niet te zien
+	std::string radio;                       // wat er op de radio is, links boven
+	bool radio_aan = false;
 	std::string week, dag;                   // op het zwart, terwijl de leiding bezig is
 };
 
@@ -56,6 +69,7 @@ struct KlusBeeld {
 	uint32_t stof_kleur = 0;                 // 0xRRGGBB
 	double tril = 0.0;                       // controller, 0..1
 	KlusGeluid geluid;
+	RadioBeeld radio;
 	KlusStand stand;
 };
 
