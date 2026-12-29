@@ -4,13 +4,17 @@
 #include <cstdio>
 #include <vector>
 
+#include "lees_los.h"
 #include "vlet_binnen.h"
 
 using namespace vletspel;
 
 /// Een vlaag loopt elk beeld een stukje verder: nergens blijft het veld staan om daarna te springen, en het klopt met de vlaag op de boot.
-static bool loopt_door(VletSpel& s) {
+static bool loopt_door(const std::string& spel) {
+	VletSpel s;      // een eigen spel: de tests hierna rekenen op de klok en de plek van het andere
+	s.laad([&](const char* naam) { return lees_los(spel, naam); });
 	s.zet_windkracht(5.0);
+	for (int i = 0; i < 5; i++) s.verder(1.0 / 60.0, Invoer());      // het eerste beeld van een nieuw spel staat stil
 	std::vector<float> was = s.golven(0.0, 0.0).veld;
 	double sprong = 0.0, gewoon = 0.0, stil = 1e9;
 	for (int i = 0; i < 180; i++) {
@@ -29,7 +33,7 @@ static bool loopt_door(VletSpel& s) {
 	return ok;
 }
 
-int test_vlagen(VletSpel& s) {
+int test_vlagen(VletSpel& s, const std::string& spel) {
 	const auto toen = std::chrono::steady_clock::now();
 	const int was = s.golven(0.0, 0.0).versie;
 	for (int i = 0; i < 160; i++) s.golven(0.0, 0.0);
@@ -49,5 +53,5 @@ int test_vlagen(VletSpel& s) {
 	}
 	const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 161 && erg < 1e-6;
 	std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld, verschil met de vlaag op de boot %.0e\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms, erg);
-	return (ok ? 0 : 1) + (loopt_door(s) ? 0 : 1);
+	return (ok ? 0 : 1) + (loopt_door(spel) ? 0 : 1);
 }

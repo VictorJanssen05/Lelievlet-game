@@ -106,16 +106,14 @@ int test_overboord(const std::string& spel);
 int test_wrikken(const std::string& spel);
 int test_roeien(const std::string& spel); int test_hozen(const std::string& spel); int test_zwaardhand(const std::string& spel); int test_stootwillen(const std::string& spel);
 int test_avontuursluis(const std::string& spel);
-int test_uitwijken();
-int test_ribgevoel(VletSpel& s);
+int test_uitwijken(), test_ribgevoel(VletSpel& s);
 int test_effect(VletSpel& s, const std::string& plaat);
 int test_pad(VletSpel& s);           // test_pad.cpp
 int test_pad_ander();                // test_pad_ander.cpp
 int test_harderhaven(const std::string& spel);
 int test_klanken(const std::string& spel);
 int test_hekschuif(Hekgolf h);            // test_hekschuif.cpp
-int test_vlagen(VletSpel& s);
-int test_hemel();
+int test_vlagen(VletSpel& s, const std::string& spel), test_hemel();
 int test_onderweg(const std::string& spel);
 int test_sluis(const std::string& spel);
 int test_pontons(const std::string& spel, const std::string& alleen);
@@ -177,7 +175,7 @@ int main(int argc, char** argv) {
 	mis += test_doek(spel) + test_schoot(spel);
 	mis += test_vlaggen(spel, "") + test_zwanen(spel) + test_hemel();
 	vaar_uit(s);
-	mis += test_vlagen(s);
+	mis += test_vlagen(s, spel);
 	mis += toets_rijder(spel + "/unreal/LelievletUnreal/Bron");
 	mis += toets_bemanning(lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.json"), lees(spel + "/unreal/LelievletUnreal/Bron/aan_boord.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.json"), lees(spel + "/unreal/LelievletUnreal/Bron/te_voet.bin"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.json"), lees(spel + "/unreal/LelievletUnreal/Bron/gebaren.bin"));
 	// de golf achter de boot: zelfde bocht als in meetspel.gd, en het net moet gelijk zijn aan losse punten
@@ -212,6 +210,7 @@ int main(int argc, char** argv) {
 				net = std::fmax(net, std::fabs(hek.veld()[static_cast<size_t>((j * Hekgolf::N + i) * 4)] - hek.hoogte(hek.hoek_x() + i * Hekgolf::TEXEL, hek.hoek_z() + j * Hekgolf::TEXEL)));
 			}
 		}
+		mis += test_hekschuif(hek);
 		// een tweede boot 8 m ernaast: op het net staan nu de golven van allebei
 		Hekgolf ander;
 		ander.neem_patroon(hek);
