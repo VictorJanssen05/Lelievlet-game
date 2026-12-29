@@ -26,7 +26,9 @@ std::string samen(std::initializer_list<Actie> acties, const char* ertussen = " 
 void overal(std::vector<Regel>& r, const Meters& m) {
 	if (m.samen) r.push_back({toets_naam(ROEPEN), "L3", "roepen naar de anderen"});
 	r.push_back({toets_naam(CAMERA_TOETS), "Y", "camera"});
-	r.push_back({toets_naam(KAART_TOETS), "L3", "kaartje"});
+	const bool samen_tab = toets_van(KAART_TOETS) == toets_van(WIEL_TOETS);
+	r.push_back({toets_naam(WIEL_TOETS), "L3", "vasthouden: wiel met alle knoppen"});
+	r.push_back({toets_naam(KAART_TOETS), "L3", samen_tab ? "kort drukken: kaartje" : "kaartje"});
 	r.push_back({"Esc", "Menu", "menu"});
 	r.push_back({toets_naam(HULP_TOETS), "", "uitleg weg"});
 }
@@ -35,7 +37,7 @@ std::vector<Regel> varen(const Meters& m) {
 	std::vector<Regel> r = {{samen({ROER_BB, ROER_SB}), "stick", "sturen"}, {samen({GROOT_AAN, GROOT_VIER}), "RT  RB", "grootschoot strak, los"}, {samen({FOK_AAN, FOK_VIER}), "LT  LB", "fokkenschoot strak, los"}, {toets_naam(GROOT_VIER), "LT", "afduwen van de kant"},
 			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(SLEPEN), "L3", "sleepboot roepen"}, {toets_naam(IN_UIT), "X", "uitstappen"},
 			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "L3", "scouts aan boord"}, {samen({ROEIEN_OM, WRIKKEN_OM}), "L3", "roeien, wrikken"}, {toets_naam(NAAR_MOTORBOOT), "L3", "naar een RIB, en terug"},
-			{toets_naam(UITLEG_PIJLEN), "L3", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
+			{toets_naam(UITLEG_PIJLEN), "L3", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}};
 	overal(r, m);
 	return r;
 }

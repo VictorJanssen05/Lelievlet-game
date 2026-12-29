@@ -24,6 +24,16 @@ struct PadUit {
 	double tril_zwak = 0.0, tril_sterk = 0.0, tril_s = 0.0;      // de kleine en de grote motor 0..1, en hoe lang
 };
 
+/// Het actiewiel met toetsenbord en muis: de toets vasthouden, aanwijzen met de muis, loslaten = doen (wiel_muis.cpp).
+struct WielMuis {
+	bool neer = false;                      // de toets WIEL_TOETS
+	bool wijzer = false;                    // de muis is te zien: dan telt x en y, anders hoe ver hij bewoog
+	double x = 0.0, y = 0.0;                // in de maten van de tekenlijst
+	double dx = 0.0, dy = 0.0;              // + is rechts en omlaag
+	bool klik = false, links = false, rechts = false;      // de linkerknop net ingedrukt; de knoppen vastgehouden
+	int blad = 0;                           // muiswiel: 1 verder, -1 terug
+};
+
 /// Een vak van het actiewiel.
 struct WielKnop {
 	std::string icoon, naam, stand;      // stand: de kleine tekst eronder
@@ -44,9 +54,12 @@ class Pad {
 public:
 	/// Een beeld verder: vult in en uit aan met wat de controller doet. camera: naam van de camera van nu, voor in het wiel.
 	void volg(double dt, const PadStand& nu, const Meters& m, const std::string& camera, Invoer& in, PadUit& uit);
+	/// Hetzelfde wiel met toetsenbord en muis, voor volg. Zit het kaartje op dezelfde toets, dan is een korte tik voor het kaartje.
+	void met_toets(double dt, const WielMuis& w, const Meters& m, const std::string& camera, Invoer& in, PadUit& uit);
 	/// Alles loslaten: er ligt een ander scherm over het spel.
 	void los(const PadStand& nu);
 	bool wiel_open() const { return open; }
+	bool wiel_met_muis() const { return muis; }
 	bool kaart_open() const { return kaart; }
 	/// Het wiel of de knoppenkaart. boot_x en boot_y: waar de boot in beeld is, in de maten van de tekenlijst.
 	std::vector<MeterDing> beeld(double breed, double boot_x, double boot_y, const Meters& m);
@@ -60,6 +73,9 @@ private:
 	std::vector<WielBlad> lijst;
 	int blad_nr = 0, keuze = -1;
 	bool was[PAD_KNOPPEN] = {}, open = false, kaart = false, l3 = false, rennen = false;
+	bool muis = false, toets = false, toets_was = false, bewoog = false;      // wiel_muis.cpp
+	double toets_t = 0.0, wijs_x = 0.0, wijs_y = 0.0, muis_x = 0.0, muis_y = 0.0;
+	int gedaan = -1;                                    // deze knop is al aangeklikt: loslaten doet hem niet nog eens
 	double l3_t = 0.0, hoorn_t = 0.0, vloog = 0.0, wiel_x = -1.0, wiel_y = 0.0;
 
 	void wiel(double dt, const PadStand& nu, const Meters& m, const std::string& camera, Invoer& in, PadUit& uit, bool tik_dicht);
