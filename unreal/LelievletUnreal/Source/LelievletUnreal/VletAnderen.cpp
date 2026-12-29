@@ -70,8 +70,8 @@ void AVletPawn::TekenAnderen()
 /// Leeg: hij is er nu niet.
 void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 {
-	const bool bEr = Boot != nullptr;
-	if (A.Wortel->IsVisible() != bEr)
+	const bool bEr = Boot != nullptr, bNet = A.Wortel->IsVisible() != bEr;
+	if (bNet)
 	{
 		A.Wortel->SetVisibility(bEr, true);
 		A.bKaal = false;      // nu is alles weer te zien
@@ -88,9 +88,13 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	}
 	TekenUiterlijk(A, B, bOpnieuw);
 	const FVector Oog = Camera->GetComponentLocation();
+	const FTransform Was = A.Wortel->GetComponentTransform();
 	if (bOpnieuw || A.Wortel->GetComponentLocation().IsZero()) A.Wortel->SetWorldTransform(Omzetten(B.boot));
 	else ZetAlsTeZien(A.Wortel, Omzetten(B.boot), Oog);
-	TekenLijnen(A.Sleeplijn, B.sleeplijn, A.Wortel);
+	// aan de steiger liggen er tien: daar verandert alleen wat de deining doet, dus de rest is om de beurt aan de beurt
+	const bool bRust = B.stil && !bNet && !bOpnieuw && !bAndereSoort && (GFrameCounter + B.vloot) % 8 != 0;
+	if (!bRust || !Was.Equals(A.Wortel->GetComponentTransform(), UE_SMALL_NUMBER)) TekenLijnen(A.Sleeplijn, B.sleeplijn, A.Wortel);
+	if (bRust) return;
 	TekenBemanning(A.Mensen, B.mensen ? &B.mensen->wie : nullptr, A.Wortel, false);
 	const bool bWasKaal = A.bKaal;
 	A.bKaal = B.kaal;

@@ -22,6 +22,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 
 	Binnen& b;
 	bool mag = false;                      // Unreal zet hem aan; in de tests is de steiger anders leeg
+	void vul(bool aan) { mag = aan; if (!aan) ziet = was = {}; }      // uit: ze zijn meteen weg
 	bool kan() const;                      // mag, en op de plas
 	/// Voor begin(): je boot in zijn box en alles weer op zijn plek. Zet start, en geeft waar de lijnen heen gaan.
 	Ligt leg_klaar();
