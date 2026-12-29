@@ -36,7 +36,12 @@ static void vaar(const std::string& spel, Plas& plas, EnvState& env) {
 			const Vector3 p = boot->plek();
 			Variant om = Variant::lijst({});
 			plas.deuren(p.x, p.z, env.sim_time, om);
-			boot->stap(in, true, 0.0, env, &plas, om);
+			boot->stap(in, true, 0.0, env, &plas);
+			std::vector<boten::Lichaam> l{boot->lichaam()};
+			for (const Variant& d : om) l[0].muren.push_back({d["a"], d["b"], getal(d["r"])});
+			double klap = -1.0;
+			for (const boten::Raak& r : boten::bots(l, 1.0 / 60.0)) klap = maxf(klap, r.vn);
+			boot->stoot(l[0], klap);
 			env.sim_time += 1.0 / 60.0;
 			const double diep = boot->plek().y - plas.peil(boot->plek().x, boot->plek().z, env.sim_time);
 			if (i > 120) onder = minf(onder, diep), boven = maxf(boven, diep);

@@ -94,7 +94,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		std::vector<Deel> delen;
 		Vector2 lig, vormen_bij = Vector2(1e9, 1e9);
 		double koers = 0.0, achter = 0.0, voor = 0.0, breed = 0.0;      // zijn romp: van en tot langs de boot, en de halve breedte
-		Variant vormen = Variant::lijst({});                          // steigers in de buurt
+		std::vector<Vorm> vormen;                                     // steigers in de buurt (vlet_botsen.cpp)
 		Hekgolf hek;
 		boten::Sleep sleep;                                           // wat erachter hangt
 		Vector3 oog_voor, hanepoot;                                   // waar een lijn aan zijn boeg vastzit; en waar de hanepoot aan stuurboord vastzit, 0 = geen
@@ -148,7 +148,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
-	struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen;      // wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h)
+	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen;      // wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h)
 	Binnen();
 	~Binnen();
 	Uitleg uitleg;

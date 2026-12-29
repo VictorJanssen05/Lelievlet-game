@@ -111,7 +111,7 @@ int test_buurman(VletSpel& s) {
 	bool hoofd = false;      // eerst van de vingersteiger af
 	for (int i = 0; i < 60 * 14; i++) {
 		hoofd = hoofd || jij().a < 37.0;
-		const helling::Plek heen = hoofd ? helling::Plek{36.7, 45.0} : helling::Plek{36.4, jij().d};
+		const helling::Plek heen = hoofd ? helling::Plek{36.7, 45.0} : helling::Plek{36.4, 20.0};
 		if (helling::afstand(jij(), heen) < 1.0) { tik(niets); continue; }
 		t.naar_kaart(heen, xe, ze);
 		ren.lopen.kijk = std::atan2(ze - s.loper().z, -(xe - s.loper().x));

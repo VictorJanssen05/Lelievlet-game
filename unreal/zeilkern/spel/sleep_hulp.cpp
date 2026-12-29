@@ -90,8 +90,8 @@ bool VletSpel::Binnen::Slepen::zoek_begin(const Motorplek& m, const Vector2& boe
 	const auto vrij = [&](const Vector2& p) {
 		if (b.plas.land_sdf(p.x, p.y) > -RUIMTE || b.vormen_rond(p, m.breed + RUIMTE).size() > 0) return false;
 		Variant om = Variant::lijst({});
-		b.ligplaatsen->hinder(p, om);
-		b.vrij->hinder(p, om);
+		b.ligplaatsen->in_de_weg(p, om);
+		b.vrij->in_de_weg(p, om);
 		for (const Variant& o : om) if (wedstrijd::afstand_lijnstuk(p, o["a"], o["b"]) < getal(o["r"]) + m.breed + 1.0) return false;
 		for (const Motorplek& q : b.motorboten) if (&q != &m && q.tot(p.x, p.y) < m.breed + RUIMTE) return false;
 		return true;
@@ -134,7 +134,7 @@ void VletSpel::Binnen::Slepen::volg_route(double hard) {
 	// ligt er iemand in de weg, dan rustig naar stuurboord eromheen
 	const Vector3 f = m.boot->houding().kolom(0);
 	Variant om = Variant::lijst({});
-	b.vrij->hinder(p, om);
+	b.vrij->in_de_weg(p, om);
 	for (size_t i = 0; i < b.motorboten.size(); i++) if (static_cast<int>(i) != hulp.motor && !b.motorboten[i].weg) om.append(Variant::boek({{"a", b.motorboten[i].vorm().a}, {"b", b.motorboten[i].vorm().b}}));
 	for (const Variant& o : om) {
 		const Vector2 naar = (Vector2(o["a"]) + Vector2(o["b"])) * 0.5 - p;

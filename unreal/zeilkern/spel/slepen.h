@@ -32,6 +32,7 @@ struct VletSpel::Binnen::Slepen {
 	std::string niets() const;             // er is niets om aan vast te maken
 	std::string los_van(int motor);        // van de boot die hem sleept
 	void laat_los(int id);                 // deze, en alles wat erachter hangt
+	bool drijft(int ligger) const { return zwervers.count(ligger) > 0; }      // een boot van de steiger
 	void alles_los();
 	void vergeet();                        // opnieuw beginnen: ook de boten die nog ronddrijven
 	void bedien();                         // de knop Invoer::slepen
@@ -39,9 +40,10 @@ struct VletSpel::Binnen::Slepen {
 	void trek();
 	/// Na elke rekenstap: de boten van de steiger die nu niet vastliggen, en de sleepboot van de computer.
 	void stap();
-	/// Een vlet van de computer aan de lijn: het roer naar de sleper, en anderen duwen hem opzij.
+	/// Een vlet van de computer aan de lijn: het roer naar de sleper.
 	void volg(int id, boten::LichteBoot& boot, double& roer, double dt);
 	/// Alle lijnen achter deze motorboot, behalve die van jouw zeilboot; in de assen van de motorboot.
+	void hinder(Botser& bij);              // zo doen de boten van de steiger die nu varen mee met het botsen
 	void toon(double t);                   // de boten van de steiger die nu varen, tussen twee stappen in
 	void teken(int motor, const Stand3& st, double t, std::vector<Houding>& uit) const;
 	/// Waar de lijn aan de boot of de sleper ervoor vastzit, op de kaart.
@@ -78,7 +80,6 @@ private:
 	double af(int motor, int id) const;    // m van het haakpunt achter deze motorboot tot het oog van die boot
 	bool ligt_thuis(int id) const;
 	void maak_los(int id);                 // de landvasten van een boot die aan de sleep gaat
-	void duw_opzij(int id, boten::LichteBoot& boot) const;
 	void stap_zwervers();
 	void stap_hulp();
 	void vaar_hulp(double koers, double hard);      // rad kompas, en m/s

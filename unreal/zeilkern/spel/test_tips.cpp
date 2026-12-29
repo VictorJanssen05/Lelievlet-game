@@ -189,7 +189,7 @@ int test_tips(VletSpel& s) {
 	hoort("stil in de wind met de fok bak", "Stuur naar links");
 	m.fok_bak = false;
 	m.zeiltip = ZeilTip::KLEM;
-	hoort("klem", "[7] Klem: zeilen strijken ");
+	hoort("klem", "[S] Afduwen ");
 	m.wrikt = true;
 	hoort("klem bij het wrikken", "[S] Afduwen ");
 	m.zeiltip = ZeilTip::WRIKT_TEGEN;

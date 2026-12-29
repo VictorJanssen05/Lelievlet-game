@@ -1,9 +1,11 @@
 // Waar de boten van Maasgroep 18 liggen, welke er nu zijn, en hoe ze aan de steiger vastliggen en deinen.
+#include "botser.h"
 #include "ligplaatsen.h"
 
 #include "eigen.h"
 #include "helling.h"
 #include "samen.h"
+#include "slepen.h"
 #include "vrij.h"
 
 namespace vletspel {
@@ -214,7 +216,26 @@ void VletSpel::Binnen::Ligplaatsen::deinen(const Vector3& oog, const Deining::Ho
 	}
 }
 
-void VletSpel::Binnen::Ligplaatsen::hinder(const Vector2& bij, Variant& uit) const {
+void VletSpel::Binnen::Ligplaatsen::hinder(Botser& bij) {
+	const bool samen = b.samen->doet_mee();      // dan heeft elke boot een vaste plek
+	for (int i = 0; i < aantal(); i++) {
+		if (!te_zien(i) || b.slepen->drijft(i)) continue;      // wat drijft of aan de sleep hangt: Slepen::hinder
+		Ligt& l = ligt[static_cast<size_t>(i)];
+		if (samen && los[static_cast<size_t>(i)]) {      // die rekent een ander uit
+			bij.gesleept(l.p, l.yaw, is_schouw(i), vaart[static_cast<size_t>(i)]);
+			continue;
+		}
+		bij.afgemeerd(l.p, l.yaw, is_schouw(i), samen ? Botser::Klaar() : [this, i](const boten::Lichaam& q) {
+			Ligt& hier = ligt[static_cast<size_t>(i)];
+			if (q.d_plek == Vector2() && q.d_koers == 0.0) return;
+			hier.p += q.d_plek;
+			hier.yaw -= q.d_koers;
+			if (!oud) deining.schuif(static_cast<size_t>(i), hier.p, hier.yaw);
+		});
+	}
+}
+
+void VletSpel::Binnen::Ligplaatsen::in_de_weg(const Vector2& bij, Variant& uit) const {
 	for (int i = 0; i < aantal(); i++) {
 		const Vector2 p = ligt[static_cast<size_t>(i)].p, h = half(i);
 		if (te_zien(i) && p.distance_to(bij) < DICHTBIJ) uit.append(Variant::boek({{"a", p - h}, {"b", p + h}, {"r", tuig(i).half_breed}, {"v", vaart[static_cast<size_t>(i)]}, {"boot", true}}));

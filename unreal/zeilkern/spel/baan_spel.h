@@ -51,6 +51,7 @@ public:
 	/// Liggen start en finish op dezelfde plek, dan is alleen de lijn te zien die nu telt.
 	bool lijn_zichtbaar(size_t i) const;
 	const RaceSpel* wedstrijd() const { return race.get(); }      // niets bij een gewoon parkoers
+	RaceSpel* tegenpartij() { return race.get(); }
 	/// Een regel van de stand, voor computerboten en voor spelers.
 	struct Regel { std::string naam; uint32_t kleur = 0; double tijd = -1.0; bool jij = false, gestopt = false; };
 	struct Stip { zeil::Vector2 plek; uint32_t kleur = 0; };

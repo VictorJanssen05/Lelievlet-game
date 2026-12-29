@@ -78,7 +78,7 @@ void meld(const std::vector<int>& wie, const std::vector<int>& motor, const std:
 void vletten() {
 	// langs de steigers van de haven: om de 7 m een plek, aan twee kanten van de geul; plek 0 is die van test_samen_eigen
 	struct Plek { int nr; bool terug; };
-	constexpr Plek PLEKKEN[ALLEN] = {{-5, false}, {-5, true}, {-4, false}, {-4, true}, {-3, true}, {-1, true}, {0, false}, {0, true}};
+	constexpr Plek PLEKKEN[ALLEN] = {{-5, false}, {-5, true}, {-4, false}, {-4, true}, {-3, true}, {-1, true}, {0, false}, {-2, true}};
 	constexpr double KOERS = 138.4;
 	const double k = KOERS * GD_PI / 180.0, lx = std::sin(k), lz = -std::cos(k);
 	for (int i = 0; i < ALLEN; i++) {

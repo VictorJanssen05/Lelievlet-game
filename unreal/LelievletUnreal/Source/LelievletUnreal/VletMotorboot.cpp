@@ -85,6 +85,7 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	In.stuurhut = Drukt(STUURHUT_TOETS);
 	In.scouts = Drukt(SCOUTS_OM);      // nog iemand mee
 	for (int32 Nr = 0; Nr < 4; Nr++) if (Drukt(static_cast<Actie>(LANDVAST_1 + Nr))) In.landvast = Nr + 1;
+	In.afduwen = Houdt(AFDUWEN) > 0.0;
 	In.in_uit = Drukt(IN_UIT);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
 	bHoorn = Houdt(HOORN_TOETS) > 0.0;
