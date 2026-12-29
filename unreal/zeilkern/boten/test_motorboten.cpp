@@ -117,7 +117,9 @@ template <class Boot> static bool sleep_vaart(const char* naam, double yaw, cons
 		const double nu[] = {b.pos.x, b.pos.z, v.pos.x, v.pos.z, v.yaw, lijn.links[0].f, lijn.links[0].lang};
 		for (int64_t g = 0; g < 7; g++) {
 			const double doel = getal(goud[(std::string("sleep_") + naam).c_str()][i / 30][g]);
-			ergst = maxf(ergst, absf(nu[g] - doel) / (1.0 + absf(doel) / 50.0));
+			// de trekkracht springt als de lijn net strak komt: een afronding geeft daar al tienden van newtons, dus tot 1 N is goed
+			const double scheelt = absf(nu[g] - doel) / (g == 5 ? 50.0 : 1.0);
+			ergst = maxf(ergst, scheelt / (1.0 + absf(doel) / 50.0));
 		}
 	}
 	std::printf("%s met een vlet erachter: grootste verschil met Godot %g\n", naam, ergst);
@@ -193,13 +195,13 @@ static bool van_het_gas(const Variant& maten) {
 	const double top = boot->vaart() * 3.6;
 	const Vector3 van = boot->plek();
 	double romp = 99.0, stil = 99.0;
-	for (int i = 1; i < 60 * 15; i++) {
+	for (int i = 1; i < 60 * 45; i++) {
 		in.gas = boot->gas() > 0.0 ? -1.0 : 0.0;
 		boot->stap(in, true, 0.0, env, nullptr);
 		if (boot->vaart() * 3.6 < 8.5) romp = minf(romp, i / 60.0);
 		if (boot->vaart() * 3.6 < 1.0) stil = minf(stil, i / 60.0);
 	}
-	const bool goed = absf(top - 36.0) < 1.0 && romp < 3.0 && stil < 7.5;
+	const bool goed = absf(top - 36.0) < 1.0 && romp < 3.0 && stil > 18.0 && stil < 35.0;
 	std::printf("%s baldur %.1f km/u, gas eraf: rompsnelheid na %.1f s, bijna stil na %.1f s, %.0f m verder\n", goed ? "GOED" : "FOUT", top, romp, stil, (boot->plek() - van).length());
 	return goed;
 }

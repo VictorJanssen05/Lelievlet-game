@@ -29,7 +29,6 @@ protected:
 private:
 	static constexpr double KLAAR = 1.8;      // s om de motor op te kantelen en de riemen uit te leggen, of terug
 	Vector3 dol, spil, schroef_neer, roeier, man;
-	double demp = 0.0;                        // N per m/s die de romp zonder reden remt, zie reken()
 	double op_hoek = 0.0;                     // rad, zo ver kantelt de motor
 	double op = 0.0, x = 0.5, lucht_t = 0.0, van = 0.5, kracht = 0.0, deel[2] = {1.0, 1.0};
 	bool in_water = false;

@@ -199,7 +199,7 @@ def main():
     boot = dict(massa_kg=round(kg, 1), lang=round(float(lang), 3), breed=BREEDTE, x0=round(float(begin), 4), stil=round(float(stil), 5), panelen=pan, romp=maat,
                 traagheid=[round(kg * (0.29 * BREEDTE)**2, 1), round(kg * (0.25 * LENGTE)**2, 1), round(kg * (0.24 * LENGTE)**2, 1)],
                 schroef=rond(spil + stuur + schroef), spil=rond(spil), op=OP, vermogen=3730.0, statisch=390.0, schroef_eta=0.50, golf_lang=round(LENGTE * 0.93, 2), golf_deel=1.0,
-                c_grip=0.1, c_schuin=8.0, c_wrijf=0.0036, c_zij=1.0, c_zuig=0.5, kantel_vrij=-0.05, lucht=0.6, poot=0.03, staart=0.003, rem_los=0.0, uitloop=0.0, vin=[], vinnen=False,
+                c_grip=0.1, c_schuin=8.0, c_wrijf=0.0036, c_zij=1.0, c_zuig=0.5, kantel_vrij=-0.05, lucht=0.6, poot=0.03, staart=0.003, rem_los=0.0, uitloop=0.0, lang_demp=0.0, vin=[], vinnen=False,
                 dol=rond(plek["riem_sb"] - nul), roeier=rond(np.array([-0.85 * SCHAAL[0], 0.285 * SCHAAL[1], 0.0]) - nul), man=rond(np.array(MAN_PLEK) * SCHAAL - nul),
                 sleep=dict(beting=rond(np.array([-1.66 * SCHAAL[0], 0.46 * SCHAAL[1], 0.0]) - nul), hek_x=round(float(spil[0]) - 0.35, 3), ea=20000.0, slip=350.0, hoogstens=2))
     zet_regel("motorboten.json", "jeugd", boot)

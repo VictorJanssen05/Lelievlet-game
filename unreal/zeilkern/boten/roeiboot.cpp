@@ -19,11 +19,6 @@ Roeiboot::Roeiboot(const Insteek& water, const Variant& maten) : OpenBoot(water,
 	man = drie("man");
 	schroef_neer = boot.schroef_plek;
 	op_hoek = getal(maten["op"]);
-	const Basis stil(Vector3::BACK, boot.stil);
-	for (int64_t i = 0; i < boot._pts.size(); i++) {
-		const double nx = (stil * boot._nrm[i]).x;
-		if ((stil * boot._pts[i]).y < 0.0) demp += BaldurPhysics::C_DEMP * boot._area[i] * nx * nx;
-	}
 }
 
 void Roeiboot::zet_neer(double px, double pz, double koers) {
@@ -88,10 +83,6 @@ void Roeiboot::haal(double wil, double stuur) {
 }
 
 void Roeiboot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {
-	// de demping op golven (C_DEMP) remt langzaam vaart ook in de lengte, veel meer dan het water echt doet: dat gaat er hier weer af
-	const Vector3 voor = boot.basis.kolom(0);
-	const double u = boot.vel.dot(voor);
-	if (!boot.airborne) boot.vel += voor * (demp * u * (1.0 - smoothstep(1.2, 2.5, absf(u))) / boot.massa_kg * STAP);
 	op = move_toward(op, roeien ? 1.0 : 0.0, STAP / KLAAR);
 	const Vector3 been = schroef_neer - spil;
 	const double c = std::cos(-op * op_hoek), s = std::sin(-op * op_hoek);

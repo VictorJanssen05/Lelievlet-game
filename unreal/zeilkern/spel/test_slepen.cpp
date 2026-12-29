@@ -50,8 +50,9 @@ void kanten(const std::string& map, int voor) {
 		Punt q = punt(eind + (achter ? -7.0 : 7.0));
 		const Houding a = s.motorboten()[AVONTUUR].boot;
 		double koers = std::atan2(a.x.x, -a.x.z) * GRADEN + (achter ? 180.0 : 0.0);
-		if (steiger) {      // opzij, aan bakboord: daar is water, en de Baldur ligt er vlak naast
+		if (steiger) {      // opzij, aan bakboord: daar is water, en de Baldur en het jeugdbestuursbootje liggen er vlak naast
 			if (voor != BALDUR) s.leg_motorboot(BALDUR, 0.0, 60.0, 90.0);
+			s.leg_motorboot(JEUGD, 0.0, 90.0, 90.0);
 			q = punt(eind);
 			q.x += a.x.z * 7.0;
 			q.z -= a.x.x * 7.0;

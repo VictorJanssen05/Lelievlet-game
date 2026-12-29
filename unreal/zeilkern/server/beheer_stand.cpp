@@ -51,8 +51,8 @@ Json BeheerDaden::toon_spel(const net::Server& s, double nu) const {
 	Json spelers = Json::array(), weg = Json::array();
 	for (const net::Speler& p : s.spelers) spelers.push_back(toon_speler(s, p, nu));
 	const auto& namen = motorboten_van(i.gebied);
-	for (size_t n = 0; n < s.motorboten().size(); n++)
-		if (s.motorboten()[n].bekend && s.motorboten()[n].schipper == 0) weg.push_back({{"nr", n}, {"naam", n < namen.size() ? namen[n] : EXTRA}});
+	for (size_t n = 0; n < static_cast<size_t>(net::MOTORBOTEN); n++)
+		if (s.motorboten()[n].bekend && s.motorboten()[n].rekent == 0) weg.push_back({{"nr", n}, {"naam", n < namen.size() ? namen[n] : EXTRA}});
 	Json uit = {{"poort", i.poort}, {"hoofd", &s == huis.spellen.front().get()}, {"naam", i.naam}, {"gebied", i.gebied}, {"blijft", !i.stop_als_leeg}, {"max", i.hooguit},
 		{"wind", geheel(i.wind.bft)}, {"wind_van", geheel(i.wind.van) % 360}, {"spelers", spelers}, {"motorboten_weg", weg}};
 	if (const net::Wedloop* w = s.wedstrijd()) {
