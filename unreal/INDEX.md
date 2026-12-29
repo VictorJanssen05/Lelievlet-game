@@ -227,6 +227,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen: de sleepboot van de computer die jou sleept, en zijn weg | `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp` | `roep_hulp`, `volg_route`, `vaarweg` |
 | Slepen bij samen zeilen: wie rekent welke boot uit, de lijnen van anderen | `spel/samen_sleep.cpp` | `neem_over`, `volg_lijnen`, `zet_schaduw` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
+| Lijnen blijven achter een paal haken en liggen er omheen: sleep, landvasten van de Avontuur, neus aan een paal | `boten/omleiding.cpp`, `boten/omleiding.h`; de palen in `spel/vlet_inlezen.cpp` | `volg`, `haak`, `laat_los`, `punten`, `Palen`; test `spel/test_omleiding.cpp` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
 | Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |

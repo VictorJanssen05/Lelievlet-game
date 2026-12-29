@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../bron/wachtschip_physics.h"
+#include "omleiding.h"
 
 namespace boten {
 
@@ -32,8 +33,10 @@ public:
 		Vector3 thuis_bolder, thuis_uit;      // zoals het schip met stuurboord aan de wal ligt; anders wordt dat gespiegeld
 		bool elders = false, om_paal = false;      // niet aan de bolders van zijn eigen steiger; en dan om een paal of met een lus op de wal
 		double straal = 0.0;                  // m, van die paal
+		Omleiding om_palen;                   // de palen onderweg, tussen uit en wal
 	};
 	std::vector<Lijn> lijnen;
+	const Palen* palen = nullptr;    // waar de lijnen achter kunnen blijven haken
 
 	/// Het stuk "lijnen" van motorboten.json; het schip ligt nu op zijn ligplaats.
 	void lees(const Variant& v, const Vector3& plek, double yaw);

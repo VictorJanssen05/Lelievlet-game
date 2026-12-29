@@ -142,12 +142,17 @@ Vector3 Trossen::kracht(WachtschipPhysics& s, bool inhalen, double dt) {
 	Vector3 uit;
 	for (Lijn& l : lijnen) {
 		l.spanning = 0.0;
-		if (!l.vast) continue;
+		if (!l.vast) {
+			l.om_palen.vergeet();
+			continue;
+		}
 		if (inhalen) l.lengte = move_toward(l.lengte, l.thuis, INHAAL * dt);
 		const Vector3 u = b * l.uit + p;
-		const double dx = l.wal.x - u.x, dz = l.wal.z - u.z, d = std::hypot(dx, dz), rek = l.bolder.distance_to(l.uit) + d - l.lengte;
+		const Omleiding::Pad pad = l.om_palen.volg(palen, Vector3(u.x, 0.0, u.z), Vector3(l.wal.x, 0.0, l.wal.z));
+		const bool om = l.om_palen.haakt() > 0;      // dan trekt hij naar de eerste paal
+		const double dx = l.wal.x - u.x, dz = l.wal.z - u.z, d = om ? pad.lang : std::hypot(dx, dz), rek = l.bolder.distance_to(l.uit) + d - l.lengte;
 		if (rek <= 0.0 || d < 1e-3) continue;
-		const double rx = dx / d, rz = dz / d;
+		const double rx = om ? static_cast<double>(pad.bij_a.x) : dx / d, rz = om ? static_cast<double>(pad.bij_a.z) : dz / d;
 		const Vector3 v = f3 * (s.u - s.r * l.uit.z) + s3 * (s.v + s.r * l.uit.x);
 		const double t = clampf(K * rek - C * (v.x * rx + v.z * rz), 0.0, T_MAX), fx = t * (rx * f3.x + rz * f3.z), fy = t * (rx * s3.x + rz * s3.z);
 		l.spanning = t;
