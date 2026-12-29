@@ -64,12 +64,19 @@ bool VletSpel::Binnen::Samen::iemand_in(int id) const {
 	return v && v->schipper != 0 && v->schipper != klant.welkom.id;
 }
 
+bool VletSpel::Binnen::Samen::vaart_daar(int slot, net::MotorStaat& uit) const {
+	const net::Vaartuig* v = vaartuig(slot);
+	net::Staat q;
+	if (!v || v->rekent == 0 || !klant.zien(v->rekent, b.env.sim_time + STAP, q)) return false;
+	const net::MotorStaat* m = net::Klant::van(q, slot);
+	return m && (uit = *m, true);
+}
+
 /// Waar de server zegt dat hij ligt, of vaart; nee als hij gewoon op zijn eigen plek ligt.
 bool VletSpel::Binnen::Samen::stand_van(int slot, net::MotorStaat& uit) const {
 	const net::Vaartuig* v = vaartuig(slot);
 	if (!v) return false;
-	net::Staat q;
-	if (v->rekent != 0 && klant.zien(v->rekent, b.env.sim_time + STAP, q)) if (const net::MotorStaat* m = net::Klant::van(q, slot)) return uit = *m, true;
+	if (vaart_daar(slot, uit)) return true;
 	uit = v->staat;
 	return v->bekend;
 }

@@ -114,6 +114,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	bool van_mij(int slot) const;
 	bool van_ander(int slot) const;
 	bool reken_ik(int id) const;
+	bool vaart_daar(int slot, net::MotorStaat& uit) const;      // zoals wie hem uitrekent hem nu stuurt
 	bool stand_van(int slot, net::MotorStaat& uit) const;
 	void vraag_langs(int id, int motor);      // samen_langszij.cpp; motor -1: los
 	bool ligt_op(int slot, net::MotorStaat& uit) const { const net::Vaartuig* v = vaartuig(slot); return v && v->bekend && (uit = v->staat, true); }      // zoals de server hem kent
