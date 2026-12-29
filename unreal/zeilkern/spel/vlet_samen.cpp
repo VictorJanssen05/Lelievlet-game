@@ -251,11 +251,6 @@ void VletSpel::Binnen::Samen::na(double dt) {
 	lopers.insert(lopers.end(), b.helling->helpers.begin(), b.helling->helpers.end());
 }
 
-void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
-	if (race() && !beheerder()) melding = "In een wedstrijd ligt de wind vast";
-	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, net::HARDSTE_WIND), van, 0});
-}
-
 // ---- VletSpel naar buiten toe ----
 
 bool VletSpel::samen() const { return b->samen->doet_mee(); }

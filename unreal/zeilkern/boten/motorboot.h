@@ -63,7 +63,7 @@ public:
 	virtual void neem_vaart(const Vector3&) {}      // zo hard voer hij toen iemand anders hem nog had (samen zeilen); alleen bij een schip met een dek
 	virtual double gas() const = 0;                 // -1..1, de hendel
 	virtual double toeren() const = 0;
-	virtual double roer_vol() const { return deg_to_rad(35.0); }      // rad, zo ver gaat het roer of de motor opzij; 35 is van de Avontuur
+	virtual double roer_vol() const { return deg_to_rad(70.0); }      // rad, zo ver gaat het roer of de motor opzij; 70 is van de Avontuur
 	virtual int64_t botsingen() const = 0;          // met de oever; al het andere gaat via lichaam() en stoot()
 	/// Hoe hard de botsing van deze stap was, m/s; vaart is hoe hard hij toen voer.
 	virtual double klap(double vaart) const { return vaart; }
@@ -74,6 +74,7 @@ public:
 	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
 	virtual double draait() const = 0;              // rad/s, + = naar stuurboord
 	virtual Massa massa() const = 0;
+	double raak_s() const { return raak_t; }        // s sinds hij iets raakte
 	/// Hoe hij in deze rekenstap bewoog, voor boten::bots. Zijn muren zet de aanroeper erbij.
 	Lichaam lichaam() const;
 	/// Wat bots() daarvan maakte. klap: hoe hard hij iets raakte, m/s; onder 0 = niets geraakt.
@@ -81,6 +82,7 @@ public:
 	double vaart() const { const Vector3 v = snelheid(); return std::hypot(v.x, v.z); }
 
 	bool vast = true;               // ligt aan de kant; gas geven gooit los, behalve bij de Avontuur
+	double stroef = 0.6;            // wrijving van een rubberen of touwen stootrand tegen een andere romp: daarmee kun je schuin duwen zonder weg te glijden
 	double klap_ms = 0.0;           // de hardste botsing sinds iemand hem op 0 zette
 	bool iemand = false;            // er loopt iemand op het dek: zonder stuurman drijft hij dan uit in plaats van vast te liggen
 	bool sleept = false;            // er hangt een boot achter

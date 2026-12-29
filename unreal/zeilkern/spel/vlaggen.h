@@ -1,4 +1,4 @@
-// De vlaggen aan wal, op de pontons en op de Avontuur: ze waaien met de wind van het spel mee en hangen slap als er weinig staat.
+// De vlaggen aan wal, op de pontons, op de Avontuur en op de Aphrodite: ze waaien met de wind van het spel mee en hangen slap als er weinig staat.
 // Alleen beeld. Het vaantje op de masten van de vletten zit niet hier: dat is een model dat in zijn materiaal rimpelt (plas/vlaggen.py).
 #pragma once
 #include <functional>
@@ -18,7 +18,7 @@ struct VlagBeeld {
 
 class Vlaggen {
 public:
-	enum Aan { WAL, PONTON, AVONTUUR };
+	enum Aan { WAL, PONTON, AVONTUUR, APHRODITE };
 	struct Vlag {
 		Aan aan;
 		int nr;                              // welk ponton
@@ -30,6 +30,7 @@ public:
 
 	/// De vlaggen van dit gebied (gebied.h).
 	void begin(int gebied);
+	void erbij(const Vlag& v);
 	const std::vector<Vlag>& lijst() const { return vlaggen; }
 	/// Waar het ponton of de boot van deze vlag nu is; vaart in m/s op de kaart.
 	void zet(size_t nr, const Houding& h, const Punt& vaart);

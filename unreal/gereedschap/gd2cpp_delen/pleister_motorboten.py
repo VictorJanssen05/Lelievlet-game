@@ -55,6 +55,12 @@ var ondiep_dwars := 1.0              # weerstand tegen opzij schuiven
 var ondiep_mee := 1.0                # water dat opzij meebeweegt
 var inzakken := 0.0                  # m dat hij dieper ligt door zijn vaart
 var roer_snel := RUDDER_RATE         # rad/s
+var roer_max := RUDDER_MAX           # rad
+var roer_slip := SLIP_FRAC           # zoveel van de schroefstraal telt mee in de kracht op het roer
+var straal_x := 0.0                  # N, van schroefwater dat het roer opzij buigt (boten/vaarwater.cpp)
+var straal_y := 0.0
+var traag := 0.25                    # deel van zijn lengte: hoe ver zijn gewicht naar voren en achteren zit
+var roer_opzij := 1.0                # zoveel keer schuift het roer hem opzij; meer legt zijn draaipunt naar voren
 var glij_romp := CD_CROSS            # weerstand van de romp recht opzij
 var glij_scheg := CD_FIN             # hetzelfde voor scheg en loefbijter
 var draai_deel := 1.0                # zoveel van de weerstand tegen draaien
@@ -83,7 +89,9 @@ def wachtschip(s, pleister, zonder):
         ("	for st: Vector4 in strips:\n		var sx := st.x\n", "	for st: Array in strips:\n		var sx := float(st[0])\n", 1),
         ("st.y * (CD_CROSS * st.z + CD_FIN * st.w)", "float(st[1]) * (glij_romp * float(st[2]) + glij_scheg * float(st[3]))", 1),
         ("	for ws: Vector3 in w_strips:\n		var wa := lerpf(ws.y, ws.z, hf)\n", "	for ws: Array in w_strips:\n		var wx := float(ws[0])\n		var wa := lerpf(float(ws[1]), float(ws[2]), hf)\n", 1),
-        ("rudder_cmd * RUDDER_MAX, RUDDER_RATE * dt", "rudder_cmd * RUDDER_MAX, roer_snel * dt", 1),
+        ("rudder_cmd * RUDDER_MAX, RUDDER_RATE * dt", "rudder_cmd * roer_max, roer_snel * dt", 1),
+        ("SLIP_FRAC * slip", "roer_slip * slip", 1), ("pow(0.25 * lwl, 2.0)", "pow(traag * lwl, 2.0)", 1),
+        ("var x_rud := -0.3", "var x_rud := straal_x - 0.3", 1), ("var y_rud := -1.2 * f_n * cos(rudder)", "var y_rud := roer_opzij * (straal_y - 1.2 * f_n * cos(rudder))", 1), ("var n_rud := -(rud_x", "var n_rud := straal_y * rud_x - (rud_x", 1),
         ("wa * 0.9 * vwi", "wa * wind_opzij * vwi", 1), ("r * ws.x", "r * wx", 1), ("dfy * ws.x", "dfy * wx", 1),
         ("vorm[\"hull_pts\"], obstacles", "omtrek, obstacles", 1),
         ("float(bots[\"klap\"]) > 0.3 and", "float(bots[\"klap\"]) > 0.3 and", 1),
@@ -117,7 +125,7 @@ def baldur(s, pleister, zonder):
     for i, as_ in enumerate("xyz"):
         s = re.sub(r"\bbasis\.%s\b" % as_, "basis.kolom(%d)" % i, s)
     lees = "\n".join("	%s = maten[\"%s\"]" % (v, v) for v in
-                     "massa_kg lang breed statisch vermogen schroef_eta kantel_vrij staart lucht c_zuig c_wrijf c_schuin c_grip c_zij poot rem_los uitloop golf_lang golf_deel stil vinnen".split())
+                     "massa_kg lang breed statisch vermogen schroef_eta kantel_vrij staart lucht c_zuig c_wrijf c_schuin c_grip c_zij poot rem_los uitloop lang_demp golf_lang golf_deel stil vinnen".split())
     s = pleister(s, [
         ("var soort := Bijboot.BALDUR\n", "", 1),
         ("const KLEM := ", "const _KLEM := ", 1), ("const VIN_PLAAT := ", "const _VIN_PLAAT := ", 1),

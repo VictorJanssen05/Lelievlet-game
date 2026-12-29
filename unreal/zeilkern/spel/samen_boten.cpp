@@ -1,4 +1,4 @@
-// Samen zeilen: de zeilboten van de club zijn van iedereen (net/server_vloot.cpp). Van de kant stap je ook in een boot die een ander achterliet; hij
+// Samen zeilen: de zeilboten van de club en de wind zijn van iedereen (net/server_vloot.cpp). Van de kant stap je ook in een boot die een ander achterliet; hij
 // heeft dan de jouwe. En je kunt de boot van een ander vastmaken of losgooien. Alleen zijn eigen vlet blijft van hem.
 #include "helling.h"
 #include "ligplaatsen.h"
@@ -106,6 +106,12 @@ void VletSpel::Binnen::Samen::volg_landvasten() {
 	if (om && s) melding = "De boot van " + s->naam + (vast_vraag.was ? " is los" : " ligt vast");
 	else if (s && melding.empty() && !(a != anderen.end() && a->uiterlijk && a->uiterlijk->boot.er)) melding = "Dat lukt hier niet";
 	vast_vraag = {};
+}
+
+/// De wind is van iedereen, net als de boten. De server geeft hem door (Server::waai).
+void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
+	if (race() && !beheerder()) melding = "In een wedstrijd ligt de wind vast";
+	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, net::HARDSTE_WIND), van, 0});
 }
 
 }  // namespace vletspel

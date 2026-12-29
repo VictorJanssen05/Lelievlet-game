@@ -136,6 +136,14 @@ int main(int argc, char** argv) {
 	even(1.5);
 	int vrij = 0;
 	while (vrij == a.boot_nr() || vrij == b.boot_nr() || vrij == c.boot_nr()) vrij++;
+	// een schouw is een ander soort boot
+	const int schouw = 6;
+	const Punt lag = a.ligplaats_boot(schouw).boot.plek;
+	kijk(naar_boot(b, b.ligplaats_boot(schouw).boot), "Bram loopt naar een lelieschouw");
+	druk(b, &Invoer::in_uit);
+	kijk(wacht(3.0, [&] { return !b.te_voet() && b.boot_nr() == schouw; }) && b.schouw() && ver(b.boot().plek, lag) < 0.6 && b.meters().vast == 1, "en stapt erin waar hij ligt (m): " + std::to_string(ver(b.boot().plek, lag)));
+	b.begin_op(1);
+	even(1.5);
 	const int oud = b.boot_nr();
 	const Houding lig = b.boot();
 	kijk(naar_boot(b, b.ligplaats_boot(vrij).boot), "Bram loopt naar een vrije boot");

@@ -196,6 +196,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Server: wie mag erin, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
 | Server: botenkar teruggeven, zien of het stuur vrij is, iemand die terugkomt | `net/server_spullen.cpp` | `neem_kar`, `stuur_vrij`, `ruim_oude` |
 | Server: wie welke motorboot vaart, het stuur overnemen en teruggeven | `net/server_boten.cpp` | `neem_motor`, `laat_motor`, `van_boord` |
+| Server: de zeilboten van de club zijn van iedereen, ruilen, vastmaken door een ander | `net/server_vloot.cpp` | `neem_boot`, `laat_boot`, `boot_vrij`, `landvast` |
+| Samen zeilen: in de lege boot van een ander stappen, die van een ander vast- en losmaken | `spel/samen_boten.cpp` | `leeg`, `krijg`, `neem_boot`, `wissel_ander`, `volg_landvasten`, `kies_wind` |
 | Server: wegsturen, andere naam, de wind (van iedereen: `waai`), spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `waai`, `zet_wind`, `sluit` |
 | Eigen vlet en zeiler naar de anderen: wat er meegaat, klein ingepakt | `net/pas.h`, `net/pas.cpp` | `pak_pas`, `lees_pas` |
 | Server: eigen vletten doorgeven, bootnamen nakijken, melden en afkeuren | `net/server_pas.cpp` | `neem_pas`, `kijk_naam`, `meld_bootnaam`, `keur_bootnaam_af` |
@@ -228,6 +230,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen bij samen zeilen: wie rekent welke boot uit, de lijnen van anderen | `spel/samen_sleep.cpp` | `neem_over`, `volg_lijnen`, `zet_schaduw` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
+| Zeeschouw Aphrodite aan de kade: model, gewicht, ligplaats, landvasten | `gereedschap/aphrodite/maak_aphrodite.py`, `Python/plas/haven.py`; deinen, vlag en water eruit: `spel/vlet_inlezen.cpp`, `spel/vlet_effect.cpp` | `zakt`, `in_scene`, `aphrodite` |
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
 | Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
 | Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
@@ -350,6 +353,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen, en eruit als je er dwars in steekt | `spel/vlet_laden.cpp` | `zoek_vormen`, `duw_uit_steiger` |
 | Botsen: alle boten tegen elkaar, een steiger of de oever, met hun echte gewicht en zonder terugveren | rekenen: `boten/botsing.cpp`; wie er meedoet: `spel/vlet_botsen.cpp` | `bots`, `bolle_rand`; `reken`, `zeilboot`, `motoren`, `oever_bij`, `voel` |
+| Botsen: grip van een stootrand (schuin duwen), en een boot zonder schipper die midden op het water ligt | `boten/motorboot.h`, `spel/vlet_botsen.cpp` | `stroef`; `aan_kant`, `zwerft` |
 | Hoe zwaar een motorboot aanvoelt, en wat een stoot met hem doet | `boten/motorboot.cpp`, `boten/motorboten.cpp`, `boten/wachtschip.cpp` | `lichaam`, `stoot`, `massa`, `geef_stoot` |
 | Afduwen van een steiger, de wal of een andere boot (S of LT, in een motorboot F of pijltje omlaag) | `spel/vlet_afduwen.cpp` | `zoek_kant`, `zet_af`, `knop` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
