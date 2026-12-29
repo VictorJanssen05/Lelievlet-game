@@ -20,7 +20,7 @@ public:
 	//
 	// Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel op de vinnen, met de neus uit het water en
 	// de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij gas los valt hij binnen een
-	// paar seconden terug tot onder de rompsnelheid, en daarna ligt hij snel stil. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
+	// paar seconden terug tot de rompsnelheid; daarna loopt hij rustig uit op de weerstand van zijn romp. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
 	// Met een sleep (sleept) staat de motor recht en hangt de stuurman tegen de lijn in; zo blijft het achterdek droog.
 	// Assen en gebruik als RibPhysics, zodat water, golven en camera hetzelfde werken.
 
@@ -44,8 +44,11 @@ public:
 	static constexpr double KANTEL_SLEEP = 0.0;  // rad, met een sleep staat de motor recht: anders trekt hij de spiegel nog dieper
 	static constexpr double STAART = 0.0034;  // m², weerstand van de staart onder water
 	static constexpr double REM = 0.02;  // m², erbij zonder gas: de schroef wordt dan door het water rondgeduwd en remt
-	static constexpr double REM_LOS = 0.022;  // m², daar nog bij in neutraal: de Baldur valt van het gas af meteen terug naar de rompsnelheid (Victor)
-	static constexpr double UITLOOP = 200.0;  // N·s/m, zonder gas en zonder lijn: de zware romp zuigt water mee en ligt zo snel stil (Victor)
+	static constexpr double REM_LOS = 0.022;  // m², daar nog bij in neutraal boven de rompsnelheid: van het gas af valt hij meteen terug (Victor)
+	static constexpr double UITLOOP = 200.0;  // N·s/m, ook alleen boven de rompsnelheid, zonder gas en zonder lijn (Victor)
+	static constexpr double ROMP_VAN = 2.4;  // m/s, hieronder is hij een gewone waterverplaatser en loopt hij uit op zijn eigen weerstand
+	static constexpr double ROMP_TOT = 3.2;  // m/s, hierboven werkt de rem van het gas-los helemaal
+	static constexpr double LANG_DEMP = 0.0;  // deel van C_DEMP dat onder de rompsnelheid ook rechtuit remt; dat hoort bij golven, niet bij uitlopen
 	static constexpr double C_DRUK = 1.15;
 	static constexpr double C_PLANEER = 0.2;
 	static constexpr double C_ZIJ = 1.0;  // hetzelfde voor de schuine zijkanten: die geven in de bocht grip en duwen de buitenkant omhoog
@@ -96,6 +99,7 @@ public:
 	double poot = POOT;
 	double rem_los = REM_LOS;
 	double uitloop = UITLOOP;
+	double lang_demp = LANG_DEMP;
 	double golf_lang = 3.6;  // m, waterlijn voor de golfweerstand
 	double golf_deel = 1.0;  // golfweerstand van deze romp naast die van de Baldur
 	double water_z = 0.42;  // m uit het midden: daar meet hij de hoogte van het water

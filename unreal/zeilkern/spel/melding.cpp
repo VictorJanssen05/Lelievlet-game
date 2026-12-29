@@ -109,6 +109,8 @@ Melding Kiezer::vlet() const {
 	if (vrij || in_wind) if (w = m.zeiltip == ZeilTip::TE_LOS || m.zeiltip == ZeilTip::TE_STRAK ? Melding() : tip(); !w.leeg()) return w;
 	if (!m.hulp.empty()) return {m.hulp, {}};
 	if (vrij && m.kan_haken) return een(VASTMAKEN, "L3", "Achter de " + m.haak_wie + " hangen");
+	if (vrij && m.kan_mee) return een(VASTMAKEN, "L3", "Boot slepen");
+	if (vrij && m.vast == 0 && !m.sleep_wie.empty()) return een(VASTMAKEN, "L3", "Sleep los");
 	if (m.fok_bak) return een(FOK_OVER, "A", "Fok over");
 	if (!vrij) return {};
 	if (!m.ponton.empty()) w.knopjes.push_back(knop(OEFENEN, "L3", "Oefenen"));
