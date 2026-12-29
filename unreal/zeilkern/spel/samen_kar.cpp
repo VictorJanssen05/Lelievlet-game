@@ -2,6 +2,7 @@
 // (scripts/net/net_voet.gd en gameplay/helling_mode.gd). Wie hem heeft rekent hem uit, net als alleen varen; de anderen kijken mee.
 #include "helling.h"
 #include "klus.h"
+#include "langszij.h"
 #include "samen.h"
 
 namespace vletspel {
@@ -51,6 +52,8 @@ net::Staat VletSpel::Binnen::Samen::mijn() const {
 	}
 	s.sleper = naar_net(b.sleper);
 	mijn_sleep(s);
+	s.langs = b.langszij->in_boot();
+	b.langszij->zeg_duw(s.duw);
 	const Helling& h = *b.helling;
 	s.droog = h.droog();
 	s.kaal = h.kaal();

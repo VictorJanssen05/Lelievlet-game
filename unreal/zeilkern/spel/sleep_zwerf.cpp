@@ -1,6 +1,7 @@
 // Lichte boten aan de sleeplijn: de vletten van de computer, en de boten van de steiger die iemand meenam (slepen.h). Ze sturen achter de sleper aan,
 // botsen met alles om zich heen (botser.h), en blijven na het losgooien liggen waar ze uitdrijven.
 #include "botser.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -51,7 +52,7 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 		z.vorig = z.nieuw;
 		z.nieuw = {z.boot.plek(), z.boot.yaw(), z.boot.hoogte, z.boot.duik, z.boot.phi, 0.0, 0.0, z.roer, 0.0};
 		b.ligplaatsen->drijf(nr, z.nieuw);
-		if (achter_wie(id) < 0 && z.boot.snelheid().length() < LIGT_STIL) {
+		if (achter_wie(id) < 0 && !b.langszij->vast(id) && z.boot.snelheid().length() < LIGT_STIL) {
 			b.ligplaatsen->lig_stil(nr);
 			it = zwervers.erase(it);
 		} else ++it;

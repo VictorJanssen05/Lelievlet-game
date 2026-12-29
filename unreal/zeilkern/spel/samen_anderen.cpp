@@ -2,6 +2,7 @@
 #include "botser.h"
 #include "meevaren.h"
 #include "samen.h"
+#include "langszij.h"
 #include "slepen.h"
 #include "uiterlijk.h"
 
@@ -112,7 +113,9 @@ void VletSpel::Binnen::Samen::hinder(Botser& bij) const {
 		l.van = l.naar - l.vaart * STAP;
 		l.koers_van = l.koers = -q.yaw;
 		l.massa = ZEILBOOT;
-		bij.erbij(std::move(l));
+		Botser::Klaar klaar;
+		b.langszij->zet_schim(Slepen::SPELER + a.id, l, klaar);
+		bij.erbij(std::move(l), std::move(klaar));
 	}
 }
 

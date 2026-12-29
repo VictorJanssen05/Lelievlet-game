@@ -2,6 +2,7 @@
 #include "eigen.h"
 #include "helling.h"
 #include "loods.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -222,6 +223,7 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	if (klant.vaartuigen_versie > lijn_vraag) gevraagd.clear();
 	volg_motorboten();
 	volg_lijnen();
+	b.langszij->volg_server(klant.vaartuigen_versie > lijn_vraag);
 	volg_kar();
 	if (race()) race_beeld();
 	else if (!geplaatst) ligplek();

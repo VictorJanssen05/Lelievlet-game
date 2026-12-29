@@ -2,6 +2,7 @@
 #include "slepen.h"
 
 #include "helling.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "vrij.h"
@@ -127,8 +128,10 @@ bool VletSpel::Binnen::Slepen::leeg(int motor) const { return sleept(motor).empt
 
 std::string VletSpel::Binnen::Slepen::wissel(int motor, bool ook_liggers) {
 	const Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
+	if (b.langszij->vast(MOTOR + motor)) return b.langszij->los(MOTOR + motor);
 	if (!leeg(motor)) return los(motor);
 	if (achter_wie(MOTOR + motor) >= 0) return los_van(motor);
+	if (const std::string zin = b.langszij->wissel(motor); !zin.empty()) return zin;
 	if (const Keus k = kies(motor, ook_liggers); k.id >= 0) return m.boot->vast && motor == b.aan_stuur ? "Vaar eerst weg" : haak(k.motor, k.id);
 	if (const Keus k = kies(motor, true); k.id >= 0) return m.boot->vast ? "Vaar eerst weg" : haak(k.motor, k.id);
 	return "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
@@ -166,6 +169,7 @@ void VletSpel::Binnen::Slepen::alleen_eigen() {
 	zeilers.clear();
 	if (b.sleper >= ZEIL) b.sleper = -1, b.invoer["free_helm"] = false;
 	schaduw.clear();
+	b.langszij->paren.clear();
 }
 
 void VletSpel::Binnen::Slepen::alles_los() {
@@ -175,6 +179,7 @@ void VletSpel::Binnen::Slepen::alles_los() {
 		b.motorboten[i].boot->sleept = false;
 	}
 	los(ZEIL);
+	b.langszij->vergeet();
 	stop_hulp();
 }
 

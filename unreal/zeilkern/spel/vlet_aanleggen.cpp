@@ -1,4 +1,5 @@
 // Vastmaken aan een steiger, de kade of een paal, en weer losgooien. De lijnen trekken zoals in scripts/physics/neus_lijn.gd.
+#include "langszij.h"
 #include "slepen.h"
 
 namespace vletspel {
@@ -107,6 +108,10 @@ void VletSpel::Binnen::wissel_vast() {
 	if (sleper >= 0) {
 		slepen->laat_los(Slepen::EIGEN);
 		meters.bericht = "Sleep losgegooid";
+		return;
+	}
+	if (langszij->in_boot() >= 0) {
+		meters.bericht = langszij->los(Slepen::EIGEN);
 		return;
 	}
 	if (vast != 0) {

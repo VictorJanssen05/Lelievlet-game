@@ -112,6 +112,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	bool van_ander(int slot) const;
 	bool reken_ik(int id) const;
 	bool stand_van(int slot, net::MotorStaat& uit) const;
+	void vraag_langs(int id, int motor);      // samen_langszij.cpp; motor -1: los
 	void vraag_lijn(int id, int motor, bool achterkant);      // motor -1: los
 	void gooi_naar(int speler, int motor);
 	void volg_lijnen();

@@ -4,6 +4,7 @@
 #include "golfburen.h"
 #include "helling.h"
 #include "klus.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "meevaren.h"
@@ -182,7 +183,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		b->stappen++;
 		b->zoek_vormen();
 		b->trek_lijnen();
-		b->slepen->trek();
+		b->slepen->trek(), b->langszij->trek();
 		const int64_t botsingen = b->vlet.impact_count;
 		if (baan) b->baan.voor(STAP);
 		b->golfburen->til();

@@ -1,6 +1,7 @@
 // Slepen bij samen zeilen. De server houdt bij wat er achter wat hangt (net/server_boten.cpp). Een boot zonder schipper rekent de sleper uit, tot
 // hij los is en stilligt; vaart er iemand in, dan rekent die hem zelf uit, en voelt de sleper een schaduw met zijn gewicht (Slepen::trek).
 #include "helling.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -88,7 +89,7 @@ void VletSpel::Binnen::Samen::volg_lijnen() {
 void VletSpel::Binnen::Samen::meld_stil() {
 	for (int slot = 0; slot < static_cast<int>(klant.vaartuigen.size()); slot++) {
 		const net::Vaartuig& v = klant.vaartuigen[static_cast<size_t>(slot)];
-		if (v.rekent != klant.welkom.id || v.schipper != 0 || v.achter >= 0 || slot == mijn_motor || gevraagd.count(slot) > 0 || b.slepen->achter_wie(Slepen::id_van(slot)) >= 0) continue;
+		if (v.rekent != klant.welkom.id || v.schipper != 0 || v.achter >= 0 || slot == mijn_motor || gevraagd.count(slot) > 0 || b.slepen->achter_wie(Slepen::id_van(slot)) >= 0 || b.langszij->vast(Slepen::id_van(slot))) continue;
 		if (std::any_of(klant.vaartuigen.begin(), klant.vaartuigen.end(), [&](const net::Vaartuig& w) { return w.achter == slot; })) continue;      // er hangt nog iets achter
 		const bool stil = slot >= net::MOTORBOTEN ? !b.slepen->drijft(slot - net::MOTORBOTEN) : slot >= static_cast<int>(b.motorboten.size()) || (!b.motorboten[slot].volgt && b.motorboten[slot].boot->vast);
 		if (!stil || stil_gemeld[slot] == klant.vaartuigen_versie) continue;

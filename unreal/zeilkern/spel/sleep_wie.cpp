@@ -1,5 +1,6 @@
 // Welke boten er zijn om te slepen, hoe ze liggen, en welke er dichtbij genoeg is (slepen.h).
 #include "helling.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -124,7 +125,7 @@ bool VletSpel::Binnen::Slepen::ligt_thuis(int id) const {
 
 /// Mag deze boot achter deze motorboot? Nooit in een kring, en een boot hangt maar aan een lijn.
 bool VletSpel::Binnen::Slepen::mag(int motor, int id) const {
-	if (voor(id) >= 0) return false;
+	if (voor(id) >= 0 || (motor < ZEIL && b.langszij->van(id) == motor) || (id >= MOTOR && id < VRIJ && b.langszij->bij(id - MOTOR))) return false;      // wie langszij ligt gaat er niet ook achter
 	for (int m = motor, n = 0; m >= 0 && n < VRIJ; m = voor(nummer(m)), n++) if (id == nummer(m)) return false;
 	if (id >= SPELER) return true;
 	if (id == EIGEN) return !b.helling->droog();
