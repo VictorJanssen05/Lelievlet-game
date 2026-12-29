@@ -2,7 +2,6 @@
 #include <cmath>
 #include <cstdio>
 
-#include "voorkeuren.h"
 #include "../route/sluizen.h"
 #include "lees_los.h"
 #include "schroefwater.h"
@@ -128,17 +127,16 @@ int test_sluis(const std::string& spel) {
 			const bool er = !s.klussers().empty();
 			const double ver = er ? std::hypot(s.klussers()[0].plek.x - deur.x, s.klussers()[0].plek.z - deur.y) : 99.0;
 			meld(er && ver < sl.half + 2.5, naam + ", de sluiswachter staat bij de open deuren (m)", ver, er);
-			// hooguit twee meldingen, en die staan links
+			// een melding, klein en bovenaan
 			MeterVraag vraag;
 			vraag.bericht = "Windkracht 3";
-			zet_voorkeur(MELDINGEN, 1.0);
 			int pillen = 0;
-			double rechts = 0.0;
-			for (const MeterDing& d : meterbeeld(s.meters(), vraag)) if (d.soort == MeterDing::VAK && d.punten[1] > 180.0f && d.punten[1] < 600.0f) {
+			double onder = 0.0;
+			for (const MeterDing& d : meterbeeld(s.meters(), vraag)) if (d.soort == MeterDing::VAK && d.punten[1] < 600.0f && d.punten[0] > 470.0f && d.punten[3] > 40.0f) {
 				pillen++;
-				rechts = std::fmax(rechts, d.punten[0] + d.punten[2]);
+				onder = std::fmax(onder, d.punten[1] + d.punten[3]);
 			}
-			meld(pillen > 0 && pillen <= 2 && rechts < 960.0, naam + ", meldingen naast het zeil (aantal, tot waar)", pillen, rechts);
+			meld(pillen == 1 && onder < 130.0, naam + ", een melding bovenaan (aantal, tot waar)", pillen, onder);
 			const std::vector<SluisMast> masten = s.sluismasten();
 			double laagst = 99.0;
 			for (const SluisMast& q : masten) laagst = std::fmin(laagst, q.lamp.y);

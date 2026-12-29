@@ -2,7 +2,8 @@
 #include <cmath>
 #include <cstdio>
 
-#include "meterbeeld.h"
+#include "melding.h"
+#include "pad_namen.h"
 #include "toetsen.h"
 #include "voorkeuren.h"
 #include "zeil_tips.h"
@@ -83,21 +84,6 @@ int test_tips(VletSpel& s) {
 	koers_proef("schoot te los", ZeilTip::TE_LOS, 0.6, {true, -60.0, 0.9});
 	koers_proef("schoot te strak", ZeilTip::TE_STRAK, 0.6, {true, 150.0, 0.1});
 
-	// zonder zeilen staat er hoe je verder komt, met een zeil erop niet
-	Meters neer;
-	neer.zwaard = 1.0;
-	neer.grootzeil_op = neer.fok_op = false;
-	MeterVraag toets, pad;
-	pad.controller = true;
-	const std::string met_toets = zeilstand_tekst(neer, toets), met_pad = zeilstand_tekst(neer, pad);
-	neer.kan_roeien = true;
-	const std::string met_riemen = zeilstand_tekst(neer, toets);
-	neer.roeit = true;
-	meld(met_riemen == "Zeilen neer. Wrikken: W. Hijsen: 7 en 8. Roeien: ;" && zeilstand_tekst(neer, toets).empty(), "zeilen neer: ook roeien, en weg als je roeit", met_riemen.size(), 0.0);
-	neer.roeit = false;
-	neer.fok_op = true;
-	meld(met_toets == "Zeilen neer. Wrikken: W. Hijsen: 7 en 8" && met_pad.find("RT") != std::string::npos && zeilstand_tekst(neer, toets) == "Grootzeil neer", "zeilen neer: hoe je ze hijst", met_toets.size(), met_pad.size());
-
 	// en in het spel zelf: wie doet wat de tip zegt, komt weg
 	for (const double bft : {3.0, 5.0}) {
 		for (const double naast : {-12.0, 12.0}) {
@@ -153,78 +139,105 @@ int test_tips(VletSpel& s) {
 			meld(met < 150, "gewoon zeilen, " + std::to_string(static_cast<int>(hoek)) + " graden bij windkracht " + std::to_string(static_cast<int>(bft)) + " (tellen met een tip, knopen)", met / 60.0, s.meters().vaart_kn);
 		}
 	}
-	// Victor wil bij gewoon varen niets in beeld dan de meters: de tips staan alleen aan als je ze kiest
-	zet_voorkeur(MELDINGEN, 1.0);
-	// in beeld: de tip met de toets, en wat er anders staat dan gewoon
+	// in beeld: een melding tegelijk, met het knopje erbij, wat er ook allemaal aan de hand is
+	lees_instellingen("");
 	Meters m;
+	m.zwaard = 1.0;
 	MeterVraag v;
-	m.zeiltip = ZeilTip::HELLING;
-	m.zwaard = 0.0;
-	m.rif = 1;
-	const auto staat_er = [&](const std::string& t) {
-		for (const MeterDing& d : meterbeeld(m, v)) if (d.tekst == t) return true;
-		return false;
+	const auto leeg = meterbeeld(m, v);
+	const auto nu = [&] {
+		const Melding w = kies_melding(m, v);
+		std::string uit = w.zin;
+		for (const Melding::Knopje& k : w.knopjes) uit += "[" + k.knop + "] " + k.wat + " ";
+		return uit;
 	};
-	meld(staat_er("Je helt te veel. Grootschoot vieren: S") && staat_er("Zwaard omhoog, rif 1"), "in beeld", 1.0, 1.0);
+	const auto hoort = [&](const std::string& naam, const std::string& wat) {
+		const std::string is = nu();
+		meld(is == wat, naam + ": " + is, 0.0, 0.0);
+	};
+	hoort("niets aan de hand", "");
+	m.kan_vast = 1;
+	m.fok_bak = m.aan_de_grond = true;
+	hoort("bij een steiger", "[9] Aanleggen ");
+	v.controller = true;
+	zet_pad_soort("DualSense Wireless Controller");
+	hoort("bij een steiger met een PlayStation-controller", "[Vierkant] Aanleggen ");
+	const auto beeld = meterbeeld(m, v);
+	bool woord = false;
+	int vakken = 0, lijnen = 0;
+	for (size_t i = 0; i < beeld.size(); i++) {
+		const MeterDing& d = beeld[i];
+		woord = woord || d.tekst == "Vierkant";
+		if (d.soort == MeterDing::VAK && d.punten[0] > 500.0f && d.punten[1] < 100.0f && d.punten[0] < 1400.0f) vakken++;
+		if (d.soort == MeterDing::LIJN && d.punten.size() == 10 && d.punten[1] < 100.0f) lijnen++;
+	}
+	meld(!woord && vakken == 2 && lijnen == 1, "het vierkantje is getekend, in een klein vak", vakken, lijnen);
+	zet_pad_soort("");
+	v.controller = false;
+	m.kan_vast = 0;
+	m.fok_bak = m.aan_de_grond = false;
+	m.vast = 1;
+	m.kan_uit = true;
+	hoort("vast", "[9] Losgooien [Enter] Uitstappen ");
+	m.vast = 0;
+	m.kan_uit = false;
+	m.zeiltip = ZeilTip::HELLING;
+	hoort("te veel helling", "[S] Schoot vieren ");
 	m.zeiltip = ZeilTip::IN_WIND_LINKS;
-	const bool eerst = staat_er("Je ligt stil in de wind. Fok bak: F, en stuur naar links: A");
+	hoort("stil in de wind", "[F] Fok bak en stuur naar links ");
 	m.fok_bak = true;
-	meld(eerst && staat_er("Je ligt stil in de wind. Stuur naar links: A") && !staat_er("De fok staat aan de verkeerde kant. Fok over: F"), "in beeld als je in de wind ligt", eerst, 1.0);
+	hoort("stil in de wind met de fok bak", "Stuur naar links");
 	m.fok_bak = false;
 	m.zeiltip = ZeilTip::KLEM;
-	const bool strijk = staat_er("Je ligt klem. Strijk de zeilen om af te duwen: 7 en 8");
+	hoort("klem", "[7] Klem: zeilen strijken ");
 	m.wrikt = true;
-	meld(strijk && staat_er("Je ligt klem. Houd S vast om af te duwen"), "in beeld als je klem ligt", strijk, 1.0);
+	hoort("klem bij het wrikken", "[S] Afduwen ");
 	m.zeiltip = ZeilTip::WRIKT_TEGEN;
-	meld(staat_er("Tegen de wind in wrik je langzaam. Zeilen hijsen en kruisen: 7 en 8"), "in beeld als je tegen de wind in wrikt", 1.0, 1.0);
+	hoort("wrikken tegen de wind in", "[7] Zeilen hijsen ");
 	m.brug = "Mast plat. Wrik onder de brug door";
-	meld(staat_er("Tegen deze wind in wrik je niet onder de brug door. Minder wind: " + toets_naam(WIND_MINDER)), "in beeld als dat bij een lage brug is", 1.0, 1.0);
-	m.brug.clear();
-	m.zeiltip = ZeilTip::HELLING;
+	hoort("dat bij een lage brug", "[" + toets_naam(WIND_MINDER) + "] Minder wind ");
+	m = Meters();
+	m.zwaard = 1.0;
+	m.grootzeil_op = m.fok_op = false;
+	hoort("zeilen neer", "[W] Wrikken [7] Zeilen hijsen ");
+	m.roeit = true;
+	hoort("roeien", "");
+	m.roeit = false;
+	m.sluis = "Groen licht. Vaar eruit";
+	m.kan_vast = 1;
+	hoort("groen licht in de sluis", m.sluis);
+	m.sluis = "Maak je boot eerst vast. Dan de sluis laten werken";
+	hoort("eerst vastmaken in de sluis", "[9] Vastmaken ");
+	m.sluis = "De sluis is dicht. Openen";
+	m.sluis_knop = true;
+	m.wil_tip = 1;
+	hoort("voor een dichte sluis", "[" + toets_naam(SLUIS_TOETS) + "] Sluis openen [" + toets_naam(STOOTWILLEN) + "] Stootwillen buiten ");
+	v.bericht = "Windkracht 3";
+	m.voorrang = "Jij moet wijken";
+	hoort("net veranderd", "Windkracht 3");
 	v.les = true;
-	meld(!staat_er("Je helt te veel. Grootschoot vieren: S"), "in een les zegt de les het", 0.0, 0.0);
-	{      // standaard uit: alleen de meters, wat er ook aan de hand is; wel dat je volgelopen bent, en een les houdt zijn tekst
-		zet_voorkeur(MELDINGEN, voorkeur(MELDINGEN).vast);
-		MeterVraag w;
-		w.bericht = "Windkracht 3";
-		Meters vol;
-		vol.zeiltip = ZeilTip::HELLING;
-		vol.zwaard = 0.0;
-		vol.fok_bak = true;
-		vol.water_kg = 40.0;
-		vol.vast = 1;
-		vol.voorrang = "Jij moet wijken";
-		vol.sluis = "Sluis openen";
-		vol.brug = "Mast plat";
-		vol.ponton = "ponton 1";
-		vol.kan_uit = true;
-		Meters leeg;
-		leeg.zwaard = 1.0;
-		const auto teksten = [&](const Meters& q) {
-			std::string uit;
-			for (const MeterDing& d : meterbeeld(q, w)) uit += d.tekst + "|";
-			return uit;
-		};
-		meld(teksten(vol) == teksten(leeg), "standaard niets dan de meters", 0.0, 0.0);
-		vol.vol = true;
-		meld(teksten(vol).find("Volgelopen! Druk op ") != std::string::npos && teksten(vol).find("Windkracht 3") == std::string::npos, "wel dat je volgelopen bent", 0.0, 0.0);
-		vol.vol = false;
-		w.les = true;
-		meld(teksten(vol).find("Je ligt vast") != std::string::npos, "een les houdt zijn tekst", 0.0, 0.0);
-		w.les = false;
-		Meters rib;
-		rib.motorboot = "RIB";
-		rib.motor_soort = "rib";
-		const std::string kaal = teksten(rib);
-		rib.kan_uit = rib.kan_haken = rib.gas_hoe = true;
-		rib.motor_klem = 1;
-		meld(teksten(rib) == kaal && kaal.find("km per uur") != std::string::npos, "ook in een motorboot", 0.0, 0.0);
-		Meters wal;
-		wal.te_voet = wal.kan_in = true;
-		meld(teksten(wal).empty(), "en aan wal", 0.0, 0.0);
-		wal.knoppen = {{"Trekken", GEBRUIKEN, "RB"}};
-		meld(teksten(wal).find("Trekken") != std::string::npos, "bij de helling wel wat de toetsen doen", 0.0, 0.0);
-	}
+	m.sluis.clear();
+	m.zeiltip = ZeilTip::HELLING;
+	hoort("in een les zegt de les het", "");
+	m.vol = true;
+	hoort("volgelopen", "[R] Volgelopen: opnieuw ");
+	v = MeterVraag();
+	m = Meters();
+	m.motorboot = "RIB";
+	m.motor_soort = "rib";
+	m.kan_uit = m.gas_hoe = true;
+	hoort("in de RIB", "[W] Gas geven [Enter] Uitstappen ");
+	m = Meters();
+	m.te_voet = m.kan_in = true;
+	m.vast = 1;
+	hoort("aan wal", "[Enter] Instappen ");
+	m = Meters();
+	m.zwaard = 1.0;
+	m.kan_vast = 1;
+	v.bericht = "Windkracht 3";
+	zet_voorkeur(MELDINGEN, 0.0);
+	meld(meterbeeld(m, v).size() == leeg.size(), "uitgezet: alleen de meters", 0.0, 0.0);
+	lees_instellingen("");
 	s.zet_windkracht(wind);
 	return mis;
 }

@@ -28,7 +28,7 @@ const VoorkeurSoort& soort(size_t i) {
 		{S::SCHUIF, "vol_effect", INSTEL_GELUID, "Botsen en lopen", "", 1.0, 0.0, 1.0, 0.1},
 		{S::KEUZE, "hud", INSTEL_BEELD, "Meters in beeld", "Alles: ook je helling, je schoten en de wind aan boord (geel).", 1.0, 0.0, 1.0, 1.0, {"Rustig", "Alles"}},
 		{S::KEUZE, "hints", INSTEL_BEELD, "Toetsen in beeld", "Kort: alleen als je net bent in- of uitgestapt.", 0.0, 0.0, 2.0, 1.0, {"Uit", "Kort", "Altijd"}},
-		{S::AANUIT, "meldingen", INSTEL_BEELD, "Meldingen en tips", "Wat je kunt doen en wat er net veranderde, als je gewoon vaart.", 0.0},
+		{S::AANUIT, "meldingen", INSTEL_BEELD, "Meldingen en tips", "Een kleine melding tegelijk, met het knopje erbij.", 1.0},
 		{S::KEUZE, "snelheid", INSTEL_BEELD, "Snelheid in", "", 0.0, 0.0, 1.0, 1.0, {"Knopen", "km per uur"}},
 		{S::AANUIT, "vaarregels", INSTEL_BEELD, "Hulp bij voorrang", "In wedstrijden. Bij gewoon varen alleen met meldingen aan.", 1.0},
 		{S::AANUIT, "spetters", INSTEL_BEELD, "Spetters", "Druppels als de boot door een golf slaat.", 1.0},
