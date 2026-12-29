@@ -1,18 +1,7 @@
-// Wat spelers op de server delen: de motorboten en de botenkar. En iemand die terugkomt nadat zijn verbinding wegviel.
+// Wat spelers op de server delen: de botenkar (de boten staan in server_boten.cpp). En iemand die terugkomt nadat zijn verbinding wegviel.
 #include "server.h"
 
 namespace net {
-
-void Server::laat_motor(int id, bool thuis) {
-	bool anders = false;
-	for (Vaartuig& v : vaartuigen) {
-		if (v.schipper != id) continue;
-		v.schipper = 0;
-		if (thuis) v = {};
-		anders = true;
-	}
-	if (anders) allen(pak_vaartuigen(vaartuigen));
-}
 
 /// De botenkar pakken of teruggeven. Vragen er twee tegelijk, dan heeft de eerste hem; de ander ziet dat aan het antwoord.
 void Server::neem_kar(int id, const Wens& w) {

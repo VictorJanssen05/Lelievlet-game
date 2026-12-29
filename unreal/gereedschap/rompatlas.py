@@ -3,7 +3,7 @@
 Rood is de romp zoals hij is. In groen gaat het boord een stukje recht omhoog door (BOVEN_BOORD in rompen.h): dan staat er geen water op
 de vloer als een golf naast de boot even hoger is dan het boord. Ligt de boot erg scheef, dan geldt alleen rood.
 
-Draai dit na export.gd of meet_motorboten.gd (en dan ook rompmeten.py):  python3 unreal/gereedschap/rompatlas.py
+Draai dit na export.gd of meet_motorboten.gd (en dan ook rompmeten.py en aphrodite/maak_aphrodite.py):  python3 unreal/gereedschap/rompatlas.py
 De volgorde komt uit VORMEN in zeilkern/spel/rompen.cpp, de maat van een vak uit zeilkern/spel/rompen.h.
 """
 import json
@@ -56,6 +56,8 @@ def tot_de_spiegel(vak, romp, spiegel):
 def hoogtes():
     """Hoe hoog het plaatje van elke soort boot is, in m."""
     uit = {naam: romp["h"] for naam, romp in motorrompen().items()}
+    with open(os.path.join(BRON, "aphrodite.json"), encoding="utf-8") as f:
+        uit["aphrodite"] = json.load(f)["romp"]["h"]
     for naam, bestand in (("vlet", "vlet.json"), ("schouw", "schouw.json")):
         with open(os.path.join(BRON, bestand), encoding="utf-8") as f:
             r = json.load(f)["romp"]
