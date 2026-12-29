@@ -8,7 +8,7 @@
 
 namespace net {
 
-constexpr int VERSIE = 10;
+constexpr int VERSIE = 11;
 constexpr const char* SPELVERSIE = "2";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
@@ -20,12 +20,14 @@ constexpr size_t MAX_BERICHT = 4096;                     // bytes
 constexpr int OEFENPONTONS = 3, OEFENINGEN = 32;          // hooguit; welke er zijn weet het spel (lessen/pontons.h)
 constexpr int ROEPEN_MEEST = 32;                         // hooguit zoveel zinnen om te roepen (spel/roepen.h)
 constexpr int MOTORBOTEN = 8;                            // hooguit zoveel motorboten in een gebied, met de extra RIB's
+constexpr int CLUBBOTEN = 12, BOTEN = MOTORBOTEN + CLUBBOTEN;      // Vaartuig 0..: de motorboten, en daarna de lege vletten en schouwen aan de steiger, op nummer van de vloot
+constexpr int MEE_MEEST = 6;                             // zoveel boten zonder iemand erin reken je hooguit uit: wat achter je hangt of nog uitdrijft
 
 enum Bericht : uint8_t {
 	// speler naar server
 	HALLO = 1, STAAT, WENS, PAS,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, LIJN_VAN,
 	// heen en terug
 	PEIL = 40,
 };
@@ -78,7 +80,10 @@ struct Staat {
 	LoperStaat loper;
 	int motor = -1;              // welke motorboot hij vaart, of -1
 	MotorStaat vaartuig;
-	int sleper = -1;             // achter welke motorboot zijn boot hangt, of -1
+	std::vector<std::pair<int, MotorStaat>> mee;      // wat hij verder uitrekent: Vaartuig, en hoe die ligt
+	struct Trek { int nr = 0; double x = 0.0, z = 0.0; };
+	std::vector<Trek> trek;      // N op de kaart: zo hard trekt zijn sleeplijn aan Vaartuig nr, dat een ander uitrekent
+	int sleper = -1;             // achter welke boot de zijne hangt, zoals Vaartuig::achter, of -1
 	bool droog = false, kaal = false;      // zijn boot staat op de kar of in de loods; en mast, zeilen en roer zijn eraf
 	int loods = -1;              // op deze plek in de botenloods, of -1
 	bool heeft_kar = false;
@@ -134,17 +139,21 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
-	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h)
-	int ronde = 0;               // bij VOORTGANG
+	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); LIJN: Vaartuig nr aan de sleep, a = achter welke motorboot (-1 los), b = 1 aan zijn achterkant, en met nr EEN_SPELER de zeilboot van speler ronde; LIGT: Vaartuig nr ligt stil
+	int ronde = 0;               // bij VOORTGANG en LIJN
+	static constexpr int EEN_SPELER = 255;
 };
 
-/// Wie een motorboot heeft (0 niemand) en waar hij het laatst lag; bekend: iemand heeft hem al eens verplaatst.
+/// Wie een motorboot vaart (0 niemand) en waar hij het laatst lag; bekend: iemand heeft hem al eens verplaatst. rekent: wie zegt waar hij is.
+/// Dat is de schipper, en zonder schipper wie hem sleept, tot hij stilligt.
 struct Vaartuig {
-	int schipper = 0;
+	int schipper = 0, rekent = 0;
 	bool bekend = false;
 	MotorStaat staat;
+	int achter = -1, plaats = 0;     // achter welke motorboot hij hangt, of MOTORBOTEN + n: achter de zeilboot van speler n; en als hoeveelste
+	bool andersom = false;           // met zijn achterkant aan de lijn
 };
 
 /// Van een sluis: welke kant opengaat en wanneer er op de knop gedrukt is; de rest volgt daaruit (route/sluizen.h).
@@ -179,6 +188,9 @@ Bytes pak_wedloop(const Wedloop& w);
 bool lees_wedloop(const Bytes& b, Wedloop& w);
 Bytes pak_vaartuigen(const std::vector<Vaartuig>& v);
 bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& v);
+/// Speler id gooit een lijn naar jouw zeilboot, vanaf deze motorboot; -1: hij gooit je los.
+Bytes pak_lijn(int id, int motorboot);
+bool lees_lijn(const Bytes& b, int& id, int& motorboot);
 Bytes pak_sluizen(const std::vector<Sluisstand>& v);
 bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& v);
 Bytes pak_kar(const Kar& k);

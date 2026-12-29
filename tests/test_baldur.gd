@@ -104,8 +104,11 @@ func _fysica() -> void:
 	los.lever = 0.0
 	_door(los, los.get_meta("env"), 2.5)
 	_assert(los.speed * 3.6 < 8.5 and los.pos.y < snel.pos.y - 0.10, "gas los: na 2,5 s teruggevallen naar %.1f km/u, onder de rompsnelheid" % (los.speed * 3.6))
+	# daarna loopt hij uit op zijn eigen weerstand: ongeveer 60 N bij 1 m/s, dus eerst vlot en dan steeds rustiger
 	_door(los, los.get_meta("env"), 5.0)
-	_assert(los.speed * 3.6 < 1.0, "en na 7,5 s ligt hij bijna stil (%.1f km/u)" % (los.speed * 3.6))
+	_assert(los.speed * 3.6 > 2.8 and los.speed * 3.6 < 4.5, "na 7,5 s loopt hij nog rustig uit (%.1f km/u)" % (los.speed * 3.6))
+	_door(los, los.get_meta("env"), 22.5)
+	_assert(los.speed * 3.6 < 1.2, "en na 30 s ligt hij bijna stil (%.1f km/u)" % (los.speed * 3.6))
 	for kant: float in [-1.0, 1.0]:
 		var b := _vaar(1.0, 18.0)
 		b.rudder_cmd = 0.4 * kant
