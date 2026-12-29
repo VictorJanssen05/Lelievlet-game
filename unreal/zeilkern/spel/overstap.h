@@ -36,6 +36,7 @@ struct Zitplaats {
 	double voorbij = 0.0;                             // m dat hij halverwege naar voren gaat, om de helmstok of de mast heen
 	double dieper = 0.0;                    // rad die hij extra bukt
 	bool stuurt = false, fok = false;                 // hij heeft de helmstok en de grootschoot, of de fokkenschoot
+	bool thuis = true;                                // dit is zijn eigen bank: vanaf daar hijst en reeft hij
 	int hand[2] = {-1, -1};                           // met welke hand hij aan elke kant de helmstok of de fokkenschoot vasthoudt
 	const Stand* greep[2] = {};                       // in welke houding die hand dat doet
 	std::array<double, 3> vrij[2]{};                  // waar hij aan elke kant de grootschoot vasthoudt
@@ -45,11 +46,18 @@ struct Zitplaats {
 
 class Overstap {
 public:
-	/// Een beeld verder; geeft zijn houding. naar: 0 bakboord, 1 stuurboord. wacht: s voor hij in beweging komt.
-	const std::vector<float>& volg(double dt, Lijf& lijf, const Zitplaats& z, int naar, double wacht, const Omgeving& om);
-	/// 0 aan bakboord, 1 aan stuurboord, ertussen is hij onderweg.
+	/// Een beeld verder; geeft zijn houding. naar: 0 bakboord, 1 stuurboord, of ertussenin. wacht: s voor hij in beweging komt.
+	const std::vector<float>& volg(double dt, Lijf& lijf, const Zitplaats& z, double naar, double wacht, const Omgeving& om);
+	/// 0 aan bakboord, 1 aan stuurboord; ertussen is hij onderweg, of hij zit daar.
 	double waar() const { return plek; }
-	bool onderweg() const { return plek > 0.0 && plek < 1.0; }
+	/// Hij steekt over, of hij is niet op zijn eigen bank: dan heeft hij geen tijd voor iets anders.
+	bool onderweg() const { return steekt_over || elders; }
+	/// Hij zit nu op een andere bank, aan de kant waar hij toch al zat of aan deze kant.
+	void verhuis(double kant) { plek = doel = kant, snel = hang = rust = 0.0, steekt_over = false, neer = true; }
+	bool steekt() const { return steekt_over; }
+	void ben_elders(bool ja) { elders = ja; }
+	/// Zijn houding van het vorige beeld.
+	const std::vector<float>& stand() const { return nu; }
 	/// 1 als hij midden in de oversteek zit, vloeiend naar 0 aan elke kant.
 	double midden() const;
 	/// 1 als hij bij de mast staat om een zeil te hijsen of te strijken, of om te reven.
@@ -71,7 +79,9 @@ public:
 private:
 	std::vector<float> nu;
 	double plek = -1.0, snel = 0.0, rust = 0.0;       // rust: s tot hij gaat
-	int doel = -1;
+	double doel = -1.0;
+	bool steekt_over = false, elders = false, neer = false;      // neer: zijn voeten staan meteen goed
+	double gaat = 1.0;                                // 0 als hij ergens tussen de kanten rustig zit
 	double buk = 0.0, hang = 0.0, giek_was = 0.0, giek_snel = 0.0;
 	double voet[2][3] = {}, voet_van[2][3] = {}, voet_naar[2][3] = {}, stap[2] = {1.0, 1.0};
 	double pak[2] = {};                               // 0..1: hoe ver elke hand aan de helmstok of de fokkenschoot zit
@@ -90,9 +100,9 @@ private:
 	struct Greep { std::array<double, 3> plek, duim; };
 	Greep aan_giek(int k, double deel, double los, double kant, const Omgeving& om) const;
 	std::vector<float> vuist[2];                      // hoe zijn handen om de val of de giek zitten
-	void ga(double dt, double ver, int naar, double wacht);
+	void ga(double dt, double ver, double naar, double wacht);
 	void zet_voeten(double dt, bool meteen, const double (&wil)[2][3], const Omgeving& om);
-	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, const Omgeving& om);
+	void kijk_giek(double dt, bool meteen, const std::array<double, 3>& heup, const std::array<double, 3>& hoofd, double opzij, const Omgeving& om);
 	void pak_stok(const Zitplaats& z, const std::array<double, 3>& heup, const Omgeving& om);
 	void stuurhanden(double dt, bool meteen, const Zitplaats& z, Verzet& v);
 	void fokhanden(double dt, bool meteen, const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, Verzet& v);

@@ -74,8 +74,8 @@ void Overstap::stuurhanden(double dt, bool meteen, const Zitplaats& z, Verzet& v
 
 void Overstap::fokhanden(double dt, bool meteen, const Lijf& lijf, const Zitplaats& z, const std::array<double, 3>& heup, Verzet& v) {
 	const int aan = plek > 0.5 ? 1 : 0;
-	const bool mag = staat <= 0.0 && !onderweg() && rust <= 0.0 && doel == aan && buk < 0.3;
-	const double kant = aan == 1 ? 1.0 : -1.0, draai = v.draai + kant * 0.12;
+	const bool mag = staat <= 0.0 && !steekt_over && rust <= 0.0 && std::fabs(doel - plek) < 0.35 && buk < 0.3;
+	const double kant = std::clamp(5.0 * (plek - 0.5), -1.0, 1.0), draai = v.draai + kant * 0.12;
 	for (int k = 0; k < 2; k++) {
 		const bool houdt = mag && z.hand[aan] == k;
 		pak[k] = meteen ? (houdt ? 1.0 : 0.0) : pak[k] + std::clamp((houdt ? 1.0 : 0.0) - pak[k], -dt / OVERPAK, dt / OVERPAK);
@@ -85,7 +85,7 @@ void Overstap::fokhanden(double dt, bool meteen, const Lijf& lijf, const Zitplaa
 		const double c = std::cos(draai), s = std::sin(draai);
 		v.hand[k].f = v.hand[k].knik = glad(0.0, 1.0, pak[k]);
 		v.hand[k].plek = {heup[0] + c * voor + s * zij, heup[1] + omhoog, heup[2] - s * voor + c * zij};
-		v.hand[k].zoals = z.greep[aan];
+		v.hand[k].zoals = z.greep[1 - k];      // aan bakboord houdt hij de schoot rechts vast, aan stuurboord links
 	}
 }
 

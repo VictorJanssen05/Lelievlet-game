@@ -45,7 +45,7 @@ void Overstap::kijk_zeil(double dt, bool meteen, const Omgeving& om) {
 	}
 	rif_was = om.rif[0];
 	if (meteen) hijst_nog = 0.0;
-	const double wil = hijst_nog > 0.0 && !onderweg() ? 1.0 : 0.0;
+	const double wil = hijst_nog > 0.0 && !steekt_over ? 1.0 : 0.0;
 	staat = meteen ? 0.0 : staat + std::clamp(wil - staat, -dt / OP, dt / OP);
 	rolt = staat <= 0.0 ? (reven ? 1.0 : 0.0) : zeil::move_toward(rolt, reven ? 1.0 : 0.0, dt / 0.5);
 	if (hijst_nog >= (reven ? 0.3 : BELEGT) && staat >= 1.0) haal += dt * (reven ? ROLT : SLAGEN) * (omhoog ? 1.0 : -1.0);

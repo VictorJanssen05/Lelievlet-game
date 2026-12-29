@@ -18,5 +18,7 @@ int toets_reven(const AanBoord& houding, const Lijf& mal);
 int toets_groet(const AanBoord& houding, const Lijf& mal);
 /// Juichen, en een klap voelen (test_meeleven.cpp).
 int toets_meeleven(const AanBoord& houding, const Lijf& mal);
+/// Het gewicht zelf verplaatsen (test_zitplaatsen.cpp).
+int toets_zitplaatsen(const AanBoord& houding, const Lijf& mal, int welke);
 
 }  // namespace vletspel

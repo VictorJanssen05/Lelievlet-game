@@ -50,7 +50,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Bemanning mensen;              // in je eigen boot
 	Wrikker wrikker; Roeier roeier; bool roei_wrik = false, blad_was = false;      // jij, met de zeilen neer (wrik_beeld.cpp), en de twee roeiers (roei_beeld.cpp); roei_wrik: jij wrikt mee
 	Hozer hozer; Zwaardhand zwaardhand; Stootwillen stootwillen;      // wie er hoost, het zwaard bedient, en de stootwillen ophangt (hoos_beeld.cpp, zwaard_beeld.cpp, stootwil_beeld.cpp)
-	void teken_wrikken(double dt); void teken_roeien(double dt); void roei_ander(AndereBoot& uit, double dt); void teken_hozen(double dt); void teken_zwaardhand(double dt); void teken_stootwillen(double dt); int middelste() const; void wrik_ander(AndereBoot& uit, double dt);
+	void teken_wrikken(double dt); void teken_roeien(double dt); void roei_ander(AndereBoot& uit, double dt); void teken_hozen(double dt); void teken_zwaardhand(double dt); void teken_stootwillen(double dt); int middelste() const; Gewicht gewicht_nu(); void wrik_ander(AndereBoot& uit, double dt);
 	Overboord overboord; std::vector<float> zat;      // zat: hoe je het laatst in je boot of motorboot zat; overboord: als je in- of uitstapt; bij welke motorboot, -1 je eigen boot (overboord_beeld.cpp)
 	int overboord_boot = -1;
 	void begin_overboord(bool uit, int motor);
