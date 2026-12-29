@@ -110,7 +110,9 @@ void voorrang(Doek& d, const Meters& m, const MeterVraag& v, double& y) {
 	y += 72.0;
 }
 
-/// Het blok boven in het midden is af; daarna de toetsen links onder.
+/// Victor wil bij gewoon varen niets in beeld dan de meters (2026-12-29). Een les, parkoers of oefening houdt zijn eigen tekst.
+bool stil(const MeterVraag& v) { return !v.les && !wil_aan(MELDINGEN); }
+
 void klaar(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toetsen) {
 	hud_groot(d.uit, van, MIDDENBOVEN, v.breed);
 	if (v.schuiven) BedienPaneel::maak_ruimte(d.uit, van, m, v.breed);
@@ -119,6 +121,13 @@ void klaar(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toets
 	van = d.uit.size();
 	toets_hulp(d, m, v.controller);
 	hud_groot(d.uit, van, LINKSONDER, v.breed);
+}
+
+/// Het blok boven in het midden is af; daarna de toetsen links onder.
+std::vector<MeterDing> af(Doek& d, size_t van, const Meters& m, const MeterVraag& v, bool toetsen) {
+	klaar(d, van, m, v, toetsen);
+	fps(d, v);
+	return d.uit;
 }
 
 /// De Avontuur: waar het roer staat, en de toeren van de motor.
@@ -150,6 +159,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	if (m.motor_soort == "avontuur") avontuur(d, m, x);
 	hud_groot(d.uit, van, RECHTSONDER, v.breed);
 	van = d.uit.size();
+	if (stil(v)) return af(d, van, m, v, v.uitleg);
 	double y = 108.0;
 	if (m.motor_soort == "avontuur") {
 		if (!m.landvasten.empty()) {
@@ -179,9 +189,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	voorrang(d, m, v, y);
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	klaar(d, van, m, v, v.uitleg);
-	fps(d, v);
-	return d.uit;
+	return af(d, van, m, v, v.uitleg);
 }
 
 /// Waar je aan wal heen kunt: een pijltje de goede kant op, de naam en hoeveel meter.
@@ -207,10 +215,14 @@ void wegwijzers(Doek& d, const Meters& m) {
 std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	Doek d;
 	const double mx = v.breed * 0.5;
-	wegwijzers(d, m);
+	if (!stil(v)) wegwijzers(d, m);
 	hud_groot(d.uit, 0, LINKSBOVEN, v.breed);
 	const size_t van = d.uit.size();
 	double y = 36.0;
+	if (stil(v)) {
+		tip(d, m, v, y);      // de helling, de loods en het klussen: zonder de toetsen kun je daar niets
+		return af(d, van, m, v, v.uitleg);
+	}
 	if (m.bij_wiel) d.pil(mx, y, "Stuur pakken: druk op " + toets(v, IN_UIT, "X"), GROEN, 32);
 	else if (!m.kan_motorboot.empty()) d.pil(mx, y, "In de " + m.kan_motorboot + " stappen: druk op " + toets(v, IN_UIT, "X"), GROEN, 32);
 	else if (m.kan_in) {
@@ -224,9 +236,7 @@ std::vector<MeterDing> aan_wal(const Meters& m, const MeterVraag& v) {
 	tip(d, m, v, y);
 	onderweg(d, m, v, mx, y);
 	if (!v.bericht.empty()) d.pil(mx, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	klaar(d, van, m, v, v.uitleg);
-	fps(d, v);
-	return d.uit;
+	return af(d, van, m, v, v.uitleg);
 }
 
 }  // namespace
@@ -246,7 +256,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		schoot(d, "Groot", m.grootschoot, m.grootzeil_op, mx - 286.0, onder, GROEN);
 		schoot(d, "Fok", m.fokkenschoot, m.fok_op, mx - 202.0, onder, m.fok_bak ? GEEL : GROEN);
 	}
-	if (const std::string stand = zeilstand_tekst(m, v); !stand.empty()) d.pil(std::fmin(mx, v.breed - 28.0 - tekst_breed(stand, 22.0) * 0.5 - 18.0), 904.0 - 254.0, stand, WIT, 22);
+	if (const std::string stand = stil(v) ? "" : zeilstand_tekst(m, v); !stand.empty()) d.pil(std::fmin(mx, v.breed - 28.0 - tekst_breed(stand, 22.0) * 0.5 - 18.0), 904.0 - 254.0, stand, WIT, 22);
 	hud_groot(d.uit, van, RECHTSONDER, v.breed);
 	van = d.uit.size();
 
@@ -256,12 +266,14 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 		d.pil(v.breed * 0.5, y, t, k, 32);
 		y += 72.0;
 	};
+	if (stil(v)) {
+		if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD);      // anders kom je niet verder
+		return af(d, van, m, v, v.uitleg && !wil_aan(ONTWIKKEL));
+	}
 	if (!m.sluis.empty() && !v.les) {
 		bij_sluis(d, m, v);
 		van = d.uit.size();
-		klaar(d, van, m, v, v.uitleg && !(wil_aan(ONTWIKKEL) && !m.oefent));
-		fps(d, v);
-		return d.uit;
+		return af(d, van, m, v, v.uitleg && !(wil_aan(ONTWIKKEL) && !m.oefent));
 	}
 	if (!v.les) voorrang(d, m, v, y);
 	if (m.vol) let_op(std::string("Volgelopen! Druk op ") + toets(v, OPNIEUW_TOETS, "X"), ROOD);
@@ -278,9 +290,7 @@ std::vector<MeterDing> meterbeeld(const Meters& m, const MeterVraag& v) {
 	if (!v.les) onderweg(d, m, v, v.breed * 0.5, y);
 	if (m.kan_uit && !v.les && (m.vast != 0 || !v.controller)) let_op(std::string("Uitstappen: druk op ") + toets(v, IN_UIT, "X"), WIT);
 	if (!v.bericht.empty() && !v.les) d.pil(v.breed * 0.5, std::fmax(250.0, y + 12.0), v.bericht, WIT, 44);
-	klaar(d, van, m, v, v.uitleg && !v.les && !(wil_aan(ONTWIKKEL) && !m.oefent));      // in de ontwikkelmodus staan daar de schuiven
-	fps(d, v);
-	return d.uit;
+	return af(d, van, m, v, v.uitleg && !v.les && !(wil_aan(ONTWIKKEL) && !m.oefent));      // in de ontwikkelmodus staan daar de schuiven
 }
 
 }  // namespace vletspel

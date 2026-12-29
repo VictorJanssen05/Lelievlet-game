@@ -4,6 +4,7 @@
 
 #include "meterbeeld.h"
 #include "toetsen.h"
+#include "voorkeuren.h"
 #include "zeil_tips.h"
 
 using namespace vletspel;
@@ -152,6 +153,8 @@ int test_tips(VletSpel& s) {
 			meld(met < 150, "gewoon zeilen, " + std::to_string(static_cast<int>(hoek)) + " graden bij windkracht " + std::to_string(static_cast<int>(bft)) + " (tellen met een tip, knopen)", met / 60.0, s.meters().vaart_kn);
 		}
 	}
+	// Victor wil bij gewoon varen niets in beeld dan de meters: de tips staan alleen aan als je ze kiest
+	zet_voorkeur(MELDINGEN, 1.0);
 	// in beeld: de tip met de toets, en wat er anders staat dan gewoon
 	Meters m;
 	MeterVraag v;
@@ -180,6 +183,48 @@ int test_tips(VletSpel& s) {
 	m.zeiltip = ZeilTip::HELLING;
 	v.les = true;
 	meld(!staat_er("Je helt te veel. Grootschoot vieren: S"), "in een les zegt de les het", 0.0, 0.0);
+	{      // standaard uit: alleen de meters, wat er ook aan de hand is; wel dat je volgelopen bent, en een les houdt zijn tekst
+		zet_voorkeur(MELDINGEN, voorkeur(MELDINGEN).vast);
+		MeterVraag w;
+		w.bericht = "Windkracht 3";
+		Meters vol;
+		vol.zeiltip = ZeilTip::HELLING;
+		vol.zwaard = 0.0;
+		vol.fok_bak = true;
+		vol.water_kg = 40.0;
+		vol.vast = 1;
+		vol.voorrang = "Jij moet wijken";
+		vol.sluis = "Sluis openen";
+		vol.brug = "Mast plat";
+		vol.ponton = "ponton 1";
+		vol.kan_uit = true;
+		Meters leeg;
+		leeg.zwaard = 1.0;
+		const auto teksten = [&](const Meters& q) {
+			std::string uit;
+			for (const MeterDing& d : meterbeeld(q, w)) uit += d.tekst + "|";
+			return uit;
+		};
+		meld(teksten(vol) == teksten(leeg), "standaard niets dan de meters", 0.0, 0.0);
+		vol.vol = true;
+		meld(teksten(vol).find("Volgelopen! Druk op ") != std::string::npos && teksten(vol).find("Windkracht 3") == std::string::npos, "wel dat je volgelopen bent", 0.0, 0.0);
+		vol.vol = false;
+		w.les = true;
+		meld(teksten(vol).find("Je ligt vast") != std::string::npos, "een les houdt zijn tekst", 0.0, 0.0);
+		w.les = false;
+		Meters rib;
+		rib.motorboot = "RIB";
+		rib.motor_soort = "rib";
+		const std::string kaal = teksten(rib);
+		rib.kan_uit = rib.kan_haken = rib.gas_hoe = true;
+		rib.motor_klem = 1;
+		meld(teksten(rib) == kaal && kaal.find("km per uur") != std::string::npos, "ook in een motorboot", 0.0, 0.0);
+		Meters wal;
+		wal.te_voet = wal.kan_in = true;
+		meld(teksten(wal).empty(), "en aan wal", 0.0, 0.0);
+		wal.knoppen = {{"Trekken", GEBRUIKEN, "RB"}};
+		meld(teksten(wal).find("Trekken") != std::string::npos, "bij de helling wel wat de toetsen doen", 0.0, 0.0);
+	}
 	s.zet_windkracht(wind);
 	return mis;
 }
