@@ -6,7 +6,7 @@
 
 namespace vletspel {
 
-const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "brug", "kinderen", "weg", "vaart", "zeil_klapper",
+const char* const LUS_OPNAME[LUSSEN] = {"riet", "blad", "oever", "stad", "krekels", "vallen", "kabbel", "vaart", "zeil_ritsel", "zeil_klapper", "schoot", "zwem", "tuig", "hijs", "wrik", "sluis_water", "sluis_deur", "sluis_lek", "brug", "kinderen", "weg", "anker_uit", "anker_op", "vaart", "zeil_klapper",
 	"rib_laag", "rib_hoog", "diesel_klein", "diesel_groot_laag", "diesel_groot_hoog", "viertakt_laag", "viertakt_hoog"};
 const std::vector<LosseKlank> LOSSE_KLANKEN = {{"plons", 3}, {"golfklap", 4}, {"touw", 3}, {"gijp_doek", 1}, {"giek", 1}, {"stootwil", 4}, {"hoos", 2}, {"anker", 1}, {"sluis_klap", 1},
 	{"start_buitenboord", 1}, {"start_diesel", 1}, {"start_schip", 1}, {"uit_buitenboord", 1}, {"uit_diesel", 1}, {"uit_schip", 1}};
@@ -31,7 +31,7 @@ constexpr double BOOT_OOR = 10.0;                         // m: zo ver van de bo
 }  // namespace
 
 KlankGroep lus_groep(int lus) {
-	return lus >= L_BUITENBOORD ? K_MOTOR : lus == L_SCHOOT || lus == L_ZWEM || lus == L_HIJS || lus == L_WRIK || lus == L_SLUIS_DEUR ? K_EFFECT : K_NATUUR;
+	return lus >= L_BUITENBOORD ? K_MOTOR : lus == L_SCHOOT || lus == L_ZWEM || lus == L_HIJS || lus == L_WRIK || lus == L_ANKER_UIT || lus == L_ANKER_OP || lus == L_SLUIS_DEUR ? K_EFFECT : K_NATUUR;
 }
 
 double Klanken::r() {
@@ -190,6 +190,19 @@ void Klanken::aan_boord(const KlankStand& s, double dt) {
 			rust_wil = s.vast == 1 ? 2.5 + 6.0 * r() : 0.8;
 		}
 	}
+	// de ankerketting ratelt zolang hij loopt; hoe sneller, hoe hoger
+	const double bij_anker = std::min(1.0, 2.0 * afstand_deel(meter(s.oor, s.anker.plek), 16.0));
+	const auto ratel = [&](Lus nr, double snel, double gewoon, double hard) {
+		LusKlank& l = lussen[nr];
+		if (snel > 0.0) l.plek = s.anker.plek;
+		l.kant = std::clamp((meter(s.oor, l.plek) - 2.0) / 10.0, 0.0, 0.9);
+		l.sterkte += ((snel > 0.02 ? hard * bij_anker : 0.0) - l.sterkte) * std::min(1.0, dt * 9.0);
+		if (snel <= 0.0 && l.sterkte < 0.001) l.sterkte = 0.0;
+		if (snel > 0.02) l.toon = std::clamp(0.92 + 0.12 * snel / gewoon, 0.9, 1.16);
+	};
+	ratel(L_ANKER_UIT, s.anker.uit, 0.8, 0.85);
+	ratel(L_ANKER_OP, s.anker.op, 0.2, 0.75);
+	if (s.anker.plons) roep("plons", 3, K_EFFECT, 0.8 * bij_anker, s.anker.plek);
 	hoos = s.hoost && !s.droog ? hoos - dt : 0.6;
 	if (hoos <= 0.0) {      // scheppen en over het boord gooien
 		roep("hoos", 2, K_EFFECT, 0.6 * bij_boot, s.boot);

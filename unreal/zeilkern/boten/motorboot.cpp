@@ -32,7 +32,7 @@ void Motorboot::leg(double x, double z, double koers_, double water) {
 
 void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas) {
 	const MotorInvoer niets;
-	if (!bemand && !vast && !iemand && !drijft) maak_vast(plek(), koers());      // je stapte uit: de lijnen gaan vast
+	if (!bemand && !vast && !iemand && !drijft && !voor_anker()) maak_vast(plek(), koers());      // je stapte uit: de lijnen gaan vast
 	if (bemand && vast && gas_gooit_los() && absf(gas()) > LOS_BIJ) {
 		vast = false;
 		duw_t = wal != 0.0 ? DUW_S : 0.0;

@@ -235,6 +235,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
 | Avontuur: hoe hard een landvast trekt | `boten/trossen.cpp` | `kracht`, `zet` |
 | Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
+| Anker van de Avontuur: ketting, houden en krabben, lier | `boten/anker.cpp` | `stap`, `boog`, `houdt`, `wissel`, `vier`; test `boten/test_anker.cpp` |
+| Anker in het spel: knoppen, bij de lier op het voordek, ketting in beeld, geluid, samen zeilen | `spel/vlet_anker.cpp`; wie het schip uitrekent: `net/server_boten.cpp` | `doe_anker`, `bij_lier`, `anker_beeld`, `luister_anker`, `volg_ankers`, `bij_anker`; tests `spel/test_ankeren.cpp`, `spel/test_samen_anker.cpp` |
+| Anker, ankerlier en kettingschakel als losse modellen | `gereedschap/avontuur/dekspullen.py` | |
 | Avontuur: waar je kunt staan, deuren en loopplank | `wal/avontuurdek.cpp` | `top`, `mag`, `bij_bolder` |
 | Avontuur: touwen en licht in de stuurhut tekenen, foto's | `Source/VletAvontuur.cpp` | `TekenTrossen`, `TekenLamp`, `AvontuurFotos` |
 | Avontuur op zijn echte maat, en de stootblokken als losse delen | `gereedschap/avontuur_maat.py` | `krimp`, `blokken`, `getallen`, `beeld` |

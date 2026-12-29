@@ -260,6 +260,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 		case Wens::MOTOR: return neem_motor(s, w);
 		case Wens::LIJN: return doe_lijn(s, w);
 		case Wens::LIGT: return ligt_stil(s.id, w.nr);
+		case Wens::ANKER: return bij_anker(s.id, w.nr);
 		case Wens::LAAT_MOTOR: return laat_motor(s.id, w.nr == 1);
 		case Wens::SLUIS:
 			if (w.nr >= SLUIZEN_MEEST) return;

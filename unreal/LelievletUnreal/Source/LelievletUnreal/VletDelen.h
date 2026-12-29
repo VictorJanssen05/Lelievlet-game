@@ -151,9 +151,9 @@ struct FMotorboot
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
 	UPROPERTY() TArray<FLoper> Mensen;                               // wie hem vaart
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw;      // landvasten, alleen bij de Avontuur (VletAvontuur.cpp)
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw; UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Ketting;      // landvasten en de ankerketting, alleen bij de Avontuur (VletAvontuur.cpp)
 	UPROPERTY() TObjectPtr<UPointLightComponent> Lamp;              // zacht licht in de stuurhut als jij daar staat, ook alleen bij de Avontuur
-	TArray<FTransform> TouwWas;
+	TArray<FTransform> TouwWas, KettingWas;
 };
 
 /// Wat er om de boten heen beweegt (VletEffect.cpp).

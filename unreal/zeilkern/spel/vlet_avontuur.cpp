@@ -53,6 +53,7 @@ void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) 
 	else if (in.vastmaken) meters.bericht = w.wissel_alles(ligging(motorboten[aan_stuur]));
 	if (in.landvast > 0) meters.bericht = w.wissel_lijn(in.landvast - 1, ligging(motorboten[aan_stuur]));
 	if (in.stuurhut) meters.bericht = w.wissel_hut();
+	doe_anker(w, in.anker);
 }
 
 /// De bolder waar je bij staat, of -1.

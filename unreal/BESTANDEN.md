@@ -113,6 +113,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `sluisgast.h`, `sluisgast.cpp`: de vlet die met je mee de sluis in gaat; `test_sluisgast.cpp`
 - `test_sluisram.cpp`: met vol gas tegen dichte sluisdeuren en kades, geen boot komt erdoor
 - `sluisschipper.h`, `sluisschipper.cpp`: de rustige schipper die de Avontuur door de sluis vaart, voor de test en voor -avontuursluisfoto
+- `vlet_anker.cpp`: het anker van de Avontuur in het spel; `test_ankeren.cpp` en `test_samen_anker.cpp` (samen zeilen) proberen het uit
 - `test_avontuursluis.cpp`: een rustige schipper vaart de Avontuur door het Kralingseverlaat, heen en terug, en met harde wind eruit
 - `sluisramen.cpp`: welke ramen bij het Kralingseverlaat 's avonds verlicht zijn; maten uit `gereedschap/sluis/huis.py`
 - `sluiswacht.h`, `sluiswacht.cpp`: de sluiswachter bij elke sluis; `test_sluis.cpp` kijkt of hij bij de deuren staat
@@ -172,7 +173,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `botsing.h`, `botsing.cpp`: botsen met stoten en gewichten, los van het spel; `test_botsing.cpp`
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
-- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten
+- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten; `anker.h`, `anker.cpp`: haar anker aan de ketting, met `test_anker.cpp`
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
 - `volgboot.h`: een motorboot die een andere speler vaart
 - `test_vaargedrag.cpp`: proefvaarten met de Avontuur (topsnelheid, uitlopen, stoppen, draaien, wind, ondiep water)

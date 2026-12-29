@@ -43,6 +43,11 @@ void meng(const MotorStaat& m, const MotorStaat& n, double f, MotorStaat& w) {
 	};
 	as(m.ax, n.ax, w.ax);
 	as(m.ay, n.ay, w.ay);
+	if (const AnkerStaat &p = m.anker, &q = n.anker; p.fase != 0 && q.fase != 0) {
+		w.anker.ketting = tussen(p.ketting, q.ketting, f);
+		w.anker.lier = tussen(p.lier, q.lier, f);
+		if (p.grond && q.grond) w.anker.x = tussen(p.x, q.x, f), w.anker.z = tussen(p.z, q.z, f);
+	}
 	for (int i = 0; i < 8; i++) w.w[i] = std::fabs(n.w[i] - m.w[i]) < PI_ ? tussen(m.w[i], n.w[i], f) : n.w[i];
 }
 
