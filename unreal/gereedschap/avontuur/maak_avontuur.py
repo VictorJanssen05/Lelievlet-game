@@ -12,13 +12,14 @@ import sys
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HIER)
+sys.path[:0] = [HIER, os.path.dirname(HIER)]
 import dekspullen      # noqa: E402
 import losse_delen     # noqa: E402
 import opbouw          # noqa: E402
 import romp            # noqa: E402
 import stoffen         # noqa: E402
 import stuurhut        # noqa: E402
+from doekrand import op_de_lijst      # noqa: E402
 
 BRON = os.path.join(HIER, "..", "..", "LelievletUnreal", "Bron")
 KERN = os.path.join(HIER, "..", "..", "zeilkern")
@@ -138,6 +139,8 @@ def main():
         print("avontuur_%-18s %2d stoffen %6d driehoeken" % (naam, len(b.delen), b.driehoeken()))
     print("samen", som)
     if doel == BRON:
+        for naam in modellen:
+            op_de_lijst("avontuur_" + naam)
         beeld()
         lijnen()
         vorm()
