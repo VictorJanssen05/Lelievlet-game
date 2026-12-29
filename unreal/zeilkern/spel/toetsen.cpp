@@ -78,6 +78,8 @@ const Soort SOORT[ACTIES] = {
 	{"landvast_3", GROEP_MOTOR, "Achterspring", "Three"},
 	{"landvast_4", GROEP_MOTOR, "Achterlandvast", "Four"},
 	{"afduwen", GROEP_MOTOR, "Afduwen van de kant", "F"},
+	{"anker", GROEP_MOTOR, "Anker Avontuur zakken of ophalen", "K"},
+	{"ketting", GROEP_MOTOR, "Meer ankerketting", "L"},
 	{"in_uit", GROEP_ALTIJD, "In- en uitstappen", "Enter"},
 	{"vastmaken", GROEP_ALTIJD, "Vastmaken of losgooien", "Nine"},
 	{"slepen", GROEP_ALTIJD, "Boot erbij slepen, of sleepboot roepen", "LeftBracket"},

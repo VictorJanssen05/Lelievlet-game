@@ -91,7 +91,7 @@ int test_helling(VletSpel& s, const std::string& map);
 int test_walscouts(VletSpel& s); int test_buurman(VletSpel& s);
 int test_drenkeling(VletSpel& s); int test_loefkant(VletSpel& s); int test_botsen(VletSpel& s);
 int test_voordoen(VletSpel& s, const std::string& les);
-int test_wachtschip(VletSpel& s);
+int test_wachtschip(VletSpel& s); int test_ankeren(VletSpel& s);
 int test_uitleg(const std::string& spel);
 int test_instellen(VletSpel& s);
 int test_bedienen(VletSpel& s);
@@ -143,6 +143,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "dek") return test_dek(s);
 	if (argc > 3 && std::string(argv[3]) == "helling") return test_helling(s, argv[2]);
 	if (argc > 3 && std::string(argv[3]) == "avontuur") return test_wachtschip(s);
+	if (argc > 3 && std::string(argv[3]) == "ankeren") return test_ankeren(s);
 	if (argc > 3 && std::string(argv[3]) == "walscouts") return test_walscouts(s); if (argc > 3 && std::string(argv[3]) == "buurman") return test_buurman(s);
 	if (argc > 3 && std::string(argv[3]) == "drenkeling") return test_drenkeling(s);
 	if (argc > 3 && std::string(argv[3]) == "loefkant") return test_loefkant(s);

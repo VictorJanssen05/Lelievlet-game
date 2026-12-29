@@ -112,7 +112,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	boot.last_impact = 0.0;
 	water.werk(boot, plas, env.sim_time, STAP);
 	if (plas) onder_boeg = water.diepte;
-	if (anker.uit()) boot.lijn_kracht += anker.stap(boot, onder_boeg, STAP);
+	boot.lijn_kracht += anker.stap(boot, onder_boeg, STAP);
 	boot.step(env, plas, STAP);
 	boot.lever = hendel;
 	meters();

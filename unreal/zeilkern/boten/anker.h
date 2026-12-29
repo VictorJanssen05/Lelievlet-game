@@ -25,6 +25,9 @@ public:
 	double trek = 0.0;                     // N aan de boeg
 	double krabt = 0.0;                    // m/s dat het anker over de bodem schuift
 	double lier = 0.0;                     // rad, stand van het kettingwiel
+	/// Tussen de vorige en deze stap, t = 0..1.
+	double ketting_op(double t) const { return lerpf(ketting_was, ketting, t); }
+	double lier_op(double t) const { return lerpf(lier_was, lier, t); }
 
 	/// De ketting als kettinglijn. trek: N, plat; top: m langs die lijn van het laagste punt tot de kluis; ligt: m op de bodem; hoek: rad waaronder hij aan het anker trekt.
 	struct Boog { double trek = 0.0, top = 0.0, ligt = 0.0, hoek = 0.0; };
@@ -42,6 +45,7 @@ public:
 	Vector3 stap(WachtschipPhysics& schip, double diepte, double dt);
 
 private:
+	double ketting_was = 0.0, lier_was = 0.0;
 	double ingraven = 0.0;                 // 0..1
 	double hoogte = 0.0;                   // m van de bodem tot de kluis
 };

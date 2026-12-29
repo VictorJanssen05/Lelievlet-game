@@ -133,6 +133,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	laat_vlet_los();
 	if (mee->zit()) return;
 	if (helling->bezig()) return helling->bedien(in);
+	if (Motorplek* const voor = in.gebruiken ? bij_lier() : nullptr) return doe_anker(*voor->wacht(), 1);
 	if (in.gebruiken && (klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);

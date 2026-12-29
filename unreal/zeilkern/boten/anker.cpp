@@ -89,13 +89,14 @@ std::string Anker::vier() {
 
 Vector3 Anker::stap(WachtschipPhysics& s, double diepte, double dt) {
 	trek = 0.0;
+	ketting_was = ketting;
+	lier_was = lier;
 	krabt = maxf(krabt - krabt * dt * 2.0, 0.0);
 	if (fase == OP) return Vector3();
 	const Vector3 uit(KLUIS[0], KLUIS[1], KLUIS[2]), k = Trossen::stand(s.yaw, s.pitch, s.roll) * uit + s.pos + Vector3(0.0, s.heave, 0.0);
 	const Vector2 hier(k.x, k.z);
 	if (!grond) bodem = diepte;
 	hoogte = maxf(bodem + k.y, 0.3);
-	const double was = ketting;
 	if (fase == ZAKT) {
 		ketting += (grond ? UITLOOP : VAL) * dt;
 		if (!grond && ketting >= hoogte) {
@@ -136,7 +137,7 @@ Vector3 Anker::stap(WachtschipPhysics& s, double diepte, double dt) {
 			doel = krabt = 0.0;
 		}
 	}
-	lier += (ketting - was) / WIEL;
+	lier += (ketting - ketting_was) / WIEL;
 	const Vector2 d = plek - hier;
 	const double l = d.length();
 	if (!grond || b.trek <= 0.0 || l < 1e-3) return Vector3();
