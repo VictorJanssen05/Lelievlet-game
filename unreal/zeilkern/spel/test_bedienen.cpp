@@ -65,6 +65,7 @@ int test_bedienen(VletSpel& s) {
 	}
 	lees_instellingen("");
 	zet_voorkeur(ONTWIKKEL, 1.0);
+	zet_voorkeur(MELDINGEN, 1.0);
 	for (const double groot : {0.0, 2.0}) {      // lange meldingen staan naast het paneel, niet eroverheen
 		zet_voorkeur(TEKST_MAAT, groot);
 		Meters m;
@@ -81,6 +82,7 @@ int test_bedienen(VletSpel& s) {
 		kijk(vrij, "de meldingen staan naast de schuiven");
 	}
 	zet_voorkeur(TEKST_MAAT, 0.0);
+	zet_voorkeur(MELDINGEN, 0.0);
 	beeld({});
 	const auto zwaard = plek("Zwaard"), piek = plek("Piekeval"), scouts = plek("Aan boord"), uitzit = plek("Uitzitten: ");
 	beeld({zwaard.x, zwaard.y + 8.0, true, true});

@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "voorkeuren.h"
 #include "lees_los.h"
 #include "meterbeeld.h"
 #include "vlet_spel.h"
@@ -50,6 +51,7 @@ int test_onderweg(const std::string& spel) {
 	meld(langs > 0.0 && langs < 27.1, "vaart niet door een dichte deur (m in de kolk van 27)", langs, 27.1);
 	s.zet_windkracht(3.0);
 	// voor de sluis: eerst de stootwillen buiten, en die zeggen niets meer als ze hangen
+	zet_voorkeur(MELDINGEN, 1.0);
 	const auto pil = [&] {
 		for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) if (d.tekst.find("stootwillen buiten") != std::string::npos) return true;
 		return false;

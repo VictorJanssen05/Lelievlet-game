@@ -48,6 +48,7 @@ int test_instellen(VletSpel& s) {
 	zet_voorkeur(KIJK_SNELHEID, 9.0);
 	stap_voorkeur(HULP_KORT, 1);
 	stap_voorkeur(HULP_KORT, 1);
+	stap_voorkeur(HULP_KORT, 1);
 	kijk(std::fabs(wil(VOL_ALLES) - 0.3) < 1e-9 && wil(KIJK_SNELHEID) == 2.0 && voorkeur_tekst(HULP_KORT) == "Uit", "schuiven blijven binnen hun bereik, keuzes lopen rond");
 	const std::string regel = instel_regel();
 	lees_instellingen("");
@@ -65,6 +66,9 @@ int test_instellen(VletSpel& s) {
 	lees_instellingen("");
 
 	ToetsHulp h;
+	kijk(!h.volg(1.0, 0, false) && h.volg(0.1, 0, true), "standaard staan de toetsen niet in beeld, met H wel");
+	h = ToetsHulp();
+	zet_voorkeur(HULP_KORT, 1.0);
 	bool goed = h.volg(1.0, 0, false);
 	for (int i = 0; i < 40; i++) h.volg(1.0, 0, false);
 	goed = goed && !h.volg(0.1, 0, false) && h.volg(0.1, 0, true) && h.volg(0.1, 0, false) && !h.volg(0.1, 0, true) && !h.volg(0.1, 0, false) && h.volg(0.1, 1, false);
@@ -97,6 +101,10 @@ int test_instellen(VletSpel& s) {
 	klik("100%", -100.0);      // de tekst boven de laatste schuif: botsen
 	kijk(wil(VOL_EFFECT) < 0.4 && wil(VOL_ALLES) == 1.0, "klikken in een schuif");
 	klik("In beeld");
+	double onder = 0.0;
+	zet_voorkeur(MELDINGEN, 1.0);
+	for (const MeterDing& m : beeld({})) if (m.soort == MeterDing::VAK && m.punten[0] > 640.0f && m.punten[2] > 900.0f && m.punten[2] < 1300.0f) onder = std::fmax(onder, m.punten[1] + m.punten[3]);
+	kijk(onder > 900.0 && onder <= 1080.0, "alle regels van In beeld passen op het scherm");
 	klik("Knopen");
 	kijk(wil_aan(SNELHEID_IN), "kilometers in plaats van knopen");
 	klik("Terug");

@@ -207,7 +207,7 @@ void VletSpel::Binnen::stap_motorboten() {
 		Motorplek& m = motorboten[i];
 		if (m.weg) continue;
 		if (m.volgt) samen->zet_volgboot(i);
-		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot, STAP) : nullptr;      // in de film vaart iedereen
+		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot) : nullptr;      // in de film vaart iedereen
 		const bool bemand = i == aan_stuur || m.volgt || mee;
 		Variant bij = Variant::lijst({});
 		if (!m.volgt && (bemand || !m.boot->vast)) {      // ook als hij uitdrijft terwijl jij op het dek loopt

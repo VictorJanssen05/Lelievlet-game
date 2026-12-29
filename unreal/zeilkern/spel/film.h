@@ -24,7 +24,6 @@ public:
 		std::string sleutel;               // welke motorboot: thor, avontuur, rib of baldur
 		boten::MotorInvoer in;
 		double koers = 0.0, hendel = 0.0;  // rad en 0..1: die houdt hij, als hij geen boeien heeft
-		double wiel = 0.0;
 		std::vector<Vector2> boeien;       // m verder weg en naar rechts, gezien vanaf de eerste vlet
 		bool rond = false;                 // na de laatste boei weer naar de eerste
 		size_t nu = 0;
@@ -34,7 +33,7 @@ public:
 	/// Een rekenstap van de zeilers. held: waar de eerste vlet is, en zijn vaart.
 	void stap(double dt, const Vector2& held, const Vector2& vaart, EnvState& env, const LakeData& plas);
 	/// Wat de schipper van deze motorboot doet; niets als hij niet meedoet.
-	const boten::MotorInvoer* stuur(const std::string& sleutel, const boten::Motorboot& boot, double dt);
+	const boten::MotorInvoer* stuur(const std::string& sleutel, const boten::Motorboot& boot);
 	/// Een plek gezien vanaf de eerste vlet, aan het begin.
 	static Vector2 plek(double verder, double rechts);
 

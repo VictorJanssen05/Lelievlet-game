@@ -11,10 +11,17 @@ using namespace kleur;
 namespace {
 constexpr double KOLOM = 614.0, X = 36.0, B = KOLOM - 72.0;      // de kolom links, net als bij de lessen
 constexpr double PX = KOLOM + 36.0;                              // waar het rechterdeel begint
-constexpr double RIJ = 112.0, BALK = 300.0;
+constexpr double BALK = 300.0;
 const char* const NAAM[InstelScherm::BLADEN] = {"", "Toetsen", "Sturen en kijken", "Geluid", "In beeld", "Voor begeleiders"};
 const char* const PLAATJE[InstelScherm::BLADEN] = {"", "schoot", "camera", "hoorn", "kompas", "zeiler"};
 constexpr double BOVEN = 128.0;
+
+/// Hoe hoog een regel is: met veel regels lager, zodat ook de onderste op het scherm past.
+double rij_hoog(int groep) {
+	int n = 0;
+	for (int i = 0; i < VOORKEUREN; i++) n += voorkeur(static_cast<Voorkeur>(i)).groep == groep && voorkeur_te_zien(static_cast<Voorkeur>(i));
+	return std::fmin(112.0, (1080.0 - BOVEN - 12.0) / std::max(1, n));
+}
 }
 
 void InstelScherm::open(Wat blad) {
@@ -125,6 +132,7 @@ void InstelScherm::teken_toetsen() {
 }
 
 void InstelScherm::teken_voorkeuren(int groep_nr) {
+	const double RIJ = rij_hoog(groep_nr), krap = (112.0 - RIJ) * 0.5;
 	double y = BOVEN;
 	for (int i = 0; i < VOORKEUREN; i++) {
 		const Voorkeur v = static_cast<Voorkeur>(i);
@@ -132,8 +140,8 @@ void InstelScherm::teken_voorkeuren(int groep_nr) {
 		if (s.groep != groep_nr || !voorkeur_te_zien(v)) continue;
 		doek.vak(PX, y, rechts - PX, RIJ - 12.0, KNOP);
 		const bool uitleg = s.uitleg[0] != 0;
-		doek.tekst(PX + 24, y + (uitleg ? 16 : 32), s.naam, WIT, 30);
-		if (uitleg) doek.blok(PX + 24, y + 56, rechts - PX - 560.0, s.uitleg, DIM, 22);
+		doek.tekst(PX + 24, y + (uitleg ? 16 : 32) - krap, s.naam, WIT, 30);
+		if (uitleg) doek.blok(PX + 24, y + 56 - krap * 1.4, rechts - PX - 560.0, s.uitleg, DIM, 22);
 		if (s.vorm == VoorkeurSoort::SCHUIF) {
 			const double bx = rechts - 100.0 - BALK, my = y + (RIJ - 12.0) * 0.5, vol = (wil(v) - s.min) / (s.max - s.min) * BALK;
 			for (const bool plus : {false, true}) {
@@ -146,8 +154,8 @@ void InstelScherm::teken_voorkeuren(int groep_nr) {
 			if (vol >= 18.0) doek.vak(bx, my + 4, vol, 18, GROEN, 9);
 			doek.tekst(bx + BALK * 0.5, my - 34, voorkeur_tekst(v), WIT, 28, 0);
 		} else {
-			knoppen.vlak(doek, KIES + i, rechts - 316, y + 14, 300, RIJ - 40.0);
-			doek.tekst(rechts - 166, y + 32, voorkeur_tekst(v), s.vorm == VoorkeurSoort::AANUIT && wil(v) > 0.5 ? GROEN : WIT, 30, 0);
+			knoppen.vlak(doek, KIES + i, rechts - 316, y + 14 - krap * 0.6, 300, RIJ - 40.0 + krap * 1.2);
+			doek.tekst(rechts - 166, y + 32 - krap, voorkeur_tekst(v), s.vorm == VoorkeurSoort::AANUIT && wil(v) > 0.5 ? GROEN : WIT, 30, 0);
 		}
 		y += RIJ;
 	}
@@ -156,6 +164,7 @@ void InstelScherm::teken_voorkeuren(int groep_nr) {
 
 void InstelScherm::sleep(const SchermInvoer& in) {
 	if (wat == TOETSEN) return;
+	const double RIJ = rij_hoog(wat - KIJKEN);
 	double y = BOVEN;
 	for (int i = 0; i < VOORKEUREN; i++) {
 		const VoorkeurSoort& s = voorkeur(static_cast<Voorkeur>(i));
