@@ -100,6 +100,7 @@ int test_minikaart(VletSpel& s);
 int test_vrij(VletSpel& s);
 int test_zwanen(const std::string& spel);
 int test_sluisgast(const std::string& spel);
+int test_sluisram(const std::string& spel);
 int test_sluiskijkers(const std::string& spel);
 int test_sluislijnen(const std::string& spel);
 int test_overboord(const std::string& spel);
@@ -149,13 +150,9 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "effect") return test_effect(s, std::string(argv[2]) + "/schroefwater.ppm");
 	if (argc > 3 && std::string(argv[3]) == "vrij") return test_vrij(s);
 	if (argc > 3 && std::string(argv[3]) == "zwanen") return test_zwanen(spel);
-	if (argc > 3 && std::string(argv[3]) == "avontuursluis") return test_avontuursluis(spel);
-	if (argc > 3 && std::string(argv[3]) == "sluisgast") return test_sluisgast(spel);
-	if (argc > 3 && std::string(argv[3]) == "sluiskijkers") return test_sluiskijkers(spel);
-	if (argc > 3 && std::string(argv[3]) == "sluislijnen") return test_sluislijnen(spel);
-	if (argc > 3 && std::string(argv[3]) == "overboord") return test_overboord(spel);
-	if (argc > 3 && std::string(argv[3]) == "wrikken") return test_wrikken(spel);
-	if (argc > 3 && std::string(argv[3]) == "roeien") return test_roeien(spel);
+	const struct { const char* naam; int (*test)(const std::string&); } los[] = {{"avontuursluis", test_avontuursluis}, {"sluisgast", test_sluisgast}, {"sluisram", test_sluisram}, {"sluiskijkers", test_sluiskijkers},
+		{"sluislijnen", test_sluislijnen}, {"overboord", test_overboord}, {"wrikken", test_wrikken}, {"roeien", test_roeien}};
+	for (const auto& l : los) if (argc > 3 && std::string(argv[3]) == l.naam) return l.test(spel);
 	if (argc > 3 && std::string(argv[3]) == "hozen") return test_hozen(spel) + test_zwaardhand(spel) + test_stootwillen(spel); else if (argc > 3 && std::string(argv[3]) == "gewicht") return test_gewicht(spel, argc > 4 ? std::atoi(argv[4]) : 0);
 	if (argc > 3 && std::string(argv[3]) == "tips") return test_tips(s) + test_ribgevoel(s) + test_minikaart(s);
 	if (argc > 3 && std::string(argv[3]) == "instellen") return test_instellen(s) + test_bedienen(s);
