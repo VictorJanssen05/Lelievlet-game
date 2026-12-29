@@ -196,7 +196,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Server: wie mag erin, sluizen, standen doorgeven | `net/server.cpp` | `hallo`, `verzoek`, `rond` |
 | Server: botenkar teruggeven, zien of het stuur vrij is, iemand die terugkomt | `net/server_spullen.cpp` | `neem_kar`, `stuur_vrij`, `ruim_oude` |
 | Server: wie welke motorboot vaart, het stuur overnemen en teruggeven | `net/server_boten.cpp` | `neem_motor`, `laat_motor`, `van_boord` |
-| Server: wegsturen, andere naam, wind, spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `zet_wind`, `sluit` |
+| Server: de zeilboten van de club zijn van iedereen, ruilen, vastmaken door een ander | `net/server_vloot.cpp` | `neem_boot`, `laat_boot`, `boot_vrij`, `landvast` |
+| Samen zeilen: in de lege boot van een ander stappen, die van een ander vast- en losmaken | `spel/samen_boten.cpp` | `leeg`, `krijg`, `neem_boot`, `wissel_ander`, `volg_landvasten`, `kies_wind` |
+| Server: wegsturen, andere naam, de wind (van iedereen: `waai`), spel sluiten | `net/server_beheer.cpp` | `stuur_weg`, `hernoem`, `waai`, `zet_wind`, `sluit` |
 | Eigen vlet en zeiler naar de anderen: wat er meegaat, klein ingepakt | `net/pas.h`, `net/pas.cpp` | `pak_pas`, `lees_pas` |
 | Server: eigen vletten doorgeven, bootnamen nakijken, melden en afkeuren | `net/server_pas.cpp` | `neem_pas`, `kijk_naam`, `meld_bootnaam`, `keur_bootnaam_af` |
 | Speler: verbinden, klok gelijk zetten, berichten verwerken | `net/klant.cpp` | `verder`, `klok`, `bericht` |

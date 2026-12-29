@@ -88,7 +88,8 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	net::LoperStaat mijn_loper() const;
 	void teken_overstap(double dt);        // na maak_lopers: wie er in of uit een boot stapt
 	std::string op_plank() const;          // wie er op een sluisdeur in de buurt staat, of leeg
-	int vloot_nr(const net::Speler& s) const;      // waarin hij vaart: bij een wedstrijd is dat altijd een vlet, net als bij hemzelf
+	int vloot_nr(const net::BootStaat& s) const;      // waarin hij vaart: bij een wedstrijd is dat altijd een vlet, net als bij hemzelf
+	int vloot_nr(const net::Speler& s) const { net::BootStaat q; q.nr = s.boot; return vloot_nr(q); }
 	void maak_boten(std::vector<AndereBoot>& uit, double dt);
 	void hinder(Botser& bij) const;
 	bool plek_vrij(const Vector2& p) const; Vector2 naast(const Vector2& s, double koers, int over) const;
@@ -112,6 +113,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	bool van_ander(int slot) const;
 	bool reken_ik(int id) const;
 	bool stand_van(int slot, net::MotorStaat& uit) const;
+	bool ligt_op(int slot, net::MotorStaat& uit) const { const net::Vaartuig* v = vaartuig(slot); return v && v->bekend && (uit = v->staat, true); }      // zoals de server hem kent
 	void vraag_lijn(int id, int motor, bool achterkant);      // motor -1: los
 	void gooi_naar(int speler, int motor);
 	void volg_lijnen();
@@ -139,9 +141,15 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	// samen_pas.cpp
 	bool in_eigen() const;                 // je vaart nu in je eigen vlet
 	int eigen_plek() const;
-	void kies_boot(int nr);
+	void kies_boot(int nr, bool stapt = false);
 	void passen();
 	void eigen_terug();
+
+	// samen_boten.cpp
+	bool leeg(const Ander& a) const;
+	int boot_bij_lijn() const;
+	bool wissel_ander();                   // vanaf de kant de boot van een ander vastmaken of losgooien
+	void volg_landvasten();
 
 	// samen_ponton.cpp
 	void meld_oefening();
@@ -156,6 +164,9 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	void meld(const std::string& zin) { melding = zin; }
 private:
 	double begonnen = 0.0, beeld_nu = 0.0, wind_was = 0.0, kracht_was = 4.0;
+	int boot_server = -1;                  // die de server je gaf; -1: nog niets gehoord
+	double boot_vraag_tot = 0.0;           // tot dan kan het antwoord op je eigen vraag komen
+	struct { int id = 0; bool was = false; double tot = 0.0; } vast_vraag;      // van wie je de boot wilde vastmaken, en of hij vastlag
 	int boot_was = 0, wind_gezien = 0, motor_gezien = 0, sluis_gezien = 0, spelers_gezien = 0;
 	bool geplaatst = false, was_te_voet = false;
 	bool met_eigen = false, had_vlet = false;      // je koos voor je eigen vlet; je had er al een
@@ -171,7 +182,7 @@ private:
 	int kar_vraag = 0, kar_gezien = -1;
 	void welkom();
 	void neem_wind();
-	void neem_boot();                      // samen_pas.cpp
+	void neem_boot();                      // samen_boten.cpp
 	net::Pas mijn_pas() const;
 	net::Staat mijn() const;
 	void laat_motor();
@@ -189,5 +200,6 @@ private:
 net::MotorStaat motor_staat(const boten::Motorboot& m);
 /// Het anker van een Avontuur zoals een ander hem uitrekent; bij andere boten gebeurt er niets.
 void neem_anker(boten::Wachtschip* w, const net::AnkerStaat& a);
+BootStand boot_stand(const net::MotorStaat& s);
 
 }  // namespace vletspel

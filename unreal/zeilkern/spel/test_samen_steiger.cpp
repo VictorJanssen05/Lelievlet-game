@@ -20,6 +20,24 @@ bool naar(VletSpel& s, const Punt& doel, double ruim) {
 	}
 	return false;
 }
+/// De wind is van iedereen, ook van wie het spel niet opende.
+void wind() {
+	Invoer meer, om;
+	meer.windkracht = om.wind_draai = 1;
+	std::string las;
+	const auto lees = [&] { las += a.meters().bericht; return false; };
+	a.verder(0.0, meer);
+	loop(0.5);
+	b.verder(0.0, om);
+	tot(0.5, lees);
+	const net::Wind w = huis.spellen[0]->wind();
+	kijk(w.bft == 4.0 && w.van == 270.0 && a.meters().windkracht == 4.0 && b.meters().windkracht == 4.0 && a.meters().wind_uit == b.meters().wind_uit, "iedereen kan de wind harder zetten en draaien, en iedereen heeft dezelfde");
+	kijk(las == "Windkracht 4 uit het westen", "dat staat er ook bij: " + las);
+	for (int i = 0; i < 4; i++) a.verder(0.0, meer), loop(0.3);
+	kijk(b.meters().windkracht == 6.0, "harder dan 6 waait het niet");
+	huis.spellen[0]->zet_wind({3.0, 225.0});
+	loop(0.5);
+}
 }
 
 int main(int argc, char** argv) {
@@ -51,6 +69,7 @@ int main(int argc, char** argv) {
 	loop(10.0);
 	kijk(ver(a.anderen()[0].boot.plek, b.boot().plek) < 0.5, "Anna ziet de boot van Bram op zijn plek");
 
+	wind();
 	// Anna stapt over naar een boot die niemand heeft
 	int doel = 0;
 	while (doel == a.boot_nr() || doel == b.boot_nr()) doel++;

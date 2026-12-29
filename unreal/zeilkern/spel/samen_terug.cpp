@@ -47,7 +47,7 @@ void VletSpel::Binnen::Samen::weer_binnen() {
 	if (klant.welkom.gebied != gebied || klant.welkom.race) return weg("Er is nu een ander spel bezig. Doe opnieuw mee.");
 	stand = AAN;
 	wind_gezien = motor_gezien = spelers_gezien = race_gezien = 0;
-	motor_vraag = lijn_vraag = -1;
+	motor_vraag = lijn_vraag = boot_server = -1;
 	gevraagd.clear();
 	stil_gemeld.clear();
 	kar_vraag = 0;
