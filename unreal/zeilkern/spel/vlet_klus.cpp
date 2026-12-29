@@ -50,6 +50,7 @@ void VletSpel::Binnen::Klus::begin(const std::string& vlet_huid) {
 		w.plek = op_terrein(h.a, h.d, KADE + h.hoog) * Stand3{Basis(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0)), Vector3()};
 		beeld.hout[i] = houding(w.plek);
 	}
+	radio_begin();
 	beeld.verfhoek = houding(hoek);
 	for (int i = 0; i < SPULLEN; i++) beeld.spul[i] = houding(hoek * Stand3{draai_y(spul_soort(i) == SCHUURPAPIER ? 0.12 * (i - 1.5) : 0.0), LIGT[i]});
 }
@@ -112,7 +113,7 @@ void VletSpel::Binnen::Klus::stop() {
 void VletSpel::Binnen::Klus::neem_invoer(Invoer& i) {
 	in = {};
 	if (!bezig()) return;
-	in = {i.gebruiken, i.in_uit, i.klus_draai, i.klus_hulp, i.klus_werk, i.klus_kies, i.klus_volgende};
+	in = {i.gebruiken, i.in_uit, i.klus_draai, i.klus_hulp, i.klus_werk, i.klus_kies, i.klus_volgende, i.klus_radio};
 	kijk_y -= i.kijk_x;
 	kijk_p = clampf(kijk_p - i.kijk_y, -1.35, 1.2);
 	if (hulp.t > 0.0) {      // de leiding is bezig: even wachten
@@ -138,6 +139,7 @@ void VletSpel::Binnen::Klus::bewaar() {
 
 void VletSpel::Binnen::Klus::verder(double dt) {
 	if (!beeld.er) return;
+	radio_verder(dt);
 	for (Hout& h : hout) if (h.schade->verder(dt) > 0 && h.schade->bewaar(h.staat)) b.eigen->veranderd();
 	b.meters.klus = nullptr;
 	if (bezig() && (!in_loods() || b.bezig() || in.stop)) stop();
@@ -148,6 +150,9 @@ void VletSpel::Binnen::Klus::verder(double dt) {
 		} else if (bij_hoek()) {
 			b.meters.tip.clear();
 			b.meters.knoppen = {{"Klussen: spullen pakken", GEBRUIKEN, "RB"}};
+		} else if (bij_radio()) {
+			b.meters.tip.clear();
+			b.meters.knoppen = {{beeld.radio.aan ? "Radio uit" : "Radio aan", GEBRUIKEN, "RB"}};
 		}
 		for (int i = 0; i < SPULLEN; i++) beeld.spul[i].zichtbaar = !heb[i];
 		return;

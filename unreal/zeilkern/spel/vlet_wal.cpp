@@ -138,7 +138,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	if (helling->bezig()) return helling->bedien(in);
 	if (Motorplek* const voor = in.gebruiken ? bij_lier() : nullptr) return samen->bij_lier(static_cast<int>(voor - motorboten.data()));
 	const bool bami = frituur->bedien(dt, in);
-	if (in.gebruiken && !bami && (voordek->anders() || klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
+	if (in.gebruiken && !bami && (voordek->anders() || klus->pak_op() || klus->raak_radio() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});

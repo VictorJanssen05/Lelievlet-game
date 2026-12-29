@@ -490,6 +490,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Klussen in de loods: beginnen, stoppen, rondkijken, waar de spullen liggen, geluid | `spel/vlet_klus.cpp` | `pak_op`, `stop`, `neem_invoer`, `LIGT`, `klank` |
 | Klussen: wat elk gereedschap doet, tips en opdrachten in beeld | `spel/klus_doen.cpp` | `werk`, `doe_plek`, `doe_deuk`, `doe_gaaf`, `zet_stand` |
 | Klussen: één plek zelf, daarna doet de leiding de rest van die soort (toets L, vierkantje) | `spel/klus_hulp.cpp`, `BootSchade::leiding` | `zelf_klaar`, `aanbod`, `roep_leiding`, `week_verder` |
+| Radio in de loods: nummers, aan en uit (M, N, of bij de radio zelf), hoe hard en wanneer dof | `spel/klus_radio.cpp`, `Source/VletRadio.cpp`; nummers maken: tools/geluid/radio.py; het model: `gereedschap/loods/spullen.py` | `RADIO_NUMMERS`, `radio_verder`, `raak_radio`, `SpeelRadio` |
 | Klussen: waaraan, je eigen vlet, de reservevlet of het houtwerk; omdraaien | `spel/klus_waar.cpp` | `kies_waar`, `stand_van`, `draai_om` |
 | Klussen: wat Unreal ervan tekent en laat horen | `spel/klus_beeld.h` | `KlusBeeld`, `KlusStand`, `KlusGeluid` |
 | Klussen: het scherm met vizier, spullen en stappen | `spel/klus_hud.cpp` | `klus_scherm` |
