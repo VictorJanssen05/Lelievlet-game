@@ -42,7 +42,7 @@ void VletSpel::Binnen::draag(double t, double dt) {
 	}
 }
 
-/// Van het stuur af: je staat erachter, in de kajuit, en het schip drijft uit.
+/// Van het stuur af: je staat erachter, in de kajuit, en het schip vaart door zoals de hendel staat.
 void VletSpel::Binnen::laat_stuur_los() {
 	Motorplek& m = motorboten[aan_stuur];
 	const boten::Motorboot::Stand s = m.boot->stand(1.0);

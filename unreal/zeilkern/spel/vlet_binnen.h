@@ -105,7 +105,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
 		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
 		Avontuurdek* hut = nullptr;                                   // hetzelfde dek, alleen bij de Avontuur (vlet_avontuur.cpp)
-		bool drijft = false; double dek_koers = 0.0;                  // drijft: je sprong eraf en hij vaart leeg uit; dek_koers: rad, toen de schipper voor het laatst meebewoog
+		bool drijft = false, door = false; double door_gas = 0.0, dek_koers = 0.0;      // je ging eraf en hij vaart leeg uit; of door, op de toeren waarop de motor stond; dek_koers: rad, toen de schipper voor het laatst meebewoog
 		mutable Meerlijnen meer;                                      // waar zijn landvasten hier heen gaan
 		Vorm vorm() const;
 		double tot(double x, double z) const;      // m tot het boord
@@ -205,7 +205,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void uit_motorboot_stappen();
 	void vaar_motorboot(const Invoer& in);
 	double wal_kant(const Motorplek& m) const;
-	void stap_motorboten();
+	void stap_motorboten(); void laat_draaien(Motorplek& m) const;
 	void roep_motorboot();
 	Motorplek* schip();
 	void draag(double t, double dt);

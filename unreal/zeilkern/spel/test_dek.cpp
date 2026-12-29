@@ -62,7 +62,12 @@ int test_dek(VletSpel& s) {
 	const bool buiten = loop(0.25, -0.68, 5.0) && loop(-0.75, -0.68, 6.0);
 	const Punt nu = s.motorboten()[THOR].boot.plek;
 	const double weg = std::hypot(nu.x - los.x, nu.z - los.z);
-	meld(buiten && s.meters().op_dek && v > 1.5 && weg > 2.0, "op het dek terwijl hij uitdrijft (m per s, m uitgedreven)", v, weg);
+	meld(buiten && s.meters().op_dek && v > 1.5 && weg > 2.0, "op het dek terwijl hij doorvaart (m per s, m gevaren)", v, weg);
+	for (int i = 0; i < 60 * 8; i++) s.verder(1.0 / 60.0, niets);
+	const Punt verder = s.motorboten()[THOR].boot.plek;
+	for (int i = 0; i < 60; i++) s.verder(1.0 / 60.0, niets);
+	const double na = std::hypot(s.motorboten()[THOR].boot.plek.x - verder.x, s.motorboten()[THOR].boot.plek.z - verder.z);
+	meld(na > 0.7 * v, "hij blijft varen zoals de hendel stond (m per s ervoor en erna)", v, na);
 	double glij = 0.0;
 	l = lok();
 	for (int i = 0; i < 120; i++) s.verder(1.0 / 60.0, niets);
