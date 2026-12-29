@@ -3,6 +3,7 @@
 Kleur, ruwheid en metaal blijven die van het model: die koos Victor. motorverf() kiest er per vak een stof bij die echt aanvoelt:
 gladde lak met een blanke laag, doffe verf, kunststof, rubber, antislip, metaal of hout. Een vak zonder regel in _stof houdt zijn eigen stof.
 Er zijn maar twee materialen, M_deel_lak en M_deel_mat; elk vak krijgt daarvan een variant met eigen getallen. Dat scheelt veel shaders.
+De Thor heeft voor zijn verf en touw eigen stoffen: thorverf.py.
 """
 import json
 import os
@@ -14,6 +15,7 @@ from .bootverf import F1, F3, RUIS, bootverf, golfjes, plek
 from .inlezen import KLAAR, slots
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 from .stella import SCHIP, sleper
+from .thorverf import thorstof
 
 REEKS = "M_deel1_"      # hoger maken als de code van de twee materialen verandert: een deelbouw houdt wat er al is (plas/deel.py)
 GETALLEN = {"lak": {"Ruw": 0.3, "Golf": 1.0, "Streep": 0.0, "Grens": 9.0},
@@ -22,7 +24,7 @@ GETALLEN = {"lak": {"Ruw": 0.3, "Golf": 1.0, "Streep": 0.0, "Grens": 9.0},
 HOUT = {(0.254, 0.089, 0.026): "binnenhout", (0.509, 0.287, 0.105): "eik", (0.233, 0.119, 0.047): "loopplank"}
 FEL = 0.75      # lichter dan dit kaatst verf in het echt ook niet; Victor vond het beeld te fel
 ONDERWATER = (0.0012, 0.0015, 0.0021)
-TWEEKLEUR = {"baldur_": ((0.479, 0.0040, 0.0027), 0.5581), "thor_": ((0.107, 0.0033, 0.0065), None)}      # lak met een plaatje: kleur, en v op het model waar het zwart begint
+TWEEKLEUR = {"baldur_": ((0.479, 0.0040, 0.0027), 0.5581)}      # lak met een plaatje: kleur, en v op het model waar het zwart begint
 ZWART_ALU, ALU = 0.2, 1.25      # donkerder dan dit is het geverfd; blank aluminium kaatst als metaal minder terug dan als verf, dus lichter
 
 # waarde van de ruis en zijn helling in een keer
@@ -136,7 +138,7 @@ def _keus(vak, stof, bestand):
     if vak.startswith("lak_"):
         for begin, (rgb, grens) in TWEEKLEUR.items():
             if bestand.startswith(begin):
-                return "lak", rgb, {"Grens": grens or 9.0}
+                return "lak", rgb, {"Grens": grens}
         return None
     if "baseColorTexture" in q or stof.get("alphaMode", "OPAQUE") != "OPAQUE" or stof.get("emissiveFactor") or vak.startswith(("lijn_", "naam", "stella")):
         return None      # namen, glas, lampjes en touw
@@ -179,6 +181,8 @@ def motorverf(m, bestand):
     for i, vak in enumerate(slots(m)):
         if vak == "rib_doek":
             m.set_material(i, _doek_rib(bestand))
+        elif bestand.startswith("thor_") and thorstof(vak):
+            m.set_material(i, thorstof(vak))
         elif vak in stoffen:
             keus = _keus(vak, stoffen[vak], bestand)
             if not keus:
