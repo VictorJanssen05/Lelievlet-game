@@ -14,6 +14,7 @@
 #include "slepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
+#include "zeilbeeld.h"
 
 namespace vletspel {
 
@@ -78,6 +79,10 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
 	if (motormaten.has("aphrodite")) {
 		const Variant& a = motormaten["aphrodite"];
+		for (MotorBeeld& m : b->motor_beeld) if (m.sleutel == "aphrodite") {
+			m.zeilen = std::make_shared<Zeilbeeld>();
+			if (!m.zeilen->lees(json("aphrodite_zeilen.json"))) return "aphrodite_zeilen.json";
+		}
 		if (gebied == 0) b->vlaggen.erbij({Vlaggen::APHRODITE, 0, "nederland", punt(vec(a["vlag"][0])), punt(vec(a["vlag"][1])), a["vlag_lang"]});
 	}
 	if (gebied == 0) for (const Paalplek& p : PALEN) b->palen.erbij(p.x, p.z, p.r, p.top);

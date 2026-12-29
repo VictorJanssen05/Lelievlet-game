@@ -1415,7 +1415,161 @@
 								0.0,
 								0.0
 							],
-							"wat": "hang"
+							"wat": "roer2"
+						}
+					]
+				},
+				{
+					"deel": "giek",
+					"ouder": "romp",
+					"plek": [
+						1.1905,
+						1.7683,
+						-0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": 1.0,
+							"wat": "giek"
+						}
+					]
+				},
+				{
+					"deel": "groot_doek",
+					"ouder": "giek",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "groot_op"
+				},
+				{
+					"deel": "gaffel",
+					"ouder": "giek",
+					"plek": [
+						-0.0892,
+						0.144,
+						0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								-1.0
+							],
+							"maal": 1.0,
+							"wat": "gaffel"
+						}
+					],
+					"schuif": [
+						{
+							"langs": [
+								0.0,
+								5.2773,
+								0.0
+							],
+							"wat": "gaffel_op"
+						}
+					]
+				},
+				{
+					"deel": "spriet",
+					"ouder": "romp",
+					"plek": [
+						3.8672,
+						1.4115,
+						-0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								-1.0
+							],
+							"maal": 1.15,
+							"wat": "spriet_neer"
+						}
+					]
+				},
+				{
+					"deel": "spriet_doek",
+					"ouder": "spriet",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "kluiver_op"
+				},
+				{
+					"deel": "fok_doek",
+					"ouder": "romp",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "fok_op"
+				},
+				{
+					"deel": "stagen",
+					"ouder": "romp",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "spriet_op"
+				},
+				{
+					"deel": "zwaard_bb",
+					"ouder": "romp",
+					"plek": [
+						1.7004,
+						0.8421,
+						-1.4658
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.226514,
+								-0.974008
+							],
+							"maal": -0.92,
+							"wat": "zwaard_bb"
+						}
+					]
+				},
+				{
+					"deel": "zwaard_sb",
+					"ouder": "romp",
+					"plek": [
+						1.7004,
+						0.8421,
+						1.4658
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								-0.226514,
+								-0.974008
+							],
+							"maal": -0.92,
+							"wat": "zwaard_sb"
 						}
 					]
 				}

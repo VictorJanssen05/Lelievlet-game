@@ -1,4 +1,4 @@
-// Zeeschouw Aphrodite op de motor: 8,20 m, 6 ton, een diesel van 24 pk met een vaste schroef voor het roer, en een helmstok.
+// Zeeschouw Aphrodite: 8,20 m, 6 ton, een diesel van 24 pk met een vaste schroef voor het roer, en een helmstok.
 // Alle maten van de romp, het roer, de schroef en wat er wind vangt komen uit haar 3D-model (gereedschap/aphrodite/varen.py, "aphrodite" in motorboten.json).
 // Dezelfde natuurkunde als sleepboot Thor (bron/thor_physics.h, daar staat de uitleg per kracht); haar golven staan in zeeschouw_golf.cpp.
 #pragma once
@@ -7,6 +7,7 @@
 
 #include "motorboot.h"
 #include "zijvlak.h"
+#include "zeiltuig.h"
 
 namespace boten {
 
@@ -37,6 +38,13 @@ public:
 	static double koppel(double rpm);
 	double metacenter() const { return gm; }
 	double stuwkracht() const { return stuw; }
+	Zeeschouw* zeeschouw() override { return this; }
+	Zeiltuig tuig;
+	bool zeilen_op = false;                                           // de bemanning hijst alles na elkaar, of haalt het neer; zonder iemand aan boord gaat het omlaag
+	bool trimt = true;                                                // zij zet ook de schoten en het zwaard; nee in een proefvaart
+	double hijst() const { return hijs; }                             // 0 = boegspriet omhoog en alles opgedoekt .. 1 = drie zeilen vol
+	void neem_tuig(double stand, double giek);                        // zo stond het bij wie haar net nog voer (samen zeilen)
+	double schijnbaar() const { return wind_hoek; }                    // rad, op 4 m hoogte: 0 = recht van voren, + = hij waait naar stuurboord
 
 protected:
 	void geef_stoot(const Lichaam& l) override;
@@ -73,6 +81,8 @@ private:
 	bool draait_motor = false, raakt = false;
 	int64_t klappen = 0;
 	Zij golven;
+	double wind_hoek = 0.0, hijs = 0.0;
+	Vector3 zeil_k, zeil_m;                                            // N in de wereld, N m in de assen van de boot
 	std::array<double, VAKKEN * 2> nat_was{};
 	double nat_t = -1.0;
 
@@ -83,6 +93,8 @@ private:
 	void motor();
 	double op_roer() const;
 	Zij langs_de_romp() const;
+	void zeil(const Vector2& wind);
+	void bemanning(bool aan_boord);
 	void deinen(EnvState& env, const Variant& trek, double y_romp, double y_achter, double y_wind);
 };
 

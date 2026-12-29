@@ -102,6 +102,14 @@ struct RompVak {
 	double x0 = 0.0, y0 = 0.0, w = 1.0, h = 1.0, breedte = 1.0;
 };
 
+/// Een zeil van de Aphrodite in de assen van de boot. Een driehoek (met de klok mee geteld voor Unreal: andersom) kijkt naar de kant waar de normaal heen wijst.
+struct ZeilDoek {
+	std::vector<Punt> punten, normalen;
+	const std::vector<float>* uv = nullptr;
+	const std::vector<int32_t>* driehoeken = nullptr;
+	bool zichtbaar = false;
+};
+
 /// Een motorboot die je zelf kunt varen. De delen staan in de assen van de boot; het model heet zoals het bestand in Bron.
 struct MotorBeeld {
 	struct Deel {
@@ -120,6 +128,8 @@ struct MotorBeeld {
 	bool vol = false; int ik = -1;           // er zit iemand in, ook zonder stuurman; en wie in mensen jij bent
 	std::shared_ptr<Bemanning> mensen;      // leeg zolang er nog niemand mee voer
 	std::shared_ptr<class Riemen> riemen;    // alleen bij een motorboot die je kunt roeien (riemen.h)
+	std::shared_ptr<class Zeilbeeld> zeilen;      // alleen bij de Aphrodite (zeilbeeld.h), en haar drie zeilen
+	std::vector<ZeilDoek> doeken;
 	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };
 

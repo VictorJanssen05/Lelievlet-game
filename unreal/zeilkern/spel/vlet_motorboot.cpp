@@ -217,6 +217,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	else if (in.vastmaken) meters.bericht = slepen->wissel(aan_stuur, false);
 	if (in.scouts) mee->wissel();
 	if (in.roeien) wissel_riemen(motorboten[aan_stuur]);
+	if (in.hijs_groot) wissel_zeilen(motorboten[aan_stuur]);
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
 	b.rechtgezet = false;
 }

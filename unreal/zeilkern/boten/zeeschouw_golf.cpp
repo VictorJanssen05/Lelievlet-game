@@ -46,7 +46,7 @@ void Zeeschouw::deinen(EnvState& env, const Variant& trek, double y_romp, double
 	nat_t = t;
 	const double m_h = kg * 1.8, i_y = kg * std::pow(0.25 * lang, 2.0) * 1.8, i_x = kg * std::pow(0.40 * bwl, 2.0) * 1.2;
 	const double c_h = 2.0 * DEMPING * std::sqrt(RHO * G * awp * m_h) / awp;
-	double fz = 0.0, m_st = 0.0, m_ro = 0.0, hoog[VAKKEN];
+	double fz = zeil_k.y, m_st = zeil_m.z, m_ro = -zeil_m.x + tuig.zwaard_kracht.z * (kg_y - tuig.zwaard_y()), hoog[VAKKEN];
 	golven = {};
 	for (size_t i = 0; i < VAKKEN; i++) {
 		const Vak& k = vakken[i];

@@ -16,7 +16,7 @@ inline std::string lees_los(const std::string& spel, const std::string& naam) {
 		t << g.rdbuf();
 		return t.str();
 	}
-	const bool bron = naam == "vlet.json" || naam == "scene.json" || naam.rfind("route.", 0) == 0 || naam == "schouw.json" || naam.rfind("aan_boord", 0) == 0 || naam == "loopkaart.bin" || naam == "groeikaart.bin" || naam == "graskaart.bin" || naam == "grasstrook.bin" || naam == "motorboot_beeld.json" || naam == "motorboten.json" || naam.rfind("te_voet", 0) == 0 || naam.rfind("gebaren", 0) == 0, les = naam.rfind("wsa", 0) == 0 || naam == "oorzaken.json" || naam == "ponton.json", baan = naam.rfind("t1_", 0) == 0 || naam.rfind("t2_", 0) == 0;
+	const bool bron = naam == "vlet.json" || naam == "scene.json" || naam.rfind("route.", 0) == 0 || naam == "schouw.json" || naam.rfind("aan_boord", 0) == 0 || naam == "loopkaart.bin" || naam == "groeikaart.bin" || naam == "graskaart.bin" || naam == "grasstrook.bin" || naam == "motorboot_beeld.json" || naam == "motorboten.json" || naam == "aphrodite_zeilen.json" || naam.rfind("te_voet", 0) == 0 || naam.rfind("gebaren", 0) == 0, les = naam.rfind("wsa", 0) == 0 || naam == "oorzaken.json" || naam == "ponton.json", baan = naam.rfind("t1_", 0) == 0 || naam.rfind("t2_", 0) == 0;
 	const bool meting = naam == "route_meting.json";
 	std::ifstream f(spel + (meting ? "/unreal/zeilkern/route/" : bron ? "/unreal/LelievletUnreal/Bron/" : les ? "/data/leerlijn/" : baan ? "/data/courses/" : "/data/") + naam, std::ios::binary);
 	std::ostringstream t;

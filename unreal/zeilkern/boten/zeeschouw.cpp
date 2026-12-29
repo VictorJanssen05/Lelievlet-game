@@ -8,6 +8,7 @@ namespace boten {
 namespace {
 constexpr double RHO = 1000.0, LUCHT = 1.225, NU = 1.14e-6, G = 9.81, DT = Motorboot::STAP;
 constexpr double VORM_K = 0.22, RUW = 0.0008;                      // meer wrijving dan een vlakke plaat, en aangroei
+constexpr double WIND_HOOG = 4.0, WIND_MACHT = 0.14;               // de wind neemt toe met de hoogte, zoals bij de vlet
 constexpr double VOL = 1.2;                                        // golfweerstand keer zo veel als bij de Thor: ze is voller (lengte / inhoud^(1/3) = 3,8 tegen 4,2)
 constexpr double X_VR = 0.4;                                       // zie ThorPhysics
 constexpr double RECHT = 0.5, RECHT_ONDER = 0.9;                   // de scheg richt de schroefstraal; de rest van het blad steekt eronder uit en staat bijna vrij
@@ -49,6 +50,7 @@ Zeeschouw::Zeeschouw(const Variant& m) {
 	gm = (kb + wl) / vol - zwaar;
 	kg_y = zwaar;
 	zijvlak.lees(m["zijvlak"]);
+	if (m.has("zeilen")) tuig.lees(m["zeilen"], zwaar);
 	maak_vakken(dx);
 	omtrek = SchipBotsing::omtrek(lang, getal(m["breed"]), 1.6, 0.5, getal(m["midden"]));
 	std::vector<Vector2> p;
@@ -75,7 +77,10 @@ void Zeeschouw::zet_neer(double x, double z, double k) {
 	in_water = 1.0;
 	golven = {};
 	nat_t = -1.0;
-	draait_motor = false;
+	draait_motor = zeilen_op = false;
+	hijs = 0.0;
+	tuig.strijk();
+	zeil_k = zeil_m = Vector3();
 }
 
 void Zeeschouw::houd_vast(const Vector3& p, double k) {
@@ -98,7 +103,9 @@ void Zeeschouw::waarden(Stand& s) const {
 	s.w[W_HENDEL] = hendel;
 	s.w[W_TOEREN] = rpm;
 	s.w[W_KOERS] = -yaw;
-	s.w[W_HANG] = roer * roer;      // de schipper loopt met het eind van de helmstok mee, in een boogje
+	s.w[W_HANG] = tuig.zeil(Zeiltuig::GROOT).bol;
+	s.w[W_TRIM] = hijs;
+	s.w[W_DEUR] = tuig.zeil(Zeiltuig::GROOT).hoek;
 }
 
 double Zeeschouw::koppel(double n) { return tabel(KOPPEL, n); }
@@ -149,6 +156,37 @@ Zeeschouw::Zij Zeeschouw::langs_de_romp() const {
 	return {k.x - weerstand(u) * signf(u), k.y, k.n};
 }
 
+/// Hijsen en strijken gaat in een vaste volgorde: boegspriet omlaag, grootzeil, fok, kluiver.
+void Zeeschouw::bemanning(bool aan_boord) {
+	if (!aan_boord) zeilen_op = false;
+	hijs = move_toward(hijs, zeilen_op ? 1.0 : 0.0, DT / Zeiltuig::HIJS_S);
+	for (int i = 0; i < Zeiltuig::ZEILEN; i++) tuig.wens.hijs[static_cast<size_t>(i)] = Zeiltuig::deel(i, hijs);
+	if (!trimt) return;
+	tuig.trim(wind_hoek);
+	tuig.wens.zwaard = Zeiltuig::zwaard_neer(hijs, tuig.zeil(Zeiltuig::GROOT).hoek) ? 1.0 : 0.0;
+}
+
+void Zeeschouw::neem_tuig(double stand, double giek) {
+	hijs = clampf(stand, 0.0, 1.0);
+	zeilen_op = hijs > 0.5;
+	tuig.zet(hijs, giek);
+}
+
+/// Wat de zeilen en het zwaard doen. wind: m/s in de wereld, op 4 m hoogte.
+void Zeeschouw::zeil(const Vector2& wind) {
+	const Basis b = houding(), terug = b.transposed();
+	const Vector3 vaart(u, 0.0, v), draai(-rol_v, -r, stamp_v), om(0.0, kg_y, 0.0);
+	const auto op = [&](const Vector3& p) {
+		const double hier = std::pow(maxf(0.3, (b * p).y) / WIND_HOOG, WIND_MACHT);
+		return terug * Vector3(wind.x * hier, 0.0, wind.y * hier) - vaart - draai.cross(p - om);
+	};
+	const Vector3 w = op(Vector3(0.0, 4.0, 0.0));
+	wind_hoek = std::atan2(static_cast<double>(w.z), -static_cast<double>(w.x));
+	tuig.stap(op, [&](double x) { return Vector2(u, v + r * x); }, rol, DT);
+	zeil_k = b * tuig.kracht;
+	zeil_m = tuig.moment;
+}
+
 void Zeeschouw::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {
 	if (bemand) {
 		const double was = hendel;
@@ -161,6 +199,7 @@ void Zeeschouw::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDat
 		draait_motor = false;
 		roer = move_toward(roer, 0.0, ROER_SNEL * DT);
 	}
+	bemanning(bemand);
 	pos.y = 0.0;
 	motor();
 	const Vector3 f3 = voor(), s3 = zij();
@@ -171,6 +210,8 @@ void Zeeschouw::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDat
 
 	const Vector2 w = env.wind_vec_at(pos.x, pos.z, env.sim_time) * env.wind_speed * env.gust_at(pos.x, pos.z, env.sim_time);
 	const double wx = w.x * f3.x + w.y * f3.z - u, wy = w.x * s3.x + w.y * s3.z - v, wv = std::hypot(wx, wy);
+	zeil(w);
+	const Vector3 zw = tuig.zwaard_kracht;
 	const double y_wind = 0.5 * LUCHT * wind_zij * 0.9 * wv * wy;
 	const double x_wind = wind_x - 0.18 * (absf(std::atan2(wy, -wx)) - GD_PI * 0.5) * lang;      // van voren grijpt hij voorlijk aan (Blendermann)
 
@@ -184,9 +225,9 @@ void Zeeschouw::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDat
 		const double kx = k.dot(f3), ky = k.dot(s3);
 		lijn.x += kx, lijn.y += ky, lijn.n += p.x * ky - p.z * kx;
 	}
-	const double fx = lijn.x + (stuw > 0.0 ? 1.0 - ZOG : 1.0) * stuw + water.x + x_roer + 0.5 * LUCHT * wind_voor * 0.8 * wv * wx + getal(bots["x"]) + golven.x;
-	const double fy = lijn.y + water.y + y_roer + scheef + y_wind + getal(bots["y"]) + golven.y;
-	const double nz = lijn.n + water.n + y_roer * roer_x + scheef * schroef_x + y_wind * x_wind + getal(bots["n"]) + golven.n;
+	const double fx = zeil_k.dot(f3) + zw.x + lijn.x + (stuw > 0.0 ? 1.0 - ZOG : 1.0) * stuw + water.x + x_roer + 0.5 * LUCHT * wind_voor * 0.8 * wv * wx + getal(bots["x"]) + golven.x;
+	const double fy = zeil_k.dot(s3) + zw.z + lijn.y + water.y + y_roer + scheef + y_wind + getal(bots["y"]) + golven.y;
+	const double nz = -(houding() * zeil_m).y + zw.z * tuig.zwaard_x() + lijn.n + water.n + y_roer * roer_x + scheef * schroef_x + y_wind * x_wind + getal(bots["n"]) + golven.n;
 	const double mx = kg * 1.06, du = (fx + (kg + X_VR * dwars_m) * v * r) / mx, dv = (fy - mx * u * r) / (kg + dwars_m);
 	u += du * DT;
 	v += dv * DT;

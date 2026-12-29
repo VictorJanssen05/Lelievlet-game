@@ -3,6 +3,8 @@
 #include "meevaren.h"
 #include "langszij.h"
 #include "slepen.h"
+#include "zeilbeeld.h"
+#include "../boten/zeeschouw.h"
 
 #include <iterator>
 
@@ -10,7 +12,8 @@ namespace vletspel {
 
 namespace {
 const char* const WAARDE_NAAM[] = {"roer", "trim", "schroef", "hendel", "toeren", "koers", "hang", "deur",      // boten::Waarde
-	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur", "blok_op", "blok_in", "mast", "want_weg", "riem_weg", "riem_hoek", "riem_bb", "riem_sb", "anker", "anker_weg", "lier"};      // Beeldwaarde in vlet_binnen.h
+	"dak", "dak_op", "raam", "zak", "zak_in", "deur_sb", "plank_weg", "vertrokken", "olie", "ampere", "temperatuur", "blok_op", "blok_in", "mast", "want_weg", "riem_weg", "riem_hoek", "riem_bb", "riem_sb", "anker", "anker_weg", "lier",
+	"roer2", "giek", "gaffel", "gaffel_op", "spriet_neer", "spriet_op", "groot_op", "fok_op", "kluiver_op", "zwaard_bb", "zwaard_sb"};      // Beeldwaarde in vlet_binnen.h
 int waarde(const std::string& naam) {
 	int i = 0;
 	for (const char* w : WAARDE_NAAM) {
@@ -110,6 +113,11 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 		if (m.hut) hut_waarden(m, s.w[boten::W_HUT], w);
 		volg_riemen(i, dt, {s.basis, s.plek}, w);
 		MotorBeeld& uit = motor_beeld[i];
+		if (uit.zeilen) {
+			static_assert(BEELDWAARDEN - B_ROER2 == Zeilbeeld::WAARDEN);
+			const auto tuig = uit.zeilen->volg(dt, w);
+			std::copy(tuig.begin(), tuig.end(), w + B_ROER2);
+		}
 		if (m.hut) anker_beeld(m, {s.basis, s.plek}, t, w, uit.ketting);
 		uit.boot = houding({s.basis, s.plek});
 		uit.touwen.clear();
@@ -128,6 +136,13 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 			st[k] = d.ouder >= 0 ? st[d.ouder] * q : q;
 			uit.delen[k].stand = houding(st[k]);
 			uit.delen[k].stand.zichtbaar = d.weg < 0 || w[d.weg] < 0.999;
+		}
+		if (uit.zeilen) {
+			const auto waar = [&](const std::string& naam) {
+				for (size_t k = 0; k < m.delen.size(); k++) if (m.delen[k].naam == naam) return st[k];
+				return Stand3{Basis(), Vector3()};
+			};
+			uit.zeilen->maak(uit.doeken, waar, [&](const Vector3& a, const Vector3& b, double r) { maak_lijn(uit.touwen, a, b, r); });
 		}
 		uit.vol = uit.bemand || mee->iemand(static_cast<int>(i));
 		uit.ik = mee->motor == static_cast<int>(i) ? mee->zitje + 1 : aan_stuur == static_cast<int>(i) ? 0 : -1;
@@ -162,6 +177,9 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.kan_roeien = riemen;
 	meters.roeit = riemen && riemen->roeien;
 	meters.motor_vast = b.vast;
+	const boten::Zeeschouw* zeilt = motorboten[aan_stuur].boot->zeeschouw();
+	meters.kan_zeilen = zeilt;
+	meters.zeilt = zeilt && zeilt->zeilen_op;
 	meters.vliegt_s = b.vliegt_s();
 	meters.planeert = motor_tips.planeert();
 	meters.motor_klem = motor_tips.klem();

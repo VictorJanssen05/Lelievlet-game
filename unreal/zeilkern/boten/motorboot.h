@@ -35,6 +35,7 @@ enum Waarde { W_ROER, W_TRIM, W_SCHROEF, W_HENDEL, W_TOEREN, W_KOERS, W_HANG, W_
 
 class Wachtschip;
 class Roeiboot;
+class Zeeschouw;
 
 class Motorboot {
 public:
@@ -76,6 +77,7 @@ public:
 	virtual const Wachtschip* wachtschip() const { return nullptr; }
 	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
 	virtual Roeiboot* roeiboot() { return nullptr; }                // alleen bij een boot met riemen; niet als een ander hem vaart
+	virtual Zeeschouw* zeeschouw() { return nullptr; }              // alleen bij de Aphrodite; niet als een ander haar vaart
 	virtual double draait() const = 0;              // rad/s, + = naar stuurboord
 	virtual Massa massa() const = 0;
 	/// Hoe hij in deze rekenstap bewoog, voor boten::bots. Zijn muren zet de aanroeper erbij.

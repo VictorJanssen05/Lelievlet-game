@@ -150,7 +150,7 @@ struct FMotorboot
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
-	UPROPERTY() TArray<FLoper> Mensen;                               // wie hem vaart
+	UPROPERTY() TArray<FLoper> Mensen; UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Doeken;      // wie hem vaart; de zeilen van de Aphrodite, elk met twee kanten
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw; UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Ketting;      // landvasten en de ankerketting, alleen bij de Avontuur (VletAvontuur.cpp)
 	UPROPERTY() TObjectPtr<UPointLightComponent> Lamp;              // zacht licht in de stuurhut als jij daar staat, ook alleen bij de Avontuur
 	TArray<FTransform> TouwWas, KettingWas;

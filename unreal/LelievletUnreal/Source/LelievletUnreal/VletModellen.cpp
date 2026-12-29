@@ -8,37 +8,34 @@
 #include "ProceduralMeshComponent.h"
 #include "VletHulp.h"
 
-namespace
+/// Welke kant het plaatje op loopt in elk punt van een doek; zonder dit staan naden en kreukels (de normaalkaart) scheef.
+TArray<FProcMeshTangent> vletunreal::Draadrichting(const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const std::vector<float>& U, const std::vector<int32_t>& D)
 {
-	/// Welke kant het plaatje op loopt in elk punt van een doek; zonder dit staan naden en kreukels (de normaalkaart) scheef.
-	TArray<FProcMeshTangent> Draadrichting(const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const std::vector<float>& U, const std::vector<int32_t>& D)
+	TArray<FVector> Langs, Dwars;
+	Langs.SetNumZeroed(Punten.Num());
+	Dwars.SetNumZeroed(Punten.Num());
+	for (size_t T = 0; T + 2 < D.size(); T += 3)
 	{
-		TArray<FVector> Langs, Dwars;
-		Langs.SetNumZeroed(Punten.Num());
-		Dwars.SetNumZeroed(Punten.Num());
-		for (size_t T = 0; T + 2 < D.size(); T += 3)
+		const int32 A = D[T], B = D[T + 1], C = D[T + 2];
+		const double U1 = U[B * 2] - U[A * 2], V1 = U[B * 2 + 1] - U[A * 2 + 1], U2 = U[C * 2] - U[A * 2], V2 = U[C * 2 + 1] - U[A * 2 + 1];
+		const double Vlak = U1 * V2 - U2 * V1;
+		if (FMath::Abs(Vlak) < 1e-9) continue;
+		const FVector E1 = Punten[B] - Punten[A], E2 = Punten[C] - Punten[A];
+		const FVector Du = (E1 * V2 - E2 * V1) / Vlak, Dv = (E2 * U1 - E1 * U2) / Vlak;
+		for (const int32 K : { A, B, C })
 		{
-			const int32 A = D[T], B = D[T + 1], C = D[T + 2];
-			const double U1 = U[B * 2] - U[A * 2], V1 = U[B * 2 + 1] - U[A * 2 + 1], U2 = U[C * 2] - U[A * 2], V2 = U[C * 2 + 1] - U[A * 2 + 1];
-			const double Vlak = U1 * V2 - U2 * V1;
-			if (FMath::Abs(Vlak) < 1e-9) continue;
-			const FVector E1 = Punten[B] - Punten[A], E2 = Punten[C] - Punten[A];
-			const FVector Du = (E1 * V2 - E2 * V1) / Vlak, Dv = (E2 * U1 - E1 * U2) / Vlak;
-			for (const int32 K : { A, B, C })
-			{
-				Langs[K] += Du;
-				Dwars[K] += Dv;
-			}
+			Langs[K] += Du;
+			Dwars[K] += Dv;
 		}
-		TArray<FProcMeshTangent> Uit;
-		Uit.Reserve(Punten.Num());
-		for (int32 I = 0; I < Punten.Num(); I++)
-		{
-			const FVector X = (Langs[I] - Normalen[I] * FVector::DotProduct(Langs[I], Normalen[I])).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
-			Uit.Emplace(X, FVector::DotProduct(FVector::CrossProduct(Normalen[I], X), Dwars[I]) < 0.0);
-		}
-		return Uit;
 	}
+	TArray<FProcMeshTangent> Uit;
+	Uit.Reserve(Punten.Num());
+	for (int32 I = 0; I < Punten.Num(); I++)
+	{
+		const FVector X = (Langs[I] - Normalen[I] * FVector::DotProduct(Langs[I], Normalen[I])).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+		Uit.Emplace(X, FVector::DotProduct(FVector::CrossProduct(Normalen[I], X), Dwars[I]) < 0.0);
+	}
+	return Uit;
 }
 
 UStaticMesh* AVletPawn::LaadModel(const FString& Naam)

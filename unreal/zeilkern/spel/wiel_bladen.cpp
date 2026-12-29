@@ -128,6 +128,7 @@ WielBlad rib(const Meters& m) {
 WielBlad motorboot(const Meters& m) {
 	const bool avontuur = m.motor_soort == "avontuur";
 	WielBlad b{m.motorboot, {knop("neutraal", "Gas in het midden", [](Invoer& in, PadUit&) { in.motortrim = -1.0; })}};
+	if (m.kan_zeilen) b.knoppen.push_back(knop(m.zeilt ? "groot_neer" : "groot_op", m.zeilt ? "Zeilen strijken" : "Zeilen hijsen", tik(&Invoer::hijs_groot), m.zeilt ? "staan" : "opgedoekt", m.zeilt));
 	if (m.kan_roeien) b.knoppen.push_back(knop(m.roeit ? "roeien_stop" : "roeien", m.roeit ? "Stoppen met roeien" : "Roeien", tik(&Invoer::roeien), m.roeit ? "motor in het water" : "motor omhoog", m.roeit));
 	langszij(m, b);
 	slepen(m, b);

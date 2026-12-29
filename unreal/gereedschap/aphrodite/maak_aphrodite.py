@@ -1,8 +1,9 @@
 """Zet de zeeschouw Aphrodite klaar voor Unreal, uit het model dat Victor deelde (aphrodite.glb in deze map).
 
-    python3 unreal/gereedschap/aphrodite/maak_aphrodite.py      (opnieuw na export.gd, want die schrijft die drie json-bestanden opnieuw; daarna rompatlas.py)
+    python3 unreal/gereedschap/aphrodite/maak_aphrodite.py      (opnieuw na export.gd, want die schrijft die drie json-bestanden opnieuw; daarna rompatlas.py en zijvlak.py)
 
-Maakt Bron/aphrodite_romp.glb, _roer.glb en _schroef.glb: zoals zij op de motor vaart, met opgedoekte zeilen, de zwaarden op en de boegspriet omhoog. Ook
+Maakt Bron/aphrodite_romp.glb, _roer.glb en _schroef.glb: zoals zij op de motor vaart, met opgedoekte zeilen, de zwaarden op en de boegspriet omhoog.
+Wat beweegt als ze zeil zet is een los deel (tuigdelen.py). Ook
 Bron/aphrodite_rompbreedte.png (waar geen water hoort), en haar deel van motorboten.json (varen.py), motorboot_beeld.json en scene.json (in_bron.py).
 Hoe de delen draaien komt uit aphrodite.js, dat Victor bij het model leverde.
 Assen van het model: +Z vooruit, +Y omhoog, +X bakboord. Assen van het spel: +X vooruit, +Y omhoog, +Z stuurboord. Hoogte 0 wordt het water.
@@ -19,7 +20,9 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "grond"))
 import glb  # noqa: E402
 import in_bron  # noqa: E402
+import tuigdelen  # noqa: E402
 import varen  # noqa: E402
+import zeilplan  # noqa: E402
 
 BRON = os.path.join(HIER, "..", "..", "LelievletUnreal", "Bron")
 NAAM = "aphrodite"
@@ -31,11 +34,9 @@ CEL = 0.04            # m: vakje van het plaatje met de breedte van de romp
 WEG = {"water_masker", "grootzeil", "fok", "kluiver"}      # het water houdt rompen.cpp uit de boot; de zeilen liggen opgedoekt
 DOEK = {"vlag_rood", "wit", "vlag_blauw"}                    # van de twee vlaggen: vlaggen.cpp laat de grote wapperen, het geusje gaat binnen de haven weg
 OPEN = {"klimnet", "kajuit", "kuip", "dek", "interieur", "verschansing", "mast_hout", "grootzeil_beslagen", "patrijspoorten"}      # dunne vlakken: ook een achterkant
-LIJNEN = (            # van punt lp_a naar lp_b, straal in m, stof; de lijnen naar de nok van de boegspriet zijn los als die omhoog staat
+LIJNEN = (            # van punt lp_a naar lp_b, straal in m, stof; het lopend want tekent het spel (tuigdelen.LOPEND)
     ("steven", "hommer", 0.007, "staal"), ("want1_sb", "hom_sb", 0.007, "staal"), ("want1_bb", "hom_bb", 0.007, "staal"), ("want2_sb", "hom_sb", 0.007, "staal"),
-    ("want2_bb", "hom_bb", 0.007, "staal"), ("bak_sb", "hom_sb", 0.005, "staal"), ("bak_bb", "hom_bb", 0.005, "staal"), ("gieknok", "top", 0.006, "touw"),
-    ("piek", "val", 0.007, "touw"), ("klauw", "klauwval", 0.007, "touw"), ("schoot_giek", "schoot_dek", 0.009, "touw"),
-    ("zwaard_sb", "zwaard_sb_val", 0.007, "touw"), ("zwaard_bb", "zwaard_bb_val", 0.007, "touw"))
+    ("want2_bb", "hom_bb", 0.007, "staal"), ("bak_sb", "hom_sb", 0.005, "staal"), ("bak_bb", "hom_bb", 0.005, "staal"))
 
 ACHTER = (0.815, 0.85, -3.57)      # de kikker achterop aan bakboord (m in het model)
 
@@ -67,7 +68,8 @@ def quaternion(q):
 class Model:
     """Het model van Victor, met de delen in de stand van een afgemeerde boot."""
 
-    def __init__(self, pad):
+    def __init__(self, pad, sprietneer=False):
+        self.sprietneer = sprietneer
         with open(pad, "rb") as f:
             b = f.read()
         n = struct.unpack("<I", b[12:16])[0]
@@ -83,7 +85,7 @@ class Model:
     def _zet(self, i, r, t):
         k = self.knopen[i]
         plek, stand, extra = np.array(k.get("translation", (0.0, 0.0, 0.0))), quaternion(k.get("rotation", (0.0, 0.0, 0.0, 1.0))), k.get("extras", {})
-        if k["name"] == "boegspriet":
+        if k["name"] == "boegspriet" and not self.sprietneer:
             stand = stand @ draai("x", extra["op_rad"])
         elif k["name"] == "gaffel":      # gezakt tot op de giek
             plek = plek + (0.0, extra["dicht_y"], 0.0)
@@ -187,8 +189,9 @@ def main():
     schroef = np.concatenate([p[bladen(p)] for _, p, _, _, _ in m.delen("scheg")])
     schroef_plek = np.array([schroef[:, 0].mean(), *HART])
     schroef_d = 2.0 * float(np.hypot(*(schroef - schroef_plek)[:, 1:].T).max())
-    stof, wind = {"romp": {}, "roer": {}, "schroef": {}}, []
-    draait = {"roer": roer_plek, "schroef": schroef_plek, "romp": nul}
+    plek = tuigdelen.plekken(m, om, nul)
+    draait = {**plek, "roer": roer_plek, "schroef": schroef_plek, "romp": nul}
+    stof, wind = {deel: {} for deel in ("romp", "roer", "schroef", *plek)}, []
 
     def erbij(deel, naam, p, n, uv, f):
         stof[deel].setdefault(naam, []).append((p - draait[deel], n, uv, f))
@@ -199,7 +202,7 @@ def main():
             if k["name"] in ("vlag", "geusje") and naam in DOEK:
                 continue
             wind.append(p[f] - nul)
-            deel = "roer" if k["name"] in ("roerblad", "helmstok") else "romp"
+            deel = "roer" if k["name"] in ("roerblad", "helmstok") else tuigdelen.DEEL.get(k["name"], "romp")
             if k["name"] == "scheg":
                 b = bladen(p)[f].all(1)
                 erbij("schroef", naam, p, n, uv, f[b])
@@ -209,6 +212,12 @@ def main():
                 erbij(deel, naam, p, -n, uv, f[:, ::-1])
     for a, b, r, naam in LIJNEN:
         erbij("romp", "lijn_aphrodite_" + naam, *buis(m.punt(a), m.punt(b), r))
+    neer = Model(os.path.join(HIER, "aphrodite.glb"), True)
+    for a, b, r in tuigdelen.STAGEN:
+        erbij("stagen", "lijn_aphrodite_staal", *buis(neer.punt(a), neer.punt(b), r))
+
+    def doek_van(naam):
+        return np.concatenate([p[f] for _, p, _, _, f in m.delen(naam)]).astype(float) - nul
     kleuren = {}
     for q in m.j["materials"]:
         k = q["pbrMetallicRoughness"]
@@ -232,19 +241,24 @@ def main():
     maat = {"massa": MASSA, "dieper_dan_getekend": diep, "diepgang": -alles[:, 1].min(), "lengte": 8.2, "breed": 3.0, "midden": midden, "lwl": float(np.ptp(op[:, 0])) + varen.OM,
             "bwl": s[:, 2].max(), "nat": sum(varen.natte_romp(los[k]) for k in los), "scheg_x": kont - cg, "boeg_x": float(op[-2][0]), "zwaartepunt": varen.ZWAARTEPUNT, "om": varen.OM, "spanten": s,
             "roer": varen.roer(los["roerblad"], schroef_plek[1] - diep, schroef_d), "schroef": {"d": schroef_d, "x": schroef_plek[0] - cg, "y": schroef_plek[1] - diep},
-            "wind": varen.wind(np.concatenate(wind), [(m.punt(a) - nul, m.punt(b) - nul, r) for a, b, r, _ in LIJNEN]),
+            "wind": varen.wind(np.concatenate(wind), [(m.punt(a) - nul, m.punt(b) - nul, r) for a, b, r, *_ in LIJNEN + tuigdelen.LOPEND[:4]]),
             "romp": breedte(los["romp"]), "vlag": vlag, "vlag_lang": float(np.ptp(doek[:, 0])),
             "sleep": {"beting": [ACHTER[2] - cg - 1.85, 0.70, 0.0], "hek_x": -5.0 - cg, "ea": 1.0e5, "slip": 3000.0, "hoogstens": 4}}
+    maat["zeilen"] = {"grootzeil": zeilplan.zeil(doek_van("grootzeil"), om(m.waar["mast"][1][None])[0][0] - cg), "fok": zeilplan.zeil(doek_van("fok")), "kluiver": zeilplan.zeil(doek_van("kluiver")),
+                      "zwaard": zeilplan.zwaard(doek_van("zwaard_sb_blad"), om(m.waar["zwaard_sb"][1][None])[0] - nul, om((m.waar["zwaard_sb"][0] @ (1.0, 0.0, 0.0))[None])[0],
+                                                m.knopen[m.nr["zwaard_sb"]]["extras"]["zak_rad"])}
     in_bron.maten(rond(maat))
     recht = {"ouder": "romp", "draai": []}
     delen = [{"deel": "romp", "ouder": "", "plek": [0, 0, 0], "draai": []},
              {**recht, "deel": "schroef", "plek": rond(schroef_plek - nul), "draai": [{"as": [1.0, 0.0, 0.0], "maal": 1.0, "wat": "schroef"}]},
              {**recht, "deel": "roer", "plek": rond(roer_plek - nul), "draai": [{"as": rond(roer_as, 6), "maal": 1.0, "wat": "roer"}]},
              {**recht, "deel": "man", "plek": rond([STUURPLEK[0] - cg, *STUURPLEK[1:]]), "draai": [{"as": [0.0, 1.0, 0.0], "maal": MEE, "wat": "roer"}],
-              "schuif": [{"langs": [0.0, 0.0, MEE_OPZIJ], "wat": "roer"}, {"langs": [MEE_BOOG, 0.0, 0.0], "wat": "hang"}]}]
-    plek = in_bron.beeld({"sleutel": NAAM, "naam": "Aphrodite", "delen": delen, "oog": rond([STUURPLEK[0] - cg + 0.08, STUURPLEK[1] + 1.62, STUURPLEK[2]]), "kijk": 14.0,
+              "schuif": [{"langs": [0.0, 0.0, MEE_OPZIJ], "wat": "roer"}, {"langs": [MEE_BOOG, 0.0, 0.0], "wat": "roer2"}]}] + tuigdelen.delen(m, om, plek, nul, rond)
+    tuigdelen.zeilen(m, om, plek, nul, rond)
+    tuigdelen.plaatjes(m)
+    ligt = in_bron.beeld({"sleutel": NAAM, "naam": "Aphrodite", "delen": delen, "oog": rond([STUURPLEK[0] - cg + 0.08, STUURPLEK[1] + 1.62, STUURPLEK[2]]), "kijk": 14.0,
                           "vorm": rond([midden - 2.6, midden + 2.6, 1.5])}, PLEK, KOERS, cg)
-    print("ligplaats", np.round(plek, 2), "zwaartepunt %.3f m voor het midden van het model" % cg)
+    print("ligplaats", np.round(ligt, 2), "zwaartepunt %.3f m voor het midden van het model" % cg)
     in_bron.scene(["%s_%s" % (NAAM, deel) for deel in stof])
     print(json.dumps({k: v for k, v in rond(maat).items() if k != "spanten"}))
 
