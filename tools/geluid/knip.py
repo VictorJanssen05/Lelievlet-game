@@ -122,3 +122,5 @@ roepen("haan",627335,[(2.1,3.9),(32.0,33.9),(46.8,48.7)],-15,"highpass=f=300",.0
 roepen("kerkklok",390120,[(4,50)],-17,"asetrate=44100*.925,aresample=44100,highpass=f=150,lowpass=f=1900",3.0,uit=9.0)
 # --- de N302 bij Harderhaven ---
 lus("weg",632746,56,146,4,-26,"highpass=f=50,lowpass=f=5000")
+lus("frituur",455653,8,30,1.0,-22,"highpass=f=120")
+roepen("bami_klets",559768,[(6.68,7.0),(22.88,23.25),(42.1,42.5)],-14,"highpass=f=80",.02,uit=.12)

@@ -89,6 +89,7 @@ void Server::verder(double nu) {
 		vaartuigen.assign(BOTEN, {});
 		sluizen.clear();
 		kar = {};
+		worpen.clear();
 	}
 	const double t = tijd(nu);
 	if (inst.race) {
@@ -137,6 +138,7 @@ void Server::bericht(int van, const Bytes& b, double nu) {
 	if (b[0] == STAAT) return staat(k, id, b, nu);
 	if (b[0] == PAS) return neem_pas(k, id, b);
 	if (Tros t; b[0] == TROS && lees_tros(b, t)) return geef_tros(*zoek(id), t);
+	if (Worp g; b[0] == GOOI && lees_worp(b, g)) return gooi(id, g, nu);
 	Wens w;
 	if (b[0] == WENS && lees_wens(b, w)) verzoek(*zoek(id), w, nu);
 }
@@ -229,6 +231,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	allen(pak_spelers(spelers));
 	in_gebruik(s.boot);
 	alle_passen(van);
+	oude_worpen(van, nu);
 	if (!fout.empty()) zeg(s.id, fout + " Je heet nu " + s.naam + ".");
 	if (inst.race) leider.erbij(s, tijd(nu));
 }

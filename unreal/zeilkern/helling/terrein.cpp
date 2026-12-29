@@ -1,6 +1,8 @@
 // Muren, vloer en deuropening rond de helling en de botenloods, met dezelfde maten als MaasgroepSite.
 #include "terrein.h"
 
+#include "balkon.h"
+
 #include <algorithm>
 
 namespace helling {
@@ -69,6 +71,7 @@ int Terrein::muur(double x, double z) const {
 	const Plek p = naar_terrein(x, z);
 	if (p.a < 0.0 || p.a > 30.0 || p.d < -30.0 || p.d > 1.0) return -1;
 	for (const Lijn& l : los) if (tot_lijn(p, l) < LIJF + l.r) return 1;
+	if (Balkon::open(p) || (boven && Balkon::open_boven(p))) return 0;
 	// de kaart heeft vakjes van 25 cm: ook wie net naast de open deur in zo'n vakje valt, mag erdoor
 	return deur_open && tot_lijn(p, DEUR) < LIJF + DEUR.r + 0.2 ? (geblokt(p, LIJF) ? 1 : 0) : -1;
 }

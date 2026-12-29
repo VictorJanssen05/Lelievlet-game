@@ -1,4 +1,5 @@
 // De praters (praters.h) in het spel: waar jij bent, hoe je vaart, wat er nog meer vaart, en ze neerzetten om te tekenen. Ieder ziet bij samen zeilen zijn eigen praters.
+#include "frituur.h"
 #include "helling.h"
 #include "klus.h"
 #include "loods.h"
@@ -23,6 +24,7 @@ void VletSpel::Binnen::zet_praters(double dt, std::vector<AndereLoper>& uit) {
 	q.te_voet = te_voet;
 	q.zwemt = te_voet && loper.zwemt;
 	if (te_voet) q.hoog = loper.y;
+	q.worpen = frituur->geworpen;
 	q.telt = !bezig() && !helling->bezig() && !klus->bezig();
 	const int mijn = te_voet ? -1 : aan_stuur >= 0 ? MOTOR + aan_stuur : VLET;
 	if (!te_voet && aan_stuur >= 0) {

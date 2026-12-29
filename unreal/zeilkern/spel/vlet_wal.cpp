@@ -1,4 +1,5 @@
 // Uitstappen, aan wal lopen en weer instappen (scripts/player/walker.gd). Het lopen zelf staat in wal/loper.cpp.
+#include "frituur.h"
 #include "helling.h"
 #include "klus.h"
 #include "ligplaatsen.h"
@@ -136,7 +137,8 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	if (mee->zit()) return;
 	if (helling->bezig()) return helling->bedien(in);
 	if (Motorplek* const voor = in.gebruiken ? bij_lier() : nullptr) return samen->bij_lier(static_cast<int>(voor - motorboten.data()));
-	if (in.gebruiken && (voordek->anders() || klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
+	const bool bami = frituur->bedien(dt, in);
+	if (in.gebruiken && !bami && (voordek->anders() || klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
 	const Vector3 f = vlet.get_boat_basis() * Vector3(half_lang - half_breed, 0.0, 0.0);
 	rompen.push_back({vlet.pos.x - f.x, vlet.pos.z - f.z, vlet.pos.x + f.x, vlet.pos.z + f.z, half_breed});
@@ -152,7 +154,13 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	const auto water = [&](double x, double z) { return plas.water_y(env, x, z, env.sim_time); };
 	Motorplek* const m = schip();
 	const LoopInvoer stil{0.0, 0.0, in.lopen.kijk};      // eerst helemaal van boord
-	loper.stap(minf(dt, 0.05), overboord.bezig() && overboord.gaat_uit() ? stil : in.lopen, kaart, water, rompen, m ? m->dek.get() : nullptr);
+	const Dek* dek = m ? m->dek.get() : nullptr;
+	const bool balkon = frituur->er && !(m && m->dek->aan_boord) && frituur->balkon.bij(loper.x, loper.z);
+	if (balkon) dek = &frituur->balkon;
+	helling->t.boven = balkon && frituur->boven();
+	if (helling->t.boven) rompen.clear();      // die liggen beneden
+	loper.stap(minf(dt, 0.05), overboord.bezig() && overboord.gaat_uit() ? stil : balkon ? frituur->balkon.langs(in.lopen, loper.x, loper.y, loper.z) : in.lopen, kaart, water, rompen, dek);
+	helling->t.boven = false;
 	if (m) m->dek->onthoud(loper.x, loper.y, loper.z, loper.zwemt);
 	lijf.volg(dt, loper.stand());
 	voordek->stap(dt, in.lopen.kijk, in.vastmaken);
@@ -183,7 +191,7 @@ double VletSpel::vrij_zicht(const Punt& a, const Punt& b_) const {
 	const double dx = b_.x - a.x, dz = b_.z - a.z, ver = std::hypot(dx, dz);
 	if (ver < 0.01) return 1.0;
 	for (double d = STUK; d < ver + RUIM; d += STUK)
-		if (b->kaart.muur(a.x + dx / ver * d, a.z + dz / ver * d)) return clampf((d - RUIM) / ver, 0.0, 1.0);
+		if (b->frituur->muur(a.x + dx / ver * d, a.y + (b_.y - a.y) * minf(d / ver, 1.0), a.z + dz / ver * d)) return clampf((d - RUIM) / ver, 0.0, 1.0);
 	return 1.0;
 }
 double VletSpel::grondhoogte(double x, double z) const {

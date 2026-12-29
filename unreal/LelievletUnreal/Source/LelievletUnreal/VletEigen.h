@@ -6,6 +6,7 @@
 #include <string>
 #include "beeld.h"
 
+#include "VletFrituur.h"
 #include "VletEigen.generated.h"
 
 class UMaterialInstanceDynamic;

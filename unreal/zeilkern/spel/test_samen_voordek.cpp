@@ -19,6 +19,7 @@
 #undef private
 #include "test_samen_velen.h"
 
+#include "ole.h"
 #include "voordek.h"
 
 using namespace velen;
@@ -95,6 +96,10 @@ void langs(const Vector2& open, bool voor) {
 	std::string hoort;
 	const bool vast = w.tot(1.5, [&] { if (hoort.empty()) hoort = s(BRAM).meters().bericht; return overal(nr, true); });
 	w.kijk(vast && vaart > 1.0, eind + ": bij " + getal(vaart) + " m/s gooit ze hem om de paal, bij alle drie vast; Anna leest \"" + zei + "\", Bram \"" + hoort + "\"");
+	if (voor) {      // Ole maakt plaats voor Anna, bij iedereen
+		const bool weg = w.tot(20.0, [] { for (int i = 0; i < DRIE; i++) if (!b(i).ole->achter || b(i).ole->plek.x > -7.0) return false; return true; });
+		w.kijk(weg, eind + ": Ole is bij alle drie naar achteren, bij Casper op " + velen::getal(b(CASPER).ole->plek.x) + " m");
+	}
 	double meest = 0.0, zien = 0.0;
 	w.tot(25.0, [&] {
 		meest = std::fmax(meest, lijn(BRAM, nr).spanning);
@@ -146,6 +151,7 @@ void leeg() {
 	const bool vast = w.tot(2.0, [] { return overal(0, true); });
 	w.kijk(los && vast, "leeg: Casper doet de koplijn los en weer vast, en iedereen ziet dat (" + eerst + ", " + dan + ")");
 	w.loop(4.0);
+	w.kijk(b(ANNA).ole->achter == b(CASPER).ole->achter && b(BRAM).ole->achter == b(CASPER).ole->achter, "leeg: Ole staat bij iedereen op hetzelfde eind");
 	w.kijk(b(CASPER).samen->mijn_motor < 0 && overal(0, true), "leeg: daarna is het schip weer van niemand");
 }
 }  // namespace

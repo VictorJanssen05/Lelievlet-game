@@ -1,6 +1,7 @@
 // Een spel op de server: wie er meedoet, de klok, de wind, wie welke motorboot heeft, en de wedstrijd. Kent geen beeld en rekent geen boten
 // uit; het kan dus in het spel zelf draaien (openzetten op de wifi) en los op de computer van het clubhuis (server/server_main.cpp).
 #pragma once
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -80,7 +81,7 @@ private:
 	struct Klant {
 		double sinds = 0.0, venster = 0.0, weg_t = 0.0;        // weg_t > 0: dan wordt hij opgehangen
 		int berichten = 0, passen = 0;                         // in dit venster
-		double roep_t = 0.0;                                   // vanaf dan mag hij weer roepen
+		double roep_t = 0.0, gooi_t = 0.0;                     // vanaf dan mag hij weer roepen, en weer gooien
 		bool binnen = false, heeft_staat = false;
 		Staat staat;
 		std::string ip, zelfde;                                // zelfde: uit zijn Hallo
@@ -92,6 +93,7 @@ private:
 	std::map<int, Eigen> passen;                               // nummer van de speler
 	std::vector<Vaartuig> vaartuigen;
 	Kar kar;
+	std::deque<Worp> worpen;                                   // oud is hier: de tijd van dit spel toen hij gooide
 	Wind wind_gewoon;
 	std::vector<Sluisstand> sluizen;                           // leeg zolang niemand op een knop drukte
 	WedloopLeider leider;
@@ -108,6 +110,8 @@ private:
 	void nieuwe_baas();
 	void waai(const Speler& s, const Wind& w);
 	void roep(int id, int nr, double nu);
+	void gooi(int id, Worp w, double nu);
+	void oude_worpen(int van, double nu);
 	void allen(const Bytes& b, bool vast = true);
 	void neem_pas(Klant& k, int id, const Bytes& b);
 	void kijk_naam(Eigen& e);

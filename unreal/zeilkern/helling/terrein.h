@@ -34,7 +34,7 @@ class Terrein {
 public:
 	double nul[2] = {}, langs[2] = {}, uit[2] = {};       // waar (0, 0) ligt op de kaart, en de richting van a en d
 	const vletspel::Loopkaart* kaart = nullptr;
-	bool deur_open = false;
+	bool deur_open = false, boven = false;                // boven: wie nu loopt, staat op het balkon (balkon.h)
 	std::vector<Lijn> los;                                // boten in de loods, en de kar als hij op het erf staat
 	std::vector<Lijn> wijk;                               // de boot die jij duwt: anderen lopen daar omheen, zelf zit je eraan vast
 

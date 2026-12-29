@@ -84,6 +84,8 @@ Sinds 2026-12-27 voor de Unreal-versie, dezelfde bron en licentie, nagekeken op 
 | `kerkklok_1` | [Distant Church Bells](https://freesound.org/people/XPLOman/sounds/390120/) | XPLOman |
 | `anker_uit` | [S29-28 Anchor drops over side of boat](https://freesound.org/people/craigsmith/sounds/675781/) | craigsmith |
 | `anker_op` | [anchor raising](https://freesound.org/people/mycompasstv/sounds/477129/) | mycompasstv |
+| `frituur` | [deep-fryer_sizzle](https://freesound.org/people/Audeption/sounds/455653/) | Audeption |
+| `bami_klets_1` tot 3 | [Jello Squish](https://freesound.org/people/Fugeni/sounds/559768/) | Fugeni |
 
 `stootwil` is een natte rubberen sandaal: een opname van stootwillen zelf was er niet. Vanaf `sluis_lek` is alles van 2026-12-28.
 

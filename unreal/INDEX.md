@@ -278,7 +278,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | Waar de landvasten van elke motorboot heen gaan: de kant waar de wal echt ligt, palen, waar ze aan boord vastzitten | `spel/meerlijnen.cpp`, `spel/meerlijnen.h`, `boten/trossen.cpp` | `ligging`, `OGEN`, `maak_meerlijnen`, `bij_huis`; test `spel/test_meerlijnen.cpp` |
-| Met een tros op het dek van de Avontuur: een lijn om een paal leggen terwijl hij vaart, welke paal en welke lijn, het touw in zijn handen | `spel/voordek.cpp`, `spel/voordek.h`; de krachten in `boten/trossen.cpp` | `vastmaken`, `zoek`, `kies_lijn`, `handen`, `leg_om`, `kracht`; test `spel/test_voordek.cpp`, met drie spelers `spel/test_samen_voordek.cpp` |
+| Met een tros op het dek van de Avontuur: een lijn om een paal leggen terwijl hij vaart, welke paal en welke lijn, het touw in zijn handen | `spel/voordek.cpp`, `spel/voordek.h`; de krachten in `boten/trossen.cpp` | `vastmaken`, `vind`, `kies_lijn`, `handen`, `leg_om`, `kracht`; test `spel/test_voordek.cpp`, met drie spelers `spel/test_samen_voordek.cpp` |
+| Ole, de voordekker van de computer als je alleen vaart: wanneer hij gooit, plaats maken, hoe hij eruitziet | `spel/ole.cpp`, `spel/ole.h` | `stap`, `knop`, `aan_het_werk`, `iemand_voor`, `loop`; test `spel/test_ole.cpp` |
 | Waar alle palen van de kaart staan | `gereedschap/palen.py` (`spel/palen.h`) | `palen`, `sluispalen` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
@@ -466,6 +467,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Beginnen op een plek uit het menu, in je zeilboot of een motorboot | `spel/startplek.cpp`, plekken in `spel/gebied.h`; menu: `Source/VletKeuzes.cpp`, `Source/VletGebied.cpp`; test `spel/test_startplek.cpp` | `begin_op`, `KiesBoot`, `MotorNu`, `KiesPlek`, `BeginPlek` |
 | Beginnen op de steiger, en van daar in een andere boot stappen | `spel/steiger_begin.cpp` | `leg_klaar`, `naar_steiger`, `stap_in`, `neem` |
 | Die boten tekenen, de camera bij het begin, en foto's ervan (`-steigerfoto`) | `Source/VletSteiger.cpp` | `TekenLigplaatsen`, `KijkSteiger`, `SteigerFotos` |
+| Over de buitentrap naar het balkon van het hoofdgebouw lopen: vloer, reling, bocht van de trap | `helling/balkon.cpp`, `helling/balkon.h` | `vloer`, `mag`, `loop`, `langs` |
+| Bamischijven: pakken bij de frituurpan, opladen, gooien, je arm, plons, tip, samen zeilen | `spel/frituur.cpp`, `spel/frituur.h`; de server in `net/server_spullen.cpp` | `bedien`, `beweeg`, `maak_wereld`, `tips`, `oude_worpen`; tests `spel/test_frituur.cpp`, met vier spelers `spel/test_samen_frituur.cpp` |
+| Hoe een bamischijf vliegt, waar hij op valt en hoe lang de vlek blijft | `spel/bamibaan.cpp`, `spel/bamibaan.h` | `snelheid`, `raak`, `ligt` |
+| Schijven en vlekken tekenen, en foto's ervan (`-bamifoto`) | `Source/VletFrituur.cpp`, `Source/VletFrituur.h` | `TekenBami`, `BamiFotos` |
+| De buitentrap, het balkon, de frituurpan en de bamischijf maken; hoe hoog alles daar is (opnieuw draaien als de haven of een boot verandert) | `gereedschap/balkon/maak_balkon.py`, `gereedschap/balkon/bami.py`, `gereedschap/balkon/hoogtes.py` | |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |
 | Helling en loods: om muren en boten heen lopen | `helling/weg.cpp` | `rooster`, `pad` |
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |

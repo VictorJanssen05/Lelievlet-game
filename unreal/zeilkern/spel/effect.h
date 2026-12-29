@@ -22,4 +22,7 @@ struct EffectBeeld {
 	double streep_dekking = 0.0;
 };
 
+/// De bamischijven van het balkon (frituur.h), op de kaart: in handen en in de lucht, en de vlekken die ze achterlaten.
+struct FrituurBeeld { std::vector<Houding> schijven, vlekken; };
+
 }  // namespace vletspel
