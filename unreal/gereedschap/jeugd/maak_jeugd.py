@@ -25,7 +25,7 @@ DEK = 3.4                                  # m2 dek, schotten en vloer die niet 
 RAND = 15.0                                # kg, de buis en het stootrubber rondom
 MOTOR, TANK, MAN = 20.0, 8.0, 75.0         # kg: een 5 pk tweetakt, tank met riemen, en de stuurman
 MAN_PLEK = (-0.95, 0.0, 0.0)               # m in het model, waar de stuurman zit
-PLAATS = (26.3, 2.75, 1.99676661990394)    # m langs en uit de kade (assen van motorboot_beeld.json), en koers: naast de Baldur
+PLAATS = (29.0, 2.6, 1.99676661990394)    # m langs en uit de kade (assen van motorboot_beeld.json), en koers: naast de Baldur
 SCHAAL = np.array([LENGTE / MODEL[0], LENGTE / MODEL[0], BREEDTE / MODEL[1]])
 OP = 1.15                                  # rad, zo ver kantelt de motor uit het water (uit het model)
 # deel in het spel: de delen van het model, en het punt waar het om draait
