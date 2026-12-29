@@ -60,6 +60,50 @@ static void eis(const char* wat, double is, const char* maat, double van, double
 	std::printf("[%s] %-46s %8.2f %s (%g tot %g)\n", goed ? "GOED" : "FOUT", wat, is, maat, van, tot);
 }
 
+/// Zoals je hem in het spel stuurt: laat je los, dan loopt het roer rustig terug naar het midden, en het schip draait dan niet lang door.
+static void stuur_los(const Variant& maten) {
+	const auto graden = [](double r) { return rad_to_deg(r); };
+	for (const double duur : {1.0, 10.0}) {
+		Bak water(2.6, 1000.0);
+		EnvState env;
+		env.wind_speed = 0.0;
+		env.gust_enabled = false;
+		env.rebuild_waves();
+		boten::Wachtschip w(maten);
+		w.leg(0.0, 0.0, 0.0);
+		w.wissel_alles(false);
+		boten::MotorInvoer in;
+		const auto vaar = [&](double gas, double stuur, double s, const std::function<void()>& na = [] {}) {
+			in.gas = gas;
+			in.stuur = stuur;
+			for (int i = 0; i < s * 60.0; i++) {
+				w.stap(in, true, 0.0, env, &water, Variant::lijst({}));
+				env.sim_time += 1.0 / 60.0;
+				na();
+			}
+		};
+		const auto roer = [&] { return graden(w.los().w[boten::W_ROER]); };
+		vaar(1.0, 0.0, 90.0);
+		vaar(0.0, 1.0, duur);
+		const double los = roer();
+		double meest = los, minst = los, midden = -1.0, t = 0.0;
+		vaar(0.0, 0.0, 20.0, [&] {
+			t += 1.0 / 60.0;
+			meest = maxf(meest, roer());
+			minst = minf(minst, roer());
+			if (midden < 0.0 && absf(roer()) < 0.05) midden = t;
+		});
+		std::printf("%.0f s sturen en dan los: het roer stond op %.0f graden\n", duur, los);
+		eis("vaart daarbij", w.vaart() * 3.6, "km/u", 5.0, 10.5);
+		eis("roer draait door na loslaten", meest - los, "graden", 0.0, 0.2);
+		eis("roer schiet door het midden", -minst, "graden", -0.1, 0.1);
+		eis("roer in het midden na", midden, "s", duur * 0.1, 5.5);
+		const double k = w.koers();
+		vaar(0.0, 0.0, 10.0);
+		eis("schip draait daarna nog in 10 s", absf(graden(wrapf(w.koers() - k, -GD_PI, GD_PI))), "graden", 0.0, 1.5);
+	}
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const Variant m = lees(std::string(argv[1]) + "/unreal/LelievletUnreal/Bron/motorboten.json")["avontuur"];
@@ -115,5 +159,6 @@ int main(int argc, char** argv) {
 	slinger.b.roll = 0.05;
 	slinger.vaar(0.0, 0.0, 20.0);
 	eis("rollen dooft uit in 20 s", absf(slinger.b.roll) * 57.3, "graden", 0.0, 0.4);
+	stuur_los(m);
 	return fout == 0 ? 0 : 1;
 }

@@ -2,6 +2,7 @@
 #include <cstdlib>
 
 #include "../zeilkern/spel/meterbeeld.h"
+#include "../zeilkern/spel/pad_namen.h"
 #include "svg.h"
 
 using namespace vletspel;
@@ -32,6 +33,12 @@ int main(int argc, char** argv) {
 	if (argc > 1 && std::atoi(argv[1]) == 4) {      // hard zeilen: een vlaag, te veel helling, gereefd en het zwaard op
 		m.windkracht = 6; m.vlaag = true; m.zeiltip = ZeilTip::HELLING; m.zwaard = 0.0; m.stormfok = true; m.grootzeil_op = false;
 		v.uitleg = true;
+	}
+	if (argc > 1 && std::atoi(argv[1]) == 6) {      // bij een steiger, met een PlayStation-controller
+		zet_pad_soort("DualSense"); v.controller = true; m.kan_vast = 1; v.fps = 0;
+	}
+	if (argc > 1 && std::atoi(argv[1]) == 7) {      // vast aan de steiger
+		zet_pad_soort("DualSense"); v.controller = true; m.vast = 1; m.kan_uit = true; m.vaart_kn = 0.0; v.fps = 0;
 	}
 	schrijf_svg(stdout, meterbeeld(m, v));
 	return 0;

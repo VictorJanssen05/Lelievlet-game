@@ -51,7 +51,7 @@ int test_onderweg(const std::string& spel) {
 	s.zet_windkracht(3.0);
 	// voor de sluis: eerst de stootwillen buiten, en die zeggen niets meer als ze hangen
 	const auto pil = [&] {
-		for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) if (d.tekst.find("stootwillen buiten") != std::string::npos) return true;
+		for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) if (d.tekst.find("Stootwillen buiten") != std::string::npos) return true;
 		return false;
 	};
 	Invoer wil;
