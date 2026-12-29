@@ -1,6 +1,11 @@
 # Lelievlet op de Kralingse Plas ⛵
 
-## Spelen (zonder iets te installeren)
+## Nieuw: de versie in Unreal Engine (Windows)
+
+Download **[Lelievlet.exe](https://github.com/VictorJanssen05/Lelievlet-game/releases/download/unreal/Lelievlet.exe)** en dubbelklik erop.
+Hij haalt zelf het spel op (ongeveer 1,4 GB) en werkt zichzelf bij. De code staat in [`unreal/`](unreal/OVERSTAP.md).
+
+## Het spel in Godot (zonder iets te installeren)
 
 1. Download **[Lelievlet-Windows.zip](https://github.com/VictorJanssen05/Lelievlet-game/releases/latest/download/Lelievlet-Windows.zip)**
    (Linux: [Lelievlet-Linux.zip](https://github.com/VictorJanssen05/Lelievlet-game/releases/latest/download/Lelievlet-Linux.zip)).
