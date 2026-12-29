@@ -71,7 +71,7 @@ static void stuur_los(const Variant& maten) {
 		env.rebuild_waves();
 		boten::Wachtschip w(maten);
 		w.leg(0.0, 0.0, 0.0);
-		w.wissel_alles(false);
+		w.wissel_alles(boten::Ligging());
 		boten::MotorInvoer in;
 		const auto vaar = [&](double gas, double stuur, double s, const std::function<void()>& na = [] {}) {
 			in.gas = gas;
