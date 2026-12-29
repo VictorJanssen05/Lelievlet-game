@@ -67,7 +67,10 @@ void Server::neem_motor(Speler& s, const Wens& w) {
 	Vaartuig& v = vaartuigen[static_cast<size_t>(w.nr)];
 	if (v.schipper != 0 && v.schipper != s.id && !stuur_vrij(v.schipper, w.nr)) zeg(s.id, "Daar vaart al iemand anders in.");
 	else {
-		for (int i = 0; i < MOTORBOTEN; i++) if (Vaartuig& ander = vaartuigen[static_cast<size_t>(i)]; ander.schipper == s.id && i != w.nr) van_boord(ander);
+		for (int i = 0; i < MOTORBOTEN; i++) if (Vaartuig& ander = vaartuigen[static_cast<size_t>(i)]; ander.schipper == s.id && i != w.nr) {
+			if (ander.achter >= 0) van_boord(ander);
+			else ander.schipper = 0;      // hij kan nog uitdrijven: wie eraf ging rekent door tot hij stilligt
+		}
 		v.schipper = s.id;
 		geef(w.nr, s.id);
 	}
@@ -150,6 +153,16 @@ void Server::ligt_stil(int id, int nr) {
 	if (nr >= BOTEN) return;
 	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
 	if (v.rekent == id && v.schipper == 0 && v.achter < 0) v.rekent = 0;
+	allen(pak_vaartuigen(vaartuigen));
+}
+
+/// Een lege boot die niemand uitrekent en waar deze speler tegenaan vaart. Zijn er twee tegelijk, dan krijgt de eerste hem.
+void Server::weggeduwd(int id, int nr) {
+	if (inst.race || nr < 0 || nr >= MOTORBOTEN + CLUBBOTEN) return;
+	const Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
+	bool mag = v.schipper == 0 && v.rekent == 0;
+	for (const Speler& p : spelers) mag = mag && MOTORBOTEN + p.boot != nr;
+	if (mag) geef(nr, id);
 	allen(pak_vaartuigen(vaartuigen));
 }
 

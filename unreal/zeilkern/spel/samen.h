@@ -108,6 +108,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	std::vector<wedstrijd::Vaartuig> vaartuigen() const;
 
 	// samen_sleep.cpp
+	void duw_weg(int slot);                // ik vaar tegen een lege boot die niemand uitrekent: dat doe ik nu
 	std::set<int> gevraagd;                // boten zonder schipper die ik net aan de lijn nam; de server moet het nog zeggen
 	const net::Vaartuig* vaartuig(int slot) const;
 	bool van_mij(int slot) const;

@@ -11,7 +11,6 @@ namespace vletspel {
 namespace {
 const char* const NIETS = "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
 constexpr double ROEP_S = 40.0;                       // zo lang wacht een vlet met gestreken zeilen op je
-constexpr double LAAT_GAAN = 2.0;                     // s na de laatste duw: wie een zware boot duwt krijgt hem anders nooit op gang
 constexpr double KLEM_S = 4.0, KLEM_N = 500.0, KLEM_V = 0.3, OVERHEEN_S = 3.0;      // s, N en m/s: zo zit een boot klem achter een paal, en s dat zijn lijn eroverheen hangt
 constexpr double NET_DEMP = 0.9;                      // van kritisch
 constexpr double NET_VEER = 3.0;                      // (rad/s)2: een lichte boot die een ander uitrekent hangt aan een rekbaarder lijn, anders gaat hij door de vertraging slingeren
@@ -283,6 +282,7 @@ void VletSpel::Binnen::Slepen::trek() {
 	if (b.sleper >= 0) b.invoer["free_helm"] = b.aan_stuur >= 0 || b.te_voet;      // niemand aan het roer: hij kan gaan slingeren
 	for (size_t i = 0; i < b.motorboten.size(); i++) {
 		boten::Motorboot& m = *b.motorboten[i].boot;
+		b.motorboten[i].geduwd += STAP;
 		const int id = MOTOR + static_cast<int>(i);
 		if (b.motorboten[i].volgt || !b.samen->reken_ik(id)) {
 			m.drijft = false;
@@ -292,7 +292,7 @@ void VletSpel::Binnen::Slepen::trek() {
 		if (achter_wie(id) >= 0) {
 			if (m.vast) maak_los(id);
 			m.drijft = true;
-		} else if (m.drijft && m.vaart() < UITGEDREVEN && m.raak_s() > LAAT_GAAN) m.drijft = false;
+		} else if (m.drijft && m.vaart() < UITGEDREVEN && b.motorboten[i].geduwd > DUW_NA) m.drijft = false;
 	}
 }
 

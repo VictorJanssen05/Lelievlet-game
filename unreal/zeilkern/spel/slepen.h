@@ -54,6 +54,9 @@ struct VletSpel::Binnen::Slepen {
 	void stap();
 	/// Een vlet van de computer aan de lijn: het roer naar de sleper.
 	void volg(int id, boten::LichteBoot& boot, double& roer, double dt);
+	void maak_los(int id);                 // de landvasten van een boot die aan de sleep gaat, of die iemand wegduwt
+	void stoot_ligger(int nr, const boten::Lichaam& q);      // een losse boot van de club die stil lag
+	static constexpr double DUW_NA = 2.0;  // s na de laatste duw telt een boot nog als onderweg: wie een zware boot duwt krijgt hem anders nooit op gang
 	void hinder(Botser& bij);              // zo doen de boten van de steiger die nu varen mee met het botsen
 	void toon(double t);                   // de boten van de steiger die nu varen, tussen twee stappen in
 	/// De lijn achter deze motorboot, in zijn assen; die naar een zeilboot met een speler erin hoort bij die zeilboot.
@@ -89,7 +92,7 @@ private:
 	struct Zwerver {
 		boten::LichteBoot boot;
 		BootStand vorig, nieuw;
-		double roer = 0.0;
+		double roer = 0.0, geduwd = 0.0;      // geduwd: zoals Motorplek
 	};
 	unsigned andersom = 0;                 // een bit per motorboot: hangt met zijn achterkant aan de lijn
 	bool aan_achter(int id) const { return id >= ACHTER || (id >= MOTOR && id < VRIJ && (andersom >> id & 1u) != 0 && achter_wie(id) >= 0); }
@@ -114,7 +117,6 @@ private:
 	/// boot achteraan te hangen.
 	double af(int achterste, const Vector3& oog) const;
 	bool ligt_thuis(int id) const;
-	void maak_los(int id);                 // de landvasten van een boot die aan de sleep gaat
 	void stap_zwervers();
 	void stap_hulp();
 	void vaar_hulp(double koers, double hard);      // rad kompas, en m/s

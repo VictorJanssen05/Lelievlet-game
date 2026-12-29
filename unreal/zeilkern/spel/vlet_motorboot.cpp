@@ -249,6 +249,7 @@ void VletSpel::Binnen::stap_motorboten() {
 		alleen.gas = m.door_gas;
 		alleen.turbo = motor_in.turbo;
 		if (m.drijft) m.boot->iemand = m.drijft = !bemand && te_voet && !m.boot->vast && (m.door || m.boot->vaart() > UITGEVAREN);
+		if (!bemand && !te_voet && !bezig() && !m.boot->vast && !m.boot->iemand && m.boot->vaart() > UITGEVAREN) m.boot->drijft = true;      // je stapte varend over in een andere boot: hij drijft uit (Slepen::trek)
 		m.boot->lading = m.volgt ? Variant::lijst({}) : this->mee->lading(i);
 		m.boot->stap(mee ? *mee : m.door ? alleen : motor_in, bemand || m.door, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas);
 		if (boten::Wachtschip* s = m.boot->wachtschip(); s && s->vast && s->trossen.aantal_vast() == 0) s->lijnen_aan(ligging(m));      // de bemanning maakte hem vast

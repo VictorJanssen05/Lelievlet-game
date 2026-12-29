@@ -272,7 +272,7 @@ Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a)
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::LANDVAST) return false;
+	if (soort > Wens::RAAK) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
 	w.a = l.f64();
