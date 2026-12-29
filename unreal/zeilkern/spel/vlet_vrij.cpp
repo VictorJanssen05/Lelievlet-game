@@ -37,7 +37,7 @@ static Rondje pas(Rondje r, const LakeData& plas) {
 
 /// Een zeilboot die nog niemand heeft; nooit een schouw.
 int VletSpel::Binnen::Vrij::vrije_boot() const {
-	for (int nr = boten::GAST; b.ligplaatsen->kan() && nr < boten::GAST + boten::GASTEN; nr++) {
+	for (int nr = boten::GAST; b.ligplaatsen->kan() && b.ligplaatsen->plas() && nr < boten::GAST + boten::GASTEN; nr++) {
 		bool bezet = nr == b.gast->vloot;
 		for (const Boot& a : boten) bezet |= a.vloot == nr;
 		if (!bezet) return nr;

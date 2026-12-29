@@ -1,10 +1,11 @@
-// De steiger van Maasgroep 18: de zes vletten, je eigen vlet en de schouwtjes die er liggen, en waar je naar kijkt als je er begint. Waar alles ligt
+// De steiger van Maasgroep 18 (de zes vletten, je eigen vlet en de schouwtjes) en die van de zeilschool in Harderhaven (de Bootjes): wat er ligt, en waar je naar kijkt als je er begint. Waar alles ligt
 // en welke er nu zijn rekent de zeilkern uit (spel/ligplaatsen.cpp, steiger_begin.cpp). Ook -steigerfoto, die er foto's van maakt.
 #include "VletPawn.h"
 
 #include "Camera/CameraComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "VletHulp.h"
+#include "../../../zeilkern/spel/gebied.h"
 
 namespace
 {
@@ -39,7 +40,7 @@ void AVletPawn::KijkSteiger()
 	bKijkKlaar = false;
 }
 
-/// -steigerfoto: zoals je begint, de hele steiger van boven en van het water, en overstappen in de Orion.
+/// -steigerfoto: zoals je begint, de hele steiger van boven en van het water, overstappen in de Orion (in Harderhaven Bootje Blauw), en dan met de RIB ergens anders beginnen.
 void AVletPawn::SteigerFotos(float DeltaSeconds)
 {
 	WalIn = vletspel::Invoer();
@@ -47,7 +48,7 @@ void AVletPawn::SteigerFotos(float DeltaSeconds)
 	ProefWacht += DeltaSeconds;
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
 	const double T = ProefWacht;
-	if (Nu(BEGIN - 5.0)) { GeefVlet(0.0); Spel->zet_start_steiger(); Stand = ECamera::Volgen; KijkSteiger(); }
+	if (Nu(BEGIN - 5.0)) { if (Gebied == 0) GeefVlet(0.0); Spel->zet_start_steiger(); Stand = ECamera::Volgen; KijkSteiger(); }
 	if (Nu(BEGIN)) Foto(TEXT("steiger_1_begin"));
 	if (T >= BEGIN && T < BEGIN + 12.0)      // schuin van boven, dan laag vanaf het water
 	{
@@ -66,5 +67,7 @@ void AVletPawn::SteigerFotos(float DeltaSeconds)
 	if (Nu(BEGIN + 16.0)) Foto(TEXT("steiger_4_bij_de_orion"));
 	WalIn.in_uit = Nu(BEGIN + 17.0);
 	if (Nu(BEGIN + 22.0)) Foto(TEXT("steiger_5_aan_boord"));
-	if (Nu(BEGIN + 25.0)) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+	if (Nu(BEGIN + 24.0)) Spel->begin_op(Gebied == 0 ? vletspel::PLEK_HARDERHAVEN - 1 : vletspel::PLEK_HARDERHAVEN + 2, 0);      // de Coolhaven of de Harderbrug
+	if (Nu(BEGIN + 30.0)) Foto(TEXT("steiger_6_rib_op_een_andere_plek"));
+	if (Nu(BEGIN + 33.0)) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
 }

@@ -111,7 +111,7 @@ int test_pontons(const std::string& spel, const std::string& alleen) {
 		const Punt was = s.boot().plek;
 		tik(s, r);
 		meld(s.oefent() && std::hypot(s.boot().plek.x - was.x, s.boot().plek.z - was.z) < 1.0, "opnieuw: de boot blijft waar hij is");
-		s.zet_start(STARTPLEKKEN[2].x, STARTPLEKKEN[2].z, 73.0);
+		s.zet_start(STARTPLEKKEN[PLEK_HARDERHAVEN].x, STARTPLEKKEN[PLEK_HARDERHAVEN].z, 73.0);
 		tik(s);
 		meld(!s.oefent() && s.voorwerpen(versie).empty(), "een nieuwe start stopt de oefening");
 	}

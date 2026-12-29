@@ -108,6 +108,11 @@ void AVletPawn::OpenMijnVlet()
 {
 	if (!bMenu) return;
 	if (Gebied > 0 && !Spel->samen()) return Reis(0, TEXT("mijnvlet"));      // je eigen vlet ligt bij Maasgroep 18
+	if (!bOnderweg && MotorKeuze >= 0)      // achter het menu lag een motorboot
+	{
+		MotorKeuze = -1;
+		BeginPlek();
+	}
 	HaalMenuWeg();
 	Spel->open_mijn_vlet(!bOnderweg);
 	if (!bOnderweg && !Spel->samen()) BootNr = Spel->boot_nr();
