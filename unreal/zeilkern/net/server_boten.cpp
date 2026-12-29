@@ -6,6 +6,10 @@
 
 namespace net {
 
+namespace {
+constexpr double TROS_REIK = 25.0;      // m van het midden van het schip tot de paal: zijn halve lengte en een worp
+}
+
 /// Wat er zonder schipper achter deze boot hangt wordt door dezelfde speler uitgerekend.
 void Server::geef(int nr, int id) {
 	for (int n = 0; nr >= 0 && n < BOTEN; n++) {
@@ -130,6 +134,16 @@ void Server::doe_lijn(Speler& s, const Wens& w) {
 		}
 	}
 	allen(pak_vaartuigen(vaartuigen));
+}
+
+/// Wie op het dek staat legt een landvast of gooit hem los; dat gaat naar wie dat schip uitrekent.
+void Server::geef_tros(const Speler& s, Tros t) {
+	const Staat* ik = staat_van(s.id);
+	const Vaartuig& v = vaartuigen[static_cast<size_t>(t.motor)];
+	if (inst.race || !ik || !ik->te_voet || ik->loper.dek != t.motor || v.rekent == 0 || v.rekent == s.id) return;
+	if (t.soort != Tros::LOS && t.soort != Tros::THUIS && std::hypot(t.wal[0] - v.staat.x, t.wal[2] - v.staat.z) > TROS_REIK) return;
+	t.wie = s.id;
+	if (const auto naar = verbinding_van.find(v.rekent); naar != verbinding_van.end()) lijn.stuur(naar->second, pak_tros(TROS_VAN, t), true);
 }
 
 void Server::ligt_stil(int id, int nr) {

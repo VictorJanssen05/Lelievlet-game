@@ -6,6 +6,7 @@
 #include "meevaren.h"
 #include "samen.h"
 #include "uiterlijk.h"
+#include "voordek.h"
 
 namespace vletspel {
 
@@ -24,6 +25,7 @@ net::LoperStaat VletSpel::Binnen::Samen::mijn_loper() const {
 		uit.y = m.dek->lok.y;
 		uit.z = m.dek->lok.z;
 		uit.koers -= m.boot->koers();
+		uit.tros = b.voordek->in_hand();
 	}
 	return uit;
 }

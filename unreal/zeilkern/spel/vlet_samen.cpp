@@ -222,7 +222,7 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	neem_sluizen();
 	std::erase_if(gevraagd, [&](int slot) { const net::Vaartuig* v = vaartuig(slot); return !v || v->rekent != 0 || (klant.vaartuigen_versie > lijn_vraag && lijn_open.empty()); });
 	volg_motorboten();
-	volg_lijnen();
+	volg_lijnen(), volg_trossen();
 	volg_kar();
 	if (race()) race_beeld();
 	else if (!geplaatst) ligplek();
@@ -242,7 +242,7 @@ void VletSpel::Binnen::Samen::na(double dt) {
 	b.meters.roept = roep_keus.nu();
 	if (!aan()) return;
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
-	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();
+	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast && nu() > houd_tot) laat_motor();
 	meld_kar();
 	meld_stil(), volg_ankers();
 	klant.stuur(mijn(), nu());

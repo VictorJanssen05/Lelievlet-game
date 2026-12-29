@@ -45,6 +45,7 @@ public:
 	void lees(const Variant& v, const Vector3& plek, double yaw);
 	int aantal_vast() const;
 	bool alles_vast() const { return !lijnen.empty() && aantal_vast() == static_cast<int>(lijnen.size()); }
+	void los(int i);                 // deze los, zonder meer
 	void zet_alle(bool aan);         // zonder te kijken of dat kan: hij ligt op zijn plek, of juist ergens anders
 	/// Los, of vast als de bolder dichtbij genoeg is en het schip bijna stilligt.
 	bool zet(int i, bool aan, const WachtschipPhysics& schip);
@@ -54,6 +55,7 @@ public:
 	void leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder, const WachtschipPhysics& schip);
 	/// De bolder van deze lijn, en waar hij over het boord gaat, aan de kant van het schip waar deze plek ligt.
 	static void naar_kant(Lijn& l, const Vector3& wal, const Vector3& pos, double yaw);
+	static void kant_op(Lijn& l, double kant, bool recht);      // recht: van de bolder aan die kant meteen over het boord
 	void vlieg(double dt);                    // elke rekenstap: de lussen die nog in de lucht zijn
 	/// Ligt het schip hier bij zijn eigen steiger, dan horen de lijnen aan de bolders daar, aan de goede kant en aan het goede eind.
 	bool bij_huis(const Vector3& pos, double yaw, Ligging& uit) const;

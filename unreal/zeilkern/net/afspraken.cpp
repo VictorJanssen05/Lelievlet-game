@@ -41,7 +41,7 @@ void pak(Schrijver& s, const MotorStaat& v) {
 	for (const double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) s.klein(as[i], 1.0);
 	for (const double w : {v.vx, v.vy, v.vz}) s.klein(w, SNEL);
 	for (const double w : v.w) s.f32(w);
-	pak(s.u8(v.vast), v.anker);
+	pak_lijnen(s.u8(v.vast), v), pak(s, v.anker);
 }
 
 void lees(Lezer& l, MotorStaat& v) {
@@ -49,7 +49,7 @@ void lees(Lezer& l, MotorStaat& v) {
 	for (double* as : {v.ax, v.ay}) for (int i = 0; i < 3; i++) as[i] = l.klein(1.0);
 	for (double* w : {&v.vx, &v.vy, &v.vz}) *w = l.klein(SNEL);
 	for (double& w : v.w) w = l.f32();
-	v.vast = l.u8() != 0, lees(l, v.anker);
+	v.vast = l.u8() != 0, lees_lijnen(l, v), lees(l, v.anker);
 	const auto lang = [](const double* a) { return a[0] * a[0] + a[1] * a[1] + a[2] * a[2]; };
 	if (std::fabs(lang(v.ax) - 1.0) > 0.1 || std::fabs(lang(v.ay) - 1.0) > 0.1) l.goed = false;      // geen echte assen
 }
@@ -67,7 +67,7 @@ void pak(Schrijver& s, const Staat& v) {
 	if (v.te_voet) {
 		const LoperStaat& p = v.loper;
 		plek(s, p.x, p.y, p.z);
-		s.hoek(p.koers).klein(p.vaart, SNEL).klein(p.buk, 1.0).u8(p.soort).u8(p.spul + 1).u8(p.dek + 1);
+		s.hoek(p.koers).klein(p.vaart, SNEL).klein(p.buk, 1.0).u8(p.soort).u8(p.spul + 1).u8((p.dek + 1) | (p.tros + 1) << 4);
 	}
 	s.u8(int(v.droog) | v.kaal << 1 | v.heeft_kar << 2 | v.kar.vrij << 3 | v.kar.vol << 4 | (v.loods + 1) << 5);
 	if (v.heeft_kar) s.f32(v.kar.a).f32(v.kar.d).hoek(v.kar.hoek).u8(std::clamp(v.kar.helpers, 0, HELPERS_MEEST));
@@ -114,8 +114,8 @@ bool lees(Lezer& l, Staat& v) {
 		p.buk = l.klein(1.0);
 		p.soort = l.u8();
 		p.spul = l.u8() - 1;
-		p.dek = l.u8() - 1;
-		if (p.soort > SOORTEN || p.spul >= SPULLEN || p.dek >= MOTORBOTEN) l.goed = false;
+		p.dek = l.u8(), p.tros = (p.dek >> 4) - 1, p.dek = (p.dek & 15) - 1;
+		if (p.tros >= TROSSEN || p.soort > SOORTEN || p.spul >= SPULLEN || p.dek >= MOTORBOTEN) l.goed = false;
 	}
 	const int wal = l.u8();
 	v.droog = wal & 1;
