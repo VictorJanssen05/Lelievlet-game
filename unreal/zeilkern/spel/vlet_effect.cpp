@@ -20,7 +20,7 @@ void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	double kracht = 0.0, hoek = roer;
 	const auto van_schip = [&]<class T>(const T*) {
 		kracht = kracht_schip(hendel, T::NEUTRAL, w.w[boten::W_TOEREN] / 60.0 / T::GEAR, vaart * (1.0 - T::WAKE), T::PROP_D, T::KT0, T::J_T);
-		hoek = kracht > 0.0 ? roer * 0.6 : 0.0;      // vooruit staat het roer in de straal en buigt hem om, achteruit niet
+		hoek = kracht > 0.0 ? m.hut ? boten::Vaarwater::buigt(roer) : roer * 0.6 : 0.0;      // vooruit staat het roer in de straal en buigt hem om, achteruit niet
 	};
 	if (m.sleutel == "thor") van_schip(static_cast<const ThorPhysics*>(nullptr));
 	else if (m.sleutel == "aphrodite") van_schip(static_cast<const boten::Zeeschouw*>(nullptr));
@@ -30,7 +30,13 @@ void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	Vector3 plek = w.plek;
 	for (const MotorBeeld::Deel& d : motor_beeld[nr].delen) if (d.model.ends_with("_schroef")) plek = w.plek + bas * vec(d.stand.plek);
 	const Vector3 r = voor * std::cos(hoek) - zij * std::sin(hoek);
-	schroef.volg(nr, s, straal(s, plek.x, plek.z, kracht, r.x, r.z, vaart), dt);
+	if (!m.hut) return schroef.volg(nr, s, straal(s, plek.x, plek.z, kracht, r.x, r.z, vaart), dt);
+	// Het roer van de Avontuur vangt de helft van het water; de andere helft gaat aan de andere kant rechtdoor. Elk een smal lint, met het roer recht samen net zo breed als een.
+	const double kant = roer < 0.0 ? -1.0 : 1.0, naast = 0.35 * s.half;
+	s.half *= 0.65;
+	const Vector3 recht = plek - zij * (kant * naast), om = plek + zij * (kant * naast);
+	schroef.volg(nr, s, straal(s, recht.x, recht.z, kracht, voor.x, voor.z, vaart), dt);
+	schroef.volg(Schroefwater::ROEREN + nr, s, straal(s, om.x, om.z, kracht, r.x, r.z, vaart), dt);
 }
 
 /// Elke vlag naar zijn stok, en de wind erin. Op een varende boot is dat de schijnbare wind.

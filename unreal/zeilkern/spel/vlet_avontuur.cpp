@@ -11,6 +11,7 @@ constexpr double BOORD_R = 0.107, WAL_R = 0.137, TOUW = 0.016;      // m, straal
 constexpr double KOPLIJN = 11.4, SCHUIN = 3.0;           // m van het midden tot waar de koplijn over de boeg gaat, en zoveel wijst hij in een sluis naar achteren
 constexpr double LIGT_STIL = 0.15;                       // m/s: vaart een ander niet harder, dan ligt hij in de sluis aan zijn lijnen
 constexpr int STUKJES = 12;                              // per lijn
+constexpr double DAK_TIL = 0.26, DAK_ZAK = 0.96;         // m dat het dak omhoog komt, en dat het onder zijn oude plek op de platte ramen ligt
 constexpr double MAST_OM = 50.0, MAST_PLAT = 24.0;       // m van het midden van het schip tot een brug: daartussen gaat de mast plat, voor zijn boeg eronder is
 constexpr double BLOK_VER = 75.0, BLOK_BIJ = 55.0;      // m van de sluis: de bemanning haalt de stootblokken op, want ze passen niet mee de kolk in
 double zacht(double a, double b, double x) { return smoothstep(a, b, x); }
@@ -78,12 +79,12 @@ void VletSpel::Binnen::stel_hut(Motorplek& m, double hut) const {
 	m.hut->hut = hut;
 }
 
-/// De stuurhut omlaag: eerst schuift het dak naar achteren, dan klappen de ramen plat, dan zakken de zijwanden (avontuur_stuurhut.gd, zet_stand).
+/// De stuurhut omlaag: de mast gaat plat, het dak komt los en schuift naar voren, de ramen klappen eronder plat en het dak zakt op de kajuit (Victor, 2026-12-29).
 void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) const {
-	const double dak = zacht(0.0, 0.35, hut), zak = zacht(0.65, 1.0, hut);
+	const double dak = zacht(0.10, 0.50, hut), zak = zacht(0.65, 1.0, hut);
 	w[B_DAK] = dak;
-	w[B_DAK_OP] = 0.30 * std::sin(GD_PI * minf(dak * 1.15, 1.0)) - 0.52 * dak;
-	w[B_RAAM] = zacht(0.30, 0.70, hut);
+	w[B_DAK_OP] = DAK_TIL * zacht(0.0, 0.12, hut) - (DAK_TIL + DAK_ZAK) * zacht(0.76, 1.0, hut);
+	w[B_RAAM] = zacht(0.50, 0.76, hut);
 	w[B_ZAK] = zak;
 	w[B_ZAK_IN] = minf(zak * 6.0, 1.0);
 	w[B_DEUR_SB] = zacht(0.0, 1.0, m.dek->deur[1]);
@@ -95,7 +96,7 @@ void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) co
 	w[B_BLOK_IN] = maxf(blok * 2.0 - 1.0, 0.0);
 	double ver = MAST_OM;
 	if (plas.op_route(p.x)) plas.route->bruggen.bij(Vector2(p.x, p.z), MAST_OM, ver);
-	w[B_MAST] = maxf(1.0 - smoothstep(MAST_PLAT, MAST_OM, ver), zacht(0.0, 0.6, hut));      // voor een lage brug, en altijd samen met de stuurhut
+	w[B_MAST] = maxf(1.0 - smoothstep(MAST_PLAT, MAST_OM, ver), zacht(0.0, 0.35, hut));      // voor een lage brug, en altijd meteen met de stuurhut: de kachelpijp moet ook weg voor het dak naar voren kan
 	w[B_WANT_WEG] = w[B_MAST] > 0.01 ? 1.0 : 0.0;
 	const boten::Wachtschip* s = m.boot->wachtschip();
 	w[B_OLIE] = s ? s->olie : 0.0;
