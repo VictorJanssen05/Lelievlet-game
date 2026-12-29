@@ -33,6 +33,7 @@ void BaldurPhysics::zet(Variant maten) {
 	rem_los = getal(maten["rem_los"]);
 	uitloop = getal(maten["uitloop"]);
 	lang_demp = getal(maten["lang_demp"]);
+	klap = getal(maten["klap"]);
 	golf_lang = getal(maten["golf_lang"]);
 	golf_deel = getal(maten["golf_deel"]);
 	stil = getal(maten["stil"]);
@@ -269,6 +270,15 @@ void BaldurPhysics::_substep(EnvState& env, LakeData* lake, double dt) {
 	}
 	torque += _hang(dt, STUURMAN, HANG, sleept ? clampf(-scheef / 300.0, -1.0, 1.0) * HANG_SLEEP : 0.0);
 	torque -= basis.kolom(0) * omega.dot(basis.kolom(0)) * STIL_ROL * wet_frac * 3.0;
+	double weg = klap * wet_frac * smoothstep(KLAP_VAN, KLAP_TOT, -vel.dot(basis.kolom(0)));
+	if (weg > 0.0) {
+		Vector3 hek = basis.kolom(0) * KLAP_X;
+		double glijdt = (vel + omega.cross(hek)).dot(basis.kolom(2));
+		Vector3 houdt = basis.kolom(2) * (-0.5 * RHO * weg * glijdt * (2.5 * absf(vel.dot(basis.kolom(0))) + 1.2 * absf(glijdt)));
+		force += houdt;
+		torque += hek.cross(houdt);
+		torque -= basis.kolom(1) * (KLAP_MUNK * weg * absf(vel.dot(basis.kolom(0))) * vel.dot(basis.kolom(2)));
+	}
 	torque -= omega * (60.0 + 260.0 * wet_frac);
 
 	Variant stoot = _rand(lake);
