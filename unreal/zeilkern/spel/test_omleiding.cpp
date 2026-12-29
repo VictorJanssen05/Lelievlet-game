@@ -75,6 +75,15 @@ void lijn_alleen() {
 	om.volg(&palen, Vector3(5.0, 1.0, 0.0), Vector3(9.0, 1.0, 0.0));
 	om.volg(&palen, Vector3(5.0, 1.0, 0.0), Vector3(1.0, 1.0, 1.0));
 	kijk(om.haakt() == 0, "de paal waar hij aan vastzit telt niet mee");
+	// een lage paal: een hoge lijn gaat eroverheen, een lage blijft haken
+	Palen laag;
+	laag.erbij(5.0, 0.0, 0.1, 1.0);
+	for (const double y : {1.6, 0.5}) {
+		Omleiding o;
+		o.volg(&laag, Vector3(0.0, y, -0.6), Vector3(10.0, y, -0.6));
+		o.volg(&laag, Vector3(0.0, y, 0.6), Vector3(10.0, y, 0.6));
+		kijk((o.haakt() == 1) == (y < 1.0), "paal van 1 m hoog, lijn op zoveel m", y);
+	}
 	// slalom langs een rij palen, op allebei de kanten
 	Palen rij;
 	for (int i = 0; i < 6; i++) rij.lijst.push_back({3.0 + 3.0 * i, 0.0, 0.12});
@@ -243,6 +252,29 @@ void neus_aan_paal(const std::string& map) {
 	kijk(b.vast == 2 && haakt == 1 && trek > 0.0, "de lijn van de neus haakt achter de paal ernaast (N)", trek);
 	kijk(laagst > 0.13 && laagst < 0.5, "en gaat er in beeld omheen (m van het hart)", laagst);
 }
+
+/// Aan zijn eigen steiger liggen de landvasten van de Avontuur vrij van de palen ernaast, en gooi je een lijn los en weer vast, dan blijft dat zo.
+void thuis(const std::string& map) {
+	Proef p(map);
+	VletSpel& s = p.s;
+	auto& b = *s.b;
+	kijk(b.palen.lijst.size() > 2000, "alle palen van de plas en de route tellen mee", static_cast<double>(b.palen.lijst.size()));
+	s.zet_start(0.0, 0.0, 90.0);
+	s.neem_motorboot(AVONTUUR);
+	p.stap(5);
+	const Punt was = s.vaartuig().plek;
+	p.druk([](Invoer& i) { i.landvast = 1; });      // koplijn los, dan rekenen de andere drie
+	p.tijd(20.0);
+	const auto haken = [&] {
+		size_t n = 0;
+		for (const auto& l : b.motorboten[AVONTUUR].wacht()->trossen.lijnen) n += l.om_palen.haakt();
+		return static_cast<double>(n);
+	};
+	kijk(haken() == 0.0 && ver(was, s.vaartuig().plek) < 1.0, "Avontuur aan drie lijnen thuis (bochten, m verschoven)", haken(), ver(was, s.vaartuig().plek));
+	p.druk([](Invoer& i) { i.landvast = 1; });
+	p.tijd(30.0);
+	kijk(haken() == 0.0 && ver(was, s.vaartuig().plek) < 0.5, "en weer met alle vier (bochten, m verschoven)", haken(), ver(was, s.vaartuig().plek));
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -252,6 +284,7 @@ int main(int argc, char** argv) {
 	landvast_om_paal();
 	sleep_om_paal(argv[1]);
 	neus_aan_paal(argv[1]);
+	thuis(argv[1]);
 	std::printf(mis ? "%d FOUT\n" : "Lijnen blijven achter palen haken.\n", mis);
 	return mis ? 1 : 0;
 }

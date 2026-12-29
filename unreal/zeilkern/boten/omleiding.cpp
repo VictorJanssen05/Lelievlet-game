@@ -8,6 +8,7 @@ namespace boten {
 
 namespace {
 constexpr double KORT = 0.3, DIK = 0.8;          // m: een vorm die korter en dunner is dan dit is een paal
+constexpr double ZELFDE = 0.25;                  // m: deze paal hadden we al
 constexpr double DIKTE = 0.01;                   // m, het touw zelf
 constexpr double SPELING = 0.002;                // m die de lijn in de paal mag steken, anders haakt hij om en om vast en los
 constexpr double EIGEN = 0.05;                   // m: zo dicht bij een eind is het de paal waar de lijn aan vastzit
@@ -20,7 +21,13 @@ constexpr int BOOG = 3;                          // knikken in beeld voor een ha
 
 void Palen::erbij(const Vector2& a, const Vector2& b, double r) {
 	const double lang = a.distance_to(b);
-	if (lang < KORT && r < DIK) lijst.push_back({(a.x + b.x) * 0.5, (a.y + b.y) * 0.5, r + lang * 0.5 + DIKTE});
+	const Vector2 m = (a + b) * 0.5;
+	if (lang < KORT && r < DIK) erbij(m.x, m.y, r + lang * 0.5, 1e9);
+}
+
+void Palen::erbij(double x, double z, double r, double top) {
+	for (const Paal& p : lijst) if (std::hypot(p.x - x, p.z - z) < ZELFDE) return;
+	lijst.push_back({x, z, r + DIKTE, top});
 }
 
 /// Het rechte stuk dat allebei de schijven raakt, elk aan zijn eigen kant. Een eind van de lijn is een schijf zonder straal.
@@ -74,14 +81,16 @@ bool Omleiding::laat_los(const std::vector<Stuk>& nu) {
 }
 
 /// Steekt een recht stuk nu in een paal, of ging hij er in deze stap helemaal overheen? Dan komt daar een bocht bij.
-bool Omleiding::haak(const std::vector<Stuk>& nu, const Punt& a, const Punt& b) {
+bool Omleiding::haak(const std::vector<Stuk>& nu, const Vector3& a, const Vector3& b) {
 	if (om.size() >= HOOGSTENS) return false;
+	double heel = 0.0, tot = 0.0;
+	for (const Stuk& s : nu) heel += s.lang;
 	const auto naast = [](const Stuk& s, const Palen::Paal& p, double& langs) {      // m opzij van de lijn, en m erlangs
 		const double c = std::cos(s.koers), z = std::sin(s.koers), dx = p.x - s.p.x, dz = p.z - s.p.z;
 		langs = c * dx + z * dz;
 		return c * dz - z * dx;
 	};
-	for (size_t i = 0; i < nu.size(); i++) {
+	for (size_t i = 0; i < nu.size(); tot += nu[i++].lang) {
 		for (const Palen::Paal& p : dichtbij) {
 			const auto is = [&](const Bocht& h) { return h.paal.x == p.x && h.paal.z == p.z; };
 			if ((i > 0 && is(om[i - 1])) || (i < om.size() && is(om[i]))) continue;
@@ -93,7 +102,7 @@ bool Omleiding::haak(const std::vector<Stuk>& nu, const Punt& a, const Punt& b) 
 				const double f = toen / (toen - opzij), hier = lerpf(toen_langs, langs, f);      // waar op de lijn, toen hij over het midden ging
 				raakt = hier > 0.0 && hier < lerpf(was[i].lang, nu[i].lang, f);
 			}
-			if (!raakt) continue;
+			if (!raakt || lerpf(a.y, b.y, (tot + clampf(langs, 0.0, nu[i].lang)) / maxf(heel, 1e-6)) > p.top) continue;      // hij gaat eroverheen
 			om.insert(om.begin() + static_cast<std::ptrdiff_t>(i), Bocht{p, toen < 0.0 ? -1.0 : 1.0, 0.0});
 			was.clear();
 			return true;
@@ -111,7 +120,7 @@ Omleiding::Pad Omleiding::volg(const Palen* palen, const Vector3& a, const Vecto
 		zoek(*palen, pa, pb);
 		if (!om.empty() || !dichtbij.empty()) {
 			std::vector<Stuk> nu = span(pa, pb);
-			for (int i = 0; i < RONDES && (laat_los(nu) || haak(nu, pa, pb)); i++) nu = span(pa, pb);
+			for (int i = 0; i < RONDES && (laat_los(nu) || haak(nu, a, b)); i++) nu = span(pa, pb);
 			was.swap(nu);
 		} else was.clear();
 		was_a = pa;
@@ -120,6 +129,7 @@ Omleiding::Pad Omleiding::volg(const Palen* palen, const Vector3& a, const Vecto
 	}
 	Pad uit;
 	uit.lang = ver;
+	uit.vlak = std::hypot(recht.x, recht.z);
 	if (om.empty()) {
 		uit.bij_a = recht / maxf(ver, 1e-3);
 		uit.bij_b = uit.bij_a * -1.0;
@@ -130,6 +140,7 @@ Omleiding::Pad Omleiding::volg(const Palen* palen, const Vector3& a, const Vecto
 	for (const Bocht& h : om) vlak += maxf(h.hoek, 0.0) * h.paal.r;
 	const double hoog = b.y - a.y, lang = maxf(std::hypot(vlak, hoog), 1e-3), f = vlak / lang;      // hij loopt over de hele lengte even schuin
 	uit.lang = lang;
+	uit.vlak = vlak;
 	uit.bij_a = Vector3(std::cos(was.front().koers) * f, hoog / lang, std::sin(was.front().koers) * f);
 	uit.bij_b = Vector3(-std::cos(was.back().koers) * f, -hoog / lang, -std::sin(was.back().koers) * f);
 	return uit;

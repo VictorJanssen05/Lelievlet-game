@@ -252,7 +252,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB: bredere kijkhoek, schudden, tijd van 0 naar 40 | `spel/rib_gevoel.cpp`, camera in `Source/VletCamera.cpp` | `stap`, `vul`, `ZetCamera` |
 | Motorboten: de tip dat je klem zit, planeren zonder flikkeren | `spel/motor_tips.h` | `stap`, `klem` |
 | Aan wal: pijltjes naar je boot, de motorboten en de loods | `spel/wegwijzer.cpp`, tekenen in `spel/meterbeeld.cpp` | `zoek_wegen` |
-| Motorboten: snelheid, gas en waar het roer staat in beeld | `spel/meterbeeld.cpp` | `motorboot`, `roerstand` |
+| Motorboten: snelheid, gas en waar het roer staat in beeld | `spel/meterbeeld.cpp` | `motorboot`, `vaart_tekst`, `roerstand` |
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
@@ -265,6 +265,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | Waar de landvasten van elke motorboot heen gaan: de kant waar de wal echt ligt, palen, waar ze aan boord vastzitten | `spel/meerlijnen.cpp`, `spel/meerlijnen.h`, `boten/trossen.cpp` | `ligging`, `OGEN`, `maak_meerlijnen`, `bij_huis`; test `spel/test_meerlijnen.cpp` |
+| Met een tros op het dek van de Avontuur: een lijn om een paal leggen terwijl hij vaart, welke paal en welke lijn, het touw in zijn handen | `spel/voordek.cpp`, `spel/voordek.h`; de krachten in `boten/trossen.cpp` | `vastmaken`, `zoek`, `kies_lijn`, `handen`, `leg_om`, `kracht`; test `spel/test_voordek.cpp` |
+| Waar alle palen van de kaart staan | `gereedschap/palen.py` (`spel/palen.h`) | `palen`, `sluispalen` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
@@ -351,6 +353,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen, en eruit als je er dwars in steekt | `spel/vlet_laden.cpp` | `zoek_vormen`, `duw_uit_steiger` |
 | Botsen: alle boten tegen elkaar, een steiger of de oever, met hun echte gewicht en zonder terugveren | rekenen: `boten/botsing.cpp`; wie er meedoet: `spel/vlet_botsen.cpp` | `bots`, `bolle_rand`; `reken`, `zeilboot`, `motoren`, `oever_bij`, `voel` |
+| Botsen: grip van een stootrand (schuin duwen), en een boot zonder schipper die midden op het water ligt | `boten/motorboot.h`, `spel/vlet_botsen.cpp` | `stroef`; `aan_kant`, `zwerft` |
 | Hoe zwaar een motorboot aanvoelt, en wat een stoot met hem doet | `boten/motorboot.cpp`, `boten/motorboten.cpp`, `boten/wachtschip.cpp` | `lichaam`, `stoot`, `massa`, `geef_stoot` |
 | Afduwen van een steiger, de wal of een andere boot (S of LT, in een motorboot F of pijltje omlaag) | `spel/vlet_afduwen.cpp` | `zoek_kant`, `zet_af`, `knop` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
@@ -464,6 +467,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Botenloods: materialen in Unreal, vuil en algen | `Python/plas/loods.py` | `STOFFEN`, `VUIL`, `stof`, `glas` |
 | Klussen in de loods: beginnen, stoppen, rondkijken, waar de spullen liggen, geluid | `spel/vlet_klus.cpp` | `pak_op`, `stop`, `neem_invoer`, `LIGT`, `klank` |
 | Klussen: wat elk gereedschap doet, tips en opdrachten in beeld | `spel/klus_doen.cpp` | `werk`, `doe_plek`, `doe_deuk`, `doe_gaaf`, `zet_stand` |
+| Klussen: één plek zelf, daarna doet de leiding de rest van die soort (toets L, vierkantje) | `spel/klus_hulp.cpp`, `BootSchade::leiding` | `zelf_klaar`, `aanbod`, `roep_leiding`, `week_verder` |
 | Klussen: waaraan, je eigen vlet, de reservevlet of het houtwerk; omdraaien | `spel/klus_waar.cpp` | `kies_waar`, `stand_van`, `draai_om` |
 | Klussen: wat Unreal ervan tekent en laat horen | `spel/klus_beeld.h` | `KlusBeeld`, `KlusStand`, `KlusGeluid` |
 | Klussen: het scherm met vizier, spullen en stappen | `spel/klus_hud.cpp` | `klus_scherm` |

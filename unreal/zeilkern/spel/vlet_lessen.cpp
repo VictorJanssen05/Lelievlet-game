@@ -4,6 +4,7 @@
 #include "eigen.h"
 #include "oefenweg.h"
 #include "samen.h"
+#include "voordek.h"
 #include "slepen.h"
 
 namespace vletspel {
@@ -133,6 +134,10 @@ const std::vector<Voorwerp>& VletSpel::voorwerpen(int& versie) const {
 }
 bool VletSpel::doel(Punt& waar) const {
 	Vector2 p;
+	if (b->voordek->heeft()) {      // de paal waar de tros omheen gaat
+		waar = {b->voordek->paal().wal.x, b->voordek->paal().wal.y, b->voordek->paal().wal.z};
+		return b->voordek->paal().er;
+	}
 	if (b->baan.doel(p)) {
 		waar = {p.x, 0.0, p.y};
 		return true;

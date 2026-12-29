@@ -182,4 +182,21 @@ BootSchade::Stook BootSchade::sla(Schade& s, const Plaats& q, double dt) {
 	return weg ? DEUK_ERUIT : BEZIG;
 }
 
+int BootSchade::leiding(Schade& s, bool alle_deuken) {
+	if (alle_deuken) {
+		const int n = static_cast<int>(s.deuken.size());
+		s.deuken.clear();
+		hitte.clear();
+		zet_deuken(s.deuken);
+		return n;
+	}
+	int n = 0;
+	for (const Bezit& q : bezit) if (!q.k->d.gaaf) n++;
+	bezit.clear();
+	wijs = nullptr;
+	nieuwe_vorm = true;
+	s.plekken.clear();
+	return n;
+}
+
 }  // namespace eigen

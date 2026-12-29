@@ -8,6 +8,11 @@ static constexpr double T_MAX = 9.0e4;             // N, daarboven slipt hij ove
 static constexpr double BIJ_HUIS = 6.0;           // m van zijn ligplaats: dan nemen we de bolders daar
 static constexpr double REIK = 14.0;               // m, verder weg kun je een lijn niet meer vastmaken
 static constexpr double INHAAL = 0.25;             // m/s
+// Een lijn in de hand, met slagen om de bolder: nylon van 24 mm breekt bij ongeveer 120 kN en is dan een kwart langer. Wat je met drie slagen houdt, waar
+// de tros op is, en hoe snel je hem binnenhaalt zijn aannames.
+static constexpr double EA = 4.8e5, HOUDT = 2.5e4;         // N per deel dat hij rekt; N, daarboven slipt hij om de bolder
+static constexpr double TROS = 25.0, HAALT = 0.5, SPEEL = 0.3;      // m touw; m/s; en m die hij slap laat
+static constexpr double WORP = 0.6, GOOI_SLAP = 0.4;       // s vliegt de lus, en m touw extra
 static constexpr double SLUIS_SLAP = 0.05;         // m: zo strak houdt de bemanning hem in een sluis
 
 Basis Trossen::stand(double yaw, double pitch, double roll) {
@@ -73,7 +78,34 @@ bool Trossen::zet(int i, bool aan, const WachtschipPhysics& s) {
 
 void Trossen::terug(Lijn& l) {
 	l.wal = l.thuis_wal;
-	l.in_sluis = l.elders = l.om_paal = false;
+	l.in_sluis = l.elders = l.om_paal = l.hand = false;
+	l.worp = 1.0;
+}
+
+void Trossen::naar_kant(Lijn& l, const Vector3& wal, const Vector3& pos, double yaw) {
+	const Vector3 daar = wal - pos;
+	const double kant = daar.dot(stand(yaw, 0.0, 0.0).kolom(2)) < 0.0 ? -1.0 : 1.0, langs = daar.dot(stand(yaw, 0.0, 0.0).kolom(0));
+	l.bolder = Vector3(l.thuis_bolder.x, l.thuis_bolder.y, l.thuis_bolder.z * kant);
+	l.uit = Vector3(l.thuis_uit.x, l.thuis_uit.y, l.thuis_uit.z * kant);
+	// een landvast naar een paal naast het schip gaat vanaf de bolder aan die kant recht over het boord, niet om de boeg of de kont heen
+	if (l.bolder.distance_to(l.uit) > 0.5 && absf(langs) < absf(l.uit.x)) l.uit = l.bolder = Vector3(l.bolder.x, l.bolder.y, absf(l.bolder.z) * kant);
+}
+
+void Trossen::leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder, const WachtschipPhysics& s) {
+	Lijn& l = lijnen[static_cast<size_t>(i)];
+	naar_kant(l, wal, s.pos, s.yaw);
+	l.wal = wal;
+	l.om = bolder;
+	l.straal = straal;
+	l.in_sluis = sluis;
+	l.om_paal = !sluis;
+	l.vast = l.hand = l.elders = true;
+	l.worp = l.spanning = 0.0;
+	l.lengte = tot(l, stand(s.yaw, s.pitch, s.roll), s.pos + Vector3(0.0, s.heave, 0.0)) + GOOI_SLAP;
+}
+
+void Trossen::vlieg(double dt) {
+	for (Lijn& l : lijnen) if (l.vast && l.worp < 1.0) l.worp = minf(1.0, l.worp + dt / WORP);
 }
 
 /// Alleen kijken: de vier bolders liggen op een rij langs de steiger, ver uit elkaar en even ver van het midden van de ligplaats.
@@ -140,7 +172,8 @@ Vector3 Trossen::kracht(WachtschipPhysics& s, bool inhalen, double dt) {
 	const Basis b = stand(s.yaw, s.pitch, s.roll);
 	const Vector3 p = s.pos + Vector3(0.0, s.heave, 0.0), f3 = s.forward(), s3 = s.starboard();
 	Vector3 uit;
-	for (Lijn& l : lijnen) {
+	for (size_t i = 0; i < lijnen.size(); i++) {
+		Lijn& l = lijnen[i];
 		l.spanning = 0.0;
 		if (!l.vast) {
 			l.om_palen.vergeet();
@@ -148,13 +181,32 @@ Vector3 Trossen::kracht(WachtschipPhysics& s, bool inhalen, double dt) {
 		}
 		if (inhalen) l.lengte = move_toward(l.lengte, l.thuis, INHAAL * dt);
 		const Vector3 u = b * l.uit + p;
-		const Omleiding::Pad pad = l.om_palen.volg(palen, Vector3(u.x, 0.0, u.z), Vector3(l.wal.x, 0.0, l.wal.z));
+		const bool vliegt = l.hand && l.worp < 1.0;
+		if (vliegt) l.om_palen.vergeet();      // de lus gaat over de palen heen
+		const Omleiding::Pad pad = l.om_palen.volg(vliegt ? nullptr : palen, u, l.wal);
 		const bool om = l.om_palen.haakt() > 0;      // dan trekt hij naar de eerste paal
-		const double dx = l.wal.x - u.x, dz = l.wal.z - u.z, d = om ? pad.lang : std::hypot(dx, dz), rek = l.bolder.distance_to(l.uit) + d - l.lengte;
+		const double dx = l.wal.x - u.x, dz = l.wal.z - u.z, d = om ? pad.vlak : std::hypot(dx, dz), rek = l.bolder.distance_to(l.uit) + d - l.lengte;
+		if (vliegt) {      // tijdens de worp loopt er vrij touw mee
+			l.lengte += maxf(rek + GOOI_SLAP, 0.0);
+			continue;
+		}
+		if (l.hand && rek < -SPEEL) l.lengte -= minf(HAALT * dt, -SPEEL - rek);
 		if (rek <= 0.0 || d < 1e-3) continue;
-		const double rx = om ? static_cast<double>(pad.bij_a.x) : dx / d, rz = om ? static_cast<double>(pad.bij_a.z) : dz / d;
+		const double rx = om ? pad.bij_a.x * pad.lang / d : dx / d, rz = om ? pad.bij_a.z * pad.lang / d : dz / d;
 		const Vector3 v = f3 * (s.u - s.r * l.uit.z) + s3 * (s.v + s.r * l.uit.x);
-		const double t = clampf(K * rek - C * (v.x * rx + v.z * rz), 0.0, T_MAX), fx = t * (rx * f3.x + rz * f3.z), fy = t * (rx * s3.x + rz * s3.z);
+		double t = clampf(K * rek - C * (v.x * rx + v.z * rz), 0.0, T_MAX);
+		if (l.hand) {
+			const double veer = EA / maxf(l.lengte, 2.0) * rek;
+			t = clampf(veer - clampf(C * (v.x * rx + v.z * rz), -veer, veer), 0.0, HOUDT);
+			if (veer > HOUDT) l.lengte += rek * (1.0 - HOUDT / veer);      // hij slipt om de bolder, en dat remt het schip af
+			if (l.lengte > TROS) {
+				terug(l);
+				l.vast = false;
+				uitgelopen = static_cast<int>(i);
+				continue;
+			}
+		}
+		const double fx = t * (rx * f3.x + rz * f3.z), fy = t * (rx * s3.x + rz * s3.z);
 		l.spanning = t;
 		uit = uit + Vector3(fx, fy, l.uit.x * fy - l.uit.z * fx);
 	}

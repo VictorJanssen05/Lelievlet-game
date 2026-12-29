@@ -182,6 +182,7 @@ void VletSpel::Binnen::Meevaren::meters() const {
 		m.kan_motorboot.clear();
 		m.bolder.clear();
 		m.dek_sleep.clear();
+		m.tros.clear();
 	} else if (const int kan = b.kan_motorboot(); kan >= 0 && !m.kan_motorboot.empty() && !b.motorboten[static_cast<size_t>(kan)].dek && !plekken(kan).empty())
 		if (const net::Speler* s = b.samen->schipper(kan)) m.mee_met = s->naam;
 }

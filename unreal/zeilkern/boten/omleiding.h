@@ -1,5 +1,5 @@
 // Een lijn die om palen heen ligt: hij kan er niet doorheen en blijft erachter haken tot hij aan dezelfde kant weer vrijkomt. Geldt voor
-// sleeplijnen, de landvasten van de Avontuur en de lijnen van je eigen boot. In het platte vlak, want de palen steken boven elke lijn uit.
+// sleeplijnen, de landvasten van de Avontuur en de lijnen van je eigen boot. Gerekend in het platte vlak.
 #pragma once
 #include <vector>
 
@@ -11,10 +11,11 @@ using namespace zeil;
 
 /// Alle losse palen van de kaart, een keer gevuld bij het laden.
 struct Palen {
-	struct Paal { double x, z, r; };
+	struct Paal { double x, z, r, top = 1e9; };      // top: m op de kaart; een lijn die hoger loopt, gaat eroverheen
 	std::vector<Paal> lijst;
 	/// Een vorm om tegenaan te botsen, van a tot b en r dik; telt alleen mee als het een paal is.
 	void erbij(const Vector2& a, const Vector2& b, double r);
+	void erbij(double x, double z, double r, double top);
 };
 
 class Omleiding {
@@ -22,6 +23,7 @@ public:
 	/// Hoe lang de lijn is, en welke kant hij aan elk eind op loopt.
 	struct Pad {
 		double lang = 0.0;                      // m, met de bochten om de palen en het hoogteverschil
+		double vlak = 0.0;                      // m, zonder het hoogteverschil
 		Vector3 bij_a, bij_b;                   // lengte 1: van a de lijn in, en van b de lijn in
 	};
 
@@ -52,7 +54,7 @@ private:
 	std::vector<Stuk> span(const Punt& a, const Punt& b) const;
 	void zoek(const Palen& palen, const Punt& a, const Punt& b);
 	bool laat_los(const std::vector<Stuk>& nu);
-	bool haak(const std::vector<Stuk>& nu, const Punt& a, const Punt& b);
+	bool haak(const std::vector<Stuk>& nu, const Vector3& a, const Vector3& b);
 };
 
 }  // namespace boten

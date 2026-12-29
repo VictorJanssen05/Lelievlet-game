@@ -2,6 +2,7 @@
 // en de touwen in beeld. Varen zelf: boten/wachtschip.cpp. Rondlopen: vlet_dek.cpp en wal/avontuurdek.cpp.
 #include "samen.h"
 #include "slepen.h"
+#include "voordek.h"
 
 namespace vletspel {
 
@@ -10,6 +11,7 @@ constexpr double WAL_Y = 0.26;                           // m boven het dek van 
 constexpr double BOORD_R = 0.107, WAL_R = 0.137, TOUW = 0.016;      // m, straal van een slag om de bolder aan boord en op de steiger, en van het touw
 constexpr double KOPLIJN = 11.4, SCHUIN = 3.0;           // m van het midden tot waar de koplijn over de boeg gaat, en zoveel wijst hij in een sluis naar achteren
 constexpr double LIGT_STIL = 0.15;                       // m/s: vaart een ander niet harder, dan ligt hij in de sluis aan zijn lijnen
+constexpr double WORP_HOOG = 0.8;                        // m hoger dan een rechte lijn vliegt een gegooide lus
 constexpr int STUKJES = 12;                              // per lijn
 constexpr double MAST_OM = 50.0, MAST_PLAT = 24.0;       // m van het midden van het schip tot een brug: daartussen gaat de mast plat, voor zijn boeg eronder is
 constexpr double BLOK_VER = 75.0, BLOK_BIJ = 55.0;      // m van de sluis: de bemanning haalt de stootblokken op, want ze passen niet mee de kolk in
@@ -130,15 +132,22 @@ void VletSpel::Binnen::maak_trossen(const Motorplek& m, const Stand3& st, std::v
 		const double hang = l.spanning < 1.0 ? clampf(std::sqrt(slap * buiten) * 0.6, 0.02, 1.6) : 0.02;
 		const int in = binnen > 0.05 ? 1 : 0, n = STUKJES - in;
 		if (in > 0) maak_lijn(uit, l.bolder, l.uit, TOUW);
+		lus(uit, l.bolder, BOORD_R, TOUW);
+		if (l.worp < 1.0) {      // de lus vliegt nog, met een boog
+			const Vector3 lucht = l.uit.lerp(q, l.worp) + Vector3(0.0, WORP_HOOG * 4.0 * l.worp * (1.0 - l.worp), 0.0);
+			touw(uit, l.uit, lucht, 0.15, TOUW, n);
+			lus(uit, lucht, WAL_R + 0.08, TOUW);
+			continue;
+		}
 		if (!volgt && l.om_palen.haakt() > 0) {      // hij ligt onderweg om een andere paal
 			const std::vector<Vector3> langs = l.om_palen.punten(st * l.uit, st * q, n + l.om_palen.extra());
 			for (size_t k = 1; k < langs.size(); k++) maak_lijn(uit, terug * (langs[k - 1] - st.plek), terug * (langs[k] - st.plek), TOUW);
 		} else touw(uit, l.uit, q, hang, TOUW, n);
-		lus(uit, l.bolder, BOORD_R, TOUW);
 		const Vector3 eind = l.in_sluis ? terug * (l.om - st.plek) : q;
 		if (l.in_sluis) maak_lijn(uit, q, eind, TOUW);      // over de rand van de kade
 		lus(uit, eind, l.om_paal ? l.straal + TOUW : l.elders ? 0.1 : WAL_R, TOUW);
 	}
+	voordek->teken(m, st, uit);
 }
 
 void VletSpel::Binnen::meters_avontuur() {
@@ -151,6 +160,7 @@ void VletSpel::Binnen::meters_avontuur() {
 		const boten::Trossen::Lijn& l = schip()->wacht()->trossen.lijnen[static_cast<size_t>(i)];
 		meters.bolder = l.naam + (l.vast ? " losgooien" : " vastmaken");
 	}
+	voordek->vul();
 	const boten::Wachtschip* w = aan_stuur >= 0 ? motorboten[aan_stuur].boot->wachtschip() : nullptr;
 	if (!w) return;
 	meters.stuurhut_laag = w->hut > 0.5;

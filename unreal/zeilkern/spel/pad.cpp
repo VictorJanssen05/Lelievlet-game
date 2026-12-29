@@ -206,6 +206,7 @@ void Pad::klussen(double dt, const PadStand& nu, Invoer& in, PadUit& uit) {
 	if (tik(nu, PAD_OP)) in.klus_volgende = -1;
 	if (tik(nu, PAD_NEER)) in.klus_volgende = 1;
 	if (tik(nu, PAD_Y)) in.klus_draai = true;
+	if (tik(nu, PAD_X)) in.klus_hulp = true;
 	if (tik(nu, PAD_B)) in.in_uit = true;
 	if (tik(nu, PAD_MENU)) uit.menu = true;
 }
