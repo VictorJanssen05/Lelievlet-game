@@ -1,5 +1,6 @@
 // Wie er in een motorboot aan het stuur zit of staat, en waar het stuurwiel, de helmstok en de gashendel voor hem zijn; zijn handen doet rijder.cpp.
 #include "eigen.h"
+#include "meevaren.h"
 #include "samen.h"
 #include "uiterlijk.h"
 
@@ -55,8 +56,10 @@ void VletSpel::Binnen::zet_schipper(MotorBeeld& uit, int nr, double dt, const st
 	w.helling = g.helling;
 	zoek_buur(g, h);
 	uit.mensen->stuur_motor(dt, stand->second, lijf, g, nr, w);
+	mee->teken(nr, dt, *uit.mensen, van_man, g);
+	if (!uit.bemand) uit.mensen->verberg(0);
 	if (nr == aan_stuur) return uit.mensen->kleed(eigen->p.zeiler);
-	for (const Samen::Ander& a : samen->anderen) if (a.er && a.toen.motor == nr && a.uiterlijk) uit.mensen->kleed(a.uiterlijk->zeiler);
+	for (const Samen::Ander& a : samen->anderen) if (a.er && a.toen.motor == nr && !a.toen.te_voet && a.uiterlijk) uit.mensen->kleed(a.uiterlijk->zeiler);
 }
 
 }  // namespace vletspel

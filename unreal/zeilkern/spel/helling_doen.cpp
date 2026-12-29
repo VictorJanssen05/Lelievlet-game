@@ -99,14 +99,6 @@ void VletSpel::Binnen::Helling::haal() {
 		zeg("De kar is bezet: er staat al een boot op");
 		return;
 	}
-	if (plek != erf.plek && erf.plek < 0 && b.vast != 1 && b.vast != 2) {
-		zeg("Maak eerst je eigen boot vast");
-		return;
-	}
-	if (kar.trekt || kar.d < D_ONDER) {
-		zeg("Laat de kar eerst zakken");
-		return;
-	}
 	const bool achter = plek == erf.plek ? kar.boeg_land : b.loods->tweede.boeg_achter;
 	if (plek != erf.plek) {
 		b.loods->wissel();
@@ -220,8 +212,7 @@ void VletSpel::Binnen::Helling::tips() {
 	if (kar.vast) tip = "Je ligt boven de kar. Stap uit en pak op de kant het touw";
 	else if (!mag_vast || std::fabs(p.a - SLIP_A) > 4.5 || p.d > 16.0 || p.d < -8.5) return;
 	else if (ander.er) tip = "Helling: " + ander.naam + " is bezig met de botenkar";
-	else if (kar.d < D_ONDER - 0.01) tip = "Helling: de kar staat nog op de kant. Laat hem eerst zakken";
-	else if (b.vlet.board > 0.3 || getal(b.invoer["board"]) > 0.5) tip = "Helling: haal eerst je zwaard op";
+	else if (kar.d < D_ONDER - 0.01) tip = "Helling: de kar komt naar je toe";
 	else tip = "Helling: vaar rustig en recht tussen de gele paaltjes van de kar";
 }
 

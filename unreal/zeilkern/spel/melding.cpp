@@ -90,6 +90,7 @@ Melding Kiezer::helling() const {
 
 Melding Kiezer::vlet() const {
 	const bool vrij = !v.les, in_wind = m.zeiltip == ZeilTip::IN_WIND_LINKS || m.zeiltip == ZeilTip::IN_WIND_RECHTS;      // die staat er ook in een parkoers
+	if (m.vol && m.in_race) return een(HOZEN, "L3", "Volgelopen: hozen");
 	if (m.vol) return een(OPNIEUW_TOETS, "X", "Volgelopen: opnieuw");
 	if (vrij && !v.bericht.empty()) return {v.bericht, {}};
 	if (vrij && !m.voorrang.empty()) return {m.voorrang, {}};
@@ -149,13 +150,16 @@ Melding Kiezer::motorboot() const {
 
 Melding Kiezer::wal() const {
 	if (!v.bericht.empty()) return {v.bericht, {}};
+	if (m.mee_motor >= 0) return een(IN_UIT, "X", m.stuur_vrij ? "Stuur pakken" : m.op_dek ? "Opstaan" : "Uitstappen");
 	if (m.bij_wiel) return een(IN_UIT, "X", "Stuur pakken");
+	if (!m.mee_met.empty()) return een(IN_UIT, "X", "Meevaren met " + m.mee_met);
 	if (!m.kan_motorboot.empty()) return een(IN_UIT, "X", "In de " + m.kan_motorboot + " stappen");
 	if (m.kan_in) {
 		Melding w = een(IN_UIT, "X", "Instappen");
 		if (m.vast == 0 && !v.controller) w.knopjes.push_back(knop(VASTMAKEN, "LB", "Boot vastmaken"));
 		return w;
 	}
+	if (m.kan_zitten) return een(IN_UIT, "X", "Gaan zitten");
 	if (!m.bolder.empty()) return een(VASTMAKEN, "LB", m.bolder);
 	if (!m.dek_sleep.empty()) return een(VASTMAKEN, "LB", m.dek_sleep);
 	if (const Melding w = helling(); !w.leeg()) return w;

@@ -110,7 +110,7 @@ int test_wal(VletSpel& s, const std::string& spel) {
 
 	s.zet_start(-283.0, -351.0, 73.0);
 	tik(wissel);
-	meld(!s.te_voet() && !s.meters().kan_uit, "midden op de plas kun je niet uitstappen", 0.0, 0.0);
+	meld(s.te_voet() && !s.meters().kan_uit, "midden op de plas spring je overboord", 0.0, 0.0);
 	s.zet_windkracht(3.0);
 	s.zet_start(-541.3, -73.7, 138.4);
 	tik(strijk);

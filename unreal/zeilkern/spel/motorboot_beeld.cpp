@@ -1,5 +1,6 @@
 // De motorboten inlezen (motorboot_beeld.json uit gereedschap/export/motorboten.gd), hoe hun delen staan, en hun getallen voor de meters.
 #include "botser.h"
+#include "meevaren.h"
 #include "slepen.h"
 
 #include <iterator>
@@ -123,7 +124,9 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 			uit.delen[k].stand = houding(st[k]);
 			uit.delen[k].stand.zichtbaar = d.weg < 0 || w[d.weg] < 0.999;
 		}
-		if (uit.bemand) zet_schipper(uit, static_cast<int>(i), dt, st, w);
+		uit.vol = uit.bemand || mee->iemand(static_cast<int>(i));
+		uit.ik = mee->motor == static_cast<int>(i) ? mee->zitje + 1 : aan_stuur == static_cast<int>(i) ? 0 : -1;
+		if (uit.vol) zet_schipper(uit, static_cast<int>(i), dt, st, w);
 	}
 }
 

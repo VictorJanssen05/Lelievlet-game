@@ -7,6 +7,8 @@ namespace vletspel {
 
 using namespace helling;
 
+namespace { constexpr double ZAKT = 2.5; }      // m/s
+
 void VletSpel::Binnen::Helling::begin(const Variant& g) {
 	beeld.er = er = b.vloot == &boten::DE_PLAS && g.has("nul") && g.has("langs") && g.has("uit");      // Unreal maakt de kar en de deuren al voor het eerste beeld
 	b.kaart.anders = nullptr;
@@ -57,7 +59,9 @@ void VletSpel::Binnen::Helling::probeer_vast() {
 		mag_vast = mag_vast || p.d > 0.8 || afstand(p, {SLIP_A, 0.0}) > 9.0;
 		return;
 	}
-	if (ander.er || !mag_vast || kar.d < D_ONDER - 0.01 || b.te_voet || b.aan_stuur >= 0 || v.board > 0.3 || b.sleper >= 0) return;
+	if (ander.er || !mag_vast || kar.d < D_ONDER - 0.01 || b.te_voet || b.aan_stuur >= 0 || b.sleper >= 0) return;
+	b.invoer["board"] = 0.0;      // het zwaard gaat vanzelf op, anders raakt het de kar
+	if (v.board > 0.3) return;
 	kar.vast = true;
 	kar.boeg_land = recht() > 0.0;
 	b.vast = 1;
@@ -97,6 +101,7 @@ void VletSpel::Binnen::Helling::stap_rails(double dt) {
 		laat_vrij();
 		zeg(achteruit ? "Los! Je glijdt achteruit de helling af" : "Los! Je glijdt de helling af");
 	} else if (!kar.vast) probeer_vast();
+	if (!kar.vast && !kar.trekt && !b.te_voet && b.aan_stuur < 0 && bij_helling(boot_plek())) kar.d = minf(D_ONDER, kar.d + ZAKT * dt);      // je komt eraan: ze laten hem zakken
 	const Kar::Klaar klaar = kar.rij(dt, wil_rij, 1 + hulp.bezig(), boot());
 	touw_kracht = kar.kracht;
 	if (klaar == Kar::BOVEN) {

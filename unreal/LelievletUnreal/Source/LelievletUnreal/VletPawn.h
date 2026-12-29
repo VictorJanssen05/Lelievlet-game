@@ -109,7 +109,7 @@ private:
 	double PlekKoers() const;
 	void MaakKeuzes();
 	const TCHAR* KeuzeSleutel(int32 Nr) const;
-	void TekenBemanning(TArray<FLoper>& Wie, const std::vector<vletspel::Opvarende>* Mensen, USceneComponent* Boot, bool bIk);      // VletBemanning.cpp
+	void TekenBemanning(TArray<FLoper>& Wie, const std::vector<vletspel::Opvarende>* Mensen, USceneComponent* Boot, bool bIk, int32 Weg = -1);      // VletBemanning.cpp
 	void LeesEigen(); void BewaarEigen(float DeltaSeconds, bool bNu = false); bool KijkEigen(float DeltaSeconds); void EigenFotos(float DeltaSeconds);      // VletEigen.cpp
 	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
 	void MaakSchade(); void TekenSchade(); void WerkSchade(FVletSchade& S, const FSchadeVan& Van); void BuigRomp(FVletSchade& S, const FSchadeVan& Van); void VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp); void KlaarSchade(); void KlaarSchade(FVletSchade& S); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil); void GeefSamenVlet();      // VletSchade.cpp en VletSchadeFoto.cpp
@@ -122,6 +122,7 @@ private:
 	void TekenMotorboten();
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
+	bool KijktOmhoog() const; void KlemKijken();
 	void LeesKijken(float DeltaSeconds); void LeesPaneel();
 	double Houdt(vletspel::Actie A) const;
 	bool Drukt(vletspel::Actie A) const;

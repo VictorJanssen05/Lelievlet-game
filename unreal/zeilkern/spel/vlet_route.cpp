@@ -62,7 +62,7 @@ void VletSpel::Binnen::gids(double dt, bool knop) {
 	leg_planken(ik);
 	volg_sluis(nr, ik);
 	if (nr < 0) {
-		if (knop) meters.bericht = "Ga eerst naar een sluis";
+		if (knop) meters.bericht = "Hier is geen sluis";
 		return;
 	}
 	if (knop && te_voet && kaart.plank_op(loper.x, loper.z)) meters.bericht = "Loop eerst van de sluisdeur af";

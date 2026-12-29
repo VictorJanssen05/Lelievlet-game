@@ -79,9 +79,11 @@ int main(int argc, char** argv) {
 	kijk(goed, "naar de loods gelopen", p.ik().a, p.ik().d);
 	kijk(!p.s.meters().knoppen.empty() && p.s.meters().knoppen[0].wat == "De reservevlet op de kar zetten", p.s.meters().knoppen.empty() ? "geen knop" : p.s.meters().knoppen[0].wat);
 	p.e();
-	kijk(p.s.boot_nr() == mijn && p.s.meters().bericht == "Maak eerst je eigen boot vast", p.s.meters().bericht);
+	kijk(p.s.in_reserve() && p.s.tweede_te_zien() && !p.s.tweede_boot().kaal, "met je eigen boot los ruil je ook: " + p.s.meters().bericht);
+	p.s.zet_boot(mijn);
+	p.stap(2);
 	goed = leg_aan(p, 25.0);
-	kijk(goed && eruit(p), "opnieuw, en nu vastgemaakt");
+	kijk(goed && eruit(p) && p.s.boot_nr() == mijn, "opnieuw, en nu met je eigen boot vast");
 	const helling::Plek lag = waar(p, p.s.boot());
 	pad(p, {{12.0, 1.0}, {12.5, -2.5}, {16.0, -4.0}, {16.0, -15.7}, {14.4, -15.7}});
 	if (!p.s.meters().knoppen.empty() && p.s.meters().knoppen[0].wat == "Schuifdeuren openen") p.e();

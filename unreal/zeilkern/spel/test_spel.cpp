@@ -103,7 +103,7 @@ int test_sluisgast(const std::string& spel);
 int test_sluisram(const std::string& spel);
 int test_sluiskijkers(const std::string& spel);
 int test_sluislijnen(const std::string& spel);
-int test_overboord(const std::string& spel);
+int test_overboord(const std::string& spel); int test_altijd(VletSpel& s);
 int test_wrikken(const std::string& spel);
 int test_roeien(const std::string& spel); int test_hozen(const std::string& spel); int test_zwaardhand(const std::string& spel); int test_stootwillen(const std::string& spel); int test_gewicht(const std::string& spel, int welke);
 int test_avontuursluis(const std::string& spel);
@@ -153,6 +153,7 @@ int main(int argc, char** argv) {
 	if (argc > 3 && std::string(argv[3]) == "zwanen") return test_zwanen(spel);
 	const struct { const char* naam; int (*test)(const std::string&); } los[] = {{"avontuursluis", test_avontuursluis}, {"sluisgast", test_sluisgast}, {"sluisram", test_sluisram}, {"sluiskijkers", test_sluiskijkers},
 		{"sluislijnen", test_sluislijnen}, {"overboord", test_overboord}, {"wrikken", test_wrikken}, {"roeien", test_roeien}};
+	if (argc > 3 && std::string(argv[3]) == "altijd") return test_altijd(s);
 	for (const auto& l : los) if (argc > 3 && std::string(argv[3]) == l.naam) return l.test(spel);
 	if (argc > 3 && std::string(argv[3]) == "hozen") return test_hozen(spel) + test_zwaardhand(spel) + test_stootwillen(spel); else if (argc > 3 && std::string(argv[3]) == "gewicht") return test_gewicht(spel, argc > 4 ? std::atoi(argv[4]) : 0);
 	if (argc > 3 && std::string(argv[3]) == "tips") return test_tips(s) + test_ribgevoel(s) + test_minikaart(s);

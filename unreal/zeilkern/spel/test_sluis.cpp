@@ -181,7 +181,7 @@ int test_sluis(const std::string& spel) {
 		if (w.nr == 1) {
 			meld(!s.meters().kan_uit, sl.naam + ", van een balk in het water kun je niet van boord", s.meters().kan_uit, 0.0);
 			tik(knop);
-			meld(s.meters().bericht.find("Ga eerst naar") == std::string::npos, sl.naam + ", de knop doet het vanaf de wachtplaats", 0.0, 0.0);
+			meld(s.meters().bericht.find("Hier is geen sluis") == std::string::npos, sl.naam + ", de knop doet het vanaf de wachtplaats", 0.0, 0.0);
 			for (int i = 0; i < 60 * 45; i++) tik(niets);
 			tik(vast);
 			// in de kolk: van de kade over het gras en terug, en over de grens van de kaart kom je niet

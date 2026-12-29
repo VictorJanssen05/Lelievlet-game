@@ -13,6 +13,8 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	LeesPaneel();
 	In.roep_motorboot = Drukt(NAAR_MOTORBOOT);
 	In.kaart = Drukt(KAART_TOETS);
+	In.wind_draai = Drukt(WIND_DRAAIEN) ? 1 : 0;      // in elke boot en te voet; in een les of wedstrijd ligt hij vast
+	In.windkracht = (Drukt(WIND_MEER) ? 1 : 0) - (Drukt(WIND_MINDER) ? 1 : 0);
 	In.roepen = Drukt(ROEPEN);
 	In.sluis = Spel->meters().sluis_knop && Drukt(SLUIS_TOETS);
 	bHoorn = false;
@@ -51,8 +53,6 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 	In.vastmaken = Drukt(VASTMAKEN);
 	In.slepen = Drukt(SLEPEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
-	In.wind_draai = Drukt(WIND_DRAAIEN) ? 1 : 0;
-	In.windkracht = (Drukt(WIND_MEER) ? 1 : 0) - (Drukt(WIND_MINDER) ? 1 : 0);
 	In.scouts = Drukt(SCOUTS_OM);
 	In.zet = Paneel.verschoven();
 	In.oefenen = Drukt(OEFENEN);
@@ -108,21 +108,33 @@ void AVletPawn::LeesKijken(float DeltaSeconds)
 		double Opzij = X, Op = Y;
 		vletspel::kijk_maat(Opzij, Op);
 		KijkRichting -= Opzij * 0.03;
-		KijkHoogte -= Op * 0.02;
+		KijkHoogte += (KijktOmhoog() ? 1.0 : -1.0) * Op * 0.02;
 		KijkRust = 0.0;
 	}
-	KijkHoogte = FMath::Clamp(KijkHoogte, -0.35, 1.3);
+	KlemKijken();
 	if (Speler->WasInputKeyJustPressed(EKeys::MouseScrollUp)) KijkAfstand *= 0.9;
 	if (Speler->WasInputKeyJustPressed(EKeys::MouseScrollDown)) KijkAfstand *= 1.11;
 	KijkAfstand = FMath::Clamp(KijkAfstand, Spel->te_voet() ? 2.5 : 5.0, 60.0);
 }
 
+/// Aan boord door zijn eigen ogen telt KijkHoogte omhoog; anders is het hoe hoog de camera staat, en kijk je dus omlaag als hij stijgt.
+bool AVletPawn::KijktOmhoog() const
+{
+	return Stand == ECamera::AanBoord && !Spel->te_voet();
+}
+
+/// Door je eigen ogen kun je bijna recht omhoog en omlaag kijken; een camera om je heen gaat niet onder het water door.
+void AVletPawn::KlemKijken()
+{
+	const bool bOgen = Stand == ECamera::AanBoord;
+	KijkHoogte = FMath::Clamp(KijkHoogte, bOgen ? -1.3 : -0.35, 1.3);
+}
+
 void AVletPawn::VolgendeCamera()
 {
 	Stand = static_cast<ECamera>((static_cast<uint8>(Stand) + 1) % static_cast<uint8>(ECamera::Aantal));
-	if (Stand == ECamera::AanBoord && Spel->te_voet()) Stand = ECamera::Boven;
 	bKijkKlaar = false;
-	const TCHAR* Namen[] = { TEXT("Camera: volgen"), TEXT("Camera: vrij"), TEXT("Camera: aan boord"), TEXT("Camera: van boven") };
+	const TCHAR* Namen[] = { TEXT("Camera: volgen"), TEXT("Camera: vrij"), TEXT("Camera: door je eigen ogen"), TEXT("Camera: van boven") };
 	BerichtTekst = Namen[static_cast<uint8>(Stand)];
 	BerichtTijd = 2.5;
 }

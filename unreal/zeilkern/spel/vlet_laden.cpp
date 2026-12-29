@@ -2,6 +2,7 @@
 #include <algorithm>
 
 #include "ligplaatsen.h"
+#include "meevaren.h"
 #include "slepen.h"
 #include "vlet_binnen.h"
 
@@ -19,6 +20,7 @@ void VletSpel::Binnen::begin() {
 	if (steiger) box = ligplaatsen->leg_klaar();
 	vast = 0;
 	te_voet = false;
+	mee->los();
 	aan_stuur = -1;
 	landvasten.clear();
 	vlet.trek = Variant::lijst({});

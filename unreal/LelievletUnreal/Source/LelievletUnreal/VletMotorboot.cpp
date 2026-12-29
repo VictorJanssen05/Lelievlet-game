@@ -57,10 +57,10 @@ void AVletPawn::TekenMotorboten()
 		else if (!Zonder(TEXT("boten")) || Motorboten[Nr].Wortel->GetComponentLocation().IsZero()) ZetAlsTeZien(Motorboten[Nr].Wortel, Omzetten(M.boot), Camera->GetComponentLocation());
 		for (int32 K = 0; K < Motorboten[Nr].Delen.Num(); K++)
 		{
-			const bool bZie = M.delen[K].man ? M.bemand : M.delen[K].stand.zichtbaar;
+			const bool bZie = M.delen[K].man ? M.vol : M.delen[K].stand.zichtbaar;
 			Motorboten[Nr].Delen[K]->SetVisibility(bZie);
 			if (bZie) Motorboten[Nr].Delen[K]->SetRelativeTransform(Omzetten(M.delen[K].stand));
-			if (M.delen[K].man) TekenBemanning(Motorboten[Nr].Mensen, M.bemand && M.mensen && (Nr != MotorNr || Stand != ECamera::AanBoord) ? &M.mensen->wie : nullptr, Motorboten[Nr].Delen[K], false);
+			if (M.delen[K].man) TekenBemanning(Motorboten[Nr].Mensen, M.vol && M.mensen ? &M.mensen->wie : nullptr, Motorboten[Nr].Delen[K], false, Stand == ECamera::AanBoord ? M.ik : -1);      // door je eigen ogen zie je alleen de anderen
 		}
 		TekenTrossen(Motorboten[Nr], M);
 		TekenLamp(Motorboten[Nr], M, Nr == MotorNr && Stand == ECamera::AanBoord);
@@ -70,7 +70,8 @@ void AVletPawn::TekenMotorboten()
 /// Zo ver hangt de camera achter waar je nu in zit of loopt.
 double AVletPawn::VaartuigAfstand() const
 {
-	return Spel->aan_stuur() >= 0 ? Spel->motorboten()[Spel->aan_stuur()].kijk : Spel->te_voet() ? 5.5 : 12.0;
+	const int32 Nr = Spel->aan_stuur() >= 0 ? Spel->aan_stuur() : Spel->meters().mee_motor;      // ook als je meevaart
+	return Nr >= 0 ? Spel->motorboten()[Nr].kijk : Spel->te_voet() ? 5.5 : 12.0;
 }
 
 void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
@@ -82,6 +83,7 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	In.vastmaken = Drukt(VASTMAKEN);      // de sleeplijn, of alle landvasten van de Avontuur
 	In.slepen = Drukt(SLEPEN);
 	In.stuurhut = Drukt(STUURHUT_TOETS);
+	In.scouts = Drukt(SCOUTS_OM);      // nog iemand mee
 	for (int32 Nr = 0; Nr < 4; Nr++) if (Drukt(static_cast<Actie>(LANDVAST_1 + Nr))) In.landvast = Nr + 1;
 	In.afduwen = Houdt(AFDUWEN) > 0.0;
 	In.in_uit = Drukt(IN_UIT);

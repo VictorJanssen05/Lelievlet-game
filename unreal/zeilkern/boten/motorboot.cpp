@@ -39,6 +39,7 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 		duw_kant = -wal;
 	}
 	Variant trek = sleeplijn.duplicate();
+	for (const Variant& v : lading) trek.append(v);
 	if (duw_t > 0.0 && afzetten() > 0.0) trek.append(Variant::lijst({Vector3(DUW_X, 0.0, 0.0), houding().kolom(2) * (duw_kant * afzetten())}));
 	duw_t = maxf(0.0, duw_t - STAP);
 	const int64_t toen = botsingen();
