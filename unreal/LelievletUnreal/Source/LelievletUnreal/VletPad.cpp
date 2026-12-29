@@ -37,11 +37,37 @@ vletspel::PadStand AVletPawn::LeesPadStand() const
 	return Nu;
 }
 
+/// Het actiewiel met toetsenbord en muis (spel/wiel_muis.cpp).
+vletspel::WielMuis AVletPawn::LeesWielMuis() const
+{
+	vletspel::WielMuis W;
+	const APlayerController* Speler = Cast<APlayerController>(GetController());
+	int32 Breed = 0, Hoog = 0;
+	if (Speler) Speler->GetViewportSize(Breed, Hoog);
+	if (Hoog < 1 || bPadFoto) return W;
+	const double Maal = 1080.0 / Hoog;
+	W.neer = Houdt(vletspel::WIEL_TOETS) > 0.0;
+	float X = 0.0f, Y = 0.0f;
+	W.wijzer = bLesMuis && Speler->GetMousePosition(X, Y);
+	W.x = X * Maal;
+	W.y = Y * Maal;
+	Speler->GetInputMouseDelta(X, Y);
+	constexpr double PER_PUNT = 0.07;      // zo veel maakt Unreal van een punt van de muis (DefaultInput: MouseX en MouseY)
+	W.dx = X / PER_PUNT * Maal;
+	W.dy = -Y / PER_PUNT * Maal;
+	W.klik = Speler->WasInputKeyJustPressed(EKeys::LeftMouseButton);
+	W.links = Speler->IsInputKeyDown(EKeys::LeftMouseButton);
+	W.rechts = Speler->IsInputKeyDown(EKeys::RightMouseButton);
+	W.blad = (Speler->WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1 : 0) - (Speler->WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1 : 0);
+	return W;
+}
+
 /// Na de toetsen: wat de controller doet komt erbij.
 void AVletPawn::LeesPad(float DeltaSeconds, vletspel::Invoer& In)
 {
 	static const char* const Namen[] = { "volgen", "vrij", "door je eigen ogen", "van boven" };
 	vletspel::PadUit Doe;
+	PadStuur.met_toets(DeltaSeconds, LeesWielMuis(), Spel->meters(), Namen[static_cast<uint8>(Stand)], In, Doe);
 	PadStuur.volg(DeltaSeconds, bPadFoto ? PadNep : LeesPadStand(), Spel->meters(), Namen[static_cast<uint8>(Stand)], In, Doe);
 	vletspel::kijk_maat(Doe.kijk_x, Doe.kijk_y);
 	if (Doe.kijk_x != 0.0 || Doe.kijk_y != 0.0)

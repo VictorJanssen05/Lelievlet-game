@@ -41,6 +41,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 	/// Aan de ene kant van de steiger liggen de vletten, aan de andere de Avontuur: wie je aankijkt gaat voor. ver: m tot de hartlijn van de zeilboot op p.
 	bool liever_motor(int motor, double ver, const Vector2& p) const;
 	std::string naam(int nr) const;
+	void hinder(Botser& bij);
 	// aan de sleep of drijvend (sleep_zwerf.cpp)
 	const Tuig& tuig_van(int nr) const;
 	BootStand stand_nu(int nr) const;
@@ -48,7 +49,9 @@ struct VletSpel::Binnen::Ligplaatsen {
 	void toon(int nr, const BootStand& s, double t = 1.0);
 	void lig_stil(int nr);
 	void volg_server();                    // samen_sleep.cpp
-	void hinder(const Vector2& bij, Variant& uit) const;
+	void schuif(int nr, const BootStand& s);
+	bool schouw(int nr) const { return is_schouw(nr); }
+	void in_de_weg(const Vector2& bij, Variant& uit) const;      // voor wie zijn weg zoekt (sleep_hulp.cpp)
 	void romp(std::vector<Loper::Romp>& uit) const;
 	double vrij_zicht(double afstand) const;      // voor schuin_achter
 	bool in_box() const;                   // je boot ligt vast in zijn eigen box

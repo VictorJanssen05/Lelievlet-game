@@ -60,7 +60,7 @@ static void eis(const char* wat, double is, const char* maat, double van, double
 	std::printf("[%s] %-46s %8.2f %s (%g tot %g)\n", goed ? "GOED" : "FOUT", wat, is, maat, van, tot);
 }
 
-/// Zoals je hem in het spel stuurt: laat je los, dan loopt het roer rustig terug naar het midden, en het schip draait dan niet lang door.
+/// Zoals je hem in het spel stuurt: laat je los, dan blijft het roer staan waar het staat, zonder na te lopen, en je stuurt het zelf weer terug.
 static void stuur_los(const Variant& maten) {
 	const auto graden = [](double r) { return rad_to_deg(r); };
 	for (const double duur : {1.0, 10.0}) {
@@ -77,7 +77,7 @@ static void stuur_los(const Variant& maten) {
 			in.gas = gas;
 			in.stuur = stuur;
 			for (int i = 0; i < s * 60.0; i++) {
-				w.stap(in, true, 0.0, env, &water, Variant::lijst({}));
+				w.stap(in, true, 0.0, env, &water);
 				env.sim_time += 1.0 / 60.0;
 				na();
 			}
@@ -86,18 +86,19 @@ static void stuur_los(const Variant& maten) {
 		vaar(1.0, 0.0, 90.0);
 		vaar(0.0, 1.0, duur);
 		const double los = roer();
-		double meest = los, minst = los, midden = -1.0, t = 0.0;
+		double meest = los, minst = los;
 		vaar(0.0, 0.0, 20.0, [&] {
-			t += 1.0 / 60.0;
 			meest = maxf(meest, roer());
 			minst = minf(minst, roer());
-			if (midden < 0.0 && absf(roer()) < 0.05) midden = t;
 		});
 		std::printf("%.0f s sturen en dan los: het roer stond op %.0f graden\n", duur, los);
 		eis("vaart daarbij", w.vaart() * 3.6, "km/u", 5.0, 10.5);
+		if (duur < 2.0) eis("roer na 1 s sturen", los, "graden", 11.0, 13.0);
 		eis("roer draait door na loslaten", meest - los, "graden", 0.0, 0.2);
-		eis("roer schiet door het midden", -minst, "graden", -0.1, 0.1);
-		eis("roer in het midden na", midden, "s", duur * 0.1, 4.0);
+		eis("roer zakt terug na loslaten", los - minst, "graden", 0.0, 0.2);
+		vaar(0.0, -1.0, minf(duur, 35.0 / 12.0));
+		eis("even lang terugsturen: weer in het midden", roer(), "graden", -0.2, 0.2);
+		vaar(0.0, 0.0, 12.0);      // zo lang heeft 45 ton nodig om recht te trekken
 		const double k = w.koers();
 		vaar(0.0, 0.0, 10.0);
 		eis("schip draait daarna nog in 10 s", absf(graden(wrapf(w.koers() - k, -GD_PI, GD_PI))), "graden", 0.0, 1.5);

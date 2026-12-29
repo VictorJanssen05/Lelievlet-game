@@ -1,4 +1,5 @@
 // De boot die jij hebt laten staan: wisselen met de reservevlet uit de loods en weer terug (scripts/gameplay/vloot_haven.gd en loods_mode.gd).
+#include "botser.h"
 #include "loods.h"
 #include "samen.h"
 
@@ -8,7 +9,6 @@ using namespace helling;
 
 namespace {
 constexpr double INSTAP = 3.0, INSTAP_ZWEM = 4.5, HOOG = 2.6;      // m, zoals bij je eigen boot (vlet_wal.cpp)
-constexpr double DICHTBIJ = 25.0;                                  // m: verder weg hoeft de botsing het niet te weten
 constexpr double RUIMTE = 7.0;                                     // m tussen twee boten
 }
 
@@ -93,10 +93,12 @@ void VletSpel::Binnen::Loods::maak_ruimte(double x, double z) {
 	herstel();
 }
 
-void VletSpel::Binnen::Loods::hinder(const Vector2& bij, Variant& uit) const {
-	if (!ligt() || tweede.p.distance_to(bij) > DICHTBIJ) return;
-	const Vector2 half = hartlijn();
-	uit.append(Variant::boek({{"a", tweede.p - half}, {"b", tweede.p + half}, {"r", b.tuigen[beeld.schouw ? 1 : 0].half_breed}, {"v", Vector2()}, {"boot", true}}));
+void VletSpel::Binnen::Loods::hinder(Botser& bij) {
+	if (!ligt()) return;
+	bij.afgemeerd(tweede.p, tweede.yaw, (*b.vloot)[tweede.nr].schouw, [this](const boten::Lichaam& l) {
+		tweede.p += l.d_plek;
+		tweede.yaw -= l.d_koers;
+	});
 }
 
 void VletSpel::Binnen::Loods::romp(std::vector<Loper::Romp>& uit) const {

@@ -77,7 +77,7 @@ void AVletPawn::SteigerFotos(float DeltaSeconds)
 		KijkAfstand = 7.0;
 		const vletspel::Punt Boot = Spel->boot().plek;
 		for (const vletspel::AndereLoper& L : Spel->klussers())
-			if (L.vast == "vlet_stootwil") KijkRichting = FMath::Atan2(L.plek.z - Boot.z, Boot.x - L.plek.x);      // jouw boot voor, Jos erachter
+			if (L.vast == "stootwil") KijkRichting = FMath::Atan2(L.plek.z - Boot.z, Boot.x - L.plek.x);      // jouw boot voor, Jos erachter
 	}
 	if (Gebied == 0 && Nu(BEGIN + 26.5)) Foto(TEXT("steiger_6_jos_rent"));
 	if (Gebied == 0 && Nu(BEGIN + 33.0)) Foto(TEXT("steiger_7_jos"));

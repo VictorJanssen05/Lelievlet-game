@@ -25,7 +25,7 @@ const Soort SOORT[ACTIES] = {
 	{"roer_sb", GROEP_ZEILEN, "Roer naar stuurboord", "D", "Right"},
 	{"roer_midden", GROEP_ZEILEN, "Roer recht", "Zero"},
 	{"groot_aan", GROEP_ZEILEN, "Grootschoot aantrekken", "W", "Up"},
-	{"groot_vier", GROEP_ZEILEN, "Grootschoot vieren", "S", "Down"},
+	{"groot_vier", GROEP_ZEILEN, "Grootschoot vieren, of afduwen", "S", "Down"},
 	{"fok_aan", GROEP_ZEILEN, "Fokkenschoot aantrekken", "Q"},
 	{"fok_vier", GROEP_ZEILEN, "Fokkenschoot vieren", "E"},
 	{"fok_over", GROEP_ZEILEN, "Fok over", "F"},
@@ -77,6 +77,7 @@ const Soort SOORT[ACTIES] = {
 	{"landvast_2", GROEP_MOTOR, "Voorspring", "Two"},
 	{"landvast_3", GROEP_MOTOR, "Achterspring", "Three"},
 	{"landvast_4", GROEP_MOTOR, "Achterlandvast", "Four"},
+	{"afduwen", GROEP_MOTOR, "Afduwen van de kant", "F"},
 	{"in_uit", GROEP_ALTIJD, "In- en uitstappen", "Enter"},
 	{"vastmaken", GROEP_ALTIJD, "Vastmaken of losgooien", "Nine"},
 	{"slepen", GROEP_ALTIJD, "Boot erbij slepen, of sleepboot roepen", "LeftBracket"},
@@ -88,6 +89,7 @@ const Soort SOORT[ACTIES] = {
 	{"wind_draai", GROEP_ALTIJD, "Wind draaien", "V"},
 	{"camera", GROEP_ALTIJD, "Andere camera", "C"},
 	{"kaart", GROEP_ALTIJD, "Kaartje groot, uit of klein", "Tab"},
+	{"wiel", GROEP_ALTIJD, "Wiel met alle knoppen (vasthouden)", "Tab"},      // samen met het kaartje: dat is een korte tik (wiel_muis.cpp)
 	{"hulp", GROEP_ALTIJD, "Toetsen in beeld", "H"},
 	{"stil", GROEP_ALTIJD, "Geluid aan of uit", "F7"},
 	{"dagdeel", GROEP_ALTIJD, "Ander moment van de dag", "F8"},
@@ -115,11 +117,11 @@ std::vector<std::string>& nu() {
 }
 int versie = 0;
 
-/// Kunnen deze twee niet op dezelfde toets? De grafieken en de sluis wel: bij de sluis gaat die voor.
+/// Kunnen deze twee niet op dezelfde toets? De grafieken en de sluis wel: bij de sluis gaat die voor. Het kaartje en het wiel ook: tikken of vasthouden.
 bool botst(int a, int b) {
 	if (a == b) return false;
 	const auto paar = [&](int p, int q) { return (a == p && b == q) || (a == q && b == p); };
-	return (TOETSGROEP[SOORT[a].groep].plek & TOETSGROEP[SOORT[b].groep].plek) != 0 && !paar(SLUIS_TOETS, UITLEG_GRAFIEKEN);
+	return (TOETSGROEP[SOORT[a].groep].plek & TOETSGROEP[SOORT[b].groep].plek) != 0 && !paar(SLUIS_TOETS, UITLEG_GRAFIEKEN) && !paar(KAART_TOETS, WIEL_TOETS);
 }
 
 /// Alle andere acties die deze toets hebben en er last van krijgen.
@@ -181,6 +183,7 @@ void lees_toetsen(const std::string& regel) {
 		const size_t is = w.find('=');
 		for (size_t i = 0; is != std::string::npos && i < ACTIES; i++) if (w.compare(0, is, SOORT[i].id) == 0 && w.substr(is + 1) != "Escape") nu()[i] = w.substr(is + 1);
 	}
+	if (!bezet(WIEL_TOETS, toets_van(WIEL_TOETS)).empty()) nu()[WIEL_TOETS] = "";      // bewaard voordat het wiel een toets had, en Tab was al voor iets anders
 }
 
 std::string met_toetsen(std::string zin, bool controller) {

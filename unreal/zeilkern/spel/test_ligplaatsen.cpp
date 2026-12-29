@@ -289,7 +289,7 @@ int main(int argc, char** argv) {
 	kijk(boven < -14.0 && m.meters().vast == 1, "zo de kar op varen, zonder hem eerst te laten zakken (waar hij stond)", boven, waar(e).d);
 
 	// en met je boot in de loods stap je op de steiger gewoon in een andere
-	kijk(klusproef::naar_binnen(e), "je boot staat in de loods");
+	kijk(klusproef::naar_binnen(e, helling::VRIJE_PLEK, false, 11.0), "je boot staat in de loods");
 	pad({{12.7, -12.0}, {12.65, -14.5}, {14.4, -15.7}, {16.0, -14.0}, {16.0, -4.0}, {12.5, -2.5}, {12.0, 1.0}, {12.0, 18.0}});
 	kijk_naar(e, 8.0, 18.0);
 	in_uit(e);

@@ -9,6 +9,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Toetsen en muis | `Source/VletInvoer.cpp` | `LeesInvoer`, `LeesKijken` |
 | Welke knop van de controller wat doet, wanneer hij trilt | `spel/pad.cpp` | `varen`, `motorboot`, `lopen`, `tril` |
 | Wat er in het actiewiel zit (L3 vasthouden) | `spel/wiel_bladen.cpp` | `zeilen`, `trimmen`, `uitleg`, `rib`, `lopen`, `varen` |
+| Het actiewiel met toetsenbord en muis (Tab vasthouden) | `spel/wiel_muis.cpp`, muis uitlezen in `Source/VletPad.cpp` | `met_toets`, `LeesWielMuis` |
 | Plaatjes in het actiewiel | `spel/wiel_iconen.cpp` | `wiel_icoon`, `heeft_icoon` |
 | Hoe het actiewiel en de knoppenkaart eruitzien | `spel/wiel_beeld.cpp` | `teken_wiel`, `teken_kaart` |
 | Namen van de knoppen op Xbox, PlayStation en Nintendo | `spel/pad_namen.cpp` | `zet_pad_soort`, `pad_naam`, `pad_tekst` |
@@ -169,7 +170,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Parkoers tijdens het varen: klok, doel, kaartje | `spel/baan_balk.cpp` | `balk`, `kaartje` |
 | Parkoers: bij een steiger of drenkeling op tijd zeggen dat de zeilen los of neer moeten | `spel/baan_raad.cpp` | `aanwijzing` |
 | Waar de pijl bij een parkoers heen wijst: om de boei heen, door het poortje | `wedstrijd/stuurautomaat.cpp` | `wijs`; test `spel/test_wijzer.cpp` |
-| Wedstrijd in het echte spel: computerboten in de weg, vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `leg_in_de_weg`, `plaats` |
+| Wedstrijd in het echte spel: vuile wind, plaats, straf | `spel/race_spel.cpp` | `stap`, `plaats` |
 | Schermen van een wedstrijd: aftellen, stand, voorrang, uitslag | `spel/race_beeld.cpp` | `race_aftellen`, `race_balk`, `race_uitslag` |
 | Hoe de computerboten erbij staan, en hun zeilen | `spel/vlet_anderen.cpp`, `Source/VletAnderen.cpp` | `maak_ander`, `stuur_ander`, `TekenAnderen`, `NamenBeeld`, `naam_plek` |
 | Samen zeilen: het scherm, wat elke knop doet, je naam typen | `spel/samen_scherm.cpp`, hoe het eruitziet `spel/samen_kaarten.cpp` | `doe`, `typ`, `kies_eerste`, `teken_lijst`, `teken_spel` |
@@ -216,12 +217,13 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Motorboten: natuurkunde (vertaald) | `zeilkern/bron/rib_physics.cpp`, `zeilkern/bron/baldur_physics.cpp`, `zeilkern/bron/thor_physics.cpp`, `zeilkern/bron/wachtschip_physics.cpp` | `_substep`, `_stap` |
 | Motorboten: vastliggen, losgooien, omslaan | `boten/motorboot.cpp` | `stap`, `leg` |
 | Motorboten: gashendel en stuur per soort | `boten/motorboten.cpp` | `reken`, `toerental`, `zet_hendel` |
-| Motorboten: in- en uitstappen, oproepen, botsen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
+| Motorboten: in- en uitstappen, oproepen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
 | Met meer mensen in een motorboot: scouts mee, meevaren met een ander, zitten op de Thor; hun gewicht | `spel/meevaren.cpp`, waar je kunt zitten in `spel/zitjes.cpp`, hoe ze bewegen in `spel/bemanning_mee.cpp` | `bezet`, `wissel`, `stap_in`, `enter`, `lading`, `zit_op`, `mee` |
-| Slepen: aanhaken, losgooien, wat elke lijn trekt, de knop | `spel/slepen.cpp` | `haak`, `wissel`, `bedien`, `trek` |
+| Slepen: aanhaken, losgooien, wat elke lijn trekt | `spel/slepen.cpp` | `haak`, `wissel`, `trek` |
+| Slepen: de knop en het keuzewiel | `spel/sleep_doen.cpp` | `bedien`, `wiel` |
 | Slepen: welke boot er dichtbij genoeg is, en welke mag | `spel/sleep_wie.cpp` | `zoek`, `zoek_sleper`, `kies`, `mag` |
 | Slepen: de lijnen in beeld, en waar ze op elke motorboot vastzitten | `spel/vlet_sleep.cpp` | `sleepmaten`, `teken`, `span_lijn` |
-| Slepen: vletten van de computer en boten van de steiger aan de lijn | `spel/sleep_zwerf.cpp` | `volg`, `duw_opzij`, `stap_zwervers` |
+| Slepen: vletten van de computer en boten van de steiger aan de lijn | `spel/sleep_zwerf.cpp` | `volg`, `hinder`, `stap_zwervers` |
 | Slepen: de sleepboot van de computer die jou sleept, en zijn weg | `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp` | `roep_hulp`, `volg_route`, `vaarweg` |
 | Slepen bij samen zeilen: wie rekent welke boot uit, de lijnen van anderen | `spel/samen_sleep.cpp` | `neem_over`, `volg_lijnen`, `zet_schaduw` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
@@ -249,7 +251,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | RIB: bredere kijkhoek, schudden, tijd van 0 naar 40 | `spel/rib_gevoel.cpp`, camera in `Source/VletCamera.cpp` | `stap`, `vul`, `ZetCamera` |
 | Motorboten: de tip dat je klem zit, planeren zonder flikkeren | `spel/motor_tips.h` | `stap`, `klem` |
 | Aan wal: pijltjes naar je boot, de motorboten en de loods | `spel/wegwijzer.cpp`, tekenen in `spel/meterbeeld.cpp` | `zoek_wegen` |
-| Motorboten: snelheid en gas in beeld | `spel/meterbeeld.cpp` | `motorboot` |
+| Motorboten: snelheid, gas en waar het roer staat in beeld | `spel/meterbeeld.cpp` | `motorboot`, `roerstand` |
 | Vaarroute: oever, golven en luwte achter de sluis | `route/vaarroute.cpp`, aan de plas gekoppeld in `spel/plas.cpp` | `land_sdf`, `reken_luwte`, `lees_route` |
 | Vaarroute: waterstand, schutten, sluisdeuren | `route/sluizen.cpp` | `peil`, `schut`, `deuren_bij` |
 | Vaarroute: lage bruggen en de mast ertegenaan | `route/bruggen.cpp` | `boven`, `mast_kracht` |
@@ -347,7 +349,9 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Tekst, vlakken en kleuren op het scherm | `spel/tekenlijst.cpp`, met Slate in `Source/VletTekenlijst.cpp` | `Doek`, `TekenLijst` |
 | Vastmaken aan een steiger of paal, landvasten | `spel/vlet_aanleggen.cpp` | `zoek_wal`, `wissel_vast`, `trek_lijnen` |
 | Botsen met steigers en palen, en eruit als je er dwars in steekt | `spel/vlet_laden.cpp` | `zoek_vormen`, `duw_uit_steiger` |
-| RIB die op volle vaart een steiger of boot raakt | `boten/motorboten.cpp` | `houd_buiten` |
+| Botsen: alle boten tegen elkaar, een steiger of de oever, met hun echte gewicht en zonder terugveren | rekenen: `boten/botsing.cpp`; wie er meedoet: `spel/vlet_botsen.cpp` | `bots`, `bolle_rand`; `reken`, `zeilboot`, `motoren`, `oever_bij`, `voel` |
+| Hoe zwaar een motorboot aanvoelt, en wat een stoot met hem doet | `boten/motorboot.cpp`, `boten/motorboten.cpp`, `boten/wachtschip.cpp` | `lichaam`, `stoot`, `massa`, `geef_stoot` |
+| Afduwen van een steiger, de wal of een andere boot (S of LT, in een motorboot F of pijltje omlaag) | `spel/vlet_afduwen.cpp` | `zoek_kant`, `zet_af`, `knop` |
 | Oever, diepte, luwte | `spel/plas.cpp` | |
 | Zon, lucht, wolken, bomen neerzetten | `Python/plas/neerzetten.py` | `licht`, `WOLKEN`, `bomen` |
 | Bomen langs de vaarroute op de kant in plaats van in het water | `gereedschap/grond/bomen_droog.py` | `droog` |

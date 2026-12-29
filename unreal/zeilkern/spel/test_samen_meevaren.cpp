@@ -120,7 +120,19 @@ void open(int nr) {
 	w.kijk(s(ANNA).te_voet() && s(BRAM).meters().stuur_vrij, naam + ": Anna stapt uit en het stuur is vrij");
 	enter(BRAM, 2.0);
 	w.kijk(s(BRAM).aan_stuur() == nr && s(BRAM).meters().mee_motor < 0, naam + ": en Bram pakt het");
-	enter(BRAM, 3.0);
+	// springt Bram er met het gas open af terwijl Anna meevaart, dan krijgt zij het stuur
+	enter(ANNA, 4.0);
+	const bool mee = s(ANNA).meters().mee_motor == nr;
+	in(BRAM).gas = 1.0;
+	w.loop(4.0);
+	enter(BRAM, 0.1);
+	in(BRAM).gas = 0.0;
+	const bool vrij = w.tot(40.0, [&] { return s(ANNA).meters().stuur_vrij; });
+	enter(ANNA, 2.0);
+	w.kijk(mee && vrij && s(BRAM).te_voet() && s(ANNA).aan_stuur() == nr, naam + ": Bram springt eraf en Anna neemt het stuur over");
+	s(ANNA).neem_motorboot(nr);
+	w.loop(1.0);
+	enter(ANNA, 3.0);
 }
 
 void thor() {

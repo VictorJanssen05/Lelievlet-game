@@ -46,7 +46,7 @@ struct VletSpel::Binnen::Loods {
 	/// Werkt hij, dan komt zijn hand zo dat het gereedschap het vlak voor hem raakt (klusser_hand.cpp). werkhand: van het vorige beeld.
 	void geef_in_hand(AndereLoper& wie, Lijf& lijf, int spul, bool bank, Werkhand& werkhand);
 	void draai_om() { tweede.boeg_achter = !tweede.boeg_achter; zet_boot(); }
-	void hinder(const Vector2& bij, Variant& uit) const;
+	void hinder(Botser& bij);
 	void romp(std::vector<Loper::Romp>& uit) const;
 	const helling::Boot& maat() const { return (*b.vloot)[tweede.nr].schouw ? helling::SCHOUW : helling::VLET; }
 	bool is_eigen(int nr) const { return b.eigen->p.vlet.er && b.vloot == &boten::DE_PLAS && nr == b.eigen->p.vlet.plek; }

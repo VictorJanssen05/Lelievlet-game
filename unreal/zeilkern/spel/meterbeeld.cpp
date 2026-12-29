@@ -68,14 +68,16 @@ std::vector<MeterDing> af(Doek& d, const Meters& m, const MeterVraag& v, bool to
 	return d.uit;
 }
 
-/// De Avontuur: waar het roer staat, en de toeren van de motor.
-void avontuur(Doek& d, const Meters& m, double x) {
-	const double rx = x - 330.0, ry = 940.0, uit = std::fmax(-1.0, std::fmin(1.0, m.motor_roer / 35.0)) * 100.0;
-	d.vak(rx - 130.0, ry - 60.0, 260, 172, ACHTER);
+/// Waar het roer of de motor staat, bij elke motorboot (Victor, 2026-12-29); op de Avontuur ook de toeren.
+void roerstand(Doek& d, const Meters& m, double x) {
+	const bool toeren = m.motor_soort == "avontuur";
+	const double rx = x - 200.0, ry = toeren ? 940.0 : 994.0, uit = std::fmax(-1.0, std::fmin(1.0, m.motor_roer)) * 100.0;
+	d.vak(rx - 130.0, ry - 60.0, 260, 1052.0 - ry + 60.0, ACHTER);
 	d.vak(rx - 100.0, ry, 200, 16, LEEG, 8);
+	d.vak(rx - 1.5, ry - 6.0, 3, 28, DIM, 1);
 	d.vak(rx + uit - 9.0, ry - 10.0, 18, 36, std::fabs(uit) < 4.0 ? WIT : GROEN, 6);
 	d.tekst(rx, ry - 50.0, "Roer", WIT, 24, 0);
-	d.tekst(rx, ry + 52.0, std::to_string(static_cast<int>(std::lround(m.toeren / 10.0) * 10)) + " toeren", DIM, 24, 0);
+	if (toeren) d.tekst(rx, ry + 52.0, std::to_string(static_cast<int>(std::lround(m.toeren / 10.0) * 10)) + " toeren", DIM, 24, 0);
 }
 
 /// In een motorboot: snelheid in km per uur en het gas.
@@ -93,7 +95,7 @@ std::vector<MeterDing> motorboot(const Meters& m, const MeterVraag& v) {
 	d.vak(x - 13, onder - hoog, 26, hoog, LEEG, 13);
 	if (vol >= 1.0) d.vak(x - 13, onder - std::fmax(vol, 26.0), 26, std::fmax(vol, 26.0), m.gas < 0.0 ? GEEL : GROEN, 13);
 	d.tekst(x, onder + 8, m.gas < -0.02 ? "Achteruit" : "Gas", WIT, 24, 0);
-	if (m.motor_soort == "avontuur") avontuur(d, m, x);
+	roerstand(d, m, x);
 	hud_groot(d.uit, van, RECHTSONDER, v.breed);
 	return af(d, m, v, v.uitleg);
 }

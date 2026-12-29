@@ -26,6 +26,7 @@ int test_sleep(VletSpel& s) {
 	lijn.vastmaken = true;
 	wissel.in_uit = true;
 	for (int nr : {2, 1, 0, 3}) {
+		if (nr == 3) s.leg_motorboot(2, 0.0, 60.0, 90.0);      // de Thor lag nog op zijn weg
 		s.zet_start(-283.0, -351.0, 73.0);
 		Invoer strijk;
 		strijk.hijs_groot = strijk.hijs_fok = true;

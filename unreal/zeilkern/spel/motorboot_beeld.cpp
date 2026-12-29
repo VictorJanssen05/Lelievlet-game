@@ -1,4 +1,5 @@
 // De motorboten inlezen (motorboot_beeld.json uit gereedschap/export/motorboten.gd), hoe hun delen staan, en hun getallen voor de meters.
+#include "botser.h"
 #include "meevaren.h"
 #include "slepen.h"
 
@@ -138,9 +139,9 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.kan_motorboot = kan >= 0 ? motorboten[kan].naam : "";
 	meters.motorboot = aan_stuur >= 0 ? motorboten[aan_stuur].naam : "";
 	meters.motor_soort = aan_stuur >= 0 ? motorboten[aan_stuur].sleutel : "";
-	meters.toeren = 0.0;
+	meters.toeren = meters.motor_roer = 0.0;
 	meters.motor_klem = 0;
-	meters.gas_hoe = false;
+	meters.gas_hoe = meters.kan_afduwen = false;
 	if (aan_stuur < 0) return;
 	const boten::Motorboot& b = *motorboten[aan_stuur].boot;
 	double x = 0.0, z = 0.0;
@@ -149,12 +150,14 @@ void VletSpel::Binnen::meters_motorboot() {
 	meters.vaart_kn = meters.vaart_ms * 1.943844;
 	meters.koers = fposmod(rad_to_deg(b.koers()), 360.0);
 	meters.gas = b.gas();
+	meters.motor_roer = clampf(b.stand(1.0).w[boten::W_ROER] / b.roer_vol(), -1.0, 1.0);
 	meters.motortrim = b.stand(1.0).w[boten::W_TRIM];
 	meters.motor_vast = b.vast;
 	meters.vliegt_s = b.vliegt_s();
 	meters.planeert = motor_tips.planeert();
 	meters.motor_klem = motor_tips.klem();
 	meters.gas_hoe = motor_tips.gas_hoe();
+	meters.kan_afduwen = botser->ligt_ergens();
 	meters.slaat_om = b.slaat_om();
 	meters.op_schip = motorboten[aan_stuur].dek != nullptr;
 	meters.kan_uit = meters.op_schip || uit_motorboot(x, z);

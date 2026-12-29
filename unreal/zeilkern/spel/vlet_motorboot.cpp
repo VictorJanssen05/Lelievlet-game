@@ -1,5 +1,6 @@
 // De motorboten waar je in kunt stappen (RIB, Baldur, Thor, Avontuur): instappen vanaf de wal, varen, oproepen en weer uitstappen.
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
+#include "botser.h"
 #include "ligplaatsen.h"
 #include "meevaren.h"
 #include "samen.h"
@@ -13,10 +14,8 @@ namespace vletspel {
 namespace {
 constexpr double INSTAP = 1.9, HOOG = 2.6, UIT_V = 1.0;           // m vanaf de romp, hoogteverschil, en m/s waarbij je er nog rustig uit stapt
 constexpr double UIT_HARD = 2.5, UITGEVAREN = 0.4;                // m/s: tot zo hard haal je de kant nog; en zo langzaam blijft een lege boot liggen
-constexpr double VLET_HALF = 2.2, VLET_R = 0.9;                   // m: de vlet als langwerpige vorm
+constexpr double DRAAIT = 0.05;                                   // gas: minder is stationair
 constexpr double MOTOR = 0.55;                                    // m naast het midden
-constexpr double RUIM = 12.0, STUK = 3.0;                         // m: zo ver zoeken we steigers, en zo ver mag hij varen voor we opnieuw zoeken
-constexpr double DICHTBIJ = 25.0;                                 // m: dichterbij kunnen boten elkaar raken
 }
 
 /// De romp op de kaart: hartlijn van a naar b, halve breedte r.
@@ -105,8 +104,16 @@ bool VletSpel::Binnen::uit_motorboot(double& x, double& z, double hoogstens, int
 	return false;
 }
 
+/// Je gaat van het stuur af: de motor blijft draaien zoals hij stond. Alleen in zijn vrij vaart de boot uit.
+void VletSpel::Binnen::laat_draaien(Motorplek& m) const {
+	const bool hand = m.sleutel == "rib";      // daar is gas wat je indrukt; bij de andere boten blijft de hendel zelf staan
+	m.door_gas = hand ? motor_in.gas : 0.0;
+	m.door = !m.boot->vast && absf(hand ? motor_in.gas : m.boot->gas()) > DRAAIT;
+}
+
 void VletSpel::Binnen::uit_motorboot_stappen() {
 	Motorplek& m = motorboten[aan_stuur];
+	laat_draaien(m);
 	if (m.dek) return laat_stuur_los();
 	double x = 0.0, z = 0.0;
 	const int was = aan_stuur;
@@ -114,7 +121,7 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 	if (!uit_motorboot(x, z, UIT_HARD)) {
 		if (spring_af(was)) {
 			m.drijft = !m.boot->vast;
-			meters.bericht = m.drijft ? "Overboord! De " + m.naam + " vaart zonder jou uit" : "Je ligt in het water";
+			meters.bericht = m.drijft ? "Overboord! De " + m.naam + (m.door ? " vaart door zonder jou" : " vaart zonder jou uit") : "Je ligt in het water";
 		} else meters.bericht = "Hier kun je niet uitstappen";
 		return;
 	}
@@ -125,8 +132,8 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 	lijf.volg(0.0, loper.stand());
 	if (rustig) begin_overboord(true, was);
 	else overboord.stop();
-	m.drijft = !rustig;
-	meters.bericht = "De " + m.naam + (rustig ? " ligt vast" : " vaart zonder jou uit");
+	m.drijft = !rustig || m.door;
+	meters.bericht = "De " + m.naam + (m.door ? " vaart door zonder jou" : rustig ? " ligt vast" : " vaart zonder jou uit");
 }
 
 void VletSpel::neem_motorboot(int nr) {
@@ -195,10 +202,13 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	laat_vlet_los();
 	motor_in.gas = in.gas;
 	motor_in.stuur = in.roer + in.stick;
+	motor_in.roer_naar = in.roer_naar;
 	motor_in.trim = in.motortrim;
 	motor_in.trim_naar = in.motortrim_naar;
 	motor_in.turbo = wil_aan(ONTWIKKEL) && wil_aan(RIB_TURBO) && !samen->doet_mee();
 	motor_in.neutraal = in.motortrim < -0.5;
+	botser->duw = in.afduwen ? 1.0 : 0.0;
+	botser->duw_stuur = in.roer + in.stick;
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;
 	meters.turbo = motor_in.turbo && motorboten[aan_stuur].sleutel == "rib";
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
@@ -224,51 +234,25 @@ double VletSpel::Binnen::wal_kant(const Motorplek& m) const {
 	return uit;
 }
 
-/// Alle motorboten een rekenstap verder; ze raken elkaar, de vlet en de steigers.
+/// Alle motorboten een rekenstap verder. Wat ze raken komt daarna (vlet_botsen.cpp).
 void VletSpel::Binnen::stap_motorboten() {
-	const Vector3 f = vlet.get_boat_basis() * Vector3(VLET_HALF, 0.0, 0.0), w = vlet.get_world_velocity();
-	const Vorm eigen{Vector2(vlet.pos.x - f.x, vlet.pos.z - f.z), Vector2(vlet.pos.x + f.x, vlet.pos.z + f.z), VLET_R, true};
-	const auto boek = [](const Vorm& v, const Vector3& vaart) { return Variant::boek({{"a", v.a}, {"b", v.b}, {"r", v.r}, {"v", Vector2(vaart.x, vaart.z)}}); };
-	Variant om_vlet = Variant::lijst({});
 	for (int i = 0; i < static_cast<int>(motorboten.size()); i++) {
 		Motorplek& m = motorboten[i];
 		if (m.weg) continue;
 		if (m.volgt) samen->zet_volgboot(i);
 		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot) : slepen->stuurt(i);      // in de film vaart iedereen
 		const bool bemand = i == aan_stuur || m.volgt || mee;
-		if (m.drijft) m.boot->iemand = m.drijft = !bemand && te_voet && !m.boot->vast && m.boot->vaart() > UITGEVAREN;
-		Variant bij = Variant::lijst({});
-		if (!m.volgt && (bemand || !m.boot->vast)) {      // ook als hij uitdrijft terwijl jij op het dek loopt
-			const Vector2 p(m.boot->plek().x, m.boot->plek().z);
-			if (p.distance_to(m.vormen_bij) > STUK) {
-				m.vormen_bij = p;
-				m.vormen = vormen_rond(p, RUIM + maxf(0.0, m.voor - 6.0));      // een lang schip raakt ook verder weg nog iets
-			}
-			bij = m.vormen.duplicate();
-			bij.append(boek(eigen, w));
-			plas.deuren(p.x, p.y, env.sim_time, bij);
-			samen->hinder(p, bij);
-			vrij->hinder(p, bij);
-			gast->hinder(p, bij);
-			loods->hinder(p, bij);
-			ligplaatsen->hinder(p, bij);
-			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
-		}
+		// bij samen zeilen reken jij hem alleen uit zolang je te voet bent en nog geen andere motorboot nam; vaart er een speler mee, dan gaat de motor uit en krijgt die het stuur
+		const bool mee_ander = samen->aan() && std::any_of(samen->anderen.begin(), samen->anderen.end(), [&](const Samen::Ander& a) { return Samen::vaart_mee(a) == i; });
+		if (mee_ander || bemand || m.boot->vast || bezig() || samen->race() || slepen->achter_wie(Slepen::MOTOR + i) >= 0 || (samen->aan() && (!te_voet || !samen->van_mij(i)))) m.door = false;
+		boten::MotorInvoer alleen;
+		alleen.gas = m.door_gas;
+		alleen.turbo = motor_in.turbo;
+		if (m.drijft) m.boot->iemand = m.drijft = !bemand && te_voet && !m.boot->vast && (m.door || m.boot->vaart() > UITGEVAREN);
 		m.boot->lading = m.volgt ? Variant::lijst({}) : this->mee->lading(i);
-		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
+		m.boot->stap(mee ? *mee : m.door ? alleen : motor_in, bemand || m.door, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas);
 		if (boten::Wachtschip* s = m.boot->wachtschip(); s && s->vast && s->trossen.aantal_vast() == 0) s->lijnen_aan(ligging(m));      // de bemanning maakte hem vast
-		if (m.tot(vlet.pos.x, vlet.pos.z) < DICHTBIJ) {
-			om_vlet.append(boek(m.vorm(), m.boot->snelheid()));
-			om_vlet[om_vlet.size() - 1].bk->emplace("mat", m.sleutel == "rib" ? "rubber" : "staal");
-		}
 	}
-	plas.deuren(vlet.pos.x, vlet.pos.z, env.sim_time, om_vlet);
-	samen->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
-	vrij->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
-	gast->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
-	loods->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
-	ligplaatsen->hinder(Vector2(vlet.pos.x, vlet.pos.z), om_vlet);
-	vlet.obstacles = om_vlet;
 }
 
 }  // namespace vletspel

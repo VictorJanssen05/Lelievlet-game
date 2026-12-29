@@ -12,7 +12,7 @@ vletspel::Invoer AVletPawn::LeesInvoer(float DeltaSeconds)
 	Invoer In;
 	LeesPaneel();
 	In.roep_motorboot = Drukt(NAAR_MOTORBOOT);
-	In.kaart = Drukt(KAART_TOETS);
+	In.kaart = toets_van(KAART_TOETS) == toets_van(WIEL_TOETS) ? Paneel.drukt(KAART_TOETS) : Drukt(KAART_TOETS);      // op dezelfde toets: alleen een korte tik (spel/wiel_muis.cpp)
 	In.wind_draai = Drukt(WIND_DRAAIEN) ? 1 : 0;      // in elke boot en te voet; in een les of wedstrijd ligt hij vast
 	In.windkracht = (Drukt(WIND_MEER) ? 1 : 0) - (Drukt(WIND_MINDER) ? 1 : 0);
 	In.roepen = Drukt(ROEPEN);
@@ -77,6 +77,7 @@ void AVletPawn::LeesPaneel()
 	{
 		Muis = { X * 1080.0 / Hoog, Y * 1080.0 / Hoog, Speler->WasInputKeyJustPressed(EKeys::LeftMouseButton), Speler->IsInputKeyDown(EKeys::LeftMouseButton) };
 	}
+	if (PadStuur.wiel_met_muis()) Muis.klik = Muis.vast = false;      // die zijn dan voor het wiel
 	Paneel.werk(Breed * 1080.0 / Hoog, true, Muis, Spel->meters());
 	ZetMuis(Paneel.aan());
 }
@@ -98,7 +99,7 @@ void AVletPawn::LeesKijken(float DeltaSeconds)
 	if (Drukt(vletspel::CAMERA_TOETS)) VolgendeCamera();
 	if (Speler->WasInputKeyJustPressed(EKeys::Escape)) DrukMenu();
 
-	if (Spel->klus().bezig) return;      // dan is de muis je hoofd (VletKlus.cpp)
+	if (Spel->klus().bezig || PadStuur.wiel_met_muis()) return;      // dan is de muis je hoofd (VletKlus.cpp), of wijst hij in het wiel
 
 	// rondkijken: muis met een knop ingedrukt
 	if ((Speler->IsInputKeyDown(EKeys::LeftMouseButton) && !Paneel.pakt()) || Speler->IsInputKeyDown(EKeys::RightMouseButton))

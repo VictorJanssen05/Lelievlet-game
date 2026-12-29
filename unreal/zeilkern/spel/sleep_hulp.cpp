@@ -24,7 +24,7 @@ double kompas(const Vector2& van, const Vector2& naar) { return std::atan2(naar.
 int VletSpel::Binnen::Slepen::vrije_hulp() const {
 	for (const char* wie : LIEFST) for (size_t i = 0; i < b.motorboten.size(); i++) {
 		const Motorplek& m = b.motorboten[i];
-		if (m.sleutel == wie && !m.volgt && !m.boot->iemand && static_cast<int>(i) != b.aan_stuur && m.sleep.links.empty() && achter_wie(MOTOR + static_cast<int>(i)) < 0) return static_cast<int>(i);
+		if (m.sleutel == wie && !m.volgt && !m.door && !m.boot->iemand && static_cast<int>(i) != b.aan_stuur && m.sleep.links.empty() && achter_wie(MOTOR + static_cast<int>(i)) < 0) return static_cast<int>(i);
 	}
 	return -1;
 }
@@ -90,8 +90,8 @@ bool VletSpel::Binnen::Slepen::zoek_begin(const Motorplek& m, const Vector2& boe
 	const auto vrij = [&](const Vector2& p) {
 		if (b.plas.land_sdf(p.x, p.y) > -RUIMTE || b.vormen_rond(p, m.breed + RUIMTE).size() > 0) return false;
 		Variant om = Variant::lijst({});
-		b.ligplaatsen->hinder(p, om);
-		b.vrij->hinder(p, om);
+		b.ligplaatsen->in_de_weg(p, om);
+		b.vrij->in_de_weg(p, om);
 		for (const Variant& o : om) if (wedstrijd::afstand_lijnstuk(p, o["a"], o["b"]) < getal(o["r"]) + m.breed + 1.0) return false;
 		for (const Motorplek& q : b.motorboten) if (&q != &m && q.tot(p.x, p.y) < m.breed + RUIMTE) return false;
 		return true;
@@ -123,7 +123,7 @@ void VletSpel::Binnen::Slepen::vaar_hulp(double koers, double hard) {
 	hulp.som = clampf(hulp.som + (hard - vooruit) * 0.08 * STAP, 0.0, 1.0);
 	const double hendel = clampf(hulp.som + (hard - vooruit) * (hard < vooruit ? 0.35 : 0.10), -0.6, 1.0), stuur = clampf(wrapf(koers - nu, -GD_PI, GD_PI) * 1.8 - draait * 1.5, -1.0, 1.0);
 	hulp.in.gas = m.sleutel == "rib" ? hendel : clampf((hendel - m.boot->gas()) * 6.0, -1.0, 1.0);
-	hulp.in.stuur = vooruit < -0.15 ? -stuur : stuur;
+	hulp.in.stuur = hulp.in.roer_naar = vooruit < -0.15 ? -stuur : stuur;
 }
 
 void VletSpel::Binnen::Slepen::volg_route(double hard) {
@@ -134,7 +134,7 @@ void VletSpel::Binnen::Slepen::volg_route(double hard) {
 	// ligt er iemand in de weg, dan rustig naar stuurboord eromheen
 	const Vector3 f = m.boot->houding().kolom(0);
 	Variant om = Variant::lijst({});
-	b.vrij->hinder(p, om);
+	b.vrij->in_de_weg(p, om);
 	for (size_t i = 0; i < b.motorboten.size(); i++) if (static_cast<int>(i) != hulp.motor && !b.motorboten[i].weg) om.append(Variant::boek({{"a", b.motorboten[i].vorm().a}, {"b", b.motorboten[i].vorm().b}}));
 	for (const Variant& o : om) {
 		const Vector2 naar = (Vector2(o["a"]) + Vector2(o["b"])) * 0.5 - p;

@@ -90,7 +90,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	std::string op_plank() const;          // wie er op een sluisdeur in de buurt staat, of leeg
 	int vloot_nr(const net::Speler& s) const;      // waarin hij vaart: bij een wedstrijd is dat altijd een vlet, net als bij hemzelf
 	void maak_boten(std::vector<AndereBoot>& uit, double dt);
-	void hinder(const Vector2& bij, Variant& uit) const;
+	void hinder(Botser& bij) const;
 	bool plek_vrij(const Vector2& p) const; Vector2 naast(const Vector2& s, double koers, int over) const;
 	/// Mag ik in deze motorboot? Vraagt hem aan de server; blijkt hij net bezet, dan sta je weer waar je stond.
 	bool vraag_motor(int nr);

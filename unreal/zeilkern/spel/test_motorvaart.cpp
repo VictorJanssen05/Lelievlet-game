@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "meterbeeld.h"
 #include "motor_tips.h"
 #include "../boten/motorboten.h"
 #include "golfburen.h"
@@ -14,21 +15,24 @@ static double rib_tegen_een_boot() {
 	const boten::Insteek water;
 	boten::RibBoot rib(water);
 	zeil::EnvState env;
-	const zeil::Variant boot = zeil::Variant::lijst({zeil::Variant::boek({{"a", zeil::Vector2(-1.85, 0.0)}, {"b", zeil::Vector2(1.85, 0.0)}, {"r", 0.9}})});
 	rib.leg(0.0, 25.0, 0.0);      // boeg naar het noorden
 	env.wind_speed = 1.0;
 	rib.vast = false;
 	boten::MotorInvoer in;
 	in.gas = 1.0;
-	double diepst = 0.0;
+	double diepst = 0.0, klap = 0.0;
 	for (int i = 0; i < 60 * 12; i++) {
 		in.stuur = -3.0 * (rib.koers() + rib.plek().x * 0.1);      // recht vooruit
-		rib.stap(in, true, 0.0, env, nullptr, boot);
+		rib.stap(in, true, 0.0, env, nullptr);
+		std::vector<boten::Lichaam> l{rib.lichaam()};
+		l[0].muren = {{zeil::Vector2(-1.85, 0.0), zeil::Vector2(1.85, 0.0), 0.9}};
+		for (const boten::Raak& r : boten::bots(l, 1.0 / 60.0)) klap = std::fmax(klap, r.vn);
+		rib.stoot(l[0], klap);
 		const zeil::Vector3 punt = rib.plek() + rib.houding().kolom(0) * 1.69;
 		if (std::fabs(punt.x) < 1.8) diepst = std::fmax(diepst, 0.9 - punt.z);
-		if (rib.botsingen() > 0) in.gas = 0.0;
+		if (klap > 0.0) in.gas = 0.0;
 	}
-	return rib.botsingen() > 0 ? diepst : 99.0;
+	return klap > 5.0 ? diepst : 99.0;
 }
 
 /// Een boot vaart met 3 m/s langs, van west naar oost; de RIB ligt er 4 m naast, of kruist zijn spoor met vol gas.
@@ -51,7 +55,7 @@ static Deint rib_op_golven(const Hekgolf& patroon, double gas, bool ander) {
 		boten::MotorInvoer in;
 		in.gas = t > 7.0 ? gas : 0.0;
 		in.stuur = -3.0 * std::remainder(rib.koers(), 6.283185307);
-		rib.stap(in, true, 0.0, env, nullptr, zeil::Variant::lijst({}));
+		rib.stap(in, true, 0.0, env, nullptr);
 		if (t < 3.0 || (gas > 0.0 && rib.plek().z > 25.0)) continue;      // eerst op gang, en alleen in de buurt van het spoor
 		laag = std::fmin(laag, rib.plek().y);
 		hoog = std::fmax(hoog, rib.plek().y);
@@ -183,7 +187,7 @@ int test_motorvaart(VletSpel& s) {
 		}
 		meld(wissels == 0, "planeren in beeld flikkert niet (wissels)", wissels, 0.0);
 	}
-	rondje(1, {{-575.0, -44.0}}, 30.0, 38.0);
+	rondje(1, {{-575.0, -44.0}}, 20.0, 50.0);      // na een meter of twintig ligt er een steiger voor; de topsnelheid staat in boten/test_motorboten.cpp
 	rondje(2, {{-572.5, -57.9}, {-558.26, -51.44}}, 9.0, 16.0);      // over de steiger, langs de Avontuur
 	s.zet_start(-283.0, -351.0, 73.0);
 	Invoer roep;
@@ -213,6 +217,22 @@ int test_motorvaart(VletSpel& s) {
 	meld(langs.hoog > stil.hoog + 0.03 && langs.hoog < 0.4 && langs.scheef < 15.0, "RIB deint als er een boot langs vaart (m op en neer, graden scheef)", langs.hoog, langs.scheef);
 	meld(door.hoog > los.hoog + 0.03 && door.hoog < 1.0 && door.scheef < 35.0, "RIB met vol gas door die golven (m op en neer, graden scheef)", door.hoog, door.scheef);
 	std::printf("       zonder die boot: stil %.3f m en %.1f graden, vol gas %.3f m en %.1f graden\n", stil.hoog, stil.scheef, los.hoog, los.scheef);
+	for (size_t nr = 0; nr < s.motorboten().size(); nr++) {      // elke motorboot laat zien waar zijn roer staat
+		s.zet_start(-283.0, -351.0, 73.0);
+		if (!s.motorboten()[nr].zichtbaar) continue;
+		s.neem_motorboot(static_cast<int>(nr));
+		if (s.aan_stuur() != static_cast<int>(nr)) continue;
+		double kant[2] = {};
+		for (const int k : {0, 1}) {
+			Invoer in;
+			in.roer = k == 0 ? -1.0 : 1.0;
+			for (int i = 0; i < 60 * 8; i++) tik(in);
+			kant[k] = s.meters().motor_roer;
+		}
+		bool er = false;
+		for (const MeterDing& d : meterbeeld(s.meters(), MeterVraag())) er = er || d.tekst == "Roer";
+		meld(er && kant[0] < -0.95 && kant[1] > 0.95, ("roerstand in beeld, " + s.meters().motorboot + " (vol bakboord, vol stuurboord)").c_str(), kant[0], kant[1]);
+	}
 	const double diep = rib_tegen_een_boot();
 	meld(diep < 0.15, "RIB vol gas tegen een boot: hij schuift er niet in (m)", diep, 0.0);
 	return mis;

@@ -36,7 +36,7 @@ struct Kiezer {
 /// Iets aan het zeilen dat beter kan (zeil_tips.h).
 Melding Kiezer::tip() const {
 	switch (m.zeiltip) {
-		case ZeilTip::KLEM: return m.wrikt || m.roeit ? een(GROOT_VIER, "LT", "Afduwen") : een(HIJS_GROOT, "L3", "Klem: zeilen strijken");
+		case ZeilTip::KLEM: return een(GROOT_VIER, "LT", "Afduwen");
 		case ZeilTip::GIEK: return een(GROOT_AAN, "RT", "Schoot aantrekken");
 		case ZeilTip::HELLING: return een(GROOT_VIER, "RB", "Schoot vieren");
 		case ZeilTip::IN_WIND_LINKS:
@@ -145,6 +145,7 @@ Melding Kiezer::motorboot() const {
 	Melding w;
 	if (ligt) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
 	else if (m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", m.hang_wie.empty() ? "Boot slepen" : "Achter de " + m.hang_wie));
+	else if (m.kan_afduwen) w.knopjes.push_back(knop(AFDUWEN, "pijltje omlaag", "Afduwen"));
 	else if (m.gas_hoe) w.knopjes.push_back(knop(GAS_VOORUIT, "RT", "Gas geven"));
 	if (m.kan_uit) w.knopjes.push_back(knop(IN_UIT, "X", m.op_schip ? "Stuur loslaten" : "Uitstappen"));
 	return w.leeg() ? Melding{sprint_tekst(m), {}} : w;

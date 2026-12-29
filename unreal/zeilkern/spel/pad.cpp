@@ -9,16 +9,17 @@ namespace vletspel {
 
 namespace {
 constexpr double WIEL_NA = 0.2;            // s: L3 korter indrukken is een tik (vanzelf uitzitten), langer is het actiewiel
+constexpr double SCHIP_EXPO = 1.5;         // op de Avontuur zegt de stick hoe snel het roer draait: halverwege ruim een kwart
 constexpr double WIJS_RAND = 0.45;         // zo ver moet de stick uit het midden om iets aan te wijzen
 constexpr double STUUR_EXPO = 4.5;        // hoe krom het sturen is; in Godot 3, maar Victor vond dat het roer dan te snel omsloeg
 constexpr double TAU = 6.283185307179586;
 
 /// Sturen: rond het midden fijn (halverwege 8% roer, op driekwart 33%), vol roer pas helemaal opzij.
-double stuurkromme(double x) {
+double stuurkromme(double x, double krom = STUUR_EXPO) {
 	const double a = std::fabs(x);
 	if (a <= 0.12) return 0.0;
 	const double r = std::fmin((a - 0.12) / 0.83, 1.0);
-	return std::copysign((std::exp(STUUR_EXPO * r) - 1.0) / (std::exp(STUUR_EXPO) - 1.0), x);
+	return std::copysign((std::exp(krom * r) - 1.0) / (std::exp(krom) - 1.0), x);
 }
 
 double trigger(double v) { return v < 0.06 ? 0.0 : std::fmin((v - 0.06) / 0.90, 1.0); }
@@ -43,7 +44,8 @@ double pad_zoom(double afstand) {
 
 void Pad::los(const PadStand& nu) {
 	std::copy(std::begin(nu.knop), std::end(nu.knop), std::begin(was));      // wat nog ingedrukt is, telt straks niet als een tik
-	open = kaart = l3 = rennen = false;
+	open = kaart = l3 = rennen = muis = toets = false;
+	toets_was = true;
 	l3_t = hoorn_t = 0.0;
 }
 
@@ -86,7 +88,7 @@ void Pad::volg(double dt, const PadStand& nu, const Meters& m, const std::string
 
 /// L3: een tik is vanzelf uitzitten of te voet rennen, vasthouden opent het wiel en loslaten doet wat je aanwijst.
 void Pad::wiel(double dt, const PadStand& nu, const Meters& m, const std::string& camera, Invoer& in, PadUit& uit, bool tik_dicht) {
-	if (tik_dicht) open = l3 = false;
+	if (tik_dicht) open = l3 = muis = toets = false;
 	if (tik(nu, PAD_L3)) {
 		l3 = true;
 		l3_t = 0.0;
@@ -161,11 +163,12 @@ void Pad::varen(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit) {
 }
 
 void Pad::motorboot(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit) {
-	in.stick = stuurkromme(nu.lx);
+	in.stick = stuurkromme(nu.lx, m.op_schip ? SCHIP_EXPO : STUUR_EXPO);
 	in.gas += trigger(nu.rt) - trigger(nu.lt);
 	if (open) return;
 	const bool hendel = m.motor_soort != "rib";      // daar blijft het gas staan, en is LB neutraal
 	in.motortrim += (nu.knop[PAD_RB] && !hendel ? 1.0 : 0.0) - (nu.knop[PAD_LB] ? 1.0 : 0.0);
+	in.afduwen = in.afduwen || nu.knop[PAD_NEER];
 	if (tik(nu, PAD_B)) in.vastmaken = true;      // de sleeplijn
 	if (nu.knop[PAD_A]) uit.hoorn = true;
 	if (tik(nu, PAD_X)) in.in_uit = true;

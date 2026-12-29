@@ -16,6 +16,8 @@ public:
 	Vector3 snelheid() const override;
 	void neem_vaart(const Vector3& w) override;
 	double koers() const override { return GD_PI * 0.5 - boot.yaw; }
+	double draait() const override { return boot.r; }
+	Massa massa() const override;
 	double gas() const override { return boot.lever; }
 	double toeren() const override { return boot.rpm; }
 	int64_t botsingen() const override { return boot.impact_count; }
@@ -39,8 +41,9 @@ public:
 	double olie = 0.0, temperatuur = 14.0, ampere = 0.0;      // bar, graden en A op de meters
 
 protected:
+	void geef_stoot(const Lichaam& l) override;
 	void zet_neer(double x, double z, double koers) override;
-	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) override;
+	void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) override;
 	void houd_vast(const Vector3& p, double koers) override;
 	void til(double hoogte) override { boot.pos.y += hoogte; }
 	void waarden(Stand& s) const override;
@@ -51,8 +54,6 @@ private:
 	Variant lijn_maten;
 	Vector3 thuis;
 	double thuis_yaw = 0.0, hut_doel = 0.0, laadtijd = 0.0;
-	double ver = 0.0;            // m van het midden tot het verste punt van de romp
-	Variant dichtbij(const Variant& obstakels) const;
 	void meters();
 };
 

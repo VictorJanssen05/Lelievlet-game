@@ -5,6 +5,9 @@ namespace boten {
 
 static constexpr double OM_NA = 2.0;                 // s omgeslagen, dan ligt hij vanzelf weer rechtop
 static constexpr double LOS_BIJ = 0.16;              // zoveel gas gooit de lijnen los
+static constexpr double LIJN_N = 2000.0, LIJN_KG = 4.0;      // N die de landvasten houden, en wat daar per kg van de boot bij komt
+static constexpr double RUST = 0.3, HARD = 0.6;       // s los, of zo hard (m/s): dan is het een nieuwe klap
+static constexpr double SCHIP = 0.3;                 // m/s, zachter langs de kant schuiven is voor een schip van 45 ton geen botsing
 static constexpr double DUW_S = 1.6, DUW_X = 1.5;    // s dat je afzet, en m voor het midden
 
 bool Insteek::in(double x, double z, double rand) const {
@@ -27,7 +30,7 @@ void Motorboot::leg(double x, double z, double koers_, double water) {
 	vorig = nieuw;
 }
 
-void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels) {
+void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas) {
 	const MotorInvoer niets;
 	if (!bemand && !vast && !iemand && !drijft) maak_vast(plek(), koers());      // je stapte uit: de lijnen gaan vast
 	if (bemand && vast && gas_gooit_los() && absf(gas()) > LOS_BIJ) {
@@ -51,8 +54,9 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 	const bool deint = golf.hoog != 0.0 || golf.helling.length() > 0.0;
 	const Vector2 van(begin.x, begin.z);
 	if (deint) op_golf(golf, van, false);
-	reken(bemand ? in : niets, bemand, env, vast ? nullptr : plas, vast ? Variant::lijst({}) : obstakels, trek);
+	reken(bemand ? in : niets, bemand, env, vast ? nullptr : plas, trek);
 	if (deint) op_golf(golf, van, true);
+	raak_t += STAP;
 	if (botsingen() > toen) klap_ms = maxf(klap_ms, klap(v));
 	if (vast) houd_vast(vast_plek, vast_koers);
 	om_t = slaat_om() || plek().y < -2.0 ? om_t + STAP : 0.0;
@@ -72,6 +76,42 @@ void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& e
 	nieuw.w[W_SCHROEF] = draai;
 	if (absf(vorig.w[W_SCHROEF] - draai) > GD_PI) vorig.w[W_SCHROEF] += vorig.w[W_SCHROEF] > draai ? -GD_TAU : GD_TAU;
 	nieuw.w[W_KOERS] = vorig.w[W_KOERS] + wrapf(nieuw.w[W_KOERS] - vorig.w[W_KOERS], -GD_PI, GD_PI);
+}
+
+static double op_kaart(const Basis& b) { return std::atan2(getal(b.kolom(0).z), getal(b.kolom(0).x)); }
+
+Lichaam Motorboot::lichaam() const {
+	Lichaam l;
+	l.rand = &rand;
+	l.van = Vector2(vorig.plek.x, vorig.plek.z);
+	l.naar = Vector2(nieuw.plek.x, nieuw.plek.z);
+	l.koers_van = op_kaart(vorig.basis);
+	l.koers = op_kaart(nieuw.basis);
+	const Vector3 v = snelheid();
+	l.vaart = Vector2(v.x, v.z);
+	l.draait = draait();
+	l.massa = massa();
+	if (vast) l.lijnen = LIJN_N + LIJN_KG * l.massa.langs;
+	return l;
+}
+
+void Motorboot::stoot(const Lichaam& l, double klap) {
+	if (wachtschip() && klap < SCHIP) klap = minf(klap, 0.0);
+	if (klap >= 0.0) {
+		if (raak_t > RUST || klap > HARD) klap_ms = maxf(klap_ms, klap);
+		raak_t = 0.0;
+	}
+	const Vector3 opzij(l.d_plek.x, 0.0, l.d_plek.y);
+	if (opzij == Vector3() && l.d_koers == 0.0 && l.d_vaart == Vector2() && l.d_draait == 0.0) return;
+	geef_stoot(l);
+	if (vast) {      // de lijnen vangen hem op waar hij nu ligt
+		vast_plek += opzij;
+		vast_koers += l.d_koers;
+		houd_vast(Vector3(vast_plek.x, plek().y, vast_plek.z), vast_koers);
+	}
+	nieuw.plek += opzij;
+	nieuw.basis = houding();
+	nieuw.w[W_KOERS] += l.d_koers;
 }
 
 Motorboot::Stand Motorboot::stand(double t) const {

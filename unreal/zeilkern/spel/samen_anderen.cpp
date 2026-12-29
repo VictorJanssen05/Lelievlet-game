@@ -1,4 +1,5 @@
 // Wat de anderen doen bij samen zeilen: hun boten in beeld en in de weg, wie er loopt, wie welke motorboot vaart, en de sluizen.
+#include "botser.h"
 #include "meevaren.h"
 #include "samen.h"
 #include "slepen.h"
@@ -9,7 +10,7 @@
 namespace vletspel {
 
 namespace {
-constexpr double DICHTBIJ = 25.0;            // m: verder weg hoeft de botsing het niet te weten
+constexpr boten::Massa ZEILBOOT{1050.0, 1800.0, 2600.0};      // van een ander: vlet of schouw met drie scouts
 constexpr double HIJSTIJD = 2.0;             // s
 constexpr double VAART_WRIK = 0.2;           // m/s
 constexpr double THUIS = 3.0;                // m: zover van zijn ligplaats ligt een motorboot niet meer thuis
@@ -97,16 +98,21 @@ void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, co
 	b.span_lijn(uit.sleeplijn, vletspel::stand(uit.boot), t.boeg, s.basis * m.sleep.beting + s.plek, 0.0, 0.0);
 }
 
-/// De rompen van de anderen in de buurt van een punt, zoals BoatPhysics.obstacles ze wil.
-void VletSpel::Binnen::Samen::hinder(const Vector2& bij, Variant& uit) const {
+/// De zeilboten van de anderen. Ieder rekent zijn eigen kant van een botsing uit; hier telt alleen hoe zwaar de ander is.
+void VletSpel::Binnen::Samen::hinder(Botser& bij) const {
+	if (!aan()) return;
 	for (const Ander& a : anderen) {
+		if (!a.er || a.nu.droog) continue;
 		const net::BootStaat& q = a.nu.boot;
-		const Vector2 m(q.x, q.z);
-		if (!a.er || a.nu.droog || m.distance_to(bij) > DICHTBIJ) continue;
 		const net::Speler* s = klant.zoek(a.id);
-		const Tuig& t = b.tuigen[s && s->boot < b.vloot->aantal && (*b.vloot)[vloot_nr(*s)].schouw ? 1 : 0];
-		const Vector2 half = Vector2(std::cos(q.yaw), -std::sin(q.yaw)) * (t.half_lang - t.half_breed);
-		uit.append(Variant::boek({{"a", m - half}, {"b", m + half}, {"r", t.half_breed}, {"v", Vector2(q.vx, q.vz)}, {"boot", true}}));
+		boten::Lichaam l;
+		l.rand = &bij.zeilromp(s && s->boot < b.vloot->aantal && (*b.vloot)[vloot_nr(*s)].schouw);
+		l.vaart = Vector2(q.vx, q.vz);
+		l.naar = Vector2(q.x, q.z);
+		l.van = l.naar - l.vaart * STAP;
+		l.koers_van = l.koers = -q.yaw;
+		l.massa = ZEILBOOT;
+		bij.erbij(std::move(l));
 	}
 }
 

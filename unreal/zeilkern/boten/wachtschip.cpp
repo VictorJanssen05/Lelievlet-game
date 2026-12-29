@@ -5,11 +5,9 @@ namespace boten {
 
 static constexpr double HENDEL = 0.55;      // per s
 static constexpr double UIT = Vaarwater::ROER_SNEL / WachtschipPhysics::RUDDER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
-static constexpr double TERUG = 0.27;      // per s: laat je het stuur los, dan loopt het in hooguit 4 s terug naar het midden
 static constexpr double HUT_TIJD = 8.0;                 // s om de stuurhut te strijken of op te zetten
 
-static constexpr double PUNT_OM = 0.5;                  // m tussen de punten langs de romp waarmee hij botst
-static constexpr double BIJ = 3.0;                      // m naast de romp: wat verder weg ligt kan hij deze stap niet raken
+static constexpr double PUNT_OM = 0.5;                  // m tussen de punten langs de romp waarmee hij de oever voelt
 
 /// De punten uit Godot liggen 2,4 m uit elkaar, twee aan twee (stuurboord, bakboord). Daar schiet de hoek van een muur tussendoor, en dan zit
 /// het schip vast. Hier komen er punten tussen, ook langs de kop en de kont.
@@ -32,22 +30,20 @@ static Variant dicht_op_elkaar(const Variant& ruw) {
 Wachtschip::Wachtschip(const Variant& maten) : lijn_maten(maten["lijnen"]) {
 	boot.zet(maten);
 	Vaarwater::schip(boot);
+	std::vector<Vector2> p;
+	for (const Variant& v : boot.omtrek) p.push_back(v);
+	rand = bolle_rand(p);
 	boot.omtrek = dicht_op_elkaar(boot.omtrek);
-	for (const Variant& v : boot.omtrek) ver = maxf(ver, Vector2(v).length());
 }
 
-/// Alleen wat dicht bij de romp ligt: er zijn veel punten, en op open water is er dan niets te rekenen.
-Variant Wachtschip::dichtbij(const Variant& obstakels) const {
-	Variant uit = Variant::lijst({});
-	const Vector2 p(boot.pos.x, boot.pos.z), langs(std::cos(boot.yaw), -std::sin(boot.yaw)), opzij(-langs.y, langs.x);
-	for (const Variant& o : obstakels) {
-		const Vector2 a = o["a"], b = o["b"];
-		// allebei de einden aan dezelfde kant, verder weg dan de romp breed is
-		const double ruim = getal(o["r"]) + BIJ, za = (a - p).dot(opzij), zb = (b - p).dot(opzij), la = (a - p).dot(langs), lb = (b - p).dot(langs);
-		if (minf(za, zb) > ruim || maxf(za, zb) < -ruim || minf(la, lb) > ver + ruim || maxf(la, lb) < -ver - ruim) continue;
-		uit.append(o);
-	}
-	return uit;
+Massa Wachtschip::massa() const { return {boot.massa * 1.05, boot.massa + getal(boot.vorm["my"]), boot.massa * std::pow(0.25 * getal(boot.vorm["lwl"]), 2.0) + getal(boot.vorm["jz"])}; }
+
+void Wachtschip::geef_stoot(const Lichaam& l) {
+	const Vector3 v = snelheid() + Vector3(l.d_vaart.x, 0.0, l.d_vaart.y);
+	boot.pos += Vector3(l.d_plek.x, 0.0, l.d_plek.y);
+	boot.yaw -= l.d_koers;
+	boot.r += l.d_draait;
+	neem_vaart(v);
 }
 
 Vector3 Wachtschip::snelheid() const {
@@ -88,23 +84,21 @@ void Wachtschip::zet_neer(double x, double z, double koers_) {
 	if (op_zijn_plek(0.5) && trossen.bij_huis(boot.pos, boot.yaw, daar)) trossen.leg(daar, boot.pos, boot.yaw);
 }
 
-void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) {
+void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {
 	const double gas_nu = boot.lever;
 	if (bemand) {
 		boot.lever = clampf(gas_nu + clampf(in.gas, -1.0, 1.0) * HENDEL * STAP, -1.0, 1.0);
 		if (in.neutraal || (gas_nu != 0.0 && signf(gas_nu) != signf(boot.lever))) boot.lever = 0.0;      // hij klikt in het midden
-		// Het roer gaat naar waar je stuurt en stopt daar. Terug naar het midden gaat rustig, tegensturen op volle snelheid.
-		const double doel = clampf(in.stuur, -1.0, 1.0), nu = boot.rudder_cmd;
-		const bool terug = doel * nu >= 0.0 && absf(doel) < absf(nu);
-		boot.rudder_cmd = move_toward(nu, doel, (terug ? TERUG : UIT) * STAP);
+		// Sturen draait het roer, loslaten laat het staan waar het staat (Victor, 2026-12-29). De stick bepaalt hoe snel het draait.
+		const double nu = boot.rudder_cmd;
+		boot.rudder_cmd = std::isnan(in.roer_naar) ? clampf(nu + clampf(in.stuur, -1.0, 1.0) * UIT * STAP, -1.0, 1.0) : move_toward(nu, clampf(in.roer_naar, -1.0, 1.0), UIT * STAP);
 		if (!boot.running) boot.start_engine();
 	} else {
-		boot.lever = boot.rudder_cmd = 0.0;
+		boot.lever = 0.0;      // het roer blijft staan
 		boot.stop_engine();
 	}
 	hut = move_toward(hut, hut_doel, STAP / HUT_TIJD);
 	boot.hut_f = hut;
-	boot.obstacles = dichtbij(obstakels);
 	boot.lijn_kracht = vast || trossen.aantal_vast() == 0 ? Vector3() : trossen.kracht(boot, trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(3.0), STAP);
 	for (const Variant& l : trek) {      // sleeplijnen
 		const Vector3 p = l[0], f = l[1];

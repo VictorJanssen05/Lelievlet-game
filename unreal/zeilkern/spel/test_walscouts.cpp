@@ -41,7 +41,7 @@ int test_walscouts(VletSpel& s) {
 		s.verder(1.0 / 60.0, in);
 		int nu = 0;
 		for (const AndereLoper& l : s.klussers()) {
-			if (l.vast == "vlet_stootwil") continue;      // Jos rent, die heeft zijn eigen test (test_buurman.cpp)
+			if (l.vast == "stootwil") continue;      // Jos rent, die heeft zijn eigen test (test_buurman.cpp)
 			Vorig& v = was[l.lijf];
 			const bool op = std::hypot(l.lijf->gezicht()[0], l.lijf->gezicht()[2]) > 0.5;
 			if (v.er) {

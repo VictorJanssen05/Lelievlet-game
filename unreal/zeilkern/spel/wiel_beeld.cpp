@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "pad.h"
+#include "toetsen.h"
 
 namespace vletspel {
 
@@ -102,7 +103,7 @@ void Pad::teken_wiel(Doek& d, double breed, double boot_x, double boot_y) {
 	// het bord ernaast: welk blad, wat de knoppen doen en wat er links en rechts naast zit
 	constexpr double B = 300.0, H = 262.0;
 	const bool trimt = keuze >= 0 && b.knoppen[static_cast<size_t>(keuze)].trek;
-	const std::string uitleg = trimt ? pad_naam(PAD_LT) + " minder, " + pad_naam(PAD_RT) + " meer" : keuze >= 0 ? pad_naam(PAD_L3) + " loslaten = doen\n" + pad_naam(PAD_A) + " = doen en open houden" : pad_naam(PAD_STICK_R) + " = kiezen";
+	const std::string uitleg = muis ? (trimt ? "linkermuisknop meer, rechter minder" : keuze >= 0 ? toets_naam(WIEL_TOETS) + " loslaten = doen\nklik = doen en open houden" : "muis = kiezen") : trimt ? pad_naam(PAD_LT) + " minder, " + pad_naam(PAD_RT) + " meer" : keuze >= 0 ? pad_naam(PAD_L3) + " loslaten = doen\n" + pad_naam(PAD_A) + " = doen en open houden" : pad_naam(PAD_STICK_R) + " = kiezen";
 	double bx = wiel_x - BUITEN - 24.0 - B * 0.5;
 	if (bx - B * 0.5 < 9.0) bx = wiel_x + BUITEN + 24.0 + B * 0.5;
 	bx = std::clamp(bx, B * 0.5 + 9.0, breed - B * 0.5 - 9.0);
@@ -115,6 +116,11 @@ void Pad::teken_wiel(Doek& d, double breed, double boot_x, double boot_y) {
 	}
 	d.blok(bx, by + 82.0, B - 24.0, uitleg, WIT, 21.0, 0);
 	const auto naast = [&](int stap) { return lijst[static_cast<size_t>((blad_nr + stap + bladen) % bladen)].titel; };
+	if (muis) {
+		d.blok(bx, by + 150.0, B - 24.0, "scrollen: " + naast(1) + "\nmuis in het midden: sluiten", DIM, 21.0, 0);
+		d.vak(wiel_x + wijs_x - 6.0, wiel_y + wijs_y - 6.0, 12.0, 12.0, WIT, 6.0);      // waar je muis is
+		return;
+	}
 	d.blok(bx, by + 150.0, B - 24.0, pad_naam(PAD_RB) + "  " + naast(1) + "\n" + pad_naam(PAD_LB) + "  " + naast(-1) + "\n" + pad_naam(PAD_B) + "  sluiten", DIM, 21.0, 0);
 }
 

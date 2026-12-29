@@ -8,7 +8,6 @@ namespace vletspel {
 using namespace zeil;
 using namespace wedstrijd;
 
-static constexpr double HALF_LANG = 2.75, HALF_BREED = 0.90;      // m, een vlet als hindernis
 static constexpr double KIJK = 0.1;                               // s, zo vaak kijkt de scheidsrechter
 
 BootStand stand_van(const boten::Schipper& s) {
@@ -33,7 +32,6 @@ RaceSpel::RaceSpel(const Baan& baan, int aantal, BoatPhysics& boot, EnvState& we
 	race.voorsprong = voorsprong;
 	was = Vector2(phys.pos.x, phys.pos.z);
 	vorig = nieuw = standen();
-	leg_in_de_weg();
 	phys.vuile_wind_cb = [this](double wx, double wz) {      // de kern van de boten rekent met noord en oost
 		std::vector<boten::Buur> buren;
 		for (const Tegenstander& a : race.boten) buren.push_back({a.schipper.boot.plek().x, a.schipper.boot.plek().y, a.schipper.boot.yaw()});
@@ -44,23 +42,12 @@ RaceSpel::RaceSpel(const Baan& baan, int aantal, BoatPhysics& boot, EnvState& we
 
 RaceSpel::~RaceSpel() {
 	phys.vuile_wind_cb = nullptr;
-	phys.obstacles = Variant::lijst({});
 }
 
 std::vector<BootStand> RaceSpel::standen() const {
 	std::vector<BootStand> uit;
 	for (const Tegenstander& a : race.boten) uit.push_back(stand_van(a.schipper));
 	return uit;
-}
-
-void RaceSpel::leg_in_de_weg() {
-	phys.obstacles = Variant::lijst({});
-	const Vector2 ik(phys.pos.x, phys.pos.z);
-	for (const Vaartuig& v : race.vaartuigen()) {
-		if (v.plek.distance_to(ik) > 20.0) continue;
-		const Vector2 half = v.boeg() * (HALF_LANG - HALF_BREED);
-		phys.obstacles.append(Variant::boek({{"a", v.plek - half}, {"b", v.plek + half}, {"r", HALF_BREED}, {"v", v.vaart}}));
-	}
 }
 
 std::string RaceSpel::dichtstbij(double binnen) const {
@@ -103,7 +90,6 @@ std::vector<RaceSpel::Nieuws> RaceSpel::stap(double dt, bool klap) {
 	}
 	vorig = nieuw;
 	nieuw = standen();
-	leg_in_de_weg();
 	return uit;
 }
 

@@ -44,8 +44,8 @@ struct Invoer {
 	double roer = 0.0;           // toetsen: -1 bakboord .. 1 stuurboord
 	double stick = 0.0;          // controller, na de stuurkromme
 	bool roer_midden = false;
-	double grootschoot = 0.0;    // toetsen: -1 aantrekken .. 1 vieren
-	double fokkenschoot = 0.0;
+	double roer_naar = NAN;      // alleen de Avontuur: breng het roer naar deze stand (de sluisschipper)
+	double fokkenschoot = 0.0, grootschoot = 0.0;    // toetsen: -1 aantrekken .. 1 vieren
 	double groot_trigger = 0.0;  // 0..1 aantrekken met de controller
 	double fok_trigger = 0.0;
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
@@ -62,7 +62,7 @@ struct Invoer {
 	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0, motortrim_naar = -1.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; motortrim_naar: de RIB meteen op deze stand, 0..1, -1 = laten staan
-	int landvast = 0; bool stuurhut = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog
+	int landvast = 0; bool stuurhut = false, afduwen = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog; afduwen: in een motorboot, zolang je hem vasthoudt
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
@@ -101,7 +101,7 @@ struct Meters {      // voor het scherm
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
-	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0; bool gas_hoe = false;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
+	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0; bool gas_hoe = false, kan_afduwen = false;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	RibLetOp rib_let_op = RibLetOp::NIETS;
 	double sprint_s = 0.0, sprint_beste = 0.0;      // van 0 naar 40 km per uur; beste is pas gevuld als je er bent
@@ -109,7 +109,7 @@ struct Meters {      // voor het scherm
 	bool turbo = false;          // de RIB met 100 pk
 	bool op_schip = false;       // deze motorboot heeft een dek: wie het stuur loslaat, staat er nog op (vlet_dek.cpp)
 	bool op_dek = false, bij_wiel = false, in_kajuit = false;      // je loopt op dat dek, kunt het stuur pakken, bent binnen
-	double motor_roer = 0.0;     // graden, + = stuurboord; alleen op de Avontuur (vlet_avontuur.cpp)
+	double motor_roer = 0.0;     // -1 vol bakboord .. 1 vol stuurboord: waar het roer of de motor van je motorboot echt staat
 	std::string landvasten;      // welke er vastzitten: "koplijn, voorspring"
 	bool landvast_vast[4] = {};
 	std::string bolder;          // wat je bij deze bolder kunt doen: "koplijn losgooien"; leeg = geen

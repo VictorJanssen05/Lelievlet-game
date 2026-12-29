@@ -63,7 +63,7 @@ void vrij() {
 	kijk(a.meters().windkracht == 6.0, "wie het spel niet opende, verandert de wind niet");
 	huis.spellen[0]->zet_wind({4.0, 225.0});
 	loop(0.5);
-	// Bram ligt stil dwars voor Anna: ze vaart ertegenaan en niet erdoorheen
+	// Bram ligt stil voor Anna: ze vaart ertegenaan en niet erdoorheen. Boeg op boeg is 5,65 m, en ze zien elkaar een paar centimeter te laat
 	Invoer rem;
 	rem.hijs_groot = rem.hijs_fok = true;
 	b.verder(1.0 / 60.0, rem);
@@ -76,7 +76,7 @@ void vrij() {
 		klap = std::fmax(klap, std::fmax(a.meters().klap_ms, b.meters().klap_ms));
 		return false;
 	}, oost, {});
-	kijk(klap > 0.1 && dicht > 1.4 && dicht < 5.6, "een aanvaring van " + std::to_string(klap) + " m/s, nooit dichter dan " + std::to_string(dicht) + " m");
+	kijk(klap > 0.1 && dicht > 1.4 && dicht < 5.8, "een aanvaring van " + std::to_string(klap) + " m/s, nooit dichter dan " + std::to_string(dicht) + " m");
 	const Zeil& z = a.anderen()[0].zeil[1];
 	double hoog = 0.0;
 	for (const Punt& p : z.punten) hoog = std::fmax(hoog, p.y);

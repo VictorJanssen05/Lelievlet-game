@@ -1,4 +1,5 @@
 // De vlet die met je mee de sluis in gaat: waar hij wacht, langs welke lijn hij vaart en wanneer hij stopt.
+#include "botser.h"
 #include "sluisgast.h"
 
 #include <algorithm>
@@ -235,10 +236,16 @@ void VletSpel::Binnen::SluisGast::punten(std::vector<Vector2>& uit) const {
 	for (const double l : {-HALF_LANG, 0.0, HALF_LANG}) uit.push_back(nu.plek + boeg() * l);
 }
 
-void VletSpel::Binnen::SluisGast::hinder(const Vector2& bij, Variant& uit) const {
-	if (!er() || nu.plek.distance_to(bij) > 20.0) return;
-	const Vector2 half = boeg() * (HALF_LANG - HALF_BREED);
-	uit.append(Variant::boek({{"a", nu.plek - half}, {"b", nu.plek + half}, {"r", HALF_BREED}, {"v", boeg() * vaart}, {"boot", true}}));
+void VletSpel::Binnen::SluisGast::hinder(Botser& bij) const {
+	if (!er()) return;
+	boten::Lichaam l;
+	l.rand = &bij.zeilromp(false);
+	l.van = vorig.plek;
+	l.naar = nu.plek;
+	l.koers_van = -vorig.yaw;
+	l.koers = -nu.yaw;
+	l.vaart = boeg() * vaart;
+	bij.erbij(std::move(l));
 }
 
 void VletSpel::Binnen::SluisGast::maak(AndereBoot& uit, double t, double dt) const {
