@@ -4,9 +4,12 @@
 
 namespace vletspel {
 
+static constexpr double WRIK_N = 110.0;      // N, zoals in bron/boat_physics.cpp
+
 /// De kracht van dit beeld, -1..1, voor de riemen die in gebruik zijn.
 void VletSpel::Binnen::trek_riemen(double kracht, bool gestreken) {
 	if (!gestreken || schouw || bezig()) invoer["roeistand"] = false;      // zeil op of een andere boot: dan leggen ze de riemen weer weg
+	if (kracht < 0.0 && vlet.afduw_t > 0.0) kracht *= WRIK_N / BoatPhysics::AFDUW_N;      // BoatPhysics zou hem anders zijn afduwkracht geven, ook de verkeerde kant op
 	const bool roeit = ja(invoer["roeistand"]), wrikt = gestreken && (!roeit || roei_wrik);
 	invoer["wrikstand"] = wrikt;
 	invoer["wrik"] = wrikt ? kracht : 0.0;

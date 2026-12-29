@@ -1,4 +1,5 @@
 // VletSpel naar buiten toe: verder rekenen in vaste stappen, en de getallen voor het scherm.
+#include "botser.h"
 #include "eigen.h"
 #include "golfburen.h"
 #include "helling.h"
@@ -115,6 +116,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meters.stap = 0.0;
 	Binnen::Samen& samen = *b->samen;
 	Invoer in = speler;
+	b->botser->duw = 0.0;
 	samen.voor(dt);
 	samen.roep(dt, in);
 	b->klus->neem_invoer(in);
@@ -174,21 +176,18 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		const int64_t botsingen = b->vlet.impact_count;
 		if (baan) b->baan.voor(STAP);
 		b->golfburen->til();
+		b->botser->onthoud();
 		if (!b->helling->stap(STAP)) {      // op de kar of in de loods rekent de boot niet mee
 			const Variant uit = b->vlet.step(b->invoer, b->env, &b->plas, STAP);
 			b->meters.schijn_ms = getal(uit["apparent"]);
 			b->meters.vaart_ms = getal(uit["speed"]);
 			b->eigen->na_stap(true);
 		} else b->eigen->na_stap(false);
-		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		b->vrij->stap();
 		b->gast->stap();
 		if (!b->bezig()) b->stap_motorboten();
-		else if (samen.aan()) {
-			Variant om = Variant::lijst({});
-			samen.hinder(Vector2(b->vlet.pos.x, b->vlet.pos.z), om);
-			b->vlet.obstacles = om;
-		}
+		b->botser->reken();
+		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		if (b->film) b->film->stap(STAP, Vector2(b->vlet.pos.x, b->vlet.pos.z), Vector2(b->vlet.get_world_velocity().x, b->vlet.get_world_velocity().z), b->env, b->plas);
 		b->env.sim_time += samen.aan() ? samen.tik(b->rest) : STAP;
 		std::swap(b->vorig, b->nieuw);

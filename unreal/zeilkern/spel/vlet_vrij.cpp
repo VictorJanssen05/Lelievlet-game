@@ -1,4 +1,5 @@
 // De boten die rondvaren bij vrij zeilen: hun rondje over de plas, uitwijken, en wat de scheidsrechter ervan vindt.
+#include "botser.h"
 #include "vrij.h"
 
 #include "../boten/vuile_wind.h"
@@ -12,8 +13,7 @@ namespace vletspel {
 
 using namespace wedstrijd;
 
-static constexpr double HALF_LANG = 2.75, HALF_BREED = 0.90;      // m, een vlet als hindernis
-static constexpr double HINDER = 20.0, KIJK = 0.1;                // m, en s tussen twee keer kijken
+static constexpr double KIJK = 0.1;                               // s tussen twee keer kijken
 static constexpr double BLIJFT = 6.0, NABOTSEN = 10.0;            // s: zo lang staat een oordeel er, en zo lang hoort een tik nog bij dezelfde botsing
 static constexpr double RAAK = 1.9;                               // m tussen de kielen
 static constexpr int PUNTEN = 6;                                  // van een rondje
@@ -176,12 +176,8 @@ void VletSpel::Binnen::Vrij::stap() {
 	}
 }
 
-void VletSpel::Binnen::Vrij::hinder(const Vector2& bij, Variant& uit) const {
-	for (const Vaartuig& v : vaartuigen()) {
-		if (v.plek.distance_to(bij) > HINDER) continue;
-		const Vector2 half = v.boeg() * (HALF_LANG - HALF_BREED);
-		uit.append(Variant::boek({{"a", v.plek - half}, {"b", v.plek + half}, {"r", HALF_BREED}, {"v", v.vaart}, {"boot", true}}));
-	}
+void VletSpel::Binnen::Vrij::hinder(Botser& bij) {
+	for (Boot& a : boten) bij.computerboot(a.schipper, a.vorig, a.nieuw);
 }
 
 void VletSpel::Binnen::Vrij::maak(std::vector<AndereBoot>& uit, double t, double dt) const {

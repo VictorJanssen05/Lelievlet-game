@@ -44,7 +44,6 @@ private:
 	bool gebotst = false, getoeterd = false, los = false;      // los: ook de computerboten mogen
 	std::string dichtstbij(double binnen) const;
 	std::vector<BootStand> standen() const;
-	void leg_in_de_weg();
 };
 
 }  // namespace vletspel

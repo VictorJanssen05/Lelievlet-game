@@ -5,6 +5,7 @@
 
 #include "../bron/env_state.h"
 #include "../bron/lake_data.h"
+#include "botsing.h"
 #include "profiel.h"
 
 namespace boten {
@@ -28,6 +29,8 @@ public:
 	Vector2 plek() const { return Vector2(y, -x); }      // x en z op de kaart
 	double yaw() const { return GD_PI * 0.5 - psi; }
 	Vector2 snelheid() const;                  // m/s op de kaart
+	Massa massa() const;
+	void stoot(const Lichaam& l);              // wat een botsing met hem doet
 
 	double x = 0.0, y = 0.0, psi = 0.0, phi = 0.0, u = 0.0, v = 0.0, p = 0.0, r = 0.0;      // x = noord, y = oost
 	double giek = 0.0, giek_v = 0.0, fok = 0.0, fok_v = 0.0;      // rad, + = naar stuurboord

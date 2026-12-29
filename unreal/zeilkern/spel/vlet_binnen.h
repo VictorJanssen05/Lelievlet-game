@@ -93,7 +93,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		std::vector<Deel> delen;
 		Vector2 lig, vormen_bij = Vector2(1e9, 1e9);
 		double koers = 0.0, achter = 0.0, voor = 0.0, breed = 0.0;      // zijn romp: van en tot langs de boot, en de halve breedte
-		Variant vormen = Variant::lijst({});                          // steigers in de buurt
+		std::vector<Vorm> vormen;                                     // steigers in de buurt (vlet_botsen.cpp)
 		Hekgolf hek;
 		bool sleept = false;                                          // heeft een beting om mee te slepen
 		boten::Sleep sleep;
@@ -148,6 +148,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	std::unique_ptr<SluisGast> gast;
 	struct Golfburen;              // de golven van andere boten (golfburen.h)
 	std::unique_ptr<Golfburen> golfburen;
+	struct Botser;                 // wat er tegen elkaar kan botsen (botser.h)
+	std::unique_ptr<Botser> botser;
 	Binnen();
 	~Binnen();
 

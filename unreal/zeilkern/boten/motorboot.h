@@ -7,6 +7,7 @@
 #include "../bron/env_state.h"
 #include "../bron/lake_data.h"
 #include "../bron/rib_physics.h"
+#include "botsing.h"
 
 namespace boten {
 
@@ -42,7 +43,7 @@ public:
 	/// Neerleggen, vast aan de kant; koers in rad, 0 = noord.
 	void leg(double x, double z, double koers, double water = 0.0);      // water: hoe hoog het daar staat, achter de sluis meer dan 0
 	/// Eén rekenstap. bemand: er zit iemand in, anders staat de motor uit. wal: aan die kant ligt de wal (-1 bakboord, 1 stuurboord, 0 geen).
-	void stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas, const Variant& obstakels);
+	void stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas);
 	/// Tussen de vorige en deze stap, t = 0..1.
 	Stand stand(double t) const;
 	/// Zoals hij nu ligt; W_SCHROEF is dan de snelheid van de schroef in rad per s.
@@ -61,7 +62,7 @@ public:
 	virtual void neem_vaart(const Vector3&) {}      // zo hard voer hij toen iemand anders hem nog had (samen zeilen); alleen bij een schip met een dek
 	virtual double gas() const = 0;                 // -1..1, de hendel
 	virtual double toeren() const = 0;
-	virtual int64_t botsingen() const = 0;
+	virtual int64_t botsingen() const = 0;          // met de oever; al het andere gaat via lichaam() en stoot()
 	/// Hoe hard de botsing van deze stap was, m/s; vaart is hoe hard hij toen voer.
 	virtual double klap(double vaart) const { return vaart; }
 	virtual bool planeert() const { return false; }
@@ -69,6 +70,12 @@ public:
 	virtual double vliegt_s() const { return 0.0; }
 	virtual const RibPhysics* romp() const { return nullptr; }      // voor de spetters; niets bij een schip
 	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
+	virtual double draait() const = 0;              // rad/s, + = naar stuurboord
+	virtual Massa massa() const = 0;
+	/// Hoe hij in deze rekenstap bewoog, voor boten::bots. Zijn muren zet de aanroeper erbij.
+	Lichaam lichaam() const;
+	/// Wat bots() daarvan maakte. klap: hoe hard hij iets raakte, m/s; onder 0 = niets geraakt.
+	void stoot(const Lichaam& l, double klap);
 	double vaart() const { const Vector3 v = snelheid(); return std::hypot(v.x, v.z); }
 
 	bool vast = true;               // ligt aan de kant; gas geven gooit los, behalve bij de Avontuur
@@ -82,8 +89,10 @@ public:
 	bool rechtgezet = false;        // net na omslaan weer rechtop gelegd; zet zelf terug
 
 protected:
+	Romprand rand;                  // de romp waarmee hij botst
+	virtual void geef_stoot(const Lichaam& l) = 0;
 	virtual void zet_neer(double x, double z, double koers) = 0;
-	virtual void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) = 0;
+	virtual void reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) = 0;
 	/// De lijnen houden hem hier; deinen mag.
 	virtual void houd_vast(const Vector3& p, double koers) = 0;
 	virtual void waarden(Stand& s) const = 0;
@@ -102,6 +111,7 @@ protected:
 
 private:
 	Stand vorig, nieuw;
+	double raak_t = 9.0;            // s sinds hij iets raakte
 	double om_t = 0.0, draai = 0.0, duw_t = 0.0, duw_kant = 0.0, vast_koers = 0.0;
 	Vector3 vast_plek;
 };

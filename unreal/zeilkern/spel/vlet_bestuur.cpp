@@ -1,7 +1,7 @@
 // Van toetsen naar roer, schoten en bemanning (scripts/main.gd, _boot_toetsen).
 #include <algorithm>
 
-#include "vlet_binnen.h"
+#include "botser.h"
 
 namespace vletspel {
 
@@ -61,8 +61,10 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	const bool gestreken = getal(invoer["main_hoist"]) < 0.5 && getal(invoer["jib_hoist"]) < 0.5;
 	const bool in_kolk = !landvasten.empty() && landvasten[0].vlak > 0.0;      // de toetsen van de grootschoot zijn dan voor de landvasten
 	const double groot = in_kolk ? 0.0 : in.grootschoot, groot_trigger = in_kolk ? 0.0 : in.groot_trigger;
+	const bool duwt = botser->knop(in_kolk ? 0.0 : clampf(maxf(groot, in.fok_trigger), 0.0, 1.0), kr) > 0.0;      // de grootschoot vieren of LT is ook afduwen
+	const double fok_trigger = duwt ? 0.0 : in.fok_trigger;
 	lijn_haal = in_kolk ? clampf(in.grootschoot - in.groot_trigger, -1.0, 1.0) : 0.0;
-	trek_riemen(in_kolk ? 0.0 : clampf(-groot + groot_trigger - in.fok_trigger, -1.0, 1.0), gestreken);
+	trek_riemen(in_kolk || duwt ? 0.0 : clampf(-groot + groot_trigger - fok_trigger, -1.0, 1.0), gestreken);
 	const double vlot = schoot.factor(vlet.boom, env.wind_from - vlet.get_compass_heading(), dt);
 	double s = invoer["sheet"];
 	if (groot != 0.0) s = SchootLoop::trek(s, dt * 0.3 * groot * (groot > 0.0 ? vlot : 1.0));
@@ -70,7 +72,7 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 	invoer["sheet"] = s;
 	s = invoer["jib_sheet"];
 	if (in.fokkenschoot != 0.0) s = SchootLoop::trek(s, dt * 0.3 * in.fokkenschoot);
-	if (in.fok_trigger > 0.0) s = SchootLoop::trek(s, -dt * 0.45 * in.fok_trigger);
+	if (fok_trigger > 0.0) s = SchootLoop::trek(s, -dt * 0.45 * fok_trigger);
 	invoer["jib_sheet"] = s;
 
 	schuif("crew_trim_x", 0.8 * in.bemanning_voor, -1.0);

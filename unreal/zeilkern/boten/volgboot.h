@@ -17,10 +17,13 @@ public:
 	double gas() const override { return 0.0; }
 	double toeren() const override { return doel.w[W_TOEREN]; }
 	int64_t botsingen() const override { return 0; }
+	double draait() const override { return 0.0; }
+	Massa massa() const override { return {}; }
 
 protected:
+	void geef_stoot(const Lichaam&) override {}      // dat rekent de ander zelf uit
 	void zet_neer(double, double, double) override {}
-	void reken(const MotorInvoer&, bool, EnvState&, LakeData*, const Variant&, const Variant&) override {}
+	void reken(const MotorInvoer&, bool, EnvState&, LakeData*, const Variant&) override {}
 	void houd_vast(const Vector3&, double) override {}
 	void til(double) override {}
 	void waarden(Stand& s) const override { std::copy(doel.w, doel.w + WAARDEN, s.w); }

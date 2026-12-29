@@ -4,6 +4,7 @@
 #include "golfburen.h"
 #include "helling.h"
 #include "klus.h"
+#include "botser.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "sluisgast.h"
@@ -11,7 +12,7 @@
 
 namespace vletspel {
 
-VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), ligplaatsen(new Ligplaatsen(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)), gast(new SluisGast(*this)), golfburen(new Golfburen(*this)) {}
+VletSpel::Binnen::Binnen() : samen(new Samen(*this)), eigen(new Eigen(*this)), helling(new Helling(*this)), klus(new Klus(*this)), ligplaatsen(new Ligplaatsen(*this)), loods(new Loods(*this)), vrij(new Vrij(*this)), gast(new SluisGast(*this)), golfburen(new Golfburen(*this)), botser(new Botser(*this)) {}
 VletSpel::Binnen::~Binnen() { samen.reset(); }
 
 VletSpel::VletSpel(bool zoals_godot) : b(new Binnen) { b->zoals_godot = zoals_godot; }

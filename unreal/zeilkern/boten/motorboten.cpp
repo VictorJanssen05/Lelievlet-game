@@ -1,7 +1,6 @@
 // De soorten motorboten: hoe hendel en stuur naar de natuurkunde gaan, en hoe hij vastligt.
 #include "motorboten.h"
 #include "wachtschip.h"
-#include "../bron/boat_physics.h"
 
 namespace boten {
 
@@ -48,10 +47,25 @@ static void houd_van_de_wal(RibPhysics& b, const LakeData* plas, const Vector3& 
 	if (erin > 0.0) b.vel -= land * erin;
 }
 
+/// Een stoot voor de RIB en de open boten.
+static void geef(RibPhysics& b, const Lichaam& l) {
+	b.pos += Vector3(l.d_plek.x, 0.0, l.d_plek.y);
+	b.basis = Basis(Vector3(0.0, 1.0, 0.0), -l.d_koers) * b.basis;
+	b.vel += Vector3(l.d_vaart.x, 0.0, l.d_vaart.y);
+	b.omega.y -= l.d_draait;
+}
+
 static double kompas(const Basis& b) { return std::atan2(b.kolom(0).x, -b.kolom(0).z); }
 
 // ---------------------------------------------------------------- de RIB
+RibBoot::RibBoot(const Insteek& water) : insteek(water) {
+	constexpr double ACHTER = -0.56, VOOR = 0.91, INDUK = 0.05;      // m, de romp van het model langs de boot, en zo ver geven de tubes mee
+	rand = {{Vector2(ACHTER, 0.0), Vector2(VOOR, 0.0)}, RibPhysics::BEAM * 0.5 - INDUK};
+}
+
 double RibBoot::koers() const { return kompas(rib.basis); }
+Massa RibBoot::massa() const { return {RibPhysics::MASS, RibPhysics::MASS, rib.inertia_body.y}; }
+void RibBoot::geef_stoot(const Lichaam& l) { geef(rib, l); }
 
 void RibBoot::zet_neer(double x, double z, double koers_) {
 	const double trim = rib.trim > 0.0 ? rib.trim : 0.4;
@@ -70,27 +84,6 @@ void RibBoot::toerental() {
 	rpm = lerpf(rpm, doel, minf(1.0, STAP * (doel > rpm ? 9.0 : 4.0)));
 }
 
-/// Bij een harde klap duwen de zachte tubes in RibPhysics te langzaam terug: hij schoof een halve meter in de andere boot. Hier houdt het op.
-void RibBoot::houd_buiten() {
-	constexpr double ACHTER = -0.56, VOOR = 0.91, INDUK = 0.05;      // m, de romp van het model langs de boot, en zo ver geven de tubes mee
-	const Vector3 x = rib.basis.kolom(0);
-	bool raakt = false;
-	for (const Variant& o : rib.obstacles) {
-		const Vector2 hier(rib.pos.x, rib.pos.z), langs(x.x, x.z);
-		const Variant bij = BoatPhysics::closest_points_segments(hier + langs * ACHTER, hier + langs * VOOR, o["a"], o["b"]);
-		const Vector2 weg = Vector2(bij[0]) - Vector2(bij[1]);
-		const double ver = weg.length(), diep = getal(o["r"]) + RibPhysics::BEAM * 0.5 - INDUK - ver;
-		raakt |= diep > -0.1;
-		if (diep <= 0.0 || ver < 1e-5) continue;
-		const Vector2 n = weg / ver, ander = o.get("v", Vector2::ZERO);
-		rib.pos += Vector3(n.x, 0.0, n.y) * diep;
-		const double erin = (rib.vel.x - ander.x) * n.x + (rib.vel.z - ander.y) * n.y;
-		if (erin < 0.0) rib.vel -= Vector3(n.x, 0.0, n.y) * erin;
-	}
-	if (raakt && !raakte) klappen++;
-	raakte = raakt;
-}
-
 void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& begin, bool op) {
 	const double kant = op ? 1.0 : -1.0;
 	boot.pos.y += kant * (g.hoog + g.helling.dot(Vector2(boot.pos.x, boot.pos.z) - begin));
@@ -101,7 +94,7 @@ void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& b
 	boot.vel = draai * boot.vel;      // wie tegen een golf op vaart, duikt erin
 }
 
-void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant&) {
+void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant&) {
 	const double g = clampf(in.gas, -1.0, 1.0), s = clampf(in.stuur, -1.0, 1.0);
 	hendel = move_toward(hendel, g, STAP * (absf(g) > absf(hendel) ? 1.6 : 2.5));
 	stuur = move_toward(stuur, s, STAP * (s != 0.0 ? 3.5 : 4.5));
@@ -109,11 +102,9 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 	rib.steer = stuur;
 	rib.trim = in.trim_naar >= 0.0 ? in.trim_naar : clampf(rib.trim + in.trim * 0.5 * STAP, 0.0, 1.0);
 	rib.turbo = in.turbo;
-	rib.obstacles = obstakels;
 	const Vector3 was = rib.vel;
 	rib.step(env, plas, STAP);
 	houd_van_de_wal(rib, plas, was);
-	houd_buiten();
 	if (bemand) toerental();
 	else rpm = 0.0;
 }
@@ -131,7 +122,16 @@ void RibBoot::waarden(Stand& s) const {
 }
 
 // ---------------------------------------------------------------- Baldur, Whaly en Animal
+OpenBoot::OpenBoot(const Insteek& water, const Variant& maten) : insteek(water) {
+	boot.zet(maten);
+	boot.reset_state(0.0, 0.0, GD_PI * 0.5, 0.0);      // boeg naar het oosten: dan is de kaart zijn eigen assenstelsel
+	const Variant romp = boot.capsule();
+	rand = {{romp["a"], romp["b"]}, getal(romp["r"])};
+}
+
 double OpenBoot::koers() const { return kompas(boot.basis); }
+Massa OpenBoot::massa() const { return {boot.massa_kg, boot.massa_kg, boot.inertia_body.y}; }
+void OpenBoot::geef_stoot(const Lichaam& l) { geef(boot, l); }
 
 void OpenBoot::zet_neer(double x, double z, double koers_) {
 	boot.reset_state(x, z, koers_, 0.0);
@@ -139,7 +139,7 @@ void OpenBoot::zet_neer(double x, double z, double koers_) {
 	boot.water_override = [this](double px, double pz) { return insteek.in(px, pz, 0.4); };
 }
 
-void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) {
+void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {
 	if (bemand) {
 		zet_hendel(boot.lever, in, 0.8);
 		zet_wiel(boot.rudder_cmd, in.stuur, 1.8, 2.4);
@@ -150,7 +150,6 @@ void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData
 	}
 	boot.trek = trek;
 	boot.sleept = sleept;
-	boot.obstacles = obstakels;
 	const Vector3 was = boot.vel;
 	boot.step(env, plas, STAP);
 	houd_van_de_wal(boot, plas, was);
@@ -171,6 +170,23 @@ void OpenBoot::waarden(Stand& s) const {
 }
 
 // ---------------------------------------------------------------- Thor
+Sleepboot::Sleepboot(const Variant& maten) {
+	boot.zet(maten);
+	std::vector<Vector2> p;
+	for (const Variant& v : boot._omtrek) p.push_back(v);
+	rand = bolle_rand(p);
+}
+
+Massa Sleepboot::massa() const { return {ThorPhysics::MASS * 1.06, ThorPhysics::MASS + boot._dwars_m, ThorPhysics::MASS * std::pow(0.25 * ThorPhysics::LOA, 2.0) + boot._dwars_i}; }
+
+void Sleepboot::geef_stoot(const Lichaam& l) {
+	const Vector3 v = snelheid() + Vector3(l.d_vaart.x, 0.0, l.d_vaart.y);
+	boot.pos += Vector3(l.d_plek.x, 0.0, l.d_plek.y);
+	boot.yaw -= l.d_koers;
+	boot.r += l.d_draait;
+	neem_vaart(v);
+}
+
 Basis Sleepboot::houding() const {
 	return Basis(Vector3(0.0, 1.0, 0.0), boot.yaw) * Basis(Vector3(0.0, 0.0, 1.0), boot.pitch) * Basis(Vector3(1.0, 0.0, 0.0), -boot.roll);
 }
@@ -191,7 +207,7 @@ void Sleepboot::zet_neer(double x, double z, double koers_) {
 	boot.running = false;
 }
 
-void Sleepboot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) {
+void Sleepboot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {
 	if (bemand) {
 		zet_hendel(boot.lever, in, 0.6);
 		zet_wiel(boot.rudder_cmd, in.stuur, 0.75, 1.5);
@@ -201,7 +217,6 @@ void Sleepboot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDat
 		boot.stop_engine();
 	}
 	boot.trek = trek;
-	boot.obstacles = obstakels;
 	boot.step(env, plas, STAP);
 }
 

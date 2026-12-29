@@ -34,7 +34,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 	/// Aan de ene kant van de steiger liggen de vletten, aan de andere de Avontuur: wie je aankijkt gaat voor. ver: m tot de hartlijn van de zeilboot op p.
 	bool liever_motor(int motor, double ver, const Vector2& p) const;
 	std::string naam(int nr) const;
-	void hinder(const Vector2& bij, Variant& uit) const;
+	void hinder(Botser& bij);
 	void romp(std::vector<Loper::Romp>& uit) const;
 	double vrij_zicht(double afstand) const;      // voor schuin_achter
 	bool in_box() const;                   // je boot ligt vast in zijn eigen box

@@ -1,0 +1,56 @@
+// Wat er in het spel tegen elkaar kan botsen: je eigen zeilboot, de motorboten, de computerboten, de boten van anderen en alles wat afgemeerd
+// ligt. Na elke rekenstap gaan ze samen door boten::bots, met hun echte gewicht. Hoe dat rekent staat in boten/botsing.h.
+#pragma once
+#include <functional>
+
+#include "../boten/botsing.h"
+#include "../boten/schipper.h"
+#include "race_spel.h"
+#include "vlet_binnen.h"
+
+namespace vletspel {
+
+struct VletSpel::Binnen::Botser {
+	explicit Botser(Binnen& binnen) : b(binnen) {}
+
+	void onthoud();                        // voor de rekenstap: hier lag je zeilboot
+	void reken();                          // erna
+
+	/// Voor wie een boot aanmeldt (hinder in vrij.h, loods.h en zo verder).
+	using Klaar = std::function<void(const boten::Lichaam&)>;      // wat hij ervan merkte
+	void erbij(boten::Lichaam l, Klaar klaar = nullptr) { alle.push_back({std::move(l), std::move(klaar), -1}); }
+	/// Een zeilboot die ergens afgemeerd ligt. klaar krijgt hoe ver hij opschoof; zonder klaar ligt hij muurvast.
+	void afgemeerd(const Vector2& p, double yaw, bool schouw, Klaar klaar);
+	void computerboot(boten::Schipper& s, const BootStand& vorig, BootStand& nieuw);
+	const boten::Romprand& zeilromp(bool schouw);
+
+	// afduwen (vlet_afduwen.cpp)
+	double duw = 0.0, duw_stuur = 0.0;     // 0..1 zo hard duwt de bemanning dit beeld, en -1..1 welke kant de boeg op moet
+	double knop(double hoeveel, double stuur);      // de knop die ook van een schoot is; geeft terug hoe hard er geduwd wordt
+	bool duwt = false;                     // ze staan nu te duwen
+	bool ligt_ergens() const { return stil_t > 3.0; }      // je motorboot ligt al even stil tegen iets aan
+
+private:
+	struct Wie { boten::Lichaam l; Klaar klaar; int motor; };
+	Binnen& b;
+	std::vector<Wie> alle;
+	boten::Romprand romp[2];
+	Vector2 was;
+	double was_koers = 0.0, los_t = 9.0;    // los_t: s sinds je zeilboot een andere boot raakte
+	bool klaar_wacht = false;
+	Variant klaar_met;                     // de boot die hij net hard raakte: die klap is nu af
+	std::vector<Variant> eigen_muren;
+
+	struct Kant { Vector2 punt, n; double ruimte = 0.0; int ander = -1; };      // waar je je tegen afduwt
+	double stil_t = 0.0;
+	bool vastgehouden = false, afduwen = false;
+	bool zoek_kant(size_t ik, double stuur, double reik, Kant& uit) const;
+	void zet_af();
+	void zeilboot();
+	void motoren();
+	void muren_bij(boten::Lichaam& l, const std::vector<Vorm>& rond) const;
+	void voel(const boten::Raak& r, bool ik_eerst);
+	Variant raakt(const Wie& w) const;
+};
+
+}  // namespace vletspel

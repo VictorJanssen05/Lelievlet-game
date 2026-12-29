@@ -24,8 +24,7 @@ struct VletSpel::Binnen::Vrij {
 	void verder(double dt);
 	/// Na elke rekenstap van de speler.
 	void stap();
-	/// Hun rompen in de buurt van een punt, zoals BoatPhysics.obstacles ze wil.
-	void hinder(const Vector2& bij, Variant& uit) const;
+	void hinder(Botser& bij);              // zo doen ze mee met het botsen
 	/// uit is al groot genoeg.
 	void maak(std::vector<AndereBoot>& uit, double t, double dt) const;
 	void vul(Meters& m) const;

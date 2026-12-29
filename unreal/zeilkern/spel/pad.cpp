@@ -165,6 +165,7 @@ void Pad::motorboot(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit
 	const bool hendel = m.motor_soort != "rib";      // daar blijft het gas staan, en is LB neutraal
 	in.motortrim += (nu.knop[PAD_RB] && !hendel ? 1.0 : 0.0) - (nu.knop[PAD_LB] ? 1.0 : 0.0);
 	if (tik(nu, PAD_B) && hendel) in.vastmaken = true;      // de sleeplijn
+	in.afduwen = in.afduwen || nu.knop[PAD_NEER];
 	if (nu.knop[PAD_A]) uit.hoorn = true;
 	if (tik(nu, PAD_X)) in.in_uit = true;
 }

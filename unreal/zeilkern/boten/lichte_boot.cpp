@@ -37,6 +37,22 @@ Vector2 LichteBoot::snelheid() const {
 	return Vector2(w.y, -w.x);
 }
 
+Massa LichteBoot::massa() const {
+	const double m = ROMP_KG + 3.0 * MENS;
+	return {1.08 * m, 1.85 * m, 1.5 * 3100.0};
+}
+
+void LichteBoot::stoot(const Lichaam& l) {
+	const Vector2 w = snelheid() + l.d_vaart;
+	x -= l.d_plek.y;
+	y += l.d_plek.x;
+	psi = hoek(psi + l.d_koers);
+	r += l.d_draait;
+	const Vector2 b = naar_boot(-w.y, w.x, psi);
+	u = b.x;
+	v = b.y;
+}
+
 static double romp_weerstand(double u, double phi) {
 	const double nat = 7.8 + 1.2 * std::sin(absf(phi)), vmax = 1.25 * std::sqrt(4.70);
 	return -(0.5 * WATER * (0.0075 + 0.0055 * 0.25) * nat * u * absf(u) + signf(u) * 260.0 * std::pow(minf(absf(u) / vmax, 2.0), 4.5) + signf(u) * 0.5 * WATER * 0.025 * nat * std::pow(std::sin(phi), 2) * u * absf(u));
