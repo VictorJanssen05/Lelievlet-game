@@ -119,7 +119,7 @@ private:
 	void LeesLopen(vletspel::Invoer& In) const;
 	void LeesZeilen(vletspel::Invoer& In) const;
 	void MaakMotorboten();
-	void TekenMotorboten();
+	void TekenMotorboten(); void TekenSloepen(); void SloepFotos(float DeltaSeconds); bool SloepCamera();      // de laatste drie: VletSloepen.cpp
 	double VaartuigAfstand() const;
 	void LeesMotorboot(vletspel::Invoer& In);
 	bool KijktOmhoog() const; void KlemKijken();
@@ -218,7 +218,7 @@ private:
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
-	UPROPERTY() TArray<FMotorboot> Motorboten;                        // zelfde volgorde als Spel->motorboten()
+	UPROPERTY() TArray<FMotorboot> Motorboten; UPROPERTY() TArray<FMotorboot> Sloepen;                        // zelfde volgorde als Spel->motorboten()
 	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als je alleen vaart
 	UPROPERTY() TArray<FAndereVlet> Tweede; UPROPERTY() TArray<FAndereVlet> AanSteiger;      // de boot die je liet staan, hooguit een (VletLoods.cpp); de boten aan de steiger (VletSteiger.cpp)
 	UPROPERTY() TArray<FLoper> AndereLopers;                          // andere spelers te voet, idem
@@ -284,7 +284,7 @@ private:
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bEffectFoto = false, bBootFoto = false, bFpsProef = false;      // -fpsproef: wat kost elke instelling; -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
-	bool bNatuurFoto = false, bRouteFoto = false, bZwaanFoto = false, bSteigerFoto = false;      // -steigerfoto: het begin op de steiger; -zwaanfoto: de zwanen; -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
+	bool bNatuurFoto = false, bRouteFoto = false, bZwaanFoto = false, bSloepFoto = false, bSteigerFoto = false;      // -sloepfoto: de sloepen van anderen; -steigerfoto: het begin op de steiger; -zwaanfoto: de zwanen; -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
 	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
 	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten

@@ -28,6 +28,8 @@ public:
 	std::vector<Vaartuig> vaartuigen;
 	std::vector<Sluisstand> sluizen;
 	Kar kar;
+	SloepenStaat sloepen;               // zoals de eerste speler ze het laatst stuurde
+	int sloepen_versie = 0;
 	Wedloop wedloop;
 	// gaan omhoog als er iets veranderde
 	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0, sluizen_versie = 0, kar_versie = 0;
@@ -43,6 +45,7 @@ public:
 	void stop();
 	void verder(double nu);
 	void wens(const Wens& w);
+	void sloepen_uit(const SloepenStaat& v);
 	void tros(const Tros& t);           // aan wie dat schip uitrekent
 	/// Mag elk beeld; gaat 20 keer per seconde de deur uit.
 	void stuur(const Staat& s, double nu);

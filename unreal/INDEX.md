@@ -281,7 +281,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sloepen: de vaarlijn over de Rotte, door het Kralingseverlaat en de rondjes over de plas | `spel/sloep_weg.cpp` | `RONDJE`, `ERIN_BOEZEM`, `rotte`, `sloep_weg` |
 | Sloepen: hoe hard ze varen en hoe ze uitwijken | `spel/sloep_vaart.cpp` | `kijk`, `vaar`, `vaart_hier` |
 | Sloepen bij de sluis: wie er eerst mag, wanneer ze op de knop drukken | `spel/sloep_sluis.cpp` | `mag_erin`, `bedien`, `schutten` |
+| Sloepen bij samen zeilen: wie ze uitrekent, wat er rondgaat | `spel/samen_sloepen.cpp`, het bericht in `net/sloep_staat.cpp`, op de server `net/server_spullen.cpp` (`neem_sloepen`) | `reken_ik`, `meld`, `neem`, `volg`; test `spel/test_samen_sloepen.cpp` |
 | Wat de mensen in een sloep over zwemvesten roepen | `spel/sloep_praat.cpp` | `SCOUTS`, `ZWEMT`, `SLUIS`, `stap` |
+| Sloepen: waar de mensen zitten en de stuurman zijn handen heeft, waar de spraakwolk komt, schuim, motorgeluid en geen water in de boot | `spel/sloep_beeld.cpp`, `spel/sloep_beeld.h` | `teken`, `mond`, `zog`, `luister`, `sloep_foto`; test `spel/test_sloepen_boord.cpp` |
+| Sloepen tekenen in Unreal, en foto's ervan (`-sloepfoto`) | `Source/VletSloepen.cpp`, `Python/plas/haven.py` (`sloepen`) | `TekenSloepen`, `SloepFotos`, `SloepCamera` |
+| Het model van de sloep, in drie kleuren (daarna `gereedschap/rompatlas.py`) | `gereedschap/jachten/maak_sloepen.py` | `KLEUREN`, `sloep`, `console`, `breedte` |
 | Spraakwolken: wie er een krijgt (hooguit twee tegelijk), hoe ze eruitzien; iemand iets laten zeggen | `spel/wolken.cpp`, op het scherm gezet in `Source/VletAnderen.cpp`; bekijken met `gereedschap/wolken_svg.cpp` | `Wolken::zeg`, `Wolken::verder`, `spraakwolken`; `NamenBeeld` |
 | De ene kleine melding in beeld: wat voorgaat, de woorden, en het knopje erbij | `spel/melding.cpp` | `kies_melding`, `teken_melding`, `teken_knop` |
 | Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |

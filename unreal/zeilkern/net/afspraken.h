@@ -5,10 +5,11 @@
 #include <vector>
 
 #include "pakje.h"
+#include "sloep_staat.h"
 
 namespace net {
 
-constexpr int VERSIE = 11;
+constexpr int VERSIE = 12;
 constexpr const char* SPELVERSIE = "2";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
@@ -25,9 +26,9 @@ constexpr int MEE_MEEST = 12;                            // zoveel boten zonder 
 
 enum Bericht : uint8_t {
 	// speler naar server
-	HALLO = 1, STAAT, WENS, PAS, TROS,
+	HALLO = 1, STAAT, WENS, PAS, TROS, SLOEPEN,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, ANKER_VAN, LANDVAST_VAN, TROS_VAN,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, ANKER_VAN, LANDVAST_VAN, TROS_VAN, SLOEPEN_VAN,
 	// heen en terug
 	PEIL = 40,
 };

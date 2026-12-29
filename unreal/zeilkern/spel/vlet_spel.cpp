@@ -224,6 +224,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0), dt);
+	b->sloepen->teken(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->mee->volg();
 	b->teken_overboord(dt);
 	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
@@ -252,7 +253,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	samen.na(dt);
 	for (const auto* wie : {&klussers(), &andere_lopers()})
 		for (const AndereLoper& l : *wie) if (l.zegt) b->wolken.zeg(l.lijf, {l.plek.x, l.plek.y + Wolken::HOOFD, l.plek.z}, l.naam, l.hoorbaar);
-	b->sloepen->praten(dt);
+	b->sloepen->praten(dt), b->sloepen->meld();
 	b->wolken.verder(dt, b->mijn_plek());
 }
 

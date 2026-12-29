@@ -70,6 +70,7 @@ void AVletPawn::BeginPlay()
 	bNatuurFoto = FParse::Param(FCommandLine::Get(), TEXT("natuurfoto"));
 	bFpsProef = FParse::Param(FCommandLine::Get(), TEXT("fpsproef"));
 	bZwaanFoto = FParse::Param(FCommandLine::Get(), TEXT("zwaanfoto"));
+	bSloepFoto = FParse::Param(FCommandLine::Get(), TEXT("sloepfoto"));
 	bSteigerFoto = FParse::Param(FCommandLine::Get(), TEXT("steigerfoto"));
 	Eigen.bFoto = FParse::Param(FCommandLine::Get(), TEXT("vletfoto"));
 	Helling.bFoto = FParse::Param(FCommandLine::Get(), TEXT("loodsfoto"));
@@ -77,7 +78,7 @@ void AVletPawn::BeginPlay()
 	Klus.bFoto = FParse::Param(FCommandLine::Get(), TEXT("klusfoto"));
 	Helling.bFoto = Helling.bFoto || Klus.bFoto;      // begint met dezelfde rit
 	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
-	bWalFoto = bLaadfilm || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bBootFoto || bNatuurFoto || bZwaanFoto || bSteigerFoto || bFpsProef || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bWalFoto = bLaadfilm || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bBootFoto || bNatuurFoto || bZwaanFoto || bSloepFoto || bSteigerFoto || bFpsProef || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -161,6 +162,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else if (bBootFoto) BootFotos(DeltaSeconds);
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
 		else if (bZwaanFoto) ZwaanFotos(DeltaSeconds);
+		else if (bSloepFoto) SloepFotos(DeltaSeconds);
 		else if (bSteigerFoto) SteigerFotos(DeltaSeconds);
 		else if (bFpsProef) FpsProef(DeltaSeconds);
 		else if (Eigen.bFoto) EigenFotos(DeltaSeconds);
@@ -193,6 +195,6 @@ void AVletPawn::Tick(float DeltaSeconds)
 	TekenLoper();
 	TekenSpullen();
 	SpeelGeluid(DeltaSeconds);
-	if (!FilmCamera() && !VlagCamera() && !ZwaanCamera()) ZetCamera(DeltaSeconds);
+	if (!FilmCamera() && !VlagCamera() && !ZwaanCamera() && !SloepCamera()) ZetCamera(DeltaSeconds);
 	MaakPadBeeld(bVaart && !bMenu && !LesSchermOpen());
 }

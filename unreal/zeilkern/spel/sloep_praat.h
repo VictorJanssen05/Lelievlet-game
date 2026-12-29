@@ -18,12 +18,15 @@ public:
 	void begin(uint32_t zaad) { lot = zaad * 2654435761u + 1u; }
 	void stap(double dt, const Ziet& z, int mensen);
 	const std::string& zegt() const { return zin; }      // leeg: niemand zegt iets
+	/// Het nummer van deze zin (0: niets), om hem door te geven; en een zin die een ander doorgeeft.
+	int nummer() const { return zin.empty() ? 0 : nr; }
+	void zet(int nummer, int wie);
 	int wie() const { return spreker; }                  // de hoeveelste aan boord
 	static constexpr int PER_KEER = 3;                   // zinnen tegen dezelfde scouts, dan is het klaar
 
 private:
 	std::string zin;
-	int spreker = 0, gezegd = 0;
+	int spreker = 0, gezegd = 0, nr = 0;
 	double tijd = 0.0, rust = 0.0;                       // s dat deze zin er nog is, en tot de volgende
 	uint32_t lot = 1;
 	std::vector<int> net;                                // de laatste zinnen: die komen niet meteen weer

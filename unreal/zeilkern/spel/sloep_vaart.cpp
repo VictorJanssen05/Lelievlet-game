@@ -111,6 +111,8 @@ void VletSpel::Binnen::Sloepen::achteruit(Sloep& s) {
 	s.nu.yaw += wrapf(std::atan2(-getal(v.y), getal(v.x)) - s.nu.yaw, -GD_PI, GD_PI) * STAP;
 }
 
+void VletSpel::Binnen::Sloepen::stuurwiel(Sloep& s) { s.nu.roer = lerpf(s.nu.roer, clampf(-s.draait / DRAAI, -1.0, 1.0), 0.08); }
+
 /// Een rekenstap varen.
 void VletSpel::Binnen::Sloepen::vaar(Sloep& s) {
 	s.nu.plek = s.nu.plek + s.duw * STAP;
@@ -129,7 +131,7 @@ void VletSpel::Binnen::Sloepen::vaar(Sloep& s) {
 	s.draait = move_toward(s.draait, wil, DRAAI_IN * STAP);
 	s.nu.yaw = wrapf(s.nu.yaw + s.draait * STAP, -GD_PI, GD_PI);
 	s.nu.plek = s.nu.plek + s.boeg() * (s.vaart * STAP);
-	s.nu.roer = lerpf(s.nu.roer, clampf(-s.draait / DRAAI, -1.0, 1.0), 0.08);
+	stuurwiel(s);
 	s.stil_t = s.vaart > 0.1 || s.m > was_m + 0.02 ? 0.0 : s.stil_t + STAP;
 }
 

@@ -36,7 +36,8 @@ public:
 	static constexpr int MOTOREN = 8, ZEILERS = 6;       // zeilboten: de jouwe en vijf anderen, elk met drie linten (vlet_kielzog.cpp)
 	static constexpr int BOEGEN = MOTOREN + 3 * ZEILERS + 2;     // na de twee schuiven van een sluis (vlet_sluis.cpp) de boeg van elke motorboot, twee linten
 	static constexpr int ROEREN = BOEGEN + 2 * MOTOREN;      // de helft van het schroefwater die het roer van een schip opzij buigt
-	static constexpr int BOTEN = ROEREN + MOTOREN;
+	static constexpr int SLOEPEN = 2, SLOEP = ROEREN + MOTOREN;      // de sloepen van andere mensen, elk ook met drie linten
+	static constexpr int BOTEN = SLOEP + 3 * SLOEPEN;
 	static constexpr int N = 768;                 // punten per zijde van de kaart
 	static constexpr double TEXEL = 0.16;         // m
 	static constexpr int BANEN = 16;              // stroken van de kaart; die mogen tegelijk getekend worden

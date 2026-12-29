@@ -28,7 +28,7 @@
 
 namespace boten { struct Vloot; }
 
-namespace vletspel {
+namespace vletspel { struct SloepBeeld;
 
 enum Deel { ROMP, GIEK, GAFFEL, RIJGLIJN, ROER, ZWAARD, LOPER, HENDEL, VAAN, MAST, STAGEN, RIEM, PUTS, STOOTWIL, ROEI_BB = STOOTWIL + 4, ROEI_SB, DOL_BB, DOL_SB, DELEN, ZWAARD_BB = LOPER };      // de schouw heeft twee zijzwaarden, geen lopers en geen losse stagen
 extern const char* const DEEL_NAAM[DELEN];
@@ -251,7 +251,7 @@ public:
 	std::string samen_zet_open();               // zonder scherm: zet een spel open zoals de keuze is en ga erin (voor foto's); leeg als het lukt
 	void sluit_scherm();                        // het scherm van samen zeilen dicht, je blijft meedoen
 	bool samen() const;                         // je vaart nu met anderen: het menu zet het spel dan niet stil
-	const std::vector<AndereLoper>& andere_lopers() const; const std::vector<Wolk>& wolken() const;      // en de spraakwolken van dit beeld (wolken.h)
+	const std::vector<AndereLoper>& andere_lopers() const; const std::vector<Wolk>& wolken() const; const std::vector<SloepBeeld>& sloepen() const; void sloep_foto(int keer);      // en de spraakwolken van dit beeld (wolken.h) en de sloepen (sloep_beeld.h); keer: 0 naast een sloep, 1 bij de sluis
 	std::string samen_keuze() const;            // naam en keuzes om te bewaren, als een regel tekst
 	void zet_samen_keuze(const std::string& regel);
 	void ook_server(const std::string& adres, const std::string& naam);      // een server op internet om ook naar te kijken

@@ -1,13 +1,15 @@
 // Sloepen van andere mensen: af en toe komt er een over de Rotte, door het Kralingseverlaat, een rondje over de plas en weer terug.
 // Ze varen rustig (5 km/u op de plas, 6 op de Rotte), houden stuurboordwal, wijken zoals het BPR zegt en bedienen zelf de sluis als er niemand
 // is die hem nodig heeft. Waar hun lijn loopt staat in sloep_weg.h, wat de mensen aan boord roepen in sloep_praat.h.
-// Ze zijn er alleen bij vrij zeilen met "Andere boten" aan. Verdeeld over vlet_sloepen.cpp (komen en gaan, en wat de rest van het spel van ze
+// Ze zijn er alleen bij vrij zeilen met "Andere boten" aan. Bij samen zeilen rekent een speler ze uit voor iedereen (samen_sloepen.cpp). Verdeeld over vlet_sloepen.cpp (komen en gaan, en wat de rest van het spel van ze
 // merkt), sloep_vaart.cpp (varen en uitwijken) en sloep_sluis.cpp (wachten, erin, schutten, eruit).
 #pragma once
 #include <random>
 
 #include "../wedstrijd/voorrang.h"
 #include "race_spel.h"
+#include "../net/sloep_staat.h"
+#include "sloep_beeld.h"
 #include "sloep_praat.h"
 #include "sloep_weg.h"
 #include "vlet_binnen.h"
@@ -17,14 +19,15 @@ namespace vletspel {
 struct VletSpel::Binnen::Sloepen {
 	explicit Sloepen(Binnen& binnen) : b(binnen) {}
 
-	static constexpr double LANG = 6.5, BREED = 2.35;                // m, zoals een Interboat 6.5
-	static constexpr double KG = 1350.0;                             // met vier mensen, de motor en de accu's erin
+	static constexpr double LANG = 6.5, BREED = 2.50;                // m, zoals een Interboat Intender 650 (gereedschap/jachten/maak_sloepen.py)
+	static constexpr double KG = 2000.0;                             // waterverplaatsing 1800 kg, en drie mensen
 	static constexpr size_t MEEST = 2;                               // tegelijk
 	enum Fase { VAART, WACHT, ERIN, LIGT, ERUIT, TERUG };            // TERUG: er ligt toch iemand voor hem, dus achteruit weer de sluis uit
 
 	struct Sloep {
 		int nr = 0;                        // de hoeveelste: zo ziet elke er anders uit
 		std::shared_ptr<const SloepWeg> weg;
+		int rondje = 0;
 		double m = 0.0;                    // zo ver langs zijn weg
 		BootStand vorig, nu;
 		double vaart = 0.0, draait = 0.0;  // m/s en rad/s
@@ -36,6 +39,7 @@ struct VletSpel::Binnen::Sloepen {
 		double wacht_t = 0.0, open_t = 0.0, stil_t = 0.0;      // s: in deze fase, sinds de deuren aan zijn kant open zijn, en zonder vooruit te komen
 		bool eerst_eruit = false;          // er lagen boten in de kolk toen de deuren opengingen
 		SloepPraat praat;
+		std::shared_ptr<Bemanning> mensen = std::make_shared<Bemanning>();
 		Vector2 boeg() const { return Vector2(std::cos(nu.yaw), -std::sin(nu.yaw)); }
 	};
 	std::vector<Sloep> lijst;
@@ -50,6 +54,14 @@ struct VletSpel::Binnen::Sloepen {
 	void praten(double dt);
 	/// Er vaart er meteen een, zo ver langs zijn weg; voor de tests en de foto's.
 	Sloep& zet(int rondje, double m);
+	void meld();                                                     // de anderen, bij samen zeilen
+	// sloep_beeld.cpp
+	AanBoord::Stand zit[SloepBeeld::MENSEN - 1];                     // hoe de gasten op de bank zitten
+	std::vector<SloepBeeld> beeld;                                   // net zo geteld als lijst
+	void teken(double t, double dt);
+	void zog(double dt) const;
+	void romp(Rompen& uit) const;
+	void luister(KlankStand& uit) const;
 	uint32_t zaad = 0;                                               // niet 0: elke keer hetzelfde, voor de tests
 
 private:
@@ -76,7 +88,16 @@ private:
 	bool mag() const;
 	void zoek_buren();
 
+	// samen_sloepen.cpp
+	bool reken_ik() const;
+	void neem();
+	void volg(Sloep& s);
+	net::SloepenStaat bericht;
+	int gezien = 0;
+	double stuur_t = 0.0;
+
 	// sloep_vaart.cpp
+	static void stuurwiel(Sloep& s);
 	void kijk(Sloep& s);
 	void vaar(Sloep& s);
 	void achteruit(Sloep& s);

@@ -25,7 +25,9 @@ constexpr double ZWEMMER = 1.5;                                  // m ruimte om 
 }
 
 bool VletSpel::Binnen::Sloepen::mag() const {
-	return b.vrij->mag && b.plas.route && !b.bezig() && !b.film && !b.samen->doet_mee() && wil(ANDERE_BOTEN) >= 1.0;
+	if (!b.vrij->mag || !b.plas.route || b.film) return false;
+	if (b.samen->doet_mee()) return !b.samen->race() && (!reken_ik() || wil(ANDERE_BOTEN) >= 1.0);
+	return !b.bezig() && wil(ANDERE_BOTEN) >= 1.0;
 }
 
 std::shared_ptr<const SloepWeg> VletSpel::Binnen::Sloepen::weg(int rondje) {
@@ -55,8 +57,9 @@ double VletSpel::Binnen::Sloepen::tot_speler(const Vector2& p) const {
 
 VletSpel::Binnen::Sloepen::Sloep& VletSpel::Binnen::Sloepen::zet(int rondje, double m) {
 	Sloep s;
-	s.nr = ++geweest;
+	s.nr = geweest = geweest % 255 + 1;
 	s.weg = weg(rondje);
+	s.rondje = rondje;
 	s.m = m;
 	while (s.sluis < 2 && m > s.weg->sluis[s.sluis].wacht - 10.0) s.sluis++;
 	const Vector2 v = s.weg->langs(m);
@@ -76,6 +79,7 @@ void VletSpel::Binnen::Sloepen::verder(double dt) {
 		volgende = -1.0;
 		return;
 	}
+	if (!reken_ik()) return neem();
 	if (!geschud) {
 		lot.seed(zaad ? zaad : std::random_device{}());
 		geschud = true;
@@ -142,6 +146,10 @@ void VletSpel::Binnen::Sloepen::zoek_buren() {
 void VletSpel::Binnen::Sloepen::stap() {
 	if (lijst.empty()) return;
 	kijk_t -= STAP;
+	if (!reken_ik()) {
+		for (Sloep& s : lijst) s.vorig = s.nu, volg(s);
+		return;
+	}
 	const bool kijkt = kijk_t <= 0.0;
 	if (kijkt) {
 		kijk_t += KIJK;
@@ -171,6 +179,10 @@ void VletSpel::Binnen::Sloepen::hinder(Botser& bij) {
 		l.draait = -s.draait;
 		l.massa = {KG * 1.05, KG * 1.6, KG * LANG * LANG / 12.0 * 1.4};
 		if (s.duw.length() > 0.03) bij.kant_bij(l);
+		if (!reken_ik()) {      // zijn kant van de stoot rekent een ander uit
+			bij.erbij(std::move(l));
+			continue;
+		}
 		const int nr = s.nr;
 		bij.erbij(std::move(l), [this, nr](const boten::Lichaam& q) {
 			for (Sloep& a : lijst) {
@@ -200,8 +212,7 @@ bool VletSpel::Binnen::Sloepen::in_de_weg(const Vector2& p, double ver) const {
 
 /// Is er een boot met scouts vlakbij, dan roepen ze iets over zwemvesten. Alleen als een speler het kan horen.
 void VletSpel::Binnen::Sloepen::praten(double dt) {
-	const std::vector<Vector2> ik = spelers();
-	for (Sloep& s : lijst) {
+	if (reken_ik()) for (Sloep& s : lijst) {
 		SloepPraat::Ziet z;
 		if (tot_speler(s.nu.plek) < HOORT) {
 			for (const Buur& q : buren) {
@@ -211,8 +222,9 @@ void VletSpel::Binnen::Sloepen::praten(double dt) {
 			}
 			z.sluis = s.fase != VAART;
 		}
-		s.praat.stap(dt, z, 3);
+		s.praat.stap(dt, z, SloepBeeld::MENSEN);
 	}
+	for (size_t k = 0; k < lijst.size() && k < beeld.size(); k++) if (!lijst[k].praat.zegt().empty()) b.wolken.zeg(&beeld[k].mensen->wie[static_cast<size_t>(lijst[k].praat.wie())], beeld[k].mond(lijst[k].praat.wie()), lijst[k].praat.zegt(), HOORT);
 }
 
 /// Alle boten die de deuren van een sluis in de weg kunnen liggen.

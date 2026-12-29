@@ -40,8 +40,19 @@ void SloepPraat::kies(const std::vector<const char*>& uit, int begin) {
 	int i = static_cast<int>(gooi(static_cast<uint32_t>(uit.size())));
 	for (size_t k = 0; k < uit.size() && std::find(net.begin(), net.end(), begin + i) != net.end(); k++) i = (i + 1) % static_cast<int>(uit.size());
 	zin = uit[static_cast<size_t>(i)];
+	nr = begin + i + 1;
 	net.push_back(begin + i);
 	if (net.size() > 8) net.erase(net.begin());
+}
+
+void SloepPraat::zet(int nummer, int wie) {
+	zin.clear();
+	nr = nummer;
+	spreker = wie;
+	const std::vector<const char*>& uit = nr > 200 ? SLUIS : nr > 100 ? ZWEMT : SCOUTS;
+	const int i = (nr - 1) % 100;
+	if (nr > 0 && i < static_cast<int>(uit.size())) zin = uit[static_cast<size_t>(i)];
+	tijd = zin.empty() ? 0.0 : DUURT;      // neem jij het over, dan stopt hij vanzelf
 }
 
 void SloepPraat::stap(double dt, const Ziet& z, int mensen) {
