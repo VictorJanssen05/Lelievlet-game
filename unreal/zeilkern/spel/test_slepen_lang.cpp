@@ -27,17 +27,23 @@ void steiger(const std::string& map) {
 		const std::string bied = s.meters().haak_wie;
 		p.knop(&Invoer::slepen);
 		std::printf("       %s\n", s.meters().bericht.c_str());
-		for (int i = 0; i < VletSpel::ligplaatsen(); i++) if (s.ligplaats_te_zien(i) && (naam_van(i) == bied || (bied == "je eigen boot" && i + 1 == VletSpel::ligplaatsen()))) rij.push_back(i);
+		for (int i = 0; i < VletSpel::ligplaatsen(); i++) if (s.ligplaats_te_zien(i) && naam_van(i) == bied) rij.push_back(i);
+		if (bied == "je eigen boot") rij.push_back(-1);
 		p.tijd(1.0);
 	}
 	kijk(rij.size() == 4, "vier boten van de steiger aan de sleep: " + s.meters().sleep_wie, static_cast<double>(rij.size()));
-	p.sleep(60.0);
+	p.in.gas = 0.5;      // rustig, en langs de steiger weg: recht vooruit liggen de palen van de buren
+	p.in.roer = -0.12;
+	p.tijd(21.0);
+	p.in.roer = 0.0;
+	p.tijd(17.0);
+	p.in.gas = 0.0;
 	Punt vorig = s.vaartuig().plek;
 	double verst = 0.0, dichtst = 1e9;
 	for (size_t k = 0; k < rij.size(); k++) {
-		const Punt q = s.ligplaats_boot(rij[k]).boot.plek;
+		const Punt q = rij[k] < 0 ? s.boot().plek : s.ligplaats_boot(rij[k]).boot.plek;
 		const double af = ver(q, vorig);
-		std::printf("       %s: %.1f m achter de vorige, %.1f m achter de Thor\n", naam_van(rij[k]).c_str(), af, ver(q, s.vaartuig().plek));
+		std::printf("       %s: %.1f m achter de vorige, %.1f m achter de Thor\n", (rij[k] < 0 ? "je eigen boot" : naam_van(rij[k])).c_str(), af, ver(q, s.vaartuig().plek));
 		verst = std::fmax(verst, af), dichtst = std::fmin(dichtst, af);
 		vorig = q;
 	}

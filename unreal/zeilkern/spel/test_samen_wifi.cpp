@@ -79,7 +79,7 @@ void slepen() {
 	in(DAAN).in_uit = true;
 	w.loop(1.5);
 	const Houding h = s(DAAN).motorboten()[THOR].boot;
-	s(EVA).leg_motorboot(THOR, h.plek.x, h.plek.z, std::atan2(h.x.x, -h.x.z) * 180.0 / 3.14159265);
+	s(EVA).stap_over(THOR);      // hij stapt gewoon in; uit het menu komt een boot zonder sleep
 	w.loop(1.5);
 	w.kijk(s(EVA).meters().motor_soort == "thor", "Eva neemt het stuur van de Thor over");
 	in(EVA).gas = 0.6;

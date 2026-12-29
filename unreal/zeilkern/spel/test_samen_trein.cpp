@@ -137,11 +137,12 @@ void haven() {
 	double af = 0.0;
 	for (int i = 0; i < 6; i++) if (s(ANNA).ligplaats_te_zien(i) && ver(lig(ANNA, i), s(ANNA).boot().plek) > af) nr = i, af = ver(lig(ANNA, i), s(ANNA).boot().plek);
 	const Houding h = s(ANNA).ligplaats_boot(nr).boot;
+	vlet_neer(ANNA, {-60.0, 0.0, 60.0}, 90.0);      // haar eigen boot uit de weg
 	s(ANNA).leg_motorboot(THOR, h.plek.x + h.x.x * 8.0 - h.x.z * 4.5, h.plek.z + h.x.z * 8.0 + h.x.x * 4.5, koers(h) + 90.0);
 	w.loop(0.3);
 	for (int k = 0; k < 3; k++) tik(ANNA, &Invoer::slepen, 1.0), std::printf("       %s\n", s(ANNA).meters().sleep_wie.c_str());
 	in(ANNA).gas = 1.0;
-	w.loop(45.0);
+	w.loop(20.0);
 	std::vector<int> rij;
 	for (int voor = THOR, n = 0; n < 5; n++) for (int i = net::MOTORBOTEN; i < net::ZEILERS; i++) if (server()[static_cast<size_t>(i)].achter == voor) { rij.push_back(i - net::MOTORBOTEN), voor = i; break; }
 	w.kijk(rij.size() == 3, "drie lege vletten achter elkaar: " + s(ANNA).meters().sleep_wie);
@@ -160,10 +161,12 @@ void haven() {
 	s(BRAM).stap_over(THOR);
 	w.loop(1.0);
 	const Punt was = lig(CASPER, rij[2]);
-	if (s(BRAM).meters().motor_vast) tik(BRAM, &Invoer::vastmaken);
 	std::printf("       Bram: %s | %s\n", s(BRAM).meters().sleep_wie.c_str(), s(BRAM).meters().bericht.c_str());
 	in(BRAM).gas = 1.0;
-	w.loop(30.0);
+	in(BRAM).roer = 0.2;      // vrij van de overkant
+	w.loop(16.0);
+	in(BRAM).roer = 0.0;
+	std::printf("       de Thor vaart %.2f m/s op %.1f, %.1f\n", s(BRAM).meters().vaart_ms, schip(BRAM, THOR).plek.x, schip(BRAM, THOR).plek.z);
 	w.kijk(server()[THOR].schipper != 0 && !s(BRAM).meters().sleep_wie.empty() && ver(lig(CASPER, rij[2]), was) > 20.0, "Bram neemt de Thor over met de sleep, " + getal(ver(lig(CASPER, rij[2]), was)) + " m");
 	goed(CASPER, "Casper");
 	in(BRAM).gas = 0.0;

@@ -12,6 +12,7 @@ namespace {
 const char* const NIETS = "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
 constexpr double ROEP_S = 40.0;                       // zo lang wacht een vlet met gestreken zeilen op je
 constexpr double LAAT_GAAN = 2.0;                     // s na de laatste duw: wie een zware boot duwt krijgt hem anders nooit op gang
+constexpr double KLEM_S = 4.0, KLEM_N = 500.0, KLEM_V = 0.3, OVERHEEN_S = 3.0;      // s, N en m/s: zo zit een boot klem achter een paal, en s dat zijn lijn eroverheen hangt
 constexpr double NET_DEMP = 0.9;                      // van kritisch
 constexpr double NET_VEER = 3.0;                      // (rad/s)2: een lichte boot die een ander uitrekent hangt aan een rekbaarder lijn, anders gaat hij door de vertraging slingeren
 constexpr double UITGEDREVEN = 0.15;                  // m/s: dan is een losgegooide boot uitgedreven
@@ -21,7 +22,10 @@ constexpr double ZEIL_EA = 6.0e4, ZEIL_SLIP = 900.0;      // N: de lijn achter e
 // ------------------------------------------------------------------ de ketting
 
 boten::Sleep& VletSpel::Binnen::Slepen::lijn(int id) const {
-	return id >= MOTOR && id < VRIJ ? b.motorboten[static_cast<size_t>(id - MOTOR)].sleep : zeilers[id];
+	if (id >= MOTOR && id < VRIJ) return b.motorboten[static_cast<size_t>(id - MOTOR)].sleep;
+	boten::Sleep& s = zeilers[id];
+	s.palen = &b.palen;
+	return s;
 }
 
 int VletSpel::Binnen::Slepen::achter_wie(int id) const {
@@ -67,6 +71,7 @@ void VletSpel::Binnen::Slepen::ontkoppel(int id) {
 	if (voor < 0) return;
 	lijn(voor).los(id);
 	schaduw.erase(id);
+	klem.erase(id);
 	if (id != EIGEN) return;
 	b.sleper = -1;
 	b.vlet.trek = Variant::lijst({});
@@ -206,6 +211,19 @@ void VletSpel::Binnen::Slepen::duw(int id, const Vector3& oog, const Vector3& f)
 	else if (const auto z = zwervers.find(id - LIGGER); id < SPELER && z != zwervers.end()) z->second.boot.duw(Vector2(f.x, f.z), oog.x);
 }
 
+/// Midden in een sleep kan niemand een lijn vrij sturen die achter een paal haakt. Zit de boot zo een paar tellen klem, dan tilt de bemanning de lijn
+/// over de paal heen. De voorste lijn blijft haken: daar stuurt de sleper zelf omheen.
+void VletSpel::Binnen::Slepen::til_over(int id, const Vector3& v, boten::Sleep& nu) {
+	boten::Sleep::Link& l = nu.links[0];
+	double& t = klem[id];
+	if (t >= 0.0) t = l.om.haakt() > 0 && l.f > KLEM_N && std::hypot(v.x, v.z) < KLEM_V ? t + STAP : 0.0;
+	else t = minf(t + STAP, 0.0);
+	if (t > KLEM_S) t = -OVERHEEN_S;
+	if (t >= 0.0) return;
+	l.om.vergeet();
+	nu.palen = nullptr;
+}
+
 /// Een rekenstap van de lijn achter deze boot. Wie de voorste boot uitrekent, rekent de lijn uit; vaart een ander de achterste, dan stuurt hij hem
 /// hoe hard het trekt. Rekent niemand de voorste uit (die ligt stil), dan doet de achterste het.
 void VletSpel::Binnen::Slepen::trek_lijn(int voor) {
@@ -215,18 +233,19 @@ void VletSpel::Binnen::Slepen::trek_lijn(int voor) {
 	const bool hij = b.samen->reken_ik(id), ik = b.samen->reken_ik(voor) || (hij && b.samen->van_niemand(voor));
 	if (hij && id >= LIGGER && zwervers.count(id - LIGGER) == 0 && b.ligplaatsen->te_zien(id - LIGGER)) maak_los(id);      // overgenomen van een ander
 	boten::Sleep::Link& l = sleep.links[0];
-	if (!ik && !hij) {
-		l.f = 0.0;
-		return;
-	}
 	boten::Sleepling a, s;
 	Vector3 va, v;
+	if (!ik && !hij) {
+		l.f = 0.0;
+		if (haal(voor, a, va) && haal(id, s, v)) l.om.volg(sleep.palen, a.stand * a.hek + a.plek, s.stand * s.boeg + s.plek);      // voor het beeld
+		return;
+	}
 	if (!haal(voor, a, va)) return ik ? laat_los(id) : void();
 	if (!haal(id, s, v)) return hij ? laat_los(id) : void();
 	if (!ik) {
 		const Vector3 f = b.samen->trekt_aan(id);
 		l.f = f.length();
-		l.d = (a.stand * a.hek + a.plek).distance_to(s.stand * s.boeg + s.plek);
+		l.d = l.om.volg(sleep.palen, a.stand * a.hek + a.plek, s.stand * s.boeg + s.plek).lang;
 		l.lang = maxf(l.lang, l.d);
 		return duw(id, s.boeg, f);
 	}
@@ -243,6 +262,7 @@ void VletSpel::Binnen::Slepen::trek_lijn(int voor) {
 		nu.ver = 3.0;      // de rekbare lijn mag ver uitrekken voor we denken dat de boot is teruggezet
 	}
 	nu.beting = a.hek;
+	if (achter_wie(voor) >= 0) til_over(id, v, nu);
 	std::vector<boten::Sleep::Kracht> k;
 	const Vector3 f = nu.stap(a.stand, a.plek, {s}, k, STAP);
 	if (nu.links.empty()) return laat_los(id);      // teruggezet

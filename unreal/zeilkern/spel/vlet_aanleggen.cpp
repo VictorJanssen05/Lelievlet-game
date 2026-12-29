@@ -150,7 +150,8 @@ void VletSpel::Binnen::trek_lijnen() {
 	}
 	for (Landvast& l : landvasten) {
 		const Vector3 arm = stand * l.oog, r = l.wal - (arm + vlet.pos);
-		const double d = r.length();
+		const boten::Omleiding::Pad pad = l.om.volg(vast == 2 ? &palen : nullptr, arm + vlet.pos, l.wal);      // van paal tot paal is er ruimte om te draaien; aan een steiger niet
+		const double d = pad.lang;
 		if (l.vlak > 0.0) {      // de bemanning haalt hem rustig binnen, tot de boot langs de kant ligt
 			if (d < std::hypot(l.vlak, l.hand) + HAAL_REK && absf(l.hand - r.y) < 0.02) l.vlak = maxf(0.4, l.vlak - HAAL * STAP);
 			l.lang = std::hypot(l.vlak, l.hand);
@@ -164,7 +165,7 @@ void VletSpel::Binnen::trek_lijnen() {
 		strak = strak || d > l.lang - 1.0;
 		if (vast == 2 && d < l.lang) l.lang = maxf(KORT, l.lang - INHAAL * STAP);
 		if (d <= l.lang) continue;
-		const Vector3 v(snel.x + vlet.r * arm.z, 0.0, snel.z - vlet.r * arm.x), n = r / d;
+		const Vector3 v(snel.x + vlet.r * arm.z, 0.0, snel.z - vlet.r * arm.x), n = pad.bij_a;
 		double veer = EA / maxf(l.lang, KORT) * (d - l.lang);
 		if (l.vlak > 0.0 && veer > SLIP) {
 			l.vlak += minf((veer - SLIP) / veer * (d - l.lang), SLIP_V * STAP);

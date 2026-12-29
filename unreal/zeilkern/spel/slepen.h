@@ -96,6 +96,8 @@ private:
 	std::map<int, Zwerver> zwervers;       // nummer in Ligplaatsen
 	struct Schaduw { Vector2 p, v, f; };      // waar het oog van zijn lijn zou zijn, m/s, en N in de lijn
 	std::map<int, Schaduw> schaduw;
+	std::map<int, double> klem;                       // s dat een boot midden in een sleep vastzit achter een paal; onder nul hangt zijn lijn er even overheen
+	void til_over(int id, const Vector3& v, boten::Sleep& nu);
 	void zet_schaduw(int id, boten::Sleepling& s, const Vector3& v);
 	void duw_schaduw(int id, const Vector3& f);
 	void trek_lijn(int voor);

@@ -200,6 +200,7 @@ void onder_zeil() {
 	w.kijk(ver(plek(CASPER, 0), was) > 3.0 && ver(plek(BRAM, 0), s(ANNA).boot().plek) < 13.0 && touwen(CASPER, 0) >= 10, "Bram gaat mee, " + getal(ver(plek(CASPER, 0), was)) + " m");
 	tik(BRAM, &Invoer::slepen);
 	w.kijk(s(BRAM).meters().gesleept.empty() && s(ANNA).meters().sleep_wie.empty(), "Bram gooit los");
+	s(BRAM).leg_motorboot(0, -120.0, 20.0, 0.0);      // uit de buurt, anders hangt Casper straks achter hem
 	vaar(15.0, 1.0, 45.0);
 	q = achter(8.5);
 	s(CASPER).stap_over(-1);
