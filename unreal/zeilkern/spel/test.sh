@@ -61,6 +61,13 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" wrikken
 "$map/test_spel" "$spel" "$map" roeien
 "$map/test_spel" "$spel" "$map" hozen
+"$map/test_spel" "$spel" "$map" gewicht 0
+"$map/test_spel" "$spel" "$map" gewicht 1
+"$map/test_spel" "$spel" "$map" gewicht 2
+"$map/test_spel" "$spel" "$map" gewicht 3
+"$map/test_spel" "$spel" "$map" gewicht 4
+"$map/test_spel" "$spel" "$map" gewicht 5
+"$map/test_spel" "$spel" "$map" gewicht 6
 "$map/test_spel" "$spel" "$map" walscouts
 "$map/test_spel" "$spel" "$map" drenkeling
 "$map/test_spel" "$spel" "$map" loefkant

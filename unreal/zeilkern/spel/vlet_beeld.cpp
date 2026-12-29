@@ -96,6 +96,18 @@ void VletSpel::Binnen::maak(Beeld& uit) {
 	helling->kleed(uit);
 }
 
+/// Waar je de bemanning heen stuurt. Is er iets te doen (hijsen, reven, hozen, roeien, een lijn in de sluis), dan gaan ze eerst naar hun eigen plaats.
+Gewicht VletSpel::Binnen::gewicht_nu() {
+	const auto anders = [&](const char* k, double nu) { return absf(getal(invoer[k]) - nu) > 0.02; };
+	const bool hijst = !plat && (anders("main_hoist", vlet.main_hoist) || (!ja(invoer["stormfok"]) && anders("jib_hoist", vlet.jib_hoist)));
+	const bool reeft = vlet.kan_reven() && anders("rif", vlet.rif);
+	const bool sluis = !landvasten.empty() && landvasten[0].vlak > 0.0;
+	const bool redt = drenkeling.fase == Drenkeling::ZWEMT || drenkeling.fase == Drenkeling::KLIMT;
+	const bool klus = hozer.bezig() || zwaardhand.bezig() || (ja(invoer["bailing"]) && vlet.hydro.water_in_boat_kg > 1.0);
+	if (film || te_voet || aan_stuur >= 0 || helling->droog() || hijst || reeft || sluis || redt || klus || ja(invoer["roeistand"]) || roeier.bezig() || ja(invoer["wrikstand"]) || wrikker.bezig()) return {};
+	return {!ja(invoer["auto_hike"]), getal(invoer["crew_hike_z"]), getal(invoer["crew_trim_x"])};
+}
+
 void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	beeld.boot = meng(vorig.boot, nieuw.boot, t);
 	for (int i = 0; i < DELEN; i++) beeld.deel[i] = meng(vorig.deel[i], nieuw.deel[i], t);
@@ -125,6 +137,7 @@ void VletSpel::Binnen::meng_beeld(double t, double dt) {
 	g.om = {0.0, {gk.plek.x, gk.plek.y, std::atan2(-gk.x.z, gk.x.x), vlet.main_hoist > 0.5 ? vlet.main_cloth.boom_len : 0.0}, {vlet.sheet, vlet.jib_sheet}, {roer.x, roer.y, roer.z}, {roer_as.x, roer_as.y, roer_as.z}, beeld.roer * vlet.rudder_max_angle_rad, {vlet.main_hoist, vlet.jib_hoist}, true, {vlet.main_cloth.rif_m, rif::dikte(vlet.main_cloth.rif_m, 0.25)}};
 	zoek_buur(g, beeld.boot);
 	g.beleefd = {les.gelukt, les.gehaald + baan.gehaald, meters.klap_ms};
+	g.gewicht = gewicht_nu();
 	mensen.volg(dt, houdingen, lijf, schouw, beeld.roer, beeld.kant, nieuw.aan_boord, g, boot_nr);
 	mensen.kleed(eigen->p.zeiler);
 	if (te_voet || aan_stuur >= 0) mensen.wie[0].zichtbaar = false;      // jij bent de stuurman

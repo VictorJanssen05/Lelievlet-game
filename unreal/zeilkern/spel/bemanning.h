@@ -11,6 +11,8 @@
 #include "rijder.h"
 #include "stuurhand.h"
 #include "stuurman.h"
+#include "verzitten.h"
+#include "zitplan.h"
 
 namespace vletspel {
 
@@ -29,6 +31,7 @@ struct Gevoel {
 	std::array<double, 3> buur{};          // waar de dichtstbijzijnde andere boot met mensen is, in de assen van de boot (buurboot.cpp)
 	double ver = 1e9;                      // m daarheen
 	Beleefd beleefd{};                     // alleen voor wie een les of parkoers vaart
+	Gewicht gewicht{};                     // waar je de bemanning wilt hebben; alleen in je eigen boot
 };
 
 /// Rondkijken: om de paar tellen naar iets anders, de een vaker dan de ander.
@@ -71,13 +74,25 @@ public:
 	const Stuurman& aan_roer() const { return stuurman[nu_kant]; }
 	/// Hoe ver iedereen naar de andere kant is, en waar het eind van zijn schoot is (0 de grootschoot, 1 de fokkenschoot).
 	const Overstap& gang(int i) const { return overstap[i]; }
+	/// Wie er het dichtst bij het midden op de middelste bank zit, -1: niemand.
+	int midden(int kant) const { return plan.midden(kant); }
+	Bank zit_op(int i) const { return op_bank[i]; }
+	bool verzit(int i) const { return loopt[i].bezig(); }
 private:
 	Stuurman stuurman[2];                  // bakboord, stuurboord
 	Overstap overstap[PLEKKEN];
 	Rijder rijder;
 	Meeleven leeft_mee;
-	double vol = -1.0;                     // 0..1: hoe ver de derde is opgeschoven voor de vierde
-	std::vector<float> schuift[2];
+	Zitplan plan;
+	Verzitten loopt[PLEKKEN];
+	Bank op_bank[PLEKKEN] = {ACHTERDEK, BANKEN, BANKEN, BANKEN};      // waar ze zitten, of heen lopen; BANKEN: nog niet aan boord
+	int was_schouw = -1;
+	Bank kwam_van[4] = {BANKEN, BANKEN, BANKEN, BANKEN};      // van welke bank hij het laatst is weggegaan
+	double zat[4] = {-1.0, -1.0, -1.0, -1.0};                 // waar op zijn bank, zoals in opzij()
+	double leunt_voor = 0.0;
+	double giek_was = 0.0, giek_onrust = 0.0;      // s dat er nog niemand van zijn bank gaat, omdat de giek overkomt
+	std::vector<float> zet_neer(double dt, int i, const AanBoord::Boot& b, bool schouw, int kant, double wacht, const Omgeving& om, const Gewicht& g);      // bemanning_plaats.cpp
+	bool mag_gaan(int i, Bank heen) const;
 	int nu_kant = 0;
 	Stuurhand stuurhand;
 	Blik blik[PLEKKEN];

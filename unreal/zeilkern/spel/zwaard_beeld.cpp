@@ -8,6 +8,7 @@ constexpr double EIND = 0.40;      // m van het draaipunt van de hendel tot waar
 }
 
 int VletSpel::Binnen::middelste() const {
+	if (const int m = mensen.midden(beeld.kant); m > 0 && Zitplan::thuis(m, schouw) == MIDDELSTE) return m;
 	return nieuw.aan_boord == Bemanning::PLEKKEN && beeld.kant == 0 ? 3 : schouw ? 1 : 2;      // met zijn vieren zit er steeds een ander in het midden
 }
 
