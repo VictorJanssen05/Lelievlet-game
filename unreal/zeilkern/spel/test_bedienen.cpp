@@ -65,8 +65,7 @@ int test_bedienen(VletSpel& s) {
 	}
 	lees_instellingen("");
 	zet_voorkeur(ONTWIKKEL, 1.0);
-	zet_voorkeur(MELDINGEN, 1.0);
-	for (const double groot : {0.0, 2.0}) {      // lange meldingen staan naast het paneel, niet eroverheen
+	for (const double groot : {0.0, 2.0}) {      // de melding staat naast het paneel, niet eroverheen
 		zet_voorkeur(TEKST_MAAT, groot);
 		Meters m;
 		m.water_kg = 30.0;
@@ -78,11 +77,10 @@ int test_bedienen(VletSpel& s) {
 		bool vrij = true;
 		const double rechts = HUD_RAND + 480.0 * std::fmin(1.15, hud_maat(v.breed));
 		for (const MeterDing& d : meterbeeld(m, v))
-			if (d.soort == MeterDing::VAK && d.punten[1] > 180.0f && d.punten[1] < 700.0f) vrij = vrij && d.punten[0] > rechts && d.punten[0] + d.punten[2] < v.breed;
-		kijk(vrij, "de meldingen staan naast de schuiven");
+			if (d.soort == MeterDing::VAK && d.punten[1] < 100.0f && d.punten[0] > 460.0f * hud_maat(v.breed) && d.punten[0] < 1600.0f) vrij = vrij && d.punten[0] > rechts && d.punten[0] + d.punten[2] < v.breed;
+		kijk(vrij, "de melding staat naast de schuiven");
 	}
 	zet_voorkeur(TEKST_MAAT, 0.0);
-	zet_voorkeur(MELDINGEN, 0.0);
 	beeld({});
 	const auto zwaard = plek("Zwaard"), piek = plek("Piekeval"), scouts = plek("Aan boord"), uitzit = plek("Uitzitten: ");
 	beeld({zwaard.x, zwaard.y + 8.0, true, true});

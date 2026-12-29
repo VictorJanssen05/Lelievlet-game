@@ -102,7 +102,6 @@ int test_instellen(VletSpel& s) {
 	kijk(wil(VOL_EFFECT) < 0.4 && wil(VOL_ALLES) == 1.0, "klikken in een schuif");
 	klik("In beeld");
 	double onder = 0.0;
-	zet_voorkeur(MELDINGEN, 1.0);
 	for (const MeterDing& m : beeld({})) if (m.soort == MeterDing::VAK && m.punten[0] > 640.0f && m.punten[2] > 900.0f && m.punten[2] < 1300.0f) onder = std::fmax(onder, m.punten[1] + m.punten[3]);
 	kijk(onder > 900.0 && onder <= 1080.0, "alle regels van In beeld passen op het scherm");
 	klik("Knopen");
