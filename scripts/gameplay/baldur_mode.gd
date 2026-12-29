@@ -12,6 +12,7 @@ extends Node
 ## de vletten in de sleep uit; wat de lijn aan de boot trekt, rekent wie stuurt (_sleep_net).
 
 const LEVER_RATE := 0.8
+const LEVER_TERUG := 2.5          # gas eraf gaat sneller dan gas erop
 const WHEEL_RATE := 1.8
 const WHEEL_TERUG := 2.4          # laat je los, dan loopt het wiel terug naar het midden
 const INSTAP_R := 1.9              # m vanaf de romp
@@ -314,7 +315,7 @@ func _stuur(dt: float) -> void:
 	lv += 1.0 if Toetsen.ingedrukt("schip_vooruit") else 0.0
 	lv -= 1.0 if Toetsen.ingedrukt("schip_achteruit") else 0.0
 	var oud := ship.lever
-	ship.lever = clampf(ship.lever + lv * LEVER_RATE * dt, -1.0, 1.0)
+	ship.lever = clampf(ship.lever + lv * (LEVER_TERUG if ship.lever * lv < 0.0 else LEVER_RATE) * dt, -1.0, 1.0)
 	if signf(oud) != signf(ship.lever) and oud != 0.0:
 		ship.lever = 0.0             # de hendel klikt in neutraal
 	if moored and ship.running and absf(ship.lever) > BaldurPhysics.NEUTRAL + 0.04:

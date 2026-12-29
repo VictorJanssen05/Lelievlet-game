@@ -1,5 +1,5 @@
 extends SceneTree
-## Motorboot Baldur: gewicht, drijven, 42 km/u op de vinnen, sturen, golven, en in het spel instappen, varen, slepen en
+## Motorboot Baldur: gewicht, drijven, 36 km/u op de vinnen, sturen, golven, en in het spel instappen, varen, slepen en
 ## weer uitstappen.
 ## godot --headless --path . --script res://tests/test_baldur.gd
 
@@ -90,7 +90,7 @@ func _fysica() -> void:
 	_assert(absf(rad_to_deg(asin(stil.basis.z.y))) < 0.5, "ligt recht")
 	var snel := _vaar(1.0, 25.0)
 	var kaal := _vaar(1.0, 25.0, false)
-	_assert(absf(snel.speed * 3.6 - 42.0) < 1.5, "topsnelheid %.1f km/u (42)" % (snel.speed * 3.6))
+	_assert(absf(snel.speed * 3.6 - 36.0) < 1.0, "topsnelheid %.1f km/u (36)" % (snel.speed * 3.6))
 	_assert(snel.pos.y - stil.pos.y > 0.12 and snel.wet_frac < stil.wet_frac * 0.6, "komt %.0f cm omhoog, nog %.0f%% van de huid nat" % [(snel.pos.y - stil.pos.y) * 100.0, snel.wet_frac * 100.0])
 	_assert(snel.vin_kracht > 500.0 and snel.trim_angle < kaal.trim_angle - deg_to_rad(0.3), "de vinnen dragen %.0f kg en leggen hem iets vlakker: %.1f° in plaats van %.1f°" % [snel.vin_kracht / 9.81, rad_to_deg(snel.trim_angle), rad_to_deg(kaal.trim_angle)])
 	# Victor: neus uit het water, kont diep; het water staat achter tussen de waterlijn (0,105) en de gele rand (0,22)
@@ -102,8 +102,10 @@ func _fysica() -> void:
 	_assert(half.speed * 3.6 > 6.0 and half.speed * 3.6 < 14.0, "rustig gas: %.1f km/u" % (half.speed * 3.6))
 	var los := _vaar(1.0, 25.0)
 	los.lever = 0.0
+	_door(los, los.get_meta("env"), 2.5)
+	_assert(los.speed * 3.6 < 8.5 and los.pos.y < snel.pos.y - 0.10, "gas los: na 2,5 s teruggevallen naar %.1f km/u, onder de rompsnelheid" % (los.speed * 3.6))
 	_door(los, los.get_meta("env"), 5.0)
-	_assert(los.speed * 3.6 < 9.0 and los.pos.y < snel.pos.y - 0.10, "gas los: na 5 s teruggevallen naar %.1f km/u, onder de rompsnelheid" % (los.speed * 3.6))
+	_assert(los.speed * 3.6 < 1.0, "en na 7,5 s ligt hij bijna stil (%.1f km/u)" % (los.speed * 3.6))
 	for kant: float in [-1.0, 1.0]:
 		var b := _vaar(1.0, 18.0)
 		b.rudder_cmd = 0.4 * kant
@@ -122,7 +124,7 @@ func _fysica() -> void:
 	var terug := _vaar(-1.0, 12.0)
 	_assert(terug.u < -1.0 and terug.u > -4.0, "achteruit %.1f km/u" % (-terug.u * 3.6))
 	var ruw := _vaar(1.0, 25.0, true, 7.0)
-	_assert(ruw.speed * 3.6 > 34.0 and ruw.basis.y.y > 0.8, "windkracht 4: blijft stabiel, %.1f km/u" % (ruw.speed * 3.6))
+	_assert(ruw.speed * 3.6 > 29.0 and ruw.basis.y.y > 0.8, "windkracht 4: blijft stabiel, %.1f km/u" % (ruw.speed * 3.6))
 
 
 ## De golven volgen uit zijn weerstand: het hoogst rond de 11 km/u, veel lager als hij op zijn vinnen ligt.
