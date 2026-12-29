@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 
+from bergkade import KOP
 from kolk import DEK
 from maat import BOEZEM, BRON, SCHIE
 from sluisraster import GROND, hoogte
@@ -149,9 +150,11 @@ def voorhaven(k):
 
 
 def botsen(s):
-    """Zet de wachtplaatsen, de geleiding en het verlengde van de kolkmuur in "obstakels" van scene.json; wat er nog van een vorige keer staat gaat weg."""
+    """Zet de wachtplaatsen, de geleiding, het verlengde van de kolkmuur en de voorkant van de kades in "obstakels" van scene.json; wat er nog van een vorige keer staat gaat weg."""
     nieuw = [(a, b, BALK_R) for a, b, *_ in WACHTPLAATSEN + GELEIDING]
     nieuw += [((s.lang + 3.9, d * (s.half + 0.3)), (s.lang + s.voorbij, d * (s.half + 0.3)), 0.3) for d in (-1, 1)]
+    koppen = (0.3 - s.voor, s.lang + s.voorbij - 0.3)      # langs: de voorkant van de vier brede koppen; hier schoof een boot zo de kade in
+    nieuw += [((l, d * (s.half + 0.3)), (l, d * (KOP - 0.3)), 0.3) for l in koppen for d in (-1, 1)]
     rij = [[round(float(w), 3) for q in (a, b) for w in s.plek(*q, 0)[[0, 2]]] + [r, 0.0] for a, b, r in nieuw]
     pad = os.path.join(BRON, "scene.json")
     with open(pad, encoding="utf-8", newline="") as f:
@@ -165,6 +168,8 @@ def botsen(s):
         l, d = [q @ s.r for q in w], [abs(q @ s.q) for q in w]
         # dun: van ons. Dikker en dichtbij: de wachtsteigers die hier eerst lagen. Verderop liggen woonboten, die blijven.
         ver = WACHT_VER if c[4] < 0.31 else BIJ if abs(c[4] - 0.7) < 0.001 else 0.0
+        if c[4] < 0.31 and abs(l[0] - l[1]) < 0.01 and min(abs(l[0] - k) for k in koppen) < 0.01:
+            return True
         return max(d) < 30 and (-ver < min(l) and max(l) < -4.1 or s.lang + 3.8 < min(l) and max(l) < s.lang + ver)
     uit = [c for c in oud if not van_ons(c)] + rij
     if uit != oud:
