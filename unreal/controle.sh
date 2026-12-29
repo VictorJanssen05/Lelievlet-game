@@ -16,6 +16,8 @@ for f in $(ls zeilkern/helling/*.cpp 2>/dev/null) zeilkern/bron/*.cpp zeilkern/r
 	case $naam in test_*) continue ;; esac
 	if ! grep -rqs "/$naam\"" LelievletUnreal/Source/LelievletUnreal/Zeilkern; then echo "NIET IN UNREAL: $f (maak Zeilkern/Kern_${naam})"; fout=1; fi
 done
+# Unreal bouwt zonder RTTI: een dynamic_cast laat het spel daar vallen, terwijl de losse tests goed gaan
+if grep -rnE "dynamic_cast|typeid\(" zeilkern LelievletUnreal/Source --include=*.cpp --include=*.h | grep -v "/net/enet/\|/server/derden/\|/test_"; then echo "MAG NIET IN UNREAL: gebruik een virtuele functie"; fout=1; fi
 # namen in de index die niet meer bestaan
 for n in $(grep -hEo '`[A-Za-z0-9_/.]+\.(cpp|h|py|gd|sh|cs)`' INDEX.md BESTANDEN.md | tr -d '`' | sort -u); do
 	if [ -z "$(find . ../scripts -name "$(basename "$n")" -print -quit)" ]; then echo "BESTAAT NIET MEER: $n"; fout=1; fi

@@ -23,7 +23,7 @@ const char* const KORT[4] = {"koplijn", "voorspring", "achterspring", "achterlan
 
 VletSpel::Binnen::Motorplek* VletSpel::Binnen::Voordek::schip() const {
 	Motorplek* m = b.te_voet ? b.schip() : nullptr;
-	return m && m->hut && m->dek->aan_boord && m->boot->wachtschip() && !b.samen->aan() ? m : nullptr;
+	return m && m->hut && m->dek->aan_boord && m->wacht() && !b.samen->race() ? m : nullptr;
 }
 
 int VletSpel::Binnen::Voordek::eind(const Motorplek& m, double ruim) const {
@@ -81,18 +81,22 @@ void VletSpel::Binnen::Voordek::kies_lijn(const Motorplek& m, int waar) {
 	lijn = los(m, wil) ? wil : wil == land ? spring : land;
 }
 
-void VletSpel::Binnen::Voordek::stap(double dt, double kijk) {
-	if (Motorplek* m = schip()) {
-		boten::Trossen& t = m->wacht()->trossen;
-		if (t.uitgelopen >= 0) b.meters.bericht = std::string("De ") + KORT[t.uitgelopen & 3] + " is op en ligt los";
-		t.uitgelopen = -1;
+void VletSpel::Binnen::Voordek::meld_los() {
+	for (Motorplek& m : b.motorboten) {
+		boten::Wachtschip* const w = m.wacht();
+		if (!w || w->trossen.uitgelopen < 0) continue;
+		if (b.aan_stuur == static_cast<int>(&m - b.motorboten.data()) || (b.te_voet && m.dek && m.dek->aan_boord)) b.meters.bericht = std::string("De ") + KORT[w->trossen.uitgelopen & 3] + " is op en ligt los";
+		w->trossen.uitgelopen = -1;
 	}
+}
+
+void VletSpel::Binnen::Voordek::stap(double dt, double kijk, bool gooit) {
 	if (lijn < 0) return;
 	Motorplek* const m = schip();
 	const int waar = m ? eind(*m, SPEELT) : -1, land = waar == 1 ? 3 : 0, spring = waar == 1 ? 2 : 1;
 	if (waar < 0 || motor != static_cast<int>(m - b.motorboten.data()) || (lijn < 2) != (waar == 0) || (!los(*m, land) && !los(*m, spring))) return leg_weg();
 	zoek(*m, kijk);
-	kies_lijn(*m, waar);
+	if (!gooit || !los(*m, lijn)) kies_lijn(*m, waar);
 }
 
 bool VletSpel::Binnen::Voordek::vastmaken() {
@@ -100,7 +104,11 @@ bool VletSpel::Binnen::Voordek::vastmaken() {
 	if (!m) return false;
 	boten::Wachtschip& w = *m->wacht();
 	if (heeft()) {
-		if (doel.er) b.meters.bericht = w.leg_om(lijn, doel.wal, doel.straal, doel.sluis, doel.bolder);
+		if (doel.er && b.samen->neem_lijnen(motor)) b.meters.bericht = w.leg_om(lijn, doel.wal, doel.straal, doel.sluis, doel.bolder);
+		else if (doel.er) {      // een ander vaart: die rekent het schip uit, en dus ook deze lijn
+			b.samen->vraag_tros({doel.sluis ? net::Tros::SLUIS : net::Tros::PAAL, 0, motor, lijn, {doel.wal.x, doel.wal.y, doel.wal.z}, {doel.bolder.x, doel.bolder.y, doel.bolder.z}, doel.straal});
+			b.meters.bericht = w.zin_om(lijn, doel.sluis);
+		}
 		leg_weg();
 		return true;
 	}
@@ -132,6 +140,7 @@ bool VletSpel::Binnen::Voordek::anders() {
 }
 
 void VletSpel::Binnen::Voordek::vul() {
+	meld_los();
 	b.meters.tros.clear();
 	b.meters.tros_anders.clear();
 	Motorplek* const m = schip();
@@ -156,29 +165,46 @@ Vector3 VletSpel::Binnen::Voordek::hand(int kant) const {
 	return Vector3(b.loper.x + s * p[0] + c * p[2], b.loper.y + p[1], b.loper.z - c * p[0] + s * p[2]);
 }
 
-void VletSpel::Binnen::Voordek::handen(double dt) {
-	pakt = move_toward(pakt, heeft() ? 1.0 : 0.0, dt / PAKT);
-	if (pakt <= 0.0) return;
+void VletSpel::Binnen::Voordek::handen(double dt) { pak(b.lijf, pakt, heeft(), dt); }
+
+void VletSpel::Binnen::Voordek::pak(Lijf& l, double& ver, bool heeft, double dt) const {
+	ver = move_toward(ver, heeft ? 1.0 : 0.0, dt / PAKT);
+	if (ver <= 0.0) return;
 	const std::array<double, 3> waar[2] = {{0.24, 0.98, -0.20}, {0.38, 1.12, 0.16}};      // de bos links, het stuk dat hij gooit rechts
 	const AanBoord::Boot& stand = b.houdingen.boot[0];
 	const std::vector<float>* const greep[2] = {&stand.maat[0][1], &stand.maat[0][0]};
-	b.lijf.houd(smoothstep(0.0, 1.0, pakt), waar, greep);
+	l.houd(smoothstep(0.0, 1.0, ver), waar, greep);
 }
 
 void VletSpel::Binnen::Voordek::teken(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const {
-	if (!heeft() || motor < 0 || &m != &b.motorboten[static_cast<size_t>(motor)] || pakt < 0.5) return;
-	const Basis terug = st.basis.inverse();
-	const Vector3 r = terug * (hand(1) - st.plek), l = terug * (hand(0) - st.plek);
-	boten::Trossen::Lijn q = m.wacht()->trossen.lijnen[static_cast<size_t>(lijn)];
-	boten::Trossen::naar_kant(q, doel.er ? doel.wal : hand(1), m.boot->plek(), GD_PI * 0.5 - m.boot->koers());
+	const int nr = static_cast<int>(&m - b.motorboten.data());
+	if (heeft() && nr == motor && pakt >= 0.5) {
+		const Basis terug = st.basis.inverse();
+		const double s = std::sin(b.loper.koers), c = std::cos(b.loper.koers);
+		bos(m, st, lijn, doel.er ? &doel.wal : nullptr, terug * (hand(1) - st.plek), terug * (hand(0) - st.plek), terug * Vector3(s, 0.0, -c), terug * Vector3(c, 0.0, s), uit);
+	}
+	if (!b.samen->aan()) return;
+	for (const Samen::Ander& a : b.samen->anderen) {
+		const net::LoperStaat& q = a.toen.loper;
+		if (!a.er || !a.toen.te_voet || !a.lijf || q.dek != nr || q.tros < 0 || a.tros < 0.5) continue;
+		const Vector3 opzij(std::cos(q.koers), 0.0, std::sin(q.koers)), dwars(-opzij.z, 0.0, opzij.x);      // zijn plek en koers zijn al in de assen van het schip
+		const auto hand_van = [&](int kant) {
+			const auto p = a.lijf->palm_in(a.lijf->stand_nu(), kant);
+			return Vector3(q.x, q.y + p[1], q.z) + opzij * p[0] + dwars * p[2];
+		};
+		bos(m, st, q.tros, nullptr, hand_van(1), hand_van(0), opzij, dwars, uit);
+	}
+}
+
+void VletSpel::Binnen::Voordek::bos(const Motorplek& m, const Stand3& st, int nr, const Vector3* paal, const Vector3& r, const Vector3& l, const Vector3& opzij, const Vector3& dwars, std::vector<Houding>& uit) const {
+	boten::Trossen::Lijn q = m.wacht()->trossen.lijnen[static_cast<size_t>(nr)];
+	if (q.vast) return;      // hij legde hem net vast
+	boten::Trossen::naar_kant(q, paal ? *paal : st.basis * r + st.plek, m.boot->plek(), GD_PI * 0.5 - m.boot->koers());
 	lus(uit, q.bolder, BOORD_R, TOUW);
 	if (q.bolder.distance_to(q.uit) > 0.05) maak_lijn(uit, q.bolder, q.uit, TOUW);
 	touw(uit, q.uit, r, clampf(q.uit.distance_to(r) * 0.2, 0.05, 0.5), TOUW, 10);
 	touw(uit, r, l, 0.18, TOUW, 5);
-	// de bos: drie lussen die uit zijn linkerhand hangen
-	const double s = std::sin(b.loper.koers), c = std::cos(b.loper.koers);
-	const Vector3 opzij = terug * Vector3(s, 0.0, -c), dwars = terug * Vector3(c, 0.0, s);
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 3; i++) {      // drie lussen die uit zijn linkerhand hangen
 		Vector3 vorige = l;
 		for (int k = 1; k <= 9; k++) {
 			const double a = GD_TAU * k / 9.0;

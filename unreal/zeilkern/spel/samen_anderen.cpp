@@ -4,6 +4,7 @@
 #include "samen.h"
 #include "slepen.h"
 #include "uiterlijk.h"
+#include "voordek.h"
 
 #include "../boten/volgboot.h"
 
@@ -41,6 +42,7 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 			a->lijf->word(500u + static_cast<uint32_t>(s.id));
 			a->lijf->volg(dt, {static_cast<LijfStand::Soort>(a->toen.loper.soort), a->toen.loper.vaart, a->toen.loper.buk});
 			if (a->toen.loper.soort == LijfStand::TREK) a->lijf->grijp(-1.0);      // de voorste plaats aan het touw
+			b.voordek->pak(*a->lijf, a->tros, a->toen.loper.tros >= 0, dt);
 		}
 	}
 }
@@ -199,10 +201,12 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			const double koers = m.boot->koers();
 			const bool vast = m.boot->vast;
 			const Vector3 vaart = m.boot->snelheid();
+			const std::vector<boten::Trossen::Lijn> lijnen = m.wacht() ? m.wacht()->trossen.lijnen : std::vector<boten::Trossen::Lijn>();
 			m.boot = std::move(m.echt);
 			m.volgt = false;
 			const net::AnkerStaat anker = m.boot->wachtschip() ? motor_staat(*m.boot).anker : net::AnkerStaat();
 			b.leg_neer(m, p.x, p.z, koers);
+			if (m.wacht()) m.wacht()->trossen.lijnen = lijnen;      // die lagen er al
 			neem_anker(m.boot->wachtschip(), anker);
 			if ((i == mijn_motor || mij) && !vast) {      // je nam het stuur over terwijl hij vaart, of je sleept hem nu
 				m.boot->vast = false;
@@ -220,12 +224,11 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			const Vector3 p = m.boot->plek();
 			m.maten = maten_van(v.staat);
 			m.weg = m.extra && std::hypot(v.staat.x - m.lig.x, v.staat.z - m.lig.y) < THUIS;      // teruggestuurd, of ergens achtergelaten
-			if (std::hypot(p.x - v.staat.x, p.z - v.staat.z) < SCHEEF) {
-				neem_anker(m.boot->wachtschip(), v.staat.anker);
-				continue;
-			}
-			b.leg_neer(m, v.staat.x, v.staat.z, std::atan2(v.staat.ax[0], -v.staat.ax[2]));
+			const bool goed = std::hypot(p.x - v.staat.x, p.z - v.staat.z) < SCHEEF;
+			if (!goed) b.leg_neer(m, v.staat.x, v.staat.z, std::atan2(v.staat.ax[0], -v.staat.ax[2]));
+			lijnen_van(i, v.staat);
 			neem_anker(m.boot->wachtschip(), v.staat.anker);
+			if (goed) continue;
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();
 		}
@@ -244,6 +247,7 @@ void VletSpel::Binnen::Samen::zet_volgboot(int nr) {
 	b.motorboten[nr].maten = maten_van(s);
 	boot.snel = Vector3(s.vx, s.vy, s.vz);
 	boot.vast = s.vast;
+	lijnen_van(nr, s);
 	neem_anker(b.motorboten[nr].wacht(), s.anker);
 }
 

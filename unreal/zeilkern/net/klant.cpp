@@ -51,6 +51,7 @@ void Klant::op(const std::string& reden) {
 	stop();
 }
 
+void Klant::tros(const Tros& t) { if (stand == BINNEN) lijn.stuur(1, pak_tros(TROS, t), true); }
 void Klant::wens(const Wens& w) {
 	if (stand == BINNEN) lijn.stuur(1, pak_wens(w), true);
 }
@@ -154,6 +155,9 @@ void Klant::bericht(const Bytes& b, double nu) {
 		}
 		case ROEP_VAN:
 			if (int id = 0, nr = 0; lees_roep(b, id, nr) && geroepen.size() < 20) geroepen.push_back({id, nr});
+			break;
+		case TROS_VAN:
+			if (Tros t; lees_tros(b, t) && trossen.size() < 20) trossen.push_back(t);
 			break;
 		case ANKER_VAN:
 			if (int id = 0, nr = 0; lees_anker(b, id, nr) && ankers.size() < 20) ankers.push_back(nr);

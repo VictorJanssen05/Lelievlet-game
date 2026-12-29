@@ -136,6 +136,7 @@ void Server::bericht(int van, const Bytes& b, double nu) {
 	if (!k.binnen || id == 0) return;
 	if (b[0] == STAAT) return staat(k, id, b, nu);
 	if (b[0] == PAS) return neem_pas(k, id, b);
+	if (Tros t; b[0] == TROS && lees_tros(b, t)) return geef_tros(*zoek(id), t);
 	Wens w;
 	if (b[0] == WENS && lees_wens(b, w)) verzoek(*zoek(id), w, nu);
 }

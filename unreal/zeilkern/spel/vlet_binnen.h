@@ -28,8 +28,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	static constexpr double LIG_Y = 0.12;      // m, zo hoog ligt een afgemeerde vlet in het water
 	Schroefwater schroef;
 	Spetters spetters; Deining deining; Vlaggen vlaggen; Zwanen zwanen; Rompen rompen;
-	struct Schip { std::string soort; Houding boot; };
-	std::vector<Schip> schepen;    // die altijd in de haven liggen
+	struct Schip { std::string soort; Houding boot; }; std::vector<Schip> schepen;    // die altijd in de haven liggen
 	std::vector<Houding> liggers;
 	struct Zeeschouw { int nr = -1; RompVak vak; } aphrodite;      // de hoeveelste van de liggers zij is, en haar romp (Bron/aphrodite.json)
 	EffectBeeld effect;
