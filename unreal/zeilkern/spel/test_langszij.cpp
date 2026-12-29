@@ -3,6 +3,7 @@
 #include "test_slepen.h"
 
 namespace {
+constexpr double DRAAI_MAX = 45.0;      // graden per s: vol gas en vol roer draait de Baldur alleen er 43, met een schip ernaast kan het niet harder
 double koers_van(const Houding& h) { return std::atan2(h.x.x, -h.x.z) * GRADEN; }
 double hoek(double a, double b) { return std::remainder(a - b, 360.0); }
 Punt naast(const Houding& h, double voor, double opzij) { return {h.plek.x + h.x.x * voor - h.x.z * opzij, 0.0, h.plek.z + h.x.z * voor + h.x.x * opzij}; }
@@ -82,7 +83,7 @@ void proef(const std::string& map, int k, double opzij, double voor, bool anders
 		p.in.gas = 0.6;
 		p.in.roer = roer;
 		double vorig = koers_van(schip(p, k)), hoogst = 0.0;
-		vaar(p, k, k == AVONTUUR ? 20.0 : 5.0);      // eerst de vorige bocht eruit
+		vaar(p, k, k >= THOR ? 20.0 : 5.0);      // eerst de vorige bocht eruit; zware schepen draaien lang door
 		vorig = koers_van(schip(p, k));
 		for (int i = 0; i < 40; i++) {
 			hoogst = std::fmax(hoogst, vaar(p, k, 0.5).schuif);
@@ -94,6 +95,8 @@ void proef(const std::string& map, int k, double opzij, double voor, bool anders
 	}
 	// het schip hangt aan een kant, dus naar die kant draait hij makkelijk; de zware Avontuur krijgt hij de andere kant bijna niet op
 	kijk(som[0] < -10.0 && som[1] > (k == AVONTUUR ? som[0] + 10.0 : 10.0), wat + ": sturen draait het schip (graden in 20 s, bakboord en stuurboord)", som[0], som[1]);
+	const double hardst = std::fmax(std::fabs(som[0]), std::fabs(som[1])) / 20.0;
+	kijk(hardst < DRAAI_MAX, wat + ": maar niet harder dan de Baldur alleen (graden per s, hooguit)", hardst, DRAAI_MAX);
 	p.in.roer = p.in.gas = 0.0;
 	p.knop(&Invoer::vastmaken);
 	kijk(s.meters().langszij.empty(), wat + ": weer los, " + s.meters().bericht);

@@ -65,6 +65,7 @@ private:
 	void trek_aan(int id, const Vector2& oog, const Vector2& f);
 	boten::LichteBoot* licht(int id) const;      // niets als hij nog vast aan de steiger ligt
 	void draai_aan(int id, double moment);
+	void rem_draaien();
 	bool ligt_vast(int id) const;
 	void vaar_weg(Paar& p);
 	void volg_schim(Paar& p);
