@@ -35,7 +35,7 @@ struct VletSpel::Binnen::Botser {
 	bool ligt_ergens() const { return stil_t > 3.0; }      // je motorboot ligt al even stil tegen iets aan
 
 private:
-	struct Wie { boten::Lichaam l; Klaar klaar; int motor; };
+	struct Wie { boten::Lichaam l; Klaar klaar; int motor; bool zwerft = false; };      // zwerft: ligt stil zonder schipper, maar nergens aan vast
 	Binnen& b;
 	std::vector<Wie> alle;
 	boten::Romprand romp[2];
@@ -52,6 +52,7 @@ private:
 	void zet_af();
 	void zeilboot();
 	void motoren();
+	bool aan_kant(const Motorplek& m, const boten::Lichaam& l) const;
 	void muren_bij(boten::Lichaam& l, const std::vector<Vorm>& rond) const;
 	void deuren_bij(boten::Lichaam& l) const;
 	void oever_bij(boten::Lichaam& l) const;

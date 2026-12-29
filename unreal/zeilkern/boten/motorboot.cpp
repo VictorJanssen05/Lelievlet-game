@@ -91,6 +91,7 @@ Lichaam Motorboot::lichaam() const {
 	l.vaart = Vector2(v.x, v.z);
 	l.draait = draait();
 	l.massa = massa();
+	l.stroef = stroef;
 	if (vast) l.lijnen = LIJN_N + LIJN_KG * l.massa.langs;
 	return l;
 }

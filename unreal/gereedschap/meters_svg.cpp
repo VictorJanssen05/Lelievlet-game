@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
 		zet_pad_soort("DualSense"); v.controller = true; m.vast = 1; m.kan_uit = true; m.vaart_kn = 0.0; v.fps = 0;
 	}
 	if (argc > 1 && std::atoi(argv[1]) == 8) {      // de Thor, met het roer naar bakboord
-		m.motorboot = "Thor"; m.motor_soort = "thor"; m.vaart_ms = 2.2; m.gas = 0.5; m.motor_roer = -0.4; v.fps = 0;
+		m.motorboot = "Thor"; m.motor_soort = "thor"; m.vaart_ms = argc > 2 ? std::atof(argv[2]) : 2.2; m.gas = 0.5; m.motor_roer = -0.4; v.fps = 0;
 	}
 	schrijf_svg(stdout, meterbeeld(m, v));
 	return 0;
