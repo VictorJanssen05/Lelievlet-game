@@ -8,7 +8,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 |---|---|---|
 | Toetsen en muis | `Source/VletInvoer.cpp` | `LeesInvoer`, `LeesKijken` |
 | Welke knop van de controller wat doet, wanneer hij trilt | `spel/pad.cpp` | `varen`, `motorboot`, `lopen`, `tril` |
-| Wat er in het actiewiel zit (L3 vasthouden) | `spel/wiel_bladen.cpp` | `zeilen`, `trimmen`, `uitleg`, `rib`, `varen` |
+| Wat er in het actiewiel zit (L3 vasthouden) | `spel/wiel_bladen.cpp` | `zeilen`, `trimmen`, `uitleg`, `rib`, `lopen`, `varen` |
 | Plaatjes in het actiewiel | `spel/wiel_iconen.cpp` | `wiel_icoon`, `heeft_icoon` |
 | Hoe het actiewiel en de knoppenkaart eruitzien | `spel/wiel_beeld.cpp` | `teken_wiel`, `teken_kaart` |
 | Namen van de knoppen op Xbox, PlayStation en Nintendo | `spel/pad_namen.cpp` | `zet_pad_soort`, `pad_naam`, `pad_tekst` |
@@ -85,6 +85,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Welke kleren scouts aanhebben | `eigen/zeiler.cpp` | `iemand`, `tint` |
 | Stoffen van mensen: huid, haar, kleren | `Python/plas/mensverf.py` | `verfstof`, `verf` |
 | Uitstappen, instappen, wat de boot dan doet | `spel/vlet_wal.cpp` | `in_uit`, `uitstap`, `loop` |
+| Van een varende boot springen, en een lege boot die uitvaart; test voor alles wat in elke boot en te voet moet kunnen | `spel/vlet_wal.cpp`, `spel/vlet_motorboot.cpp`; test `spel/test_altijd.cpp` | `spring_af`, `uit_motorboot_stappen`, `stap_motorboten` |
+| Kijken door je eigen ogen, aan boord en te voet | `Source/VletCamera.cpp`, `Source/VletInvoer.cpp` | `ZetCamera`, `KijktOmhoog`, `KlemKijken` |
 | Hoe snel je loopt, springen, zwemmen, muren | `wal/loper.cpp` | `stap`, `uit_rompen` |
 | Hoogte van grond en steigers, waar muren staan | `wal/loopkaart.cpp` | `op`, `droog`, `muur` |
 | Bewegingen van de schipper te voet | `wal/lijf.cpp` | `volg`, `gang`, `vorm` |

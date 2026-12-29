@@ -9,7 +9,8 @@
 namespace vletspel {
 
 namespace {
-constexpr double INSTAP = 1.9, HOOG = 2.6, UIT_V = 1.0;           // m vanaf de romp, hoogteverschil, en m/s waarbij je er nog uit kunt
+constexpr double INSTAP = 1.9, HOOG = 2.6, UIT_V = 1.0;           // m vanaf de romp, hoogteverschil, en m/s waarbij je er nog rustig uit stapt
+constexpr double UIT_HARD = 2.5, UITGEVAREN = 0.4;                // m/s: tot zo hard haal je de kant nog; en zo langzaam blijft een lege boot liggen
 constexpr double VLET_HALF = 2.2, VLET_R = 0.9;                   // m: de vlet als langwerpige vorm
 constexpr double MOTOR = 0.55;                                    // m naast het midden
 constexpr double RUIM = 12.0, STUK = 3.0;                         // m: zo ver zoeken we steigers, en zo ver mag hij varen voor we opnieuw zoeken
@@ -57,6 +58,10 @@ int VletSpel::Binnen::kan_motorboot() const {
 }
 
 void VletSpel::Binnen::in_motorboot_stappen(int nr) {
+	if (samen->race()) {
+		meters.bericht = "Niet tijdens een wedstrijd";
+		return;
+	}
 	if (!samen->vraag_motor(nr)) return;
 	const bool vanaf_wal = te_voet && motorboten[nr].tot(loper.x, loper.z) < INSTAP;
 	te_voet = false;
@@ -67,9 +72,9 @@ void VletSpel::Binnen::in_motorboot_stappen(int nr) {
 }
 
 /// De droge plek naast de boot die het dichtst bij het stuur is.
-bool VletSpel::Binnen::uit_motorboot(double& x, double& z) const {
+bool VletSpel::Binnen::uit_motorboot(double& x, double& z, double hoogstens) const {
 	const Motorplek& m = motorboten[aan_stuur];
-	if (m.boot->vaart() > UIT_V) return false;
+	if (m.boot->vaart() > hoogstens) return false;
 	const Vorm v = m.vorm();
 	const Vector2 ik = mijn_zitplek();
 	double beste = 1e9;
@@ -92,21 +97,27 @@ bool VletSpel::Binnen::uit_motorboot(double& x, double& z) const {
 }
 
 void VletSpel::Binnen::uit_motorboot_stappen() {
-	const Motorplek& m = motorboten[aan_stuur];
+	Motorplek& m = motorboten[aan_stuur];
 	if (m.dek) return laat_stuur_los();
 	double x = 0.0, z = 0.0;
-	if (!uit_motorboot(x, z)) {
-		meters.bericht = m.boot->vaart() > UIT_V ? "Eerst bijna stilliggen" : "Vaar eerst naar de kant";
+	const int was = aan_stuur;
+	const bool rustig = m.boot->vaart() <= UIT_V;
+	if (!uit_motorboot(x, z, UIT_HARD)) {
+		if (spring_af(was)) {
+			m.drijft = !m.boot->vast;
+			meters.bericht = m.drijft ? "Overboord! De " + m.naam + " vaart zonder jou uit" : "Je ligt in het water";
+		} else meters.bericht = "Hier kun je niet uitstappen";
 		return;
 	}
 	const Vector3 p = m.boot->plek();
-	const int was = aan_stuur;
 	aan_stuur = -1;
 	te_voet = true;
 	loper.zet(kaart, x, z, std::atan2(x - p.x, -(z - p.z)), 0.0);
 	lijf.volg(0.0, loper.stand());
-	begin_overboord(true, was);
-	meters.bericht = "De " + m.naam + " ligt vast";
+	if (rustig) begin_overboord(true, was);
+	else overboord.stop();
+	m.drijft = !rustig;
+	meters.bericht = "De " + m.naam + (rustig ? " ligt vast" : " vaart zonder jou uit");
 }
 
 void VletSpel::neem_motorboot(int nr) {
@@ -209,6 +220,7 @@ void VletSpel::Binnen::stap_motorboten() {
 		if (m.volgt) samen->zet_volgboot(i);
 		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot) : nullptr;      // in de film vaart iedereen
 		const bool bemand = i == aan_stuur || m.volgt || mee;
+		if (m.drijft) m.boot->iemand = m.drijft = !bemand && te_voet && !m.boot->vast && m.boot->vaart() > UITGEVAREN;
 		Variant bij = Variant::lijst({});
 		if (!m.volgt && (bemand || !m.boot->vast)) {      // ook als hij uitdrijft terwijl jij op het dek loopt
 			const Vector2 p(m.boot->plek().x, m.boot->plek().z);

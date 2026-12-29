@@ -90,6 +90,7 @@ Melding Kiezer::helling() const {
 
 Melding Kiezer::vlet() const {
 	const bool vrij = !v.les, in_wind = m.zeiltip == ZeilTip::IN_WIND_LINKS || m.zeiltip == ZeilTip::IN_WIND_RECHTS;      // die staat er ook in een parkoers
+	if (m.vol && m.in_race) return een(HOZEN, "L3", "Volgelopen: hozen");
 	if (m.vol) return een(OPNIEUW_TOETS, "X", "Volgelopen: opnieuw");
 	if (vrij && !v.bericht.empty()) return {v.bericht, {}};
 	if (vrij && !m.voorrang.empty()) return {m.voorrang, {}};

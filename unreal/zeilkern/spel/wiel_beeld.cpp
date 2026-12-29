@@ -57,24 +57,24 @@ std::vector<KaartRegel> kaart_regels(const Meters& m, std::string& titel) {
 	if (m.te_voet) {
 		titel = "Lopen met de controller";
 		return {{n(PAD_STICK_L), "lopen"}, kijk, {n(PAD_A), "springen"}, {n(PAD_B), "vasthouden = rennen"}, {n(PAD_LT), "vasthouden = bukken"}, {n(PAD_X), "instappen, stuur pakken"}, {n(PAD_LB), "landvast los of vast"}, camera,
-				{n(PAD_L3), "rennen aan of uit"}, zoom, menu};
+				{n(PAD_L3), "vasthouden = wiel, tik = rennen aan of uit"}, zoom, menu};
 	}
 	if (m.motor_soort == "rib") {
 		titel = "Varen met de RIB";
 		return {{n(PAD_STICK_L), "sturen"}, kijk, {n(PAD_RT), "gas"}, {n(PAD_LT), "achteruit"}, {n(PAD_RB), "motor uittrimmen (boeg omhoog)"}, {n(PAD_LB), "motor intrimmen"},
-				{n(PAD_X), "uitstappen bij de kant"}, camera, {n(PAD_L3), "vasthouden = wiel met alle andere knoppen"}, zoom, menu};
+				{n(PAD_X), "uitstappen, of overboord springen"}, camera, {n(PAD_L3), "vasthouden = wiel met alle andere knoppen"}, zoom, menu};
 	}
 	if (!m.motorboot.empty()) {
 		titel = "Varen met de " + m.motorboot;
 		std::vector<KaartRegel> r{{n(PAD_STICK_L), "stuurwiel"}, kijk, {n(PAD_RT), "gas naar voren"}, {n(PAD_LT), "gas naar achteren"}, {n(PAD_LB), "gas in het midden"}, {n(PAD_B), m.motor_soort == "avontuur" ? "alle landvasten los of vast" : "je boot slepen, of weer los"},
-				{n(PAD_X), m.op_schip ? "stuurwiel loslaten" : "uitstappen bij de kant"}, camera, {n(PAD_L3), "vasthouden = wiel met alle andere knoppen"}, zoom, menu};
+				{n(PAD_X), m.op_schip ? "stuurwiel loslaten" : "uitstappen, of overboord springen"}, camera, {n(PAD_L3), "vasthouden = wiel met alle andere knoppen"}, zoom, menu};
 		if (m.motor_soort == "thor" || m.motor_soort == "avontuur") r.insert(r.begin() + 5, {n(PAD_A), "scheepshoorn"});
 		return r;
 	}
 	titel = "Zeilen met de controller";
 	return {{n(PAD_STICK_L), "sturen"}, kijk, {n(PAD_RT), "grootschoot aantrekken (zeilen neer: vooruit wrikken of roeien)"}, {n(PAD_RB), "grootschoot vieren"},
 			{n(PAD_LT), "fokkenschoot aantrekken (zeilen neer: achteruit)"}, {n(PAD_LB), "fokkenschoot vieren"}, {n(PAD_A), "fok over"}, {n(PAD_B), "zwaard op of neer"},
-			{n(PAD_X), m.in_les ? "opnieuw proberen" : "vastmaken aan de kant, en dan uitstappen"}, camera, {n(PAD_PIJLTJES), "uitzitten, bemanning naar voren of achteren"},
+			{n(PAD_X), m.in_race ? "alleen buiten een wedstrijd" : m.in_les ? "opnieuw proberen" : "vastmaken aan de kant, anders uitstappen"}, camera, {n(PAD_PIJLTJES), "uitzitten, bemanning naar voren of achteren"},
 			{n(PAD_L3), "vasthouden = wiel, tik = vanzelf uitzitten"}, zoom, menu};
 }
 

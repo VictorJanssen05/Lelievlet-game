@@ -17,6 +17,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 		Vector2 p;
 		double yaw = 0.0, diep = 0.0;      // diep: m, zijn hoogte boven het water
 		std::vector<Landvast> lijnen;
+		int vast = 1;                      // zoals Binnen::vast; 0: jij liet hem los achter
 	};
 
 	Binnen& b;

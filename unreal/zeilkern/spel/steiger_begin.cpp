@@ -70,22 +70,14 @@ bool VletSpel::Binnen::Ligplaatsen::liever_motor(int motor, double ver, const Ve
 }
 
 void VletSpel::Binnen::Ligplaatsen::stap_in(int nr) {
-	const Helling& h = *b.helling;
-	if (h.droog() || h.kar.vast || h.erf.vrij || h.erf.plek >= 0) {
-		b.meters.bericht = "Zet eerst je andere boot weer in het water";
-		return;
-	}
-	if (b.vast != 1 && b.vast != 2) {
-		b.meters.bericht = "Maak eerst je andere boot vast";
-		return;
-	}
 	if (!b.samen->doet_mee()) return neem(nr);
 	wil = nr;      // de server moet het goed vinden: misschien stapt een ander er net in
 	wil_t = WACHT;
 	b.samen->kies_boot(nr);
 }
 
-/// Jij zit nu in deze boot, en wat je achterlaat blijft liggen waar jij het vastmaakte.
+/// Jij zit nu in deze boot, en wat je achterlaat blijft liggen waar het lag, vast of los. Stond het op de kar of in de loods, dan leggen de scouts het
+/// terug in zijn box.
 void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 	const Ligt daar = ligt[static_cast<size_t>(nr)];
 	const auto laat = [&](int oude, const Ligt& waar) {
@@ -94,12 +86,15 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 		elders[static_cast<size_t>(oude)] = true;
 	};
 	BoatPhysics& v = b.vlet;
+	const Helling& h = *b.helling;
+	const bool op_kant = h.kar.vast || h.droog() || h.erf.plek >= 0;
+	b.helling->los();
 	const Vector2 p(v.pos.x, v.pos.z);
 	if (!b.samen->doet_mee()) {
-		if (const int oude = mijn(); oude >= 0) laat(oude, {p, v.yaw, v.pos.y - b.plas.water_y(b.env, p.x, p.y, b.env.sim_time), b.landvasten});
+		if (const int oude = mijn(); oude >= 0) laat(oude, op_kant ? box(oude) : Ligt{p, v.yaw, v.pos.y - b.plas.water_y(b.env, p.x, p.y, b.env.sim_time), b.landvasten, b.vast});
 		else {      // de reservevlet gaat terug naar de loods
 			const Loods::Tweede& t = b.loods->tweede;
-			if (t.plek < 0) laat(tweede(), {t.p, t.yaw, t.diep, t.lijnen});
+			if (t.plek < 0) laat(tweede(), {t.p, t.yaw, t.diep, t.lijnen, t.vast});
 			b.loods->herstel();
 		}
 		const int vloot = nr == EIGEN ? b.eigen->p.vlet.plek : nr;
@@ -115,12 +110,12 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 	v.pos.y = b.plas.water_y(b.env, daar.p.x, daar.p.y, b.env.sim_time) + daar.diep;
 	b.op_nieuwe_plek();
 	v.obstacles = Variant::lijst({});      // daar zit deze boot zelf nog bij
-	b.vast = 1;
+	b.vast = daar.vast;
 	b.landvasten = daar.lijnen;
 	b.te_voet = false;
 	b.invoer["sheet"] = 0.55;
 	b.invoer["jib_sheet"] = 0.5;
-	b.meters.bericht = "Aan boord van de " + naam(nr) + ". Gooi eerst los";
+	b.meters.bericht = "Aan boord van de " + naam(nr);
 }
 
 void VletSpel::zet_start_steiger() {

@@ -95,7 +95,7 @@ struct Meters {      // voor het scherm
 	double roer = 0.0;           // -1 bakboord .. 1 stuurboord
 	int rif = 0, rif_max = 0;    // 0: deze boot kan niet reven
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0, plaats = 0.0, uitzitten = 0.0;      // trim 0..1; plaats en uitzitten -1..1 (achterin en bakboord .. voorin en stuurboord)
-	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, roeit = false, kan_roeien = false, in_les = false;      // wrikt: de stuurman staat aan de wrikriem; in_les: ook in een parkoers of wedstrijd
+	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, roeit = false, kan_roeien = false, in_les = false, in_race = false;      // wrikt: de stuurman staat aan de wrikriem; in_les: ook in een parkoers of wedstrijd; in_race: tegen anderen
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, stootwillen = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker; kan_vast: wat hier zou kunnen
 	double stap = 0.0;           // zo hard klinkt de voetstap van dit beeld, 0 = geen

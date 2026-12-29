@@ -61,8 +61,7 @@ void Pad::volg(double dt, const PadStand& nu, const Meters& m, const std::string
 	}
 	const bool motor = !m.motorboot.empty(), loopt = m.te_voet;
 	const bool dicht = open && (tik(nu, PAD_MENU) || tik(nu, PAD_VIEW) || tik(nu, PAD_B));
-	if (!loopt) wiel(dt, nu, m, camera, in, uit, dicht);
-	else open = l3 = false;
+	wiel(dt, nu, m, camera, in, uit, dicht);
 	if (dicht) was[PAD_B] = nu.knop[PAD_B];      // die B deed net het wiel dicht en is niet ook voor de boot
 	if (loopt) lopen(nu, in);
 	else if (motor) motorboot(nu, m, in, uit);
@@ -84,7 +83,7 @@ void Pad::volg(double dt, const PadStand& nu, const Meters& m, const std::string
 	std::copy(std::begin(nu.knop), std::end(nu.knop), std::begin(was));
 }
 
-/// L3: een tik is vanzelf uitzitten, vasthouden opent het wiel en loslaten doet wat je aanwijst.
+/// L3: een tik is vanzelf uitzitten of te voet rennen, vasthouden opent het wiel en loslaten doet wat je aanwijst.
 void Pad::wiel(double dt, const PadStand& nu, const Meters& m, const std::string& camera, Invoer& in, PadUit& uit, bool tik_dicht) {
 	if (tik_dicht) open = l3 = false;
 	if (tik(nu, PAD_L3)) {
@@ -117,6 +116,7 @@ void Pad::wiel(double dt, const PadStand& nu, const Meters& m, const std::string
 	if (!l3 || nu.knop[PAD_L3]) return;
 	l3 = false;
 	if (open) doe(in, uit);
+	else if (m.te_voet) rennen = !rennen;
 	else if (m.motorboot.empty()) in.vanzelf_uitzitten = true;
 	open = false;
 }
@@ -153,6 +153,7 @@ void Pad::varen(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit) {
 	if (tik(nu, PAD_B)) in.zwaard = true;
 	if (!tik(nu, PAD_X)) return;
 	// één knop voor de kant: eerst vast, dan uitstappen; aan een paal kun je niet uitstappen en gooit hij weer los
+	if (m.in_race) return;      // in een wedstrijd kun je niet terug naar het begin
 	if (m.vol || m.in_les) in.opnieuw = true;
 	else if (m.vast != 0 ? !m.kan_uit : m.kan_vast != 0) in.vastmaken = true;
 	else in.in_uit = true;
@@ -174,10 +175,10 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 	stick(x, y);
 	in.lopen.vooruit += y;
 	in.lopen.opzij += x;
-	if (tik(nu, PAD_L3)) rennen = !rennen;
 	if (std::hypot(x, y) < 0.1) rennen = false;
-	in.lopen.rennen = in.lopen.rennen || rennen || nu.knop[PAD_B];
+	in.lopen.rennen = in.lopen.rennen || rennen || (nu.knop[PAD_B] && !open);
 	in.lopen.bukken = in.lopen.bukken || nu.lt > 0.35;
+	if (open) return;      // de andere knoppen zijn nu voor het wiel; doorlopen kan gewoon
 	in.lopen.springen = in.lopen.springen || tik(nu, PAD_A);
 	if (tik(nu, PAD_LB)) in.vastmaken = true;      // een landvast bij een bolder
 	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw of de botenkar

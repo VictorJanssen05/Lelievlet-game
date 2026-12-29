@@ -139,6 +139,25 @@ int main(int argc, char** argv) {
 		p.stap(300);
 		kijk(std::fabs(s.boot().plek.y - y0) < 0.08 && std::fabs(waar(p).d - q.d) < 2.5, "hij blijft liggen (hoogte voor en na)", y0, s.boot().plek.y);
 	}
+	// los achterlaten mag ook: hij blijft liggen waar je eruit stapte, en is nog los als je terugkomt
+	p.druk([](Invoer& i) { i.vastmaken = true; });
+	in_uit(p);
+	const bool te_voet = s.te_voet();
+	p.stap(60);
+	naar(p, p.ik().d);
+	p.loop(12.0, 22.8, 25.0);
+	kijk_naar(p, 8.0, 22.8);
+	in_uit(p);
+	p.stap(5);
+	kijk(te_voet && s.boot_nr() == 2 && s.meters().vast == 1 && s.ligplaats_te_zien(3), "je boot los laten en in een andere stappen: " + s.meters().bericht, s.boot_nr(), s.meters().vast);
+	in_uit(p);
+	p.stap(60);
+	naar(p, p.ik().d);
+	p.loop(12.0, 25.2, 25.0);
+	kijk_naar(p, 8.0, 25.2);
+	in_uit(p);
+	p.stap(5);
+	kijk(s.boot_nr() == 3 && !s.te_voet() && s.meters().vast == 0, "en terug in de losse boot", s.boot_nr(), s.meters().vast);
 	in_uit(p);
 
 	// kiezen in het menu

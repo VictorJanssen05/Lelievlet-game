@@ -58,6 +58,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" sluiskijkers
 "$map/test_spel" "$spel" "$map" sluislijnen
 "$map/test_spel" "$spel" "$map" overboord
+"$map/test_spel" "$spel" "$map" altijd
 "$map/test_spel" "$spel" "$map" wrikken
 "$map/test_spel" "$spel" "$map" roeien
 "$map/test_spel" "$spel" "$map" hozen
