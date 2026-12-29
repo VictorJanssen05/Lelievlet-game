@@ -98,6 +98,8 @@ void AVletPawn::TekenHekgolf(FVletEffecten& E)
 	{
 		E.HekVellen.Stuur(HekPlaatje, vletspel::Hekgolf::N);
 		E.HekPlek = FVector2D(E.HekBezig->hoek_x(), E.HekBezig->hoek_z());
+		E.HekBoot = FVector2D(E.HekBezig->veld_boot().x, E.HekBezig->veld_boot().z);
+		E.HekVan = E.HekBezig;
 		E.HekBezig = nullptr;
 	}
 	vletspel::Hekgolf& Hek = Spel->hekgolf();      // elk beeld, zodat hij de boot blijft volgen
@@ -137,7 +139,9 @@ void AVletPawn::TekenWater()
 	// alles hieronder in meters en in de assen van het spel; het materiaal rekent ook zo
 	const auto Drie = [&](const TCHAR* Naam, double A, double C, double E) { WaterMateriaal->SetVectorParameterValue(Naam, FLinearColor(A, C, E, 0.0f)); };
 	Drie(TEXT("Plek"), X, Z, G.rimpel);
-	Drie(TEXT("Hek"), Effecten.HekPlek.X - X, Effecten.HekPlek.Y - Z, vletspel::Hekgolf::TEXEL);
+	// de golf vaart mee met de boot, ook in de beelden waarin er geen nieuw plaatje is
+	const vletspel::Hekgolf::Plek2 Mee = Effecten.HekVan ? Effecten.HekVan->schuif({ Effecten.HekBoot.X, Effecten.HekBoot.Y }) : vletspel::Hekgolf::Plek2();
+	Drie(TEXT("Hek"), Effecten.HekPlek.X + Mee.x - X, Effecten.HekPlek.Y + Mee.z - Z, vletspel::Hekgolf::TEXEL);
 	Drie(TEXT("Veldplek"), G.veld_x - X, G.veld_z - Z, 0.0);
 	double Peil[4];
 	Spel->peilen(Peil);

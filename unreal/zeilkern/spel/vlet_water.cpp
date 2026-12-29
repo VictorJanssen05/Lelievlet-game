@@ -7,6 +7,8 @@ namespace vletspel {
 
 namespace {
 
+constexpr double VLAAG_S = 0.3;      // s tussen twee velden met vlagen; ertussen schuift een vlaag hooguit een paar meter op
+
 /// EnvState::vnoise met een geheugen: de toevalsgetallen op de hoekpunten veranderen nooit, en vlagen gebruiken steeds dezelfde paar honderd.
 class Ruis {
 public:
@@ -59,14 +61,14 @@ void VletSpel::Binnen::leg_veld(double x, double z) {
 
 /// Elk vak telt zijn buren mee (1, 2, 1 in beide richtingen). De vlagen en de luwte hebben hier en daar een rand van een paar meter, en die ziet
 /// er op het water uit als een fout in het beeld in plaats van als wind.
-void VletSpel::Binnen::verzacht_vlagen(int kanaal) {
+void VletSpel::Binnen::verzacht_vlagen(float* uit, int per) const {
 	constexpr int N = Golfplaatjes::VELD;
 	const auto w = [&](int j, int i) { return vlaag_ruw[static_cast<size_t>(j * N + i)]; };
 	for (int j = 0; j < N; j++) {
 		const int op = j > 0 ? j - 1 : j, neer = j < N - 1 ? j + 1 : j;
 		for (int i = 0; i < N; i++) {
 			const int li = i > 0 ? i - 1 : i, re = i < N - 1 ? i + 1 : i;
-			water.veld[static_cast<size_t>((j * N + i) * 4 + kanaal)] = (w(op, li) + w(op, re) + w(neer, li) + w(neer, re) + 2.0f * (w(op, i) + w(neer, i) + w(j, li) + w(j, re)) + 4.0f * w(j, i)) / 16.0f;
+			uit[static_cast<size_t>((j * N + i) * per)] = (w(op, li) + w(op, re) + w(neer, li) + w(neer, re) + 2.0f * (w(op, i) + w(neer, i) + w(j, li) + w(j, re)) + 4.0f * w(j, i)) / 16.0f;
 		}
 	}
 }
@@ -108,7 +110,7 @@ void VletSpel::Binnen::vul_luwte() {
 		}
 	}
 	for (size_t k = 0; k < vlaag_ruw.size(); k++) vlaag_ruw[k] = water.veld[k * 4 + 3];
-	verzacht_vlagen(3);
+	verzacht_vlagen(water.veld.data() + 3, 4);
 }
 
 /// Hoogte en tijd van de golven per vak, en alle vlagen in een keer.
@@ -124,23 +126,48 @@ void VletSpel::Binnen::vul_veld() {
 		}
 	}
 	vul_luwte();
+	vlaag_oud.resize(vlaag_ruw.size());
+	vlaag_nieuw.resize(vlaag_ruw.size());
 	vlaag_rij = 0;
-	reken_vlagen(N);
+	reken_vlagen(N, beeld.tijd);
+	verzacht_vlagen(vlaag_oud.data(), 1);
+	vlaag_rij = 0;
+	reken_vlagen(N, beeld.tijd + VLAAG_S);
+	verzacht_vlagen(vlaag_nieuw.data(), 1);
+	vlaag_rij = 0;
+	vlaag_t0 = beeld.tijd;
+	vlaag_t1 = vlaag_t0 + VLAAG_S;
+	volg_vlagen();
 }
 
-/// De volgende rijen van het vlagenveld: dezelfde vlaag die de boot voelt; de luwte staat ernaast (vul_luwte). Bij de laatste rij is het plaatje nieuw.
-void VletSpel::Binnen::reken_vlagen(int rijen) {
+/// De volgende rijen van het vlagenveld op tijd t: dezelfde vlaag die de boot voelt; de luwte staat ernaast (vul_luwte).
+void VletSpel::Binnen::reken_vlagen(int rijen, double t) {
 	constexpr int N = Golfplaatjes::VELD;
-	for (int j = 0; j < rijen; j++) {
+	for (int j = 0; j < rijen && vlaag_rij < N; j++, vlaag_rij++) {
 		float* rij = vlaag_ruw.data() + static_cast<size_t>(vlaag_rij * N);
-		if (env.gust_enabled) vlagenrij(env, water.veld_x, Golfplaatjes::VAK, water.veld_z + vlaag_rij * Golfplaatjes::VAK, beeld.tijd, N, rij);
+		if (env.gust_enabled) vlagenrij(env, water.veld_x, Golfplaatjes::VAK, water.veld_z + vlaag_rij * Golfplaatjes::VAK, t, N, rij);
 		else std::fill(rij, rij + N, 1.0f);
-		if (++vlaag_rij == N) {
-			vlaag_rij = 0;
-			verzacht_vlagen(2);
-			water.versie++;
-		}
 	}
+}
+
+/// Het hele veld uitrekenen kost te veel voor elk beeld. Daarom ligt er een klaar voor straks, en loopt het beeld daar elk beeld een stukje
+/// verder heen: anders verspringen alle vlagen op de plas een paar keer per seconde. Het veld daarna wordt intussen rij voor rij gemaakt.
+void VletSpel::Binnen::volg_vlagen() {
+	constexpr int N = Golfplaatjes::VELD;
+	const double t = beeld.tijd;
+	if (t < vlaag_t0 - 0.05 || t > vlaag_t1 + VLAAG_S) return vul_veld();      // de klok is verzet
+	const double deel = (t - vlaag_t0) / (vlaag_t1 - vlaag_t0);
+	reken_vlagen(static_cast<int>(std::ceil(minf(1.0, deel * 1.25) * N)) - vlaag_rij, vlaag_t1 + VLAAG_S);
+	if (deel >= 1.0) {
+		vlaag_oud.swap(vlaag_nieuw);
+		verzacht_vlagen(vlaag_nieuw.data(), 1);
+		vlaag_rij = 0;
+		vlaag_t0 = vlaag_t1;
+		vlaag_t1 += VLAAG_S;
+	}
+	const float f = static_cast<float>(clampf((t - vlaag_t0) / (vlaag_t1 - vlaag_t0), 0.0, 1.0));
+	for (size_t k = 0; k < vlaag_oud.size(); k++) water.veld[k * 4 + 2] = vlaag_oud[k] + (vlaag_nieuw[k] - vlaag_oud[k]) * f;
+	water.versie++;
 }
 
 void VletSpel::Binnen::zet_wind(double ms) {
@@ -176,7 +203,7 @@ const Golfplaatjes& VletSpel::golven(double x, double z) {
 	const double t = b->beeld.tijd;
 	const auto fase = [](double f) { return static_cast<float>(std::remainder(f, GD_TAU)); };
 	b->leg_veld(x, z);
-	b->reken_vlagen(8);      // na 16 beelden is het hele veld weer bij
+	b->volg_vlagen();
 	w.golven.assign(static_cast<size_t>(Golfplaatjes::GOLF_B * Golfplaatjes::GOLF_H * 4), 0.0f);
 	float* g = w.golven.data();
 	for (int64_t c = 0; c < mini(e._s_k.size(), Golfplaatjes::GOLF_B); c++) {

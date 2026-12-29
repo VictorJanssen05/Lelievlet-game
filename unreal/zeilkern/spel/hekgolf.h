@@ -1,6 +1,7 @@
 // De golf achter de boot: scripts/physics/kielzog.gd en de baan uit scripts/render/boat_waves.gd, voor een vierkant stuk water.
 // Gewone C++ zonder de zeilkern. De patronen komen uit data/kielzog.bin (tools/kielzog).
 #pragma once
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -27,7 +28,7 @@ public:
 	void zet_buren(const std::vector<const Hekgolf*>& boten);
 	static constexpr size_t BUREN = 4;
 	/// Legt het vierkant om de boot en zijn hekgolf. Ja: reken daarna elk blok een keer uit. Nee: het vorige veld is nog goed;
-	/// 30 keer per seconde is genoeg voor golven van een paar m/s, ertussen ligt het veld stil in de wereld.
+	/// 30 keer per seconde is genoeg, want ertussen schuift het beeld mee met de boot (schuif).
 	bool begin();
 	/// Rekent met de stand van het laatste begin(), dus het mag op de achtergrond terwijl volg() doorgaat. Na alle blokken: klaar(), en dan pas weer begin().
 	void blok(int nr);
@@ -37,6 +38,11 @@ public:
 	const std::vector<float>& veld() const { return uit; }
 	double hoek_x() const { return uit_x; }       // plek van het eerste punt
 	double hoek_z() const { return uit_z; }
+	struct Plek2 { double x = 0.0, z = 0.0; };
+	Plek2 veld_boot() const { return {uit_px, uit_pz}; }      // waar de boot was toen dit veld begon; lees dit en de hoek niet terwijl er blokken lopen
+	/// Hoe ver de boot sindsdien voer, m. De golf vaart met de boot mee, dus schuif het veld elk beeld zo ver op: blijft het liggen, dan schokt de
+	/// golf ten opzichte van de romp. Nul als de boot ergens anders is neergezet. Mag terwijl er blokken lopen.
+	Plek2 schuif(const Plek2& toen) const { return weg || std::hypot(px - toen.x, pz - toen.z) > SPRONG ? Plek2{} : Plek2{px - toen.x, pz - toen.z}; }
 
 private:
 	struct Punt2 { double x, z, rx, rz, v, t; };
@@ -59,8 +65,9 @@ private:
 		int64_t nummer = PUNTEN * 12;             // van het nieuwste punt van de baan; telt door
 	};
 	static constexpr int PUNTEN = 99;
+	static constexpr double SPRONG = 8.0;         // m in een keer: dan is de boot verplaatst
 	bool weg = true;
-	double t_veld = -1.0, px = 0.0, pz = 0.0, rx = 1.0, rz = 0.0, v = 0.0, uit_x = 0.0, uit_z = 0.0;
+	double t_veld = -1.0, px = 0.0, pz = 0.0, rx = 1.0, rz = 0.0, v = 0.0, uit_x = 0.0, uit_z = 0.0, uit_px = 0.0, uit_pz = 0.0;      // uit_px, uit_pz: waar de boot was bij het veld in uit
 	std::vector<Punt2> punten;                    // nieuwste eerst
 	Moment nu;
 	std::vector<const Hekgolf*> buren;

@@ -170,8 +170,8 @@ struct FVletEffecten
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
 	UPROPERTY() TArray<TObjectPtr<AActor>> Wieken;                   // van de molens in het level
 	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
-	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
-	FVector2D HekPlek = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, m
+	vletspel::Hekgolf *HekBezig = nullptr, *HekVan = nullptr;      // van welke boot, zolang het werk loopt; en die van het plaatje
+	FVector2D HekPlek = FVector2D::ZeroVector, HekBoot = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, en waar de boot toen was, m
 	TVletVellen<FFloat16Color> HekVellen;
 	UE::Tasks::FTask SchroefWerk;              // tekent de kaart met schroefwater (VletEffect.cpp)
 	bool bSchroefBezig = false;

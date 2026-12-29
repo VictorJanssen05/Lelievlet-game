@@ -63,7 +63,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	PackedFloat32Array rimpel;
 	double rest = 0.0, windkracht = 4.0, koers_som = 0.0, vaan_hoek = 0.0, loef = 1.0;
 	int stappen = 0, vlaag_rij = 0;
-	std::vector<float> vlaag_ruw;    // de vlaag per vak voor hij verzacht is
+	std::vector<float> vlaag_ruw, vlaag_oud, vlaag_nieuw; double vlaag_t0 = 0.0, vlaag_t1 = 0.0;      // de vlaag per vak voor hij verzacht is; de velden van t0 en t1 waar het beeld tussenin zit
 	struct Vorm { Vector2 a, b; double r; bool boot; };
 	std::vector<Vorm> vormen;      // steigers, palen, kades en afgemeerde boten van de hele plas
 	Vector2 vormen_bij = Vector2(1e9, 1e9);
@@ -167,11 +167,11 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void begin();
 	void zet_wind() { zet_wind(GolfVeld::beaufort(windkracht)); }
 	void zet_wind(double ms);
-	void reken_vlagen(int rijen);
+	void reken_vlagen(int rijen, double t); void volg_vlagen();
 	void leg_veld(double x, double z);
 	void vul_veld();
 	void vul_luwte();
-	void verzacht_vlagen(int kanaal);
+	void verzacht_vlagen(float* uit, int per) const;
 	void zoek_vormen();
 	Variant vormen_rond(const Vector2& p, double ruim) const;
 	int zoek_wal(std::vector<Landvast>& uit);
