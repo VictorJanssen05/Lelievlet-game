@@ -233,7 +233,7 @@ bool VletSpel::ligplaats_te_zien(int nr) const { return b->ligplaatsen->te_zien(
 const AndereBoot& VletSpel::ligplaats_boot(int nr) const { return b->ligplaatsen->boot(nr); }
 int VletSpel::ligplaatsen() { return Binnen::Ligplaatsen::AANTAL; }
 void VletSpel::vul_haven(bool aan) {
-	b->ligplaatsen->mag = aan;
+	b->ligplaatsen->vul(aan);
 	if (!aan || b->ligplaatsen->plas()) return;
 	// de Bootjes die in het level aan deze steiger liggen maken plaats voor de echte
 	for (const Deining::Ligger& l : b->deining.liggers()) std::erase_if(b->vormen, [&](const Binnen::Vorm& v) { return absf(v.r - 0.9) < 0.05 && ((v.a + v.b) * 0.5).distance_to(l.p) < 0.5; });

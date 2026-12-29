@@ -5,6 +5,7 @@ namespace boten {
 
 static constexpr double K = 6.0e4, C = 3.0e4;      // N/m en Ns/m: een nylon landvast van ongeveer 24 mm
 static constexpr double T_MAX = 9.0e4;             // N, daarboven slipt hij over de bolder
+static constexpr double BIJ_HUIS = 6.0;           // m van zijn ligplaats: dan nemen we de bolders daar
 static constexpr double REIK = 14.0;               // m, verder weg kun je een lijn niet meer vastmaken
 static constexpr double INHAAL = 0.25;             // m/s
 static constexpr double SLUIS_SLAP = 0.05;         // m: zo strak houdt de bemanning hem in een sluis
@@ -23,6 +24,8 @@ void Trossen::lees(const Variant& v, const Vector3& plek, double yaw) {
 	const auto punt = [](const Variant& p) { return Vector3(getal(p[0]), getal(p[1]), getal(p[2])); };
 	const Basis b = stand(yaw, 0.0, 0.0);
 	lijnen.clear();
+	thuis_plek = plek;
+	thuis_yaw = yaw;
 	for (const Variant& q : v) {
 		Lijn l;
 		l.naam = q["naam"].tekst();
@@ -32,6 +35,8 @@ void Trossen::lees(const Variant& v, const Vector3& plek, double yaw) {
 		l.wal = b * Vector3(w.x, 0.0, w.z) + plek;
 		l.wal.y = w.y;
 		l.thuis_wal = l.wal;
+		l.thuis_bolder = l.bolder;
+		l.thuis_uit = l.uit;
 		l.lengte = l.thuis = tot(l, b, plek) + 0.03;
 		lijnen.push_back(l);
 	}
@@ -58,7 +63,7 @@ bool Trossen::zet(int i, bool aan, const WachtschipPhysics& s) {
 	if (aan) {
 		const double ver = tot(l, stand(s.yaw, s.pitch, s.roll), s.pos + Vector3(0.0, s.heave, 0.0));
 		if (ver >= REIK || s.speed >= 0.6) return false;
-		l.lengte = maxf(ver, l.thuis);
+		l.lengte = l.elders ? ver + 0.03 : maxf(ver, l.thuis);
 	}
 	else terug(l);
 	l.vast = aan;
@@ -68,7 +73,58 @@ bool Trossen::zet(int i, bool aan, const WachtschipPhysics& s) {
 
 void Trossen::terug(Lijn& l) {
 	l.wal = l.thuis_wal;
+	l.in_sluis = l.elders = l.om_paal = false;
+}
+
+/// Alleen kijken: de vier bolders liggen op een rij langs de steiger, ver uit elkaar en even ver van het midden van de ligplaats.
+bool Trossen::bij_huis(const Vector3& pos, double yaw, Ligging& uit) const {
+	if (lijnen.size() != 4 || std::hypot(pos.x - thuis_plek.x, pos.z - thuis_plek.z) > BIJ_HUIS) return false;
+	const Vector3 langs = stand(thuis_yaw, 0.0, 0.0) * Vector3(1.0, 0.0, 0.0), zij = stand(thuis_yaw, 0.0, 0.0) * Vector3(0.0, 0.0, 1.0);
+	const Vector3 boeg = stand(yaw, 0.0, 0.0) * Vector3(1.0, 0.0, 0.0);
+	const double mee = boeg.dot(langs);
+	if (absf(mee) < 0.8 || (lijnen[1].thuis_wal - pos).dot(zij) < 0.0) return false;      // dwars, of aan de andere kant van de steiger
+	uit = Ligging();
+	uit.thuis = true;
+	uit.kant = signf(mee);
+	for (size_t i = 0; i < 4; i++) {
+		uit.er[i] = true;
+		uit.wal[i] = lijnen[mee > 0.0 ? i : 3 - i].thuis_wal;
+	}
+	return true;
+}
+
+void Trossen::richt(Lijn& l, size_t i, const Ligging& waar) {
+	if (waar.kant == 0.0) return;
+	l.bolder = Vector3(l.thuis_bolder.x, l.thuis_bolder.y, l.thuis_bolder.z * waar.kant);
+	l.uit = Vector3(l.thuis_uit.x, l.thuis_uit.y, l.thuis_uit.z * waar.kant);
 	l.in_sluis = false;
+	l.elders = !waar.thuis;
+	l.om_paal = waar.paal[i];
+	l.straal = waar.straal[i];
+	if (waar.er[i]) l.wal = waar.wal[i];
+	else l.wal = l.thuis_wal;      // te ver weg, of thuis
+}
+
+void Trossen::richt_los(const Ligging& waar) {
+	for (size_t i = 0; i < lijnen.size(); i++) if (lijnen[i].vast && lijnen[i].thuis_uit.z * lijnen[i].uit.z * waar.kant < 0.0) return;
+	for (size_t i = 0; i < lijnen.size() && i < 4; i++) if (!lijnen[i].vast) richt(lijnen[i], i, waar);
+}
+
+void Trossen::leg(const Ligging& waar, const Vector3& pos, double yaw) {
+	const Basis b = stand(yaw, 0.0, 0.0);
+	for (size_t i = 0; i < lijnen.size() && i < 4; i++) {
+		Lijn& l = lijnen[i];
+		terug(l);
+		richt(l, i, waar);
+		l.vast = waar.er[i];
+		l.spanning = 0.0;
+		l.lengte = waar.thuis ? l.thuis : tot(l, b, pos) + 0.03;
+	}
+}
+
+bool Trossen::aan_huis() const {
+	for (const Lijn& l : lijnen) if (l.vast && (l.elders || l.in_sluis)) return false;
+	return true;
 }
 
 void Trossen::om_bolder(int i, const Vector3& rand, const Vector3& bolder, const WachtschipPhysics& s) {

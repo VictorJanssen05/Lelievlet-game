@@ -21,6 +21,7 @@ struct VletSpel::Binnen::Ligplaatsen {
 
 	Binnen& b;
 	bool mag = false;                      // Unreal zet hem aan; in de tests is de steiger anders leeg
+	void vul(bool aan) { mag = aan; if (!aan) ziet = was = {}; }      // uit: ze zijn meteen weg
 	bool kan() const;                      // mag, en deze kaart is ingelezen
 	bool plas() const { return b.vloot == &boten::DE_PLAS; }
 	int aantal() const { return plas() ? EIGEN + 1 : b.vloot->aantal; }

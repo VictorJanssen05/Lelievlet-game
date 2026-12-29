@@ -137,7 +137,9 @@ void AVletPawn::TekenLijnen(TArray<TObjectPtr<UStaticMeshComponent>>& Stukken, c
 		Stukken[I]->SetVisibility(bEr);
 		if (!bEr) continue;
 		FTransform T = Omzetten(Touw[I]);
-		const double Dik = FMath::Max(1.0, Ver * 0.0008 / FMath::Max(T.GetScale3D().X, 0.0001));
+		// in stappen van een tiende: anders krijgt elke lijn een andere maat zodra de camera beweegt, en dat kost elk beeld tijd
+		double Dik = FMath::Max(1.0, Ver * 0.0008 / FMath::Max(T.GetScale3D().X, 0.0001));
+		if (Dik > 1.0) Dik = FMath::Pow(1.1, FMath::CeilToDouble(FMath::Loge(Dik) / FMath::Loge(1.1)));
 		T.SetScale3D(T.GetScale3D() * FVector(Dik, Dik, 1.0));
 		Stukken[I]->SetRelativeTransform(T);
 	}

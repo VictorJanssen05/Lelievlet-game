@@ -1,5 +1,6 @@
 // Het binnenwerk van VletSpel, gedeeld door de vlet_*.cpp hiernaast. Unreal ziet dit bestand niet.
 #pragma once
+#include "meerlijnen.h"
 #include "motor_tips.h"
 #include "vlet_delen.h"
 
@@ -103,6 +104,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
 		Avontuurdek* hut = nullptr;                                   // hetzelfde dek, alleen bij de Avontuur (vlet_avontuur.cpp)
 		double dek_koers = 0.0;                                       // rad, toen de schipper voor het laatst meebewoog
+		mutable Meerlijnen meer;                                      // waar zijn landvasten hier heen gaan
 		Vorm vorm() const;
 		double tot(double x, double z) const;      // m tot het boord
 		boten::Wachtschip* wacht() const;          // ook als een ander hem vaart; niets bij andere boten
@@ -138,19 +140,14 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Klus; std::unique_ptr<Klus> klus;      // klussen in de botenloods (klus.h)
 	bool als_club = false;         // je vaart in de boot van de club met het nummer van jouw eigen vlet, niet in die van jou
 	bool samen_mee() const; struct Ligplaatsen; std::unique_ptr<Ligplaatsen> ligplaatsen;      // samen->doet_mee(); de steiger van Maasgroep 18 (ligplaatsen.h)
-	struct Loods;                  // de reservevlet en de klussende scouts (loods.h)
-	std::unique_ptr<Loods> loods;
+	struct Loods; std::unique_ptr<Loods> loods;      // de reservevlet en de klussende scouts (loods.h)
 	SluisWacht sluiswacht;         // de sluiswachter bij elke sluis
-	SluisKijkers sluiskijkers; Drenkeling drenkeling;     // en de wandelaars die blijven kijken; wie er in een les overboord ligt
-	struct Vrij;                   // andere boten bij vrij zeilen, en voorrang (vrij.h)
-	std::unique_ptr<Vrij> vrij;
-	struct SluisGast;              // de vlet die met je mee de sluis in gaat (sluisgast.h)
-	std::unique_ptr<SluisGast> gast;
-	struct Golfburen;              // de golven van andere boten (golfburen.h)
-	std::unique_ptr<Golfburen> golfburen;
+	SluisKijkers sluiskijkers; Buurman buurman; void zet_buurman(double dt, std::vector<AndereLoper>& uit); Drenkeling drenkeling;     // en de wandelaars die blijven kijken; wie er in een les overboord ligt
+	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
+	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
+	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
 	Binnen();
 	~Binnen();
-
 	Uitleg uitleg;
 	struct Stroomlijn { std::vector<Vector3> punten; std::vector<uint32_t> kleuren; };      // kleur per stuk tussen twee punten
 	std::vector<Stroomlijn> stroom;      // in de assen van de boot (vlet_lucht.cpp)
@@ -211,7 +208,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void draag(double t, double dt);
 	void laat_stuur_los();
 	void meters_dek();
-	bool kant_naast(const Motorplek& m) const;
+	const boten::Ligging& ligging(const Motorplek& m) const;      // meerlijnen.cpp, tot en met lus
+	bool wal_langs(const Motorplek& m, const Vector2& van, const Vector2& r, double kijk, Vector3& uit, double& ver) const; bool wal_opzij(const Motorplek& m, double x, double kant, double kijk, Vector3& uit, double& ver) const; bool paal_bij(const Motorplek& m, Vector3& wal, double& straal) const;
+	void maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
+	static void touw(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double hang, double r, int n); static void lus(std::vector<Houding>& uit, const Vector3& p, double straal, double r);
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
 	bool sluisbolders(const Vector3& p, const Vector3& voor, Vector3 rand[2], Vector3 bolder[2]) const;
 	int bolder_bij();
