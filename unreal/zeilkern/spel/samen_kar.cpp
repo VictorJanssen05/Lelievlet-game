@@ -47,6 +47,7 @@ net::Staat VletSpel::Binnen::Samen::mijn() const {
 	if (m >= 0 && !b.motorboten[m].volgt) {
 		s.motor = m;
 		s.vaartuig = motor_staat(*b.motorboten[m].boot);
+		s.vaartuig.w[boten::W_DEUR] = b.motorboten[m].maten;
 	}
 	s.sleper = b.sleper;
 	const Helling& h = *b.helling;

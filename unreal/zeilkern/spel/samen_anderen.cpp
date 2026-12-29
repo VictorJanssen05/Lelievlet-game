@@ -1,4 +1,5 @@
 // Wat de anderen doen bij samen zeilen: hun boten in beeld en in de weg, wie er loopt, wie welke motorboot vaart, en de sluizen.
+#include "meevaren.h"
 #include "samen.h"
 #include "uiterlijk.h"
 
@@ -12,6 +13,8 @@ constexpr double HIJSTIJD = 2.0;             // s
 constexpr double VAART_WRIK = 0.2;           // m/s
 constexpr double THUIS = 3.0;                // m: zover van zijn ligplaats ligt een motorboot niet meer thuis
 constexpr double SCHEEF = 0.3;               // m: ligt een motorboot verder van de plek die de server noemt, dan leggen we hem goed
+/// Hoeveel scouts er meevaren reist mee op de plek van de deur: die doet ieder zelf open.
+int maten_van(const net::MotorStaat& s) { return static_cast<int>(std::lround(clampf(s.w[boten::W_DEUR], 0.0, ZITJES_MEEST))); }
 }
 
 /// Waar iedereen is: vloeiend voor het beeld, en zo goed mogelijk geraden voor de botsingen.
@@ -116,14 +119,18 @@ std::vector<wedstrijd::Vaartuig> VletSpel::Binnen::Samen::vaartuigen() const {
 
 // ---- motorboten ----
 
+const net::Speler* VletSpel::Binnen::Samen::schipper(int nr) const {
+	if (!aan() || nr < 0 || nr >= static_cast<int>(klant.vaartuigen.size())) return nullptr;
+	const int wie = klant.vaartuigen[nr].schipper;
+	if (wie == 0 || wie == klant.welkom.id) return nullptr;
+	for (const Ander& a : anderen) if (a.id == wie && a.er && a.nu.te_voet && a.nu.motor == nr) return nullptr;      // hij liet het stuur los en staat nog op het dek: dan mag jij verder
+	return klant.zoek(wie);
+}
+
 bool VletSpel::Binnen::Samen::vraag_motor(int nr) {
 	if (!aan()) return true;
-	const int wie = nr < static_cast<int>(klant.vaartuigen.size()) ? klant.vaartuigen[nr].schipper : 0;
-	bool over = false;      // hij liet het stuur los en staat nog op het dek: dan mag jij verder
-	for (const Ander& a : anderen) over = over || (a.id == wie && a.er && a.nu.te_voet && a.nu.motor == nr);
-	if (wie != 0 && wie != klant.welkom.id && !over) {
-		const net::Speler* s = klant.zoek(wie);
-		b.meters.bericht = (s ? s->naam : std::string("Iemand")) + " vaart al met de " + b.motorboten[nr].naam;
+	if (const net::Speler* s = schipper(nr)) {
+		b.meters.bericht = s->naam + " vaart al met de " + b.motorboten[nr].naam;
 		return false;
 	}
 	was_te_voet = b.te_voet;
@@ -203,6 +210,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 		}
 		if (nieuws && v.schipper == 0 && v.bekend && i != mijn_motor && !m.volgt) {
 			const Vector3 p = m.boot->plek();
+			m.maten = maten_van(v.staat);
 			m.weg = m.extra && std::hypot(v.staat.x - m.lig.x, v.staat.z - m.lig.y) < THUIS;      // teruggestuurd, of ergens achtergelaten
 			if (std::hypot(p.x - v.staat.x, p.z - v.staat.z) < SCHEEF) continue;
 			b.leg_neer(m, v.staat.x, v.staat.z, std::atan2(v.staat.ax[0], -v.staat.ax[2]));
@@ -227,6 +235,7 @@ void VletSpel::Binnen::Samen::zet_volgboot(int nr) {
 	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
 	boot.doel.basis = Basis(x, y, x.cross(y)).orthonormalized();
 	std::copy(s.w, s.w + boten::WAARDEN, boot.doel.w);
+	b.motorboten[nr].maten = maten_van(s);
 	boot.snel = Vector3(s.vx, s.vy, s.vz);
 	boot.vast = s.vast;
 }

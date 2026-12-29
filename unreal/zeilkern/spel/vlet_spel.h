@@ -97,8 +97,7 @@ struct Meters {      // voor het scherm
 	bool heeft_stormfok = false, heeft_stootwillen = false, wrikt = false, roeit = false, kan_roeien = false, in_les = false, in_race = false;      // wrikt: de stuurman staat aan de wrikriem; in_les: ook in een parkoers of wedstrijd; in_race: tegen anderen
 	bool grootzeil_op = true, fok_op = true, fok_bak = false, stormfok = false, stootwillen = false, hoost = false, vanzelf_uitzitten = true, aan_de_grond = false, vol = false;
 	int vast = 0, kan_vast = 0;  // 1 aan een steiger, 2 met de neus aan een paal, 3 voor anker; kan_vast: wat hier zou kunnen
-	double stap = 0.0;           // zo hard klinkt de voetstap van dit beeld, 0 = geen
-	int stap_op = 0;             // 0 hout, 1 steen, 2 gras
+	double stap = 0.0; int stap_op = 0;      // zo hard klinkt de voetstap van dit beeld, 0 = geen; op 0 hout, 1 steen, 2 gras
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
@@ -125,6 +124,7 @@ struct Meters {      // voor het scherm
 	bool sluis_knop = false; int wil_tip = 0;     // je kunt hier nu op de knop drukken; stootwillen: 1 hang ze buiten, -1 haal ze binnen
 	double sluis_water = 0.0, sluis_deur = 0.0;      // hoe hard je het water door de schuiven en de draaiende deuren hoort, 0..1
 	uint32_t toon = 0;           // welke uitleg aanstaat (Toon in uitleg.h)
+	int mee_motor = -1, aan_boord = 1, aan_boord_max = 1; bool kan_zitten = false, stuur_vrij = false; std::string mee_met;      // de motorboot waar je in meevaart, hoeveel mensen erin zitten en passen; op de Thor bij een bank; niemand stuurt; wie de boot vaart waar je in kunt (meevaren.h)
 	int scouts = 3, scouts_min = 3; bool samen = false; int roept = -1;      // aan boord, met de stuurman erbij; je vaart met anderen; de zin die je nu kiest (roepen.h)
 	const KlusStand* klus = nullptr;      // je klust in de loods: dan staat dit scherm er in plaats van de meters (klus_hud.cpp)
 	std::string bericht;         // net veranderd, leeg = niets nieuws

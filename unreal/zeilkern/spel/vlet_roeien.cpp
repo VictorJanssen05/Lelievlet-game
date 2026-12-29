@@ -1,7 +1,6 @@
 // Roeien en wrikken: wat de toetsen dan doen (het beeld staat in roei_beeld.cpp en wrik_beeld.cpp, de krachten in bron/boat_physics.cpp).
 // Bij roeien zitten er twee op de voorste doft. Jij stuurt, of je wrikt mee.
 #include "slepen.h"
-#include "vlet_binnen.h"
 
 namespace vletspel {
 
@@ -16,7 +15,7 @@ void VletSpel::Binnen::trek_riemen(double kracht, bool gestreken) {
 
 /// Zeilen neer, en los van de kant en van de sleep.
 void VletSpel::Binnen::strijk_en_los() {
-	if (sleper >= 0) slepen->laat_los(Slepen::EIGEN);
+	slepen->laat_los(Slepen::EIGEN);
 	invoer["main_hoist"] = invoer["jib_hoist"] = 0.0;
 	vast = 0;
 	landvasten.clear();

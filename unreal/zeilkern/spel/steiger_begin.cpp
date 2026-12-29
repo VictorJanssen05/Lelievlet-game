@@ -113,7 +113,7 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 	v.pos.y = b.plas.water_y(b.env, daar.p.x, daar.p.y, b.env.sim_time) + daar.diep;
 	b.op_nieuwe_plek();
 	v.obstacles = Variant::lijst({});      // daar zit deze boot zelf nog bij
-	b.vast = daar.lijnen.empty() ? 0 : daar.vast;      // na slepen drijft hij los
+	b.vast = daar.lijnen.empty() && daar.vast != 3 ? 0 : daar.vast;      // na slepen drijft hij los
 	b.landvasten = daar.lijnen;
 	b.te_voet = false;
 	b.invoer["sheet"] = 0.55;

@@ -216,6 +216,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Motorboten: vastliggen, losgooien, omslaan | `boten/motorboot.cpp` | `stap`, `leg` |
 | Motorboten: gashendel en stuur per soort | `boten/motorboten.cpp` | `reken`, `toerental`, `zet_hendel` |
 | Motorboten: in- en uitstappen, oproepen, botsen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
+| Met meer mensen in een motorboot: scouts mee, meevaren met een ander, zitten op de Thor; hun gewicht | `spel/meevaren.cpp`, waar je kunt zitten in `spel/zitjes.cpp`, hoe ze bewegen in `spel/bemanning_mee.cpp` | `bezet`, `wissel`, `stap_in`, `enter`, `lading`, `zit_op`, `mee` |
 | Slepen: aanhaken, losgooien, wat elke lijn trekt, de knop | `spel/slepen.cpp` | `haak`, `wissel`, `bedien`, `trek` |
 | Slepen: welke boot er dichtbij genoeg is, en welke mag | `spel/sleep_wie.cpp` | `zoek`, `zoek_sleper`, `mag` |
 | Slepen: de lijnen in beeld, en waar ze op elke motorboot vastzitten | `spel/vlet_sleep.cpp` | `sleepmaten`, `teken`, `span_lijn` |
