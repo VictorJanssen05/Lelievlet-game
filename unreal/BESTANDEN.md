@@ -100,6 +100,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, hun gereedschap raakt wat ze schuren of verven, en een oude schram op de reservevlet schuren
 - `spel/meevaren.h`, `spel/meevaren.cpp`, `spel/zitjes.h`, `spel/zitjes.cpp`, `spel/bemanning_mee.cpp`: wie er naast de stuurman in een motorboot zit en waar; `spel/test_meevaren.cpp` probeert elke boot, `spel/test_samen_meevaren.cpp` doet het met drie spelers
 - `spel/test_slepen.h`, `spel/test_slepen_zelf.cpp`, `spel/test_slepen_zeil.cpp`, `spel/test_slepen_lang.cpp` (een lange sleep), `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_doen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`, `spel/samen_sleep.cpp` (samen zeilen, met `spel/test_samen_sleep.cpp` en `spel/test_samen_trein.cpp`; `spel/test_samen_stoot.cpp` probeert het botsen): slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
+- `spel/langszij.h`, `spel/langszij.cpp`, `spel/langszij_waar.cpp`, `spel/samen_langszij.cpp`, met `spel/test_langszij.cpp` en `spel/test_samen_langszij.cpp`: de Baldur met drie lijnen langszij een ander schip
 - `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp`, `spel/steiger_begin.cpp`: de boten aan de steiger van Maasgroep 18, en daar beginnen; `spel/test_ligplaatsen.cpp` speelt het na, `spel/test_samen_steiger.cpp` met twee spelers en `spel/test_samen_boten.cpp` met drie
 - `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
@@ -123,6 +124,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `drenkeling.h`, `drenkeling.cpp`, `drenkeling_redden.cpp`: de mens die in een les of parkoers overboord ligt; `test_drenkeling.cpp`, `test_loefkant.cpp`; `_redden`: hoe hij aan boord klimt en als vierde gaat zitten
 - `test_voordoen.cpp`: "Doe het voor" bij elke vaarles in het echte spel
 - `buurman.h`, `buurman.cpp`, `vlet_buurman.cpp`: Jos, de boze buurman van Aeolus; `test_buurman.cpp`
+- `praters.h`, `praters.cpp`, `praters_balkon.cpp`, `praters_zinnen.cpp`, `vlet_praters.cpp`: pratende mensen op het balkon, bij Aeolus en bij het welpenlokaal; `test_praters.cpp`
 - `sluiskijkers.h`, `sluiskijkers.cpp`: wandelaars die bij de sluizen blijven kijken, en hoe zij en de sluiswachter kijken en zwaaien; `test_sluiskijkers.cpp`
 - `hemel.h`, `hemel.cpp`: stand van de zon en het weer in de lucht; `test_hemel.cpp` kijkt dat na
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_vlagen.cpp` kijkt naar de windvlagen op het water en of ze vloeiend doorlopen; `test_hekschuif.cpp` of de golf achter de boot niet schokt naast de romp; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
@@ -175,7 +177,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 - `botsing.h`, `botsing.cpp`: botsen met stoten en gewichten, los van het spel; `test_botsing.cpp`
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
-- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten; `anker.h`, `anker.cpp`: haar anker aan de ketting, met `test_anker.cpp`
+- `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten; `zijlijnen.h`, `zijlijnen.cpp`: de drie lijnen waarmee de Baldur langszij ligt; `anker.h`, `anker.cpp`: haar anker aan de ketting, met `test_anker.cpp`
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
 - `volgboot.h`: een motorboot die een andere speler vaart
 - `test_vaargedrag.cpp`: proefvaarten met de Avontuur (topsnelheid, uitlopen, stoppen, draaien, wind, ondiep water)
@@ -240,7 +242,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 - `avontuur_maat.py`: brengt de Avontuur na `export.gd`, `vlaggen.py` en `rompmeten.py` op zijn echte maat (23,47 x 3,89 m)
 - `avontuur_mast.py`: snijdt daarna mast, want en kachelpijp van de Avontuur los, zodat ze plat kunnen onder een lage brug
-- `avontuur/`: maakt na `avontuur_mast.py` het echte model van de Avontuur, naar Victors 3D-scan (daarna `avontuur/onderwater.py`, `rompmeten.py` en `rompatlas.py` opnieuw)
+- `avontuur/`: maakt na `avontuur_mast.py` het echte model van de Avontuur, naar Victors 3D-scan (daarna `avontuur/onderwater.py`, `zijvlak.py`, `rompmeten.py` en `rompatlas.py` opnieuw)
   - `maak_avontuur.py` schrijft alle `Bron/avontuur_*.glb`, plekken, bolders en `zeilkern/wal/avontuurvorm.h`; `romp.py`, `opbouw.py`, `stuurhut.py`, `dekspullen.py`, `losse_delen.py` maken de delen; `vormen.py` platen, buizen en letters; `stoffen.py` kleuren
   - `meten.py`: mat de huid eenmalig uit de scan (`vorm.json`, met de stand in `stand.json`); `binnen.npz` is het binnenwerk van de stuurhut uit het vorige model
 - `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stootwillen.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/loods.gd`, `export/lopen.gd`, `export/motorboten.gd` en `export/avontuur.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/groei.gd`, `export/sier.gd`, `export/gebied_vaart.gd`, `export/bootjes.gd`, `export/water.gd`, `export/les.gd`, `export/route.gd`, `export/route_sluis.gd`

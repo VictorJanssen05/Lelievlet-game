@@ -13,7 +13,7 @@ constexpr double ERF = 80.0;          // m: verder van de helling komt de botenk
 constexpr double HARDST = 60000.0;   // N in een sleeplijn
 constexpr double SNEL = 60.0;        // m/s: harder gaat geen boot
 
-constexpr int SOORTEN = vletspel::LijfStand::LAATSTE, SPULLEN = eigen::SPULLEN;
+constexpr int SOORTEN = vletspel::LijfStand::LAATSTE, SPULLEN = SPUL_BAMI + 1; static_assert(SPUL_BAMI == eigen::SPULLEN);
 
 Schrijver begin(Bericht soort) {
 	Schrijver s;
@@ -81,6 +81,7 @@ void pak(Schrijver& s, const Staat& v) {
 	const size_t lijnen = std::min(v.trek.size(), static_cast<size_t>(MEE_MEEST));
 	s.u8(static_cast<int>(lijnen));
 	for (size_t i = 0; i < lijnen; i++) s.u8(v.trek[i].nr).klein(v.trek[i].x, HARDST).klein(v.trek[i].z, HARDST);
+	pak_duw(s, v);
 }
 
 bool lees(Lezer& l, Staat& v) {
@@ -151,6 +152,7 @@ bool lees(Lezer& l, Staat& v) {
 		t.x = l.klein(HARDST);
 		t.z = l.klein(HARDST);
 	}
+	lees_duw(l, v);
 	return l.goed;
 }
 
@@ -263,8 +265,7 @@ bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& lijst) {
 Bytes pak_kar(const Kar& k) { return begin(KAR).u8(k.wie).f32(k.d).b; }
 bool lees_kar(const Bytes& b, Kar& k) {
 	Lezer l = open(b);
-	k.wie = l.u8();
-	k.d = l.f32();
+	k.wie = l.u8(), k.d = l.f32();
 	return klaar(l);
 }
 
@@ -272,7 +273,7 @@ Bytes pak_wens(const Wens& w) { return begin(WENS).u8(w.soort).u8(w.nr).f64(w.a)
 bool lees_wens(const Bytes& b, Wens& w) {
 	Lezer l = open(b);
 	const int soort = l.u8();
-	if (soort > Wens::RAAK) return false;
+	if (soort > Wens::LANGS) return false;
 	w.soort = static_cast<Wens::Soort>(soort);
 	w.nr = l.u8();
 	w.a = l.f64();
@@ -284,8 +285,7 @@ bool lees_wens(const Bytes& b, Wens& w) {
 Bytes pak_roep(int id, int nr) { return begin(ROEP_VAN).u8(id).u8(nr).b; }
 bool lees_roep(const Bytes& b, int& id, int& nr) {
 	Lezer l = open(b);
-	id = l.u8();
-	nr = l.u8();
+	id = l.u8(), nr = l.u8();
 	return klaar(l) && nr < ROEPEN_MEEST;
 }
 

@@ -30,7 +30,7 @@ static Variant dicht_op_elkaar(const Variant& ruw) {
 
 Wachtschip::Wachtschip(const Variant& maten) : lijn_maten(maten["lijnen"]) {
 	boot.zet(maten);
-	Vaarwater::schip(boot);
+	water.schip(boot, maten);
 	std::vector<Vector2> p;
 	for (const Variant& v : boot.omtrek) p.push_back(v);
 	rand = bolle_rand(p);
@@ -112,7 +112,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	const double hendel = boot.lever;
 	if (vast && absf(hendel) > WachtschipPhysics::NEUTRAL) boot.lever = 0.0;
 	boot.last_impact = 0.0;
-	water.werk(boot, plas, env.sim_time, STAP);
+	water.werk(boot, plas, env, STAP);
 	if (plas) onder_boeg = water.diepte;
 	boot.lijn_kracht += anker.stap(boot, onder_boeg, STAP);
 	boot.step(env, plas, STAP);

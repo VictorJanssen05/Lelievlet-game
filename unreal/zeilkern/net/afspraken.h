@@ -26,9 +26,9 @@ constexpr int MEE_MEEST = 12;                            // zoveel boten zonder 
 
 enum Bericht : uint8_t {
 	// speler naar server
-	HALLO = 1, STAAT, WENS, PAS, TROS, SLOEPEN,
+	HALLO = 1, STAAT, WENS, PAS, TROS, GOOI, SLOEPEN,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, ANKER_VAN, LANDVAST_VAN, TROS_VAN, SLOEPEN_VAN,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, ANKER_VAN, LANDVAST_VAN, TROS_VAN, GOOI_VAN, SLOEPEN_VAN,
 	// heen en terug
 	PEIL = 40,
 };
@@ -52,7 +52,7 @@ struct BootStaat {
 struct LoperStaat {
 	double x = 0.0, y = 0.0, z = 0.0, koers = 0.0, vaart = 0.0, buk = 0.0;
 	int soort = 0;               // vletspel::LijfStand::Soort
-	int spul = -1;               // gereedschap in de hand bij het klussen (eigen::Spul), of -1
+	int spul = -1;               // gereedschap in de hand bij het klussen (eigen::Spul), SPUL_BAMI, of -1
 	int dek = -1;                // de motorboot waar hij op staat (koers dan ook vanaf de boeg), of -1 als hij aan wal is
 	int tros = -1;               // welke landvast van dat schip hij in zijn handen heeft, of -1
 };
@@ -64,7 +64,7 @@ struct KarStaat {
 	double a = 0.0, d = 0.0, hoek = 0.0;
 	int helpers = 0;             // zoveel scouts trekken of duwen mee
 };
-constexpr int HELPERS_MEEST = 12, LOODSPLEKKEN = 3;
+constexpr int HELPERS_MEEST = 12, LOODSPLEKKEN = 3, SPUL_BAMI = 13;      // SPUL_BAMI: een bamischijf van het balkon
 
 /// Een landvast van de Avontuur die vastzit, zoals boten::Trossen::Lijn. Plekken op de kaart.
 struct LijnStaat {
@@ -107,6 +107,8 @@ struct Staat {
 	std::vector<std::pair<int, MotorStaat>> mee;      // wat hij verder uitrekent: Vaartuig, en hoe die ligt
 	struct Trek { int nr = 0; double x = 0.0, z = 0.0; };
 	std::vector<Trek> trek;      // N op de kaart: zo hard trekt zijn sleeplijn aan Vaartuig nr, dat een ander uitrekent
+	struct Duw { int nr = 0; double x = 0.0, z = 0.0, draai = 0.0; };
+	std::vector<Duw> duw;        // zijn motorboot ligt langszij Vaartuig nr, dat een ander uitrekent: N op de kaart, en Nm naar stuurboord
 	bool droog = false, kaal = false;      // zijn boot staat op de kar of in de loods; en mast, zeilen en roer zijn eraf
 	int loods = -1;              // op deze plek in de botenloods, of -1
 	bool heeft_kar = false;
@@ -162,10 +164,10 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST, RAAK } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST, RAAK, LANGS } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
 	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); ANKER: motorboot nr; LIJN: Vaartuig nr aan een lijn, a = achter welk Vaartuig (-1 los), b = 1 aan zijn achterkant; LIGT: Vaartuig nr ligt stil
-	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien; RAAK: ik duw de lege boot nr weg en reken hem uit tot hij stilligt
+	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien; RAAK: ik duw de lege boot nr weg en reken hem uit tot hij stilligt; LANGS: motorboot a (-1 los) ligt langszij Vaartuig nr
 	int ronde = 0;               // bij VOORTGANG en LIJN
 };
 
@@ -176,6 +178,14 @@ struct Tros {
 	double wal[3] = {}, om[3] = {}, straal = 0.0;
 };
 
+/// Een bamischijf die iemand net gooide, op de kaart in m en m/s. Waar hij landt, rekent ieder zelf uit; daarom gaat de wind mee.
+struct Worp {
+	int wie = 0;                 // vult de server in, en ook oud: s geleden
+	double p[3] = {}, v[3] = {}, wind[2] = {}, oud = 0.0;
+};
+constexpr double WORP_BLIJFT = 300.0, WORP_RUST = 0.4, WORP_HARD = 40.0;      // s dat de vlek te zien is, s tussen twee worpen, en m/s
+constexpr size_t WORPEN_MEEST = 60;
+
 /// Wie een boot vaart (0 niemand; van een zeilboot vanaf ZEILERS: van wie hij is) en waar hij het laatst lag; bekend: iemand heeft hem al eens verplaatst. rekent: wie zegt waar hij is.
 /// Dat is de schipper, en zonder schipper wie hem sleept, tot hij stilligt.
 struct Vaartuig {
@@ -184,6 +194,7 @@ struct Vaartuig {
 	MotorStaat staat;
 	int achter = -1;                 // het Vaartuig er direct voor, waar hij aan een lijn achter hangt; elk heeft er hooguit een achter zich
 	bool andersom = false;           // met zijn achterkant aan de lijn
+	int langs = -1;                  // deze motorboot ligt langszij hem vast
 };
 
 /// Van een sluis: welke kant opengaat en wanneer er op de knop gedrukt is; de rest volgt daaruit (route/sluizen.h).
@@ -201,6 +212,8 @@ struct Kar {
 
 void pak(Schrijver& s, const Staat& v);
 bool lees(Lezer& l, Staat& v);
+void pak_duw(Schrijver& s, const Staat& v);      // afspraken_boten.cpp
+void lees_duw(Lezer& l, Staat& v);
 void pak(Schrijver& s, const MotorStaat& v);
 void lees(Lezer& l, MotorStaat& v);
 void pak(Schrijver& s, const AnkerStaat& v);
@@ -222,6 +235,8 @@ Bytes pak_vaartuigen(const std::vector<Vaartuig>& v);
 bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& v);
 Bytes pak_tros(Bericht soort, const Tros& t);
 bool lees_tros(const Bytes& b, Tros& t);
+Bytes pak_worp(Bericht soort, const Worp& w);
+bool lees_worp(const Bytes& b, Worp& w);
 void pak_lijnen(Schrijver& s, const MotorStaat& v);
 void lees_lijnen(Lezer& l, MotorStaat& v);
 /// Iemand anders staat bij de lier van een schip dat jij uitrekent: laat zakken of haal op.

@@ -47,7 +47,7 @@ Film::Film(EnvState& env) : volg(HELD), vaart(kompas(HELD_KOERS) * 1.8) {
 	thor.hendel = 0.6;
 	avontuur.koers = deg_to_rad(AVONTUUR[2]);
 	avontuur.hendel = 0.5;
-	rib.boeien = {{14.0, -40.0}, {16.0, 22.0}, {36.0, 52.0}, {58.0, 14.0}, {44.0, -36.0}};      // hier scheurt hij langs, tussen de zeilboten door
+	rib.boeien = {{14.0, -40.0}, {20.0, 18.0}, {34.0, 46.0}, {62.0, 16.0}, {50.0, -36.0}};      // hier scheurt hij langs, tussen de zeilboten door
 	rib.rond = true;
 	baldur.boeien = {{-10.0, 45.0}, {30.0, 110.0}, {120.0, 125.0}, {170.0, 60.0}, {170.0, -80.0}};      // komt van links voor de eerste vlet langs, en dan achter iedereen om
 	baldur.hendel = 0.75;

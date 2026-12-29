@@ -51,4 +51,25 @@ void Server::roep(int id, int nr, double nu) {
 	allen(pak_roep(id, nr));
 }
 
+/// Een bamischijf van het balkon: iedereen ziet hem vliegen. De worpen van de laatste vijf minuten blijven hier, voor wie later binnenkomt.
+void Server::gooi(int id, Worp w, double nu) {
+	Klant& k = klanten[verbinding_van[id]];
+	if (inst.race || inst.gebied != 0 || nu < k.gooi_t) return;
+	k.gooi_t = nu + WORP_RUST;
+	w.wie = id;
+	w.oud = 0.0;
+	allen(pak_worp(GOOI_VAN, w));
+	w.oud = tijd(nu);
+	worpen.push_back(w);
+	if (worpen.size() > WORPEN_MEEST) worpen.pop_front();
+}
+
+void Server::oude_worpen(int van, double nu) {
+	std::erase_if(worpen, [&](const Worp& w) { return tijd(nu) - w.oud >= WORP_BLIJFT; });
+	for (Worp w : worpen) {
+		w.oud = tijd(nu) - w.oud;
+		lijn.stuur(van, pak_worp(GOOI_VAN, w), true);
+	}
+}
+
 }  // namespace net

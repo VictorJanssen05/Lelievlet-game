@@ -16,8 +16,10 @@ with open(os.path.join(HIER, "vorm.json"), encoding="utf-8") as _f:
     V = {k: np.array(v) for k, v in json.load(_f).items()}
 KOP, KONT, KOP_R, KONT_R = 9.0, -8.6, 1.9, 1.8
 S0, S1 = KONT - np.pi / 2 * KONT_R, KOP + np.pi / 2 * KOP_R
-DIEP = 0.65                      # m, de vlakke bodem: zo weegt hij 45 ton (Victor, 2026-12-28)
+DIEP = 0.66                      # m, de vlakke bodem: zo weegt hij 45 ton (Victor, 2026-12-28)
 HAK = 0.87                       # m, onderkant van scheg, roer en schroef: de diepgang uit de meetbrief
+VIN = (9.09, 9.94)               # m, achterkant en onderste punt voor van de loefbijter, geschat van die foto: 0,85 m lang, 0,33 m onder de bodem
+VOOR_OP = 0.10                   # m, zoveel loopt de bodem naar de loefbijter toe op: dan kloppen de foto en de diepgang samen
 AS_Y = -0.42                     # m, hart van de schroefas
 VERF = ((-11.5, 0.17), (-4.0, 0.15), (4.0, 0.17), (8.0, 0.21), (12.0, 0.24))      # bovenkant van de zwarte onderkant
 _vlak = RectBivariateSpline(V["s"], V["v"], V["r"], kx=3, ky=3)
@@ -25,7 +27,7 @@ _vlak = RectBivariateSpline(V["s"], V["v"], V["r"], kx=3, ky=3)
 _DEK = np.array([(-11.6, 1.08), (-11.2, 1.04), (-10.6, 0.95), (-10.0, 0.87), (-9.4, 0.81), (-8.8, 0.78), (-8.2, 0.757), (-7.6, 0.742), (-7.0, 0.735), (-4.0, 0.732), (-2.2, 0.765), (-1.0, 0.788), (0.2, 0.809), (1.4, 0.829),
                  (2.6, 0.864), (3.8, 0.90), (5.0, 0.936), (6.2, 1.003), (7.0, 1.06), (8.0, 1.153), (9.2, 1.275), (10.0, 1.36), (10.6, 1.44), (11.2, 1.51), (11.8, 1.58)])
 STEVEN = [(11.735, 1.985), (11.70, 1.82), (11.65, 1.67), (11.60, 1.53), (11.54, 1.38), (11.47, 1.23), (11.40, 1.09), (11.33, 0.94), (11.27, 0.79), (11.19, 0.65), (11.09, 0.50), (10.99, 0.355), (10.88, 0.21), (10.78, 0.063),
-          *((x, -DIEP * f) for x, f in ((10.62, 0.14), (10.40, 0.39), (10.12, 0.64), (9.80, 0.85), (9.40, 1.0)))]
+          (10.62, -0.115), (10.37, -0.39), (VIN[1], -HAK)]      # recht door tot onderaan de loefbijter (foto van Victor op de helling, 2026-12-29)
 # om het hek is de band op het oog nagemeten: s, onderkant, bovenkant
 HEK = np.array([(-11.43, 1.065, 1.155), (-11.2, 1.00, 1.14), (-11.1, 0.95, 1.12), (-10.9, 0.845, 1.03), (-10.65, 0.70, 0.86), (-10.45, 0.61, 0.79)])
 SPUIGAT = (4.7, 3.05, 1.15, -1.0, -2.65, -4.57, -6.2, -8.0, -9.57)
@@ -92,10 +94,11 @@ def huid(b):
     macht = np.interp(s, [S0, -10.4, KONT, -6.0, 0.0, 6.0, KOP, 10.6, S1], [1.02, 1.15, 2.0, 4.0, 6.0, 5.0, 2.8, 1.7, 1.45])
     r0 = straal(s, 0.0)
     g[0] = leg(s, r0, 0.0)
+    diep = DIEP - VOOR_OP * np.interp(s, np.linspace(6.0, KOP, 9), 0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, 9)))
     onder = []
     for f in np.linspace(0.0, 1.0, 13)[1:]:
         h = f * np.pi / 2
-        onder.append(leg(s, r0 * np.cos(h) ** (2 / macht) if f < 1 else 0.0 * s, -DIEP * np.sin(h) ** (2 / macht)))
+        onder.append(leg(s, r0 * np.cos(h) ** (2 / macht) if f < 1 else 0.0 * s, -diep * np.sin(h) ** (2 / macht)))
     g = np.concatenate([np.array(onder)[::-1], g])
 
     def verf(p):
@@ -186,7 +189,7 @@ def vloer(b):
 
 def stevens(b):
     voor = np.array(STEVEN)
-    achter = [(x - (0.30 if y > 0.2 else 0.42 if y > -0.5 else 0.6), y) for x, y in STEVEN[::-1]]
+    achter = [(x - (0.30 if y > 0.2 else 0.42 if y > -0.1 else 0.13), y) for x, y in STEVEN[::-1]]      # onderaan een balk van 13 cm voor de loefbijter langs
     b.plaat("zwart", Polygon([*voor, *achter]).buffer(0), (0, 0, 0.065), (1, 0, 0), (0, 1, 0), dik=0.13)
     b.doos("zwart", (11.32, 1.945, -0.075), (11.745, 1.99, 0.075))
     b.doos("wit", (11.22, 1.965, -0.03), (11.60, 1.994, 0.03), 0.002)
@@ -202,8 +205,11 @@ def stevens(b):
 
 
 def onderwater(b):
-    """Loefbijter voor, scheg en hak met de schroefas achter: onder water is er geen scan, dit volgt het oude model. Alleen de scheg steekt onder de vlakke bodem (DIEP) uit, tot HAK, en beschermt roer en schroef."""
-    vin = Polygon([(10.35, -0.46 * DIEP), (9.95, -0.87 * DIEP), (9.72, -DIEP), (8.60, -DIEP), (8.55, -0.8 * DIEP)])
+    """Loefbijter voor, scheg en hak met de schroefas achter: onder water is er geen scan, dit volgt het oude model. Scheg en loefbijter steken onder de vlakke bodem (DIEP) uit, tot HAK."""
+    # Loefbijter: een plaat die recht doorloopt vanuit de steven, met een vlakke onderkant en een rechte achterkant, en met een offerblok aan beide kanten
+    vin = Polygon([(10.70, -0.03), (VIN[1], -HAK), (VIN[0], -HAK), (VIN[0], -0.40), (9.8, -0.03)])
+    for z in (-0.04, 0.04):
+        b.doos("staal", (9.48, -0.70, z - 0.02), (9.66, -0.64, z + 0.02))
     b.plaat("onderwater", vin, (0, 0, 0.025), (1, 0, 0), (0, 1, 0), dik=0.05)
     scheg = Polygon([(-6.6, -0.8 * DIEP), (-6.8, -DIEP - 0.02), (-8.6, -HAK), (-11.78, -HAK), (-11.78, -0.842), (-10.78, -0.842), (-10.64, -0.62), (-10.64, -0.28), (-10.80, -0.02), (-11.30, 0.06), (-11.66, 0.16), (-11.0, 0.16), (-9.4, -0.40)])
     b.plaat("onderwater", scheg.buffer(0), (0, 0, 0.045), (1, 0, 0), (0, 1, 0), dik=0.09)

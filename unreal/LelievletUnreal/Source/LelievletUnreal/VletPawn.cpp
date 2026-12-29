@@ -72,13 +72,14 @@ void AVletPawn::BeginPlay()
 	bZwaanFoto = FParse::Param(FCommandLine::Get(), TEXT("zwaanfoto"));
 	bSloepFoto = FParse::Param(FCommandLine::Get(), TEXT("sloepfoto"));
 	bSteigerFoto = FParse::Param(FCommandLine::Get(), TEXT("steigerfoto"));
+	Bami.bFoto = FParse::Param(FCommandLine::Get(), TEXT("bamifoto"));
 	Eigen.bFoto = FParse::Param(FCommandLine::Get(), TEXT("vletfoto"));
 	Helling.bFoto = FParse::Param(FCommandLine::Get(), TEXT("loodsfoto"));
 	Schade.bFoto = FParse::Param(FCommandLine::Get(), TEXT("schadefoto"));
 	Klus.bFoto = FParse::Param(FCommandLine::Get(), TEXT("klusfoto"));
 	Helling.bFoto = Helling.bFoto || Klus.bFoto;      // begint met dezelfde rit
 	bLaadfilm = FParse::Param(FCommandLine::Get(), TEXT("laadfilm"));
-	bWalFoto = bLaadfilm || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bBootFoto || bNatuurFoto || bZwaanFoto || bSloepFoto || bSteigerFoto || bFpsProef || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
+	bWalFoto = bLaadfilm || Bami.bFoto || Eigen.bFoto || Schade.bFoto || Helling.bFoto || bMotorFoto || bAvontuurFoto || bRouteFoto || bPontonFoto || bEffectFoto || bBootFoto || bNatuurFoto || bZwaanFoto || bSloepFoto || bSteigerFoto || bFpsProef || FParse::Param(FCommandLine::Get(), TEXT("walfoto"));
 	FParse::Value(FCommandLine::Get(), TEXT("-samenfoto="), SamenFoto);
 	bHulp = !bProefvaart;
 	LeesInstellingen();
@@ -94,7 +95,7 @@ void AVletPawn::BeginPlay()
 	Spel = MakeUnique<vletspel::VletSpel>();
 	const std::string Mis = Spel->laad(LeesTekst, Gebied);
 	Spel->laat_rondvaren(true);
-	Spel->vul_haven(!MetFotos() || bSteigerFoto || bFpsProef);      // op de andere foto's blijft de haven zoals hij was
+	Spel->vul_haven(!MetFotos() || Bami.bFoto || bSteigerFoto || bFpsProef);      // op de andere foto's blijft de haven zoals hij was
 	if (!Mis.empty())
 	{
 		FoutTekst = FString::Printf(TEXT("Kan %s niet lezen."), UTF8_TO_TCHAR(Mis.c_str()));
@@ -163,6 +164,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 		else if (bNatuurFoto) NatuurFotos(DeltaSeconds);
 		else if (bZwaanFoto) ZwaanFotos(DeltaSeconds);
 		else if (bSloepFoto) SloepFotos(DeltaSeconds);
+		else if (Bami.bFoto) BamiFotos(DeltaSeconds);
 		else if (bSteigerFoto) SteigerFotos(DeltaSeconds);
 		else if (bFpsProef) FpsProef(DeltaSeconds);
 		else if (Eigen.bFoto) EigenFotos(DeltaSeconds);
@@ -191,6 +193,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 	TekenSluis(); TekenSluisLicht(); TekenSluisRamen(); TekenLantaarns(DeltaSeconds);
 	TekenHelling();
 	TekenKlus();
+	TekenBami();
 	TekenPontons();
 	TekenLoper();
 	TekenSpullen();

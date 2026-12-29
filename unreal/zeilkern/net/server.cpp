@@ -89,6 +89,7 @@ void Server::verder(double nu) {
 		vaartuigen.assign(BOTEN, {});
 		sluizen.clear();
 		kar = {};
+		worpen.clear();
 	}
 	const double t = tijd(nu);
 	if (inst.race) {
@@ -137,6 +138,7 @@ void Server::bericht(int van, const Bytes& b, double nu) {
 	if (b[0] == STAAT) return staat(k, id, b, nu);
 	if (b[0] == PAS) return neem_pas(k, id, b);
 	if (Tros t; b[0] == TROS && lees_tros(b, t)) return geef_tros(*zoek(id), t);
+	if (Worp g; b[0] == GOOI && lees_worp(b, g)) return gooi(id, g, nu);
 	if (b[0] == SLOEPEN) return neem_sloepen(id, b, nu);
 	Wens w;
 	if (b[0] == WENS && lees_wens(b, w)) verzoek(*zoek(id), w, nu);
@@ -230,6 +232,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	allen(pak_spelers(spelers));
 	in_gebruik(s.boot);
 	alle_passen(van);
+	oude_worpen(van, nu);
 	if (!fout.empty()) zeg(s.id, fout + " Je heet nu " + s.naam + ".");
 	if (inst.race) leider.erbij(s, tijd(nu));
 }
@@ -262,6 +265,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 			return waai(s, {w.a, w.b});
 		case Wens::MOTOR: return neem_motor(s, w);
 		case Wens::LIJN: return doe_lijn(s, w);
+		case Wens::LANGS: return doe_langs(s, w);
 		case Wens::LIGT: return ligt_stil(s.id, w.nr);
 		case Wens::RAAK: return weggeduwd(s.id, w.nr);
 		case Wens::ANKER: return bij_anker(s.id, w.nr);

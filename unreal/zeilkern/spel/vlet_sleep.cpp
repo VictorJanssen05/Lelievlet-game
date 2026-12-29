@@ -1,4 +1,5 @@
 // Slepen in beeld en in de meters: de sleeplijnen, en waar op elke motorboot ze vastzitten. Wie achter wie hangt: slepen.cpp.
+#include "langszij.h"
 #include "slepen.h"
 
 namespace vletspel {
@@ -109,6 +110,7 @@ void VletSpel::Binnen::meters_sleep() {
 	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = meters.mee_wie = "";
 	meters.sleep_n = 0.0;
 	meters.kan_haken = meters.kan_mee = false;
+	langszij->vul(meters);
 	meters.hulp = slepen->hulp_tip();
 	meters.hulp_er = slepen->hulp.doet == Slepen::Hulp::KOMT || slepen->hulp.doet == Slepen::Hulp::SLEEPT;
 	const Motorplek* dek = te_voet ? schip() : nullptr;

@@ -2,6 +2,7 @@
 #include "eigen.h"
 #include "helling.h"
 #include "loods.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -223,6 +224,7 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	std::erase_if(gevraagd, [&](int slot) { const net::Vaartuig* v = vaartuig(slot); return !v || v->rekent != 0 || (klant.vaartuigen_versie > lijn_vraag && lijn_open.empty()); });
 	volg_motorboten();
 	volg_lijnen(), volg_trossen();
+	b.langszij->volg_server();
 	volg_kar();
 	if (race()) race_beeld();
 	else if (!geplaatst) ligplek();

@@ -2,11 +2,14 @@
 #include "botser.h"
 #include "eigen.h"
 #include "golfburen.h"
+#include "frituur.h"
 #include "helling.h"
 #include "klus.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "meevaren.h"
+#include "ole.h"
 #include "slepen.h"
 #include "sloepen.h"
 #include "sluisgast.h"
@@ -184,7 +187,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		b->stappen++;
 		b->zoek_vormen();
 		b->trek_lijnen();
-		b->slepen->trek();
+		b->slepen->trek(), b->langszij->trek();
 		const int64_t botsingen = b->vlet.impact_count;
 		if (baan) b->baan.voor(STAP);
 		b->golfburen->til();
@@ -223,6 +226,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	if (b->stappen == MAX_STAPPEN) b->rest = 0.0;
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
+	b->ole->stap(dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->sloepen->teken(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->mee->volg();
@@ -246,6 +250,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->eigen->verder(dt);
 	b->klus->verder(dt);
 	b->loods->verder(dt);
+	b->frituur->verder(dt);
 	int versie = 0;
 	b->teken_drenkeling(dt, voorwerpen(versie));
 	b->zoek_wegen(in.lopen.kijk);

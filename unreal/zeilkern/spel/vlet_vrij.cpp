@@ -4,6 +4,7 @@
 
 #include "../boten/vuile_wind.h"
 #include "../wedstrijd/uitwijken.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -199,7 +200,7 @@ void VletSpel::Binnen::Vrij::sleep_of_zeil(int i, const std::vector<boten::Buur>
 	Boot& a = boten[static_cast<size_t>(i)];
 	boten::Schipper& s = a.schipper;
 	const int id = Slepen::VRIJ + i;
-	const bool hangt = b.slepen->achter_wie(id) >= 0, neer = hangt || a.strijkt > 0.0;
+	const bool hangt = b.slepen->achter_wie(id) >= 0 || b.langszij->vast(id), neer = hangt || a.strijkt > 0.0;
 	a.strijkt = maxf(0.0, a.strijkt - STAP);
 	a.hijs = move_toward(a.hijs, neer ? 0.0 : 1.0, STAP / HIJSTIJD);
 	s.boot.gestreken = a.hijs < 0.5;
