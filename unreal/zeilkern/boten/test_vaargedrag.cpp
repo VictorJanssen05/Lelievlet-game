@@ -127,7 +127,12 @@ int main(int argc, char** argv) {
 	eis("stoppen met volle kracht achteruit", stop.weg, "m", 15.0, 100.0);
 	Proef bocht = plas;
 	double x0 = 1e9, x1 = -1e9;
+	// hij draait om een punt onder de voorste bolder (9,6 tot 10 m voor het midden); met weinig roer ligt het wat verder naar voren
 	bocht.vaar(1.0, 1.0, 60.0);
+	eis("draaipunt voor het midden, vol roer", -bocht.b.v / bocht.b.r, "m", 9.0, 10.5);
+	Proef flauw = plas;
+	flauw.vaar(1.0, 0.6, 60.0);
+	eis("draaipunt voor het midden, ruim half roer", -flauw.b.v / flauw.b.r, "m", 9.5, 11.5);
 	bocht.vaar(1.0, 1.0, 240.0, [&] { x0 = minf(x0, bocht.b.pos.x); x1 = maxf(x1, bocht.b.pos.x); return false; });
 	eis("draaicirkel, vol roer", x1 - x0, "m", 40.0, 110.0);
 	std::printf("in de bocht %.1f km/u, %.1f graden per s\n", bocht.b.speed * 3.6, bocht.b.r * 57.3);
@@ -153,7 +158,7 @@ int main(int argc, char** argv) {
 		drijf.b.yaw = GD_PI - drijf.env.wind_from;      // wind dwars in
 		drijf.vaar(0.0, 0.0, 300.0);
 		std::printf("wind %.0f m/s: na 5 minuten drijft hij %.2f m/s, waarvan %.2f opzij, en is hij %.0f graden gedraaid, helling %.1f graden\n", w, drijf.b.speed, drijf.b.v, 57.3 * (drijf.b.yaw - (GD_PI - drijf.env.wind_from)), drijf.b.roll * 57.3);
-		eis("wegwaaien", drijf.b.speed, "m/s", 0.02 * w, 0.06 * w);
+		eis("wegwaaien", drijf.b.speed, "m/s", 0.065 * w, 0.09 * w);
 	}
 	Proef slinger(m, 2.6, 1000.0);
 	slinger.b.roll = 0.05;

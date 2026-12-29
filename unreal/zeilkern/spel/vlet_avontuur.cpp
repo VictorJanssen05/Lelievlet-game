@@ -106,7 +106,7 @@ void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) co
 	w[B_BLOK_IN] = maxf(blok * 2.0 - 1.0, 0.0);
 	double ver = MAST_OM;
 	if (plas.op_route(p.x)) plas.route->bruggen.bij(Vector2(p.x, p.z), MAST_OM, ver);
-	w[B_MAST] = 1.0 - smoothstep(MAST_PLAT, MAST_OM, ver);
+	w[B_MAST] = maxf(1.0 - smoothstep(MAST_PLAT, MAST_OM, ver), zacht(0.0, 0.6, hut));      // voor een lage brug, en altijd samen met de stuurhut
 	w[B_WANT_WEG] = w[B_MAST] > 0.01 ? 1.0 : 0.0;
 	const boten::Wachtschip* s = m.boot->wachtschip();
 	w[B_OLIE] = s ? s->olie : 0.0;

@@ -122,6 +122,10 @@ public:
 	double ondiep_dwars = 1.0;  // weerstand tegen opzij schuiven
 	double ondiep_mee = 1.0;  // water dat opzij meebeweegt
 	double inzakken = 0.0;  // m dat hij dieper ligt door zijn vaart
+	double glij_romp = CD_CROSS;  // weerstand van de romp recht opzij
+	double glij_scheg = CD_FIN;  // hetzelfde voor scheg en loefbijter
+	double draai_deel = 1.0;  // zoveel van de weerstand tegen draaien
+	double wind_opzij = 0.9;  // hoe goed de opbouw dwarswind vangt
 	double rol_veer = 1.4;  // 1/s2
 	double rol_demp = 0.9;  // 1/s
 	double rol_kracht = 1.0 / 2.6e6;  // rad per N opzij
