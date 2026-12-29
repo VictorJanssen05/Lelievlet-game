@@ -371,6 +371,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Blad, touw | `Python/plas/materialen.py`; alleen het blad opnieuw: onderdeel `blad` | `doorschijnend`, `lijn_materiaal` |
 | Lak, hout, metaal en kleur van de boten | `Python/plas/bootverf.py` | `STOFFEN`, `VAKKEN`, `laag`, `bootkleur`, `romplak`, `bekleed` |
 | Lak, kunststof, rubber en metaal van de motorboten en de afgemeerde boten | `Python/plas/motorverf.py` | `motorverf`, `_keus`, `_lak`, `_mat` |
+| De Baldur: bruine motorkap met 25, vlaggenstok, zonder kimplaten | `gereedschap/baldur.py`; de vlag zelf in `spel/vlaggen.cpp` | `motor`, `romp`, `cijfer`, `BALDUR` |
+| De Baldur klapt achteruit door | `zeilkern/bron/baldur_physics.h`, `zeilkern/bron/baldur_physics.cpp` | `KLAP` |
 | De Thor: lak, antislipverf, zwarte onderkant en de stootrand van touw | `Python/plas/thorverf.py`, model en plaatjes uit `gereedschap/thor.py` | `thorstof`, `VAKKEN`, `LAK`, `stootrand`, `antislip` |
 | Hoe het zeildoek eruitziet | `Python/plas/zeildoek.py`, plaatjes uit `gereedschap/zeildoek.py` | `zeildoek`, `teken`, `relief` |
 | Volgorde van het bouwen van de levels | `Python/plas_bouw.py` | `bouw`, `bouw_niveau`, `onderdelen`, `stap`, `VERSIE` |

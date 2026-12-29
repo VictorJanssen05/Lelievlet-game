@@ -82,7 +82,7 @@ int test_vlaggen(const std::string& spel, const std::string& uit) {
 			const Punt &a = hoek(b, 0, 0), &e = hoek(b, NU, 0);
 			if (-(e.x - a.x) * std::sin(van) + (e.z - a.z) * std::cos(van) > 0.3 && ver(a, b.punten[0]) < 1e-9) goed++;
 		}
-		meld(goed == (gebied ? 4 : 5) && s.vlaggen().size() == (gebied ? 4u : 5u), gebied ? "in Harderhaven waaien ze alle vier van de wind af" : "op de plas waaien ze alle vijf van de wind af", goed);
+		meld(goed == (gebied ? 4 : 6) && s.vlaggen().size() == (gebied ? 4u : 6u), gebied ? "in Harderhaven waaien ze alle vier van de wind af" : "op de plas waaien ze alle zes van de wind af", goed);
 	}
 	return mis;
 }

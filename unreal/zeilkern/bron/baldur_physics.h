@@ -15,10 +15,10 @@ public:
 	//   * stuwdruk van water dat tegen het paneel stroomt (bodem: planeerlift; zijkanten: grip tegen wegglijden)
 	//   * zuiging waar de bodem naar achteren oploopt: die trekt de spiegel omlaag, ook op topsnelheid
 	//   * wrijving, en golfweerstand zolang de romp in het water hangt
-	// Onder de spiegel steken twee vlakke platen naar achteren (de vinnen). Die werken als draagvlak: ze tillen het
-	// achterschip op en houden hem stabiel. Zonder vinnen hangt hij verder achterover.
+	// Onder de spiegel zaten eerst twee vlakke platen (de vinnen of kimplaten). Die zijn eraf; met vinnen = true rekent hij ze nog mee.
+	// Achteruit klapt hij vanaf ongeveer 3 km/u door: hij draait dan om zijn achterdek (KLAP).
 	//
-	// Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel op de vinnen, met de neus uit het water en
+	// Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel, met de neus uit het water en
 	// de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij gas los valt hij binnen een
 	// paar seconden terug tot de rompsnelheid; daarna loopt hij rustig uit op de weerstand van zijn romp. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
 	// Met een sleep (sleept) staat de motor recht en hangt de stuurman tegen de lijn in; zo blijft het achterdek droog.
@@ -29,7 +29,7 @@ public:
 	static constexpr double BREED = 1.61;
 	static constexpr double STATISCH = 1350.0;  // N trekkracht bij stilstand (zelfde motor als de RIB)
 	static constexpr double VERMOGEN = 18640.0;  // W (25 pk)
-	static constexpr double SCHROEF_ETA = 0.54;  // gewone schroef; hiermee komt hij op de 36 km/u die Victor opgeeft
+	static constexpr double SCHROEF_ETA = 0.43;  // gewone schroef; hiermee komt hij op de 36 km/u die Victor opgeeft
 	static constexpr double ACHTERUIT = 0.35;
 	static constexpr double NEUTRAL = 0.06;  // deel van de handel dat neutraal is
 	static constexpr double ROER_MAX = 0.5;  // rad
@@ -61,6 +61,11 @@ public:
 	static constexpr double POOT = 0.05;  // m², zijvlak van de motorpoot
 	static constexpr double LUCHT = 0.65;  // m², Cd·A met een staande stuurman
 	static constexpr double STUURMAN = 75.0;  // kg, zit al in MASSA
+	static constexpr double KLAP = 2.0;  // m², achteruit snijdt de brede spiegel in het water: het achterdek houdt zijn spoor en de boeg zwaait vrij om
+	static constexpr double KLAP_MUNK = 2700.0;  // kg per m² KLAP; een romp die scheef achteruit gaat, wil verder scheef (afgesteld op wat Victor vertelt)
+	static constexpr double KLAP_X = -1.2;  // m, midden van het achterdek
+	static constexpr double KLAP_VAN = 0.55;  // m/s achteruit; vanaf ongeveer 3 km/u klapt hij door (Victor)
+	static constexpr double KLAP_TOT = 1.0;
 	static constexpr double HANG_SLEEP = 0.3;  // m die hij tegenhangt als de sleeplijn de boot scheef trekt
 	static constexpr double HANG = 0.2;  // m die de stuurman in een stevige bocht naar binnen leunt
 	// Golfweerstand per gewicht tegen v / wortel(g L): de bult waar hij overheen moet om op te stijgen.
@@ -77,7 +82,7 @@ public:
 	bool sleept = false;  // er hangt een sleep aan de beting (zet BaldurMode)
 	double kantel = KANTEL;
 	double last_impact = 0.0;
-	bool vinnen = true;  // false: alleen om te meten wat ze doen
+	bool vinnen = false;  // Victor (2026-12-29): kimplaten eraf
 	double vin_kracht = 0.0;
 	double water_weerstand = 0.0;  // N, wat de romp aan golven en opspattend water verliest (voor tools/kielzog/reken_weerstand.gd)
 	Vector3 schroef_plek = Vector3::ZERO;
@@ -100,6 +105,7 @@ public:
 	double rem_los = REM_LOS;
 	double uitloop = UITLOOP;
 	double lang_demp = LANG_DEMP;
+	double klap = KLAP;
 	double golf_lang = 3.6;  // m, waterlijn voor de golfweerstand
 	double golf_deel = 1.0;  // golfweerstand van deze romp naast die van de Baldur
 	double water_z = 0.42;  // m uit het midden: daar meet hij de hoogte van het water

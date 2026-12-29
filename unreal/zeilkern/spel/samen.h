@@ -115,17 +115,20 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	bool reken_ik(int id) const;
 	bool stand_van(int slot, net::MotorStaat& uit) const;
 	bool ligt_op(int slot, net::MotorStaat& uit) const { const net::Vaartuig* v = vaartuig(slot); return v && v->bekend && (uit = v->staat, true); }      // zoals de server hem kent
-	void vraag_lijn(int id, int motor, bool achterkant);      // motor -1: los
-	void gooi_naar(int speler, int motor);
+	int slot_van(int id) const;
+	int id_van(int slot) const;
+	bool van_niemand(int id) const;        // niemand rekent hem uit: hij ligt stil
+	bool iemand_in(int id) const;          // een ander vaart hem
+	struct LijnVraag { int voor; double tot; };
+	std::map<int, LijnVraag> lijn_open;    // nummer in Slepen: wat wij net vroegen, en tot wanneer we op antwoord wachten
+	void vraag_lijn(int id, int voor, bool achterkant);      // voor -1: los
 	void volg_lijnen();
 	void bij_lier(int nr);                 // vlet_anker.cpp: iemand op het voordek drukt op de knop van de ankerlier
 	void volg_ankers();
 	void meld_stil();
 	void mijn_sleep(net::Staat& s) const;
-	/// Zo hard trekt de lijn aan de motorboot die ik vaar; dat rekent uit wie mij sleept.
-	int naar_net(int sleper) const;
-	int van_net(int sleper) const;
-	Vector3 trekt_aan(int slot, int sleper) const;
+	/// Zo hard trekt de lijn aan een boot die ik vaar; dat rekent uit wie de boot ervoor vaart.
+	Vector3 trekt_aan(int id) const;
 
 	// samen_roepen.cpp
 	RoepKeuze roep_keus;

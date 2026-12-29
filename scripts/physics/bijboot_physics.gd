@@ -33,6 +33,7 @@ func _build_points() -> void:
 	rem_los = 0.0
 	uitloop = 0.0
 	lang_demp = 1.0
+	klap = 0.0
 	golf_lang = m["wl_lang"]
 	golf_deel = m["golf"]
 	inertia_body = m["traagheid"]

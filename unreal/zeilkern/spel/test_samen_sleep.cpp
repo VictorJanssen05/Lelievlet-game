@@ -190,14 +190,16 @@ void onder_zeil() {
 	q = achter(7.5);
 	s(BRAM).leg_motorboot(0, q.x, q.z, koers());
 	w.loop(0.7);
-	w.kijk(s(BRAM).meters().hang_wie == "boot van Anna", "Bram kan met de RIB achter de " + s(BRAM).meters().hang_wie);
 	tik(BRAM, &Invoer::slepen);
+	w.kijk(s(BRAM).meters().hang_wie.empty() && s(BRAM).meters().gesleept.empty(), "Anna is aan het zeilen: Bram kan zich niet zomaar aan haar vastmaken");
+	wiel(ANNA, 1);
 	w.kijk(s(BRAM).meters().gesleept == "boot van Anna" && s(ANNA).meters().sleep_wie == "de RIB", "en hangt eraan, bij Anna: " + s(ANNA).meters().sleep_wie);
 	const Punt was = plek(CASPER, 0);
 	vaar(25.0);
 	w.kijk(ver(plek(CASPER, 0), was) > 3.0 && ver(plek(BRAM, 0), s(ANNA).boot().plek) < 13.0 && touwen(CASPER, 0) >= 10, "Bram gaat mee, " + getal(ver(plek(CASPER, 0), was)) + " m");
 	tik(BRAM, &Invoer::slepen);
 	w.kijk(s(BRAM).meters().gesleept.empty() && s(ANNA).meters().sleep_wie.empty(), "Bram gooit los");
+	s(BRAM).leg_motorboot(0, -120.0, 20.0, 0.0);      // uit de buurt, anders hangt Casper straks achter hem
 	vaar(15.0, 1.0, 45.0);
 	q = achter(8.5);
 	s(CASPER).stap_over(-1);

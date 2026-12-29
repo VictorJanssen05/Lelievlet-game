@@ -31,6 +31,8 @@ static std::vector<double> stand(const BaldurPhysics& b) {
 	const Vector3 x = b.basis.kolom(0);
 	return {b.pos.x, b.pos.y, b.pos.z, b.vel.x, b.vel.y, b.vel.z, x.x, x.y, x.z, b.basis.kolom(2).y, b.rpm, b.hang, static_cast<double>(b.impact_count)};
 }
+static void recht(ThorPhysics&) {}
+static void recht(BaldurPhysics& b) { b.klap = 0.0; }      // doorklappen vergroot elke afronding; zie klapt_door
 static void sleep(ThorPhysics&, bool) {}
 static void sleep(BaldurPhysics& b, bool aan) { b.sleept = aan; }
 
@@ -42,6 +44,7 @@ template <class Boot> static bool vaar(const char* naam, const Variant& maten, c
 	env.rebuild_waves();
 	Boot b;
 	b.zet(maten[naam]);
+	recht(b);
 	b.reset_state(0.0, 0.0, 0.0);
 	b.start_engine();
 	b.obstacles = Variant::lijst({Variant::boek({{"a", Vector2(-7.0, -30.0)}, {"b", Vector2(-5.0, -30.0)}, {"r", 0.3}})});
@@ -206,6 +209,32 @@ static bool van_het_gas(const Variant& maten) {
 	return goed;
 }
 
+/// Achteruit: zachtjes blijft hij recht, en vanaf een km/u of 3 klapt hij door en draait hij om zijn achterdek (Victor, 2026-12-29).
+static bool klapt_door(const Variant& maten) {
+	const boten::Insteek water;
+	EnvState env;
+	env.wind_speed = 0.0;
+	env.rebuild_waves();
+	const auto draait = [&](double hendel, double roer, double lang) {
+		const auto boot = boten::maak_motorboot("baldur", water, maten);
+		boot->leg(0.0, 0.0, 0.0);
+		double om = 0.0, was = boot->koers();
+		for (int i = 0; i < 60 * lang; i++) {
+			boten::MotorInvoer in;
+			in.gas = boot->gas() > hendel ? -1.0 : 0.0;
+			in.stuur = i > 180 ? roer : 0.0;
+			boot->stap(in, true, 0.0, env, nullptr);
+			om += wrapf(boot->koers() - was, -GD_PI, GD_PI);
+			was = boot->koers();
+		}
+		return absf(rad_to_deg(om));
+	};
+	const double zacht = draait(-0.2, 0.0, 15.0), hard = draait(-1.0, 1.0, 9.0);
+	const bool goed = zacht < 6.0 && hard > 180.0;
+	std::printf("%s baldur achteruit: zachtjes %.0f graden van zijn koers, met gas en roer om %.0f graden in 6 s\n", goed ? "GOED" : "FOUT", zacht, hard);
+	return goed;
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const std::string map = argv[1];
@@ -216,6 +245,7 @@ int main(int argc, char** argv) {
 	goed = sleep_vaart<ThorPhysics>("thor", GD_PI * 0.5, map, maten, goud) && goed;
 	goed = sleep_vaart<BaldurPhysics>("baldur", 0.0, map, maten, goud) && goed;
 	goed = van_het_gas(maten) && goed;
+	goed = klapt_door(maten) && goed;
 	goed = golf("rib", maten) && goed;
 	goed = golf("baldur", maten) && goed;
 	goed = golf("thor", maten) && goed;

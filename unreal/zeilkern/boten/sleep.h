@@ -26,6 +26,8 @@ public:
 	double ea = 2.7e5;                      // N, rekstijfheid
 	double slip = 0.0;                      // N: harder trekt de voorste lijn niet, dan slippen de slagen om de beting (0 = nooit)
 	int hoogstens = 8;
+	double demp = 1500.0;                   // N per m/s, nooit meer dan de veerkracht zelf
+	double ver = 1.3;                       // maal de lengte: dan is een boot teruggezet; breken doet de lijn niet
 	const Palen* palen = nullptr;           // waar de lijnen achter kunnen blijven haken
 
 	std::vector<Link> links;                // op volgorde achter de sleper
