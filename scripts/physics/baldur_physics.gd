@@ -10,9 +10,9 @@ extends RibPhysics
 ## Onder de spiegel steken twee vlakke platen naar achteren (de vinnen). Die werken als draagvlak: ze tillen het
 ## achterschip op en houden hem stabiel. Zonder vinnen hangt hij verder achterover.
 ##
-## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 42 km/u, stabiel op de vinnen, met de neus uit het water en
-## de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij vlot gas los valt hij terug en is hij zo
-## onder de rompsnelheid. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
+## Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel op de vinnen, met de neus uit het water en
+## de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij gas los valt hij binnen een
+## paar seconden terug tot onder de rompsnelheid, en daarna ligt hij snel stil. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
 ## Met een sleep (sleept) staat de motor recht en hangt de stuurman tegen de lijn in; zo blijft het achterdek droog.
 ## Assen en gebruik als RibPhysics, zodat water, golven en camera hetzelfde werken.
 
@@ -21,7 +21,7 @@ const LANG := 4.0
 const BREED := 1.61
 const STATISCH := 1350.0           # N trekkracht bij stilstand (zelfde motor als de RIB)
 const VERMOGEN := 18640.0          # W (25 pk)
-const SCHROEF_ETA := 0.74          # gunstige schroef; hiermee komt hij op de 42 km/u van de echte boot
+const SCHROEF_ETA := 0.54          # gewone schroef; hiermee komt hij op de 36 km/u die Victor opgeeft
 const ACHTERUIT := 0.35
 const NEUTRAL := 0.06              # deel van de handel dat neutraal is
 const ROER_MAX := 0.5              # rad
@@ -36,6 +36,8 @@ const KANTEL := -0.24              # rad, de motor staat uitgetrimd: de schroef 
 const KANTEL_SLEEP := 0.0          # rad, met een sleep staat de motor recht: anders trekt hij de spiegel nog dieper
 const STAART := 0.0034             # m², weerstand van de staart onder water
 const REM := 0.02                  # m², erbij zonder gas: de schroef wordt dan door het water rondgeduwd en remt
+const REM_LOS := 0.022             # m², daar nog bij in neutraal: de Baldur valt van het gas af meteen terug naar de rompsnelheid (Victor)
+const UITLOOP := 200.0             # N·s/m, zonder gas en zonder lijn: de zware romp zuigt water mee en ligt zo snel stil (Victor)
 const C_DRUK := 1.15
 const C_PLANEER := 0.2
 const C_ZIJ := 1.0                 # hetzelfde voor de schuine zijkanten: die geven in de bocht grip en duwen de buitenkant omhoog
@@ -86,6 +88,8 @@ var c_schuin := C_SCHUIN
 var c_grip := C_GRIP
 var c_zij := C_ZIJ
 var poot := POOT
+var rem_los := REM_LOS
+var uitloop := UITLOOP
 var golf_lang := 3.6               # m, waterlijn voor de golfweerstand
 var golf_deel := 1.0               # golfweerstand van deze romp naast die van de Baldur
 var water_z := 0.42                # m uit het midden: daar meet hij de hoogte van het water
@@ -306,7 +310,10 @@ func _substep(env: EnvState, lake: LakeData, dt: float) -> void:
 		var lang_ := absf(v.dot(basis.x))
 		var dwars := clampf(v.dot(zij), -0.3 * lang_ - 0.5, 0.3 * lang_ + 0.5)
 		f -= zij * (0.5 * RHO * poot * (3.2 * lang_ * dwars + 1.2 * dwars * absf(dwars)))
-		f -= basis.x * (0.5 * RHO * (staart + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35)) * ux * absf(ux))
+		# van het gas af; met een lijn eraan loopt hij langer uit, anders vaart de sleep hem achterop
+		var los := maxf(0.0, 1.0 - absf(throttle) / 0.1) if trek.is_empty() and not sleept else 0.0
+		f -= basis.x * (0.5 * RHO * (staart + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35) + rem_los * los) * ux * absf(ux))
+		force -= basis.x * (uitloop * los * clampf(wet_frac / 0.4, 0.0, 1.0) * ux)
 		force += f
 		torque += pr.cross(f)
 

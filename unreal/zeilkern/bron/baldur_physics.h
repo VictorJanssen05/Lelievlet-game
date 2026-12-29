@@ -18,9 +18,9 @@ public:
 	// Onder de spiegel steken twee vlakke platen naar achteren (de vinnen). Die werken als draagvlak: ze tillen het
 	// achterschip op en houden hem stabiel. Zonder vinnen hangt hij verder achterover.
 	//
-	// Afgesteld op wat Victor van de echte boot vertelt: hij haalt 42 km/u, stabiel op de vinnen, met de neus uit het water en
-	// de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij vlot gas los valt hij terug en is hij zo
-	// onder de rompsnelheid. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
+	// Afgesteld op wat Victor van de echte boot vertelt: hij haalt 36 km/u, stabiel op de vinnen, met de neus uit het water en
+	// de kont diep: het water staat achter tussen de waterlijn en de gele rand. Bij gas los valt hij binnen een
+	// paar seconden terug tot onder de rompsnelheid, en daarna ligt hij snel stil. In een bocht leunt hij naar binnen; dat volgt uit de krachten (C_SCHUIN, HANG, zijkanten).
 	// Met een sleep (sleept) staat de motor recht en hangt de stuurman tegen de lijn in; zo blijft het achterdek droog.
 	// Assen en gebruik als RibPhysics, zodat water, golven en camera hetzelfde werken.
 
@@ -29,7 +29,7 @@ public:
 	static constexpr double BREED = 1.61;
 	static constexpr double STATISCH = 1350.0;  // N trekkracht bij stilstand (zelfde motor als de RIB)
 	static constexpr double VERMOGEN = 18640.0;  // W (25 pk)
-	static constexpr double SCHROEF_ETA = 0.74;  // gunstige schroef; hiermee komt hij op de 42 km/u van de echte boot
+	static constexpr double SCHROEF_ETA = 0.54;  // gewone schroef; hiermee komt hij op de 36 km/u die Victor opgeeft
 	static constexpr double ACHTERUIT = 0.35;
 	static constexpr double NEUTRAL = 0.06;  // deel van de handel dat neutraal is
 	static constexpr double ROER_MAX = 0.5;  // rad
@@ -44,6 +44,8 @@ public:
 	static constexpr double KANTEL_SLEEP = 0.0;  // rad, met een sleep staat de motor recht: anders trekt hij de spiegel nog dieper
 	static constexpr double STAART = 0.0034;  // m², weerstand van de staart onder water
 	static constexpr double REM = 0.02;  // m², erbij zonder gas: de schroef wordt dan door het water rondgeduwd en remt
+	static constexpr double REM_LOS = 0.022;  // m², daar nog bij in neutraal: de Baldur valt van het gas af meteen terug naar de rompsnelheid (Victor)
+	static constexpr double UITLOOP = 200.0;  // N·s/m, zonder gas en zonder lijn: de zware romp zuigt water mee en ligt zo snel stil (Victor)
 	static constexpr double C_DRUK = 1.15;
 	static constexpr double C_PLANEER = 0.2;
 	static constexpr double C_ZIJ = 1.0;  // hetzelfde voor de schuine zijkanten: die geven in de bocht grip en duwen de buitenkant omhoog
@@ -92,6 +94,8 @@ public:
 	double c_grip = C_GRIP;
 	double c_zij = C_ZIJ;
 	double poot = POOT;
+	double rem_los = REM_LOS;
+	double uitloop = UITLOOP;
 	double golf_lang = 3.6;  // m, waterlijn voor de golfweerstand
 	double golf_deel = 1.0;  // golfweerstand van deze romp naast die van de Baldur
 	double water_z = 0.42;  // m uit het midden: daar meet hij de hoogte van het water

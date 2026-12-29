@@ -7,8 +7,9 @@ namespace boten {
 
 static constexpr double WAAS = 0.25;      // de schroef draait een kwart van echt, anders is het een waas
 
-/// Een gashendel die blijft staan en in neutraal klikt.
-static void zet_hendel(double& hendel, const MotorInvoer& in, double per_s) {
+/// Een gashendel die blijft staan en in neutraal klikt. terug: hoe snel het gas eraf gaat (0 = even snel).
+static void zet_hendel(double& hendel, const MotorInvoer& in, double per_s, double terug = 0.0) {
+	if (terug > 0.0 && hendel * in.gas < 0.0) per_s = terug;
 	const double oud = hendel;
 	hendel = clampf(hendel + clampf(in.gas, -1.0, 1.0) * per_s * Motorboot::STAP, -1.0, 1.0);
 	if (in.neutraal || (oud != 0.0 && signf(oud) != signf(hendel))) hendel = 0.0;
@@ -146,7 +147,7 @@ void OpenBoot::zet_neer(double x, double z, double koers_) {
 
 void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) {
 	if (bemand) {
-		zet_hendel(boot.lever, in, 0.8);
+		zet_hendel(boot.lever, in, 0.8, 2.5);
 		zet_wiel(boot.rudder_cmd, in.stuur, 1.8, 2.4);
 		boot.start_engine();      // hij start bij het instappen
 	} else {
