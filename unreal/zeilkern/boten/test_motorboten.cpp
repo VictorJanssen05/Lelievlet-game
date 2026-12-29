@@ -137,7 +137,7 @@ static bool golf(const char* soort, const Variant& maten) {
 		boot->leg(0.0, 0.0, 0.0);      // boeg naar het noorden, stuurboord naar het oosten
 		for (int i = 0; i < 60 * 30; i++) {
 			if (maal > 0.0) boot->golf = {HOOG, Vector2(DWARS, -LANGS)};
-			boot->stap({}, false, 0.0, env, nullptr, Variant::lijst({}));
+			boot->stap({}, false, 0.0, env, nullptr);
 			env.sim_time += 1.0 / 60.0;
 		}
 		hoog += maal * boot->plek().y;
@@ -167,7 +167,7 @@ static bool strook(const char* soort, const Variant& maten) {
 	double ver = 0.0, hard = 0.0, terug = 0.0;
 	int raak = -1;
 	for (int i = 0; i < 60 * 90; i++) {
-		boot->stap(in, true, 0.0, env, &land, Variant::lijst({}));
+		boot->stap(in, true, 0.0, env, &land);
 		env.sim_time += 1.0 / 60.0;
 		ver = maxf(ver, boot->plek().x);
 		hard = maxf(hard, boot->vaart());
@@ -189,13 +189,13 @@ static bool van_het_gas(const Variant& maten) {
 	boot->leg(0.0, 0.0, 0.0);
 	boten::MotorInvoer in;
 	in.gas = 1.0;
-	for (int i = 0; i < 60 * 30; i++) boot->stap(in, true, 0.0, env, nullptr, Variant::lijst({}));
+	for (int i = 0; i < 60 * 30; i++) boot->stap(in, true, 0.0, env, nullptr);
 	const double top = boot->vaart() * 3.6;
 	const Vector3 van = boot->plek();
 	double romp = 99.0, stil = 99.0;
 	for (int i = 1; i < 60 * 15; i++) {
 		in.gas = boot->gas() > 0.0 ? -1.0 : 0.0;
-		boot->stap(in, true, 0.0, env, nullptr, Variant::lijst({}));
+		boot->stap(in, true, 0.0, env, nullptr);
 		if (boot->vaart() * 3.6 < 8.5) romp = minf(romp, i / 60.0);
 		if (boot->vaart() * 3.6 < 1.0) stil = minf(stil, i / 60.0);
 	}

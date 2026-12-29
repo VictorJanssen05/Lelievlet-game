@@ -15,8 +15,7 @@ struct VletSpel::Binnen::SluisGast {
 	bool er() const { return vloot >= 0; }
 	void verder();                                          // elk beeld: komt hij erbij, of kan hij weg?
 	void stap();                                            // na elke rekenstap van de speler
-	/// Zijn romp als die in de buurt van dit punt is, zoals BoatPhysics.obstacles hem wil.
-	void hinder(const Vector2& bij, Variant& uit) const;
+	void hinder(Botser& bij) const;                         // zo doet hij mee met het botsen: hij wijkt niet, hij vaart zijn lijn
 	void maak(AndereBoot& uit, double t, double dt) const;
 	/// Waar hij ligt (boeg, midden, hek), voor de sluisdeuren.
 	void punten(std::vector<Vector2>& uit) const;

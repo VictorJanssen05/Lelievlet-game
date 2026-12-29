@@ -97,7 +97,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_rijder.cpp`, `spel/test_rijder.h`: een proefvaart aan het stuur van elke motorboot; zijn handen blijven eraan en niets schokt
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, hun gereedschap raakt wat ze schuren of verven, en een oude schram op de reservevlet schuren
 - `spel/meevaren.h`, `spel/meevaren.cpp`, `spel/zitjes.h`, `spel/zitjes.cpp`, `spel/bemanning_mee.cpp`: wie er naast de stuurman in een motorboot zit en waar; `spel/test_meevaren.cpp` probeert elke boot, `spel/test_samen_meevaren.cpp` doet het met drie spelers
-- `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`: slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
+- `spel/test_slepen.h`, `spel/test_slepen_zelf.cpp`, `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`: slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
 - `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp`, `spel/steiger_begin.cpp`: de boten aan de steiger van Maasgroep 18, en daar beginnen; `spel/test_ligplaatsen.cpp` speelt het na, `spel/test_samen_steiger.cpp` met twee spelers
 - `spel/test_reserve.cpp`: met de reservevlet gaan varen, terugruilen aan de steiger en in de loods, en bewaren wat je opknapte
 
@@ -124,7 +124,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `vlaggen.h`, `vlaggen.cpp`: wapperende vlaggen; `test_vlaggen.cpp` laat ze hangen en waaien; `test_vlagen.cpp` kijkt naar de windvlagen op het water en of ze vloeiend doorlopen; `test_hekschuif.cpp` of de golf achter de boot niet schokt naast de romp; `test_schoot.cpp` volgt de schoten bij het wisselen van kant; `test_doek.cpp` kijkt of de fok vrij blijft van de mast en het achterlijk rond is
 - `zwanen.h`, `zwanen.cpp`, `zwaan_plek.cpp`, `zwaan_houding.cpp`, `vlet_zwanen.cpp`, `vogel_soorten.cpp`, `zwaan_botten.h` (gemaakt met `gereedschap/zwaan/maak_zwaan.py`), `vogel_botten.h` (gemaakt met `gereedschap/vogels/maak_vogels.py`): de vogels op het water; `test_zwanen.cpp` kijkt of ze rustig bewegen, van de kant blijven en opzij gaan
 - `klanken.h`, `klanken.cpp`, `vogels.h`, `vogels.cpp`, `vlet_klank.cpp`, `masten.h`: wat je om je heen hoort; `test_klanken.cpp` luistert op de plas, in het riet, in de haven en 's nachts, `test_motorklank.cpp` naar elke motor en onder een brug
-- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `overstap_hijs.cpp`, `bemanning_plaats.cpp`, `zitplan.h`, `zitplan.cpp`, `verzitten.h`, `verzitten.cpp`, `rijder.h`, `rijder.cpp`, `schipper_beeld.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `melding.h`, `melding.cpp`, `windroos.cpp`
+- `geluid.h`, `geluid.cpp`, `hekgolf.h`, `hekgolf.cpp`, `golfburen.h`, `golfburen.cpp`, `botser.h`, `vlet_botsen.cpp`, `vlet_afduwen.cpp`, `test_botsen.cpp`, `plas.h`, `plas.cpp`, `stuurman.h`, `stuurman.cpp`, `bemanning.h`, `bemanning.cpp`, `overstap.h`, `overstap.cpp`, `overstap_handen.cpp`, `overstap_hijs.cpp`, `bemanning_plaats.cpp`, `zitplan.h`, `zitplan.cpp`, `verzitten.h`, `verzitten.cpp`, `rijder.h`, `rijder.cpp`, `schipper_beeld.cpp`, `aan_boord.h`, `aan_boord.cpp`, `meterbeeld.h`, `meterbeeld.cpp`, `melding.h`, `melding.cpp`, `windroos.cpp`
 - `tekenlijst.h`, `tekenlijst.cpp`, `letterbreedte.h` (gemaakt met `letterbreedte.py`), `knoppen.h`, `knoppen.cpp`
 - `toetsen.h`, `toetsen.cpp`, `voorkeuren.h`, `voorkeuren.cpp`, `instel_scherm.h`, `instel_scherm.cpp`, `toets_hulp.cpp`: toetsen, voorkeuren en het scherm Instellingen; `test_instellen.cpp` wisselt toetsen en klikt door het scherm
 - `wegwijzer.h`, `wegwijzer.cpp`: pijltjes voor wie aan wal loopt; `wal/test_wal.cpp` loopt er een achterna
@@ -169,6 +169,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 
 ## Computerboten: `zeilkern/boten/`
 
+- `botsing.h`, `botsing.cpp`: botsen met stoten en gewichten, los van het spel; `test_botsing.cpp`
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
 - `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot

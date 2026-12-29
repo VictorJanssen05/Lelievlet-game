@@ -77,7 +77,7 @@ static void stuur_los(const Variant& maten) {
 			in.gas = gas;
 			in.stuur = stuur;
 			for (int i = 0; i < s * 60.0; i++) {
-				w.stap(in, true, 0.0, env, &water, Variant::lijst({}));
+				w.stap(in, true, 0.0, env, &water);
 				env.sim_time += 1.0 / 60.0;
 				na();
 			}

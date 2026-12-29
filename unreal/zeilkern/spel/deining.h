@@ -20,6 +20,7 @@ public:
 	using Hoogte = std::function<double(double, double)>;
 
 	void erbij(double x, double z, double yaw) { lijst.push_back({zeil::Vector2(x, z), yaw, {}, {}, {}, 0.0}); }
+	void schuif(size_t i, const zeil::Vector2& p, double yaw) { lijst[i].p = p, lijst[i].yaw = yaw; }      // opzij geduwd
 	/// water: het water met de wind; hek: de golf achter de boot waar je in vaart; oog: ver weg rekenen we niet.
 	void verder(const Hoogte& water, const Hoogte& hek, const zeil::Vector2& oog, double dt);
 	const std::vector<Ligger>& liggers() const { return lijst; }

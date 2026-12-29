@@ -62,7 +62,7 @@ struct Invoer {
 	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0, motortrim_naar = -1.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; motortrim_naar: de RIB meteen op deze stand, 0..1, -1 = laten staan
-	int landvast = 0; bool stuurhut = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog
+	int landvast = 0; bool stuurhut = false, afduwen = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog; afduwen: in een motorboot, zolang je hem vasthoudt
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
@@ -101,7 +101,7 @@ struct Meters {      // voor het scherm
 	bool te_voet = false, zwemt = false, kan_in = false, kan_uit = false;      // aan wal, en of je hier in of uit kunt stappen
 	// een motorboot (motorboot_beeld.cpp)
 	std::string motorboot, motor_soort, kan_motorboot;      // naam en sleutel van de boot die je vaart, en de naam van die waar je in kunt stappen; leeg = geen
-	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0; bool gas_hoe = false;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
+	bool motor_vast = false, planeert = false, slaat_om = false; int motor_klem = 0; bool gas_hoe = false, kan_afduwen = false;      // klem: 1 vooruit gaat niet, -1 achteruit (motor_tips.h)
 	double gas = 0.0, toeren = 0.0, motortrim = 0.0, vliegt_s = 0.0;               // vliegt_s: zo lang al los van het water
 	RibLetOp rib_let_op = RibLetOp::NIETS;
 	double sprint_s = 0.0, sprint_beste = 0.0;      // van 0 naar 40 km per uur; beste is pas gevuld als je er bent
@@ -116,7 +116,7 @@ struct Meters {      // voor het scherm
 	bool stuurhut_laag = false;
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
-	std::string sleep_wie, haak_wie, dek_sleep;      // wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
+	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie;      // gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
 	std::string hulp; bool hulp_er = false;          // een zin over de sleepboot van de computer; hij is er
 	double sleep_n = 0.0; bool oefent = false;      // N in de sleeplijn; bij een ponton van de zeilschool
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
@@ -193,7 +193,7 @@ public:
 	const std::vector<MotorBeeld>& motorboten() const;
 	/// Het kaartje met de vlagen (minikaart.h); leeg als het uitstaat of in een les, parkoers of wedstrijd, want die hebben er zelf een.
 	std::vector<MeterDing> kaartje(double breed) const;
-	void neem_motorboot(int nr); void leg_motorboot(int nr, double x, double z, double koers);      // er meteen in, op zijn ligplaats of ergens anders (graden); voor foto's en tests
+	void neem_motorboot(int nr); void stap_over(int nr); void leg_motorboot(int nr, double x, double z, double koers);      // er meteen in, op zijn ligplaats of ergens anders (graden), of waar hij nu ligt; voor foto's en tests
 	void neem_sleper(int nr);                   // er meteen in, op open water vlak voor je eigen boot (voor foto's en tests)
 	Houding vaartuig() const;                   // de boot waar je in zit: een motorboot, anders de vlet
 	/// Golven ten opzichte van dit punt op de kaart.

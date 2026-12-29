@@ -75,6 +75,7 @@ std::string VletSpel::Binnen::Slepen::haak(int motor, int id) {
 	m.sleep.haak(id, p.distance_to(oog));
 	if (id >= MOTOR && id < VRIJ) andersom = (andersom & ~(1u << id)) | (om ? 1u << id : 0u);
 	if (id == EIGEN) b.sleper = motor;
+	if (id == MOTOR + b.aan_stuur) return "Je hangt achter de " + m.naam;
 	return wie + (om ? " hangt met de achterkant aan de lijn" : " hangt aan de lijn") + ". Geef rustig gas";
 }
 
@@ -87,9 +88,21 @@ std::string VletSpel::Binnen::Slepen::los(int motor) {
 std::string VletSpel::Binnen::Slepen::wissel(int motor, bool ook_liggers) {
 	const Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
 	if (!m.sleep.links.empty()) return los(motor);
-	if (const int id = zoek(motor, ook_liggers); id >= 0) return m.boot->vast && motor == b.aan_stuur ? "Vaar eerst weg" : haak(motor, id);
-	if (const int id = zoek(motor, true); id >= 0) return m.boot->vast ? "Vaar eerst weg" : haak(motor, id);
-	return "Geen boot dichtbij. Vaar vlak voor de boot die je wilt slepen";
+	if (achter_wie(MOTOR + motor) >= 0) return los_van(motor);
+	if (const Keus k = kies(motor, ook_liggers); k.id >= 0) return m.boot->vast && motor == b.aan_stuur ? "Vaar eerst weg" : haak(k.motor, k.id);
+	if (const Keus k = kies(motor, true); k.id >= 0) return m.boot->vast ? "Vaar eerst weg" : haak(k.motor, k.id);
+	return niets();
+}
+
+std::string VletSpel::Binnen::Slepen::niets() const {
+	return b.samen->doet_mee() ? "Bij samen zeilen kun je alleen je eigen zeilboot slepen" : "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
+}
+
+/// Deze motorboot hangt zelf aan een lijn: gooi die los.
+std::string VletSpel::Binnen::Slepen::los_van(int motor) {
+	const std::string wie = b.motorboten[static_cast<size_t>(achter_wie(MOTOR + motor))].naam;
+	laat_los(MOTOR + motor);
+	return "Los van de " + wie;
 }
 
 void VletSpel::Binnen::Slepen::laat_los(int id) {
@@ -126,8 +139,9 @@ void VletSpel::Binnen::Slepen::bedien() {
 	}
 	if (motor >= 0) {
 		const auto& links = b.motorboten[static_cast<size_t>(motor)].sleep.links;
-		if (const int id = zoek(motor, true); id >= 0) zeg = haak(motor, id);
-		else if (links.empty()) zeg = "Geen boot dichtbij. Vaar vlak voor de boot die je wilt slepen";
+		if (achter_wie(MOTOR + motor) >= 0) zeg = los_van(motor);
+		else if (const Keus k = kies(motor, true); k.id >= 0) zeg = haak(k.motor, k.id);
+		else if (links.empty()) zeg = niets();
 		else {
 			zeg = "Je gooide " + naam(links.back().id) + " los";
 			laat_los(links.back().id);
@@ -136,7 +150,7 @@ void VletSpel::Binnen::Slepen::bedien() {
 	else if (b.sleper >= 0 && hulp.doet != Hulp::SLEEPT) {
 		laat_los(EIGEN);
 		zeg = "Sleep losgegooid";
-	} else if (const int m = hulp.doet == Hulp::WEG || hulp.doet == Hulp::GAAT ? zoek_sleper() : -1; m >= 0) zeg = haak(m, EIGEN);
+	} else if (const int m = hulp.doet == Hulp::WEG || hulp.doet == Hulp::GAAT ? zoek_sleper(EIGEN, false) : -1; m >= 0) zeg = haak(m, EIGEN);
 	else zeg = roep_hulp();
 }
 
