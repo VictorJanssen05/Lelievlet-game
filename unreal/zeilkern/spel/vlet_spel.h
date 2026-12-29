@@ -55,15 +55,14 @@ struct Invoer {
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
 	bool gebruiken = false;      // te voet: een deur, het touw of de kar
+	bool slepen = false;         // nog een boot aan de sleep, of de laatste los; in de vlet: een sleepboot roepen of wegsturen (slepen.h)
 	bool roep_motorboot = false; // de RIB naast je laten komen en instappen, of terug in de vlet
 	double kijk_x = 0.0, kijk_y = 0.0;      // rad, naar rechts en omlaag kijken; alleen als klus().bezig
 	bool klus_werk = false, klus_draai = false;      // bij het klussen: de knop vastgehouden; de vlet omdraaien
 	int klus_kies = -1, klus_volgende = 0;  // welk gereedschap (Spul), of een verder of terug
 	LoopInvoer lopen;            // alleen als hij te voet is
-	double gas = 0.0, motortrim = 0.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; sturen met roer en stick
-	double motortrim_naar = -1.0;           // de motor van de RIB meteen op deze stand, 0..1; -1 = laten staan
-	int landvast = 0;            // op de Avontuur: deze los of vast, 1 tot 4; vastmaken doet ze allemaal
-	bool stuurhut = false;       // en de stuurhut omlaag of omhoog
+	double gas = 0.0, motortrim = 0.0, motortrim_naar = -1.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; motortrim_naar: de RIB meteen op deze stand, 0..1, -1 = laten staan
+	int landvast = 0; bool stuurhut = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
@@ -116,10 +115,11 @@ struct Meters {      // voor het scherm
 	bool landvast_vast[4] = {};
 	std::string bolder;          // wat je bij deze bolder kunt doen: "koplijn losgooien"; leeg = geen
 	bool stuurhut_laag = false;
-	bool kan_haken = false;      // je kunt je eigen boot nu aan de lijn nemen
-	std::string sleper;          // naam van de motorboot waar je boot achter hangt; leeg = geen (vlet_sleep.cpp)
-	double sleep_n = 0.0;        // N in die lijn
-	bool oefent = false;         // bij een ponton van de zeilschool
+	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
+	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
+	std::string sleep_wie, haak_wie, dek_sleep, gesleept;      // gesleept: de motorboot waar die van jou achter hangt; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
+	std::string hulp; bool hulp_er = false;          // een zin over de sleepboot van de computer; hij is er
+	double sleep_n = 0.0; bool oefent = false;      // N in de sleeplijn; bij een ponton van de zeilschool
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen
 	std::string sluis, brug, lijnen; int lijn_toets = 0;      // wat er bij deze sluis of lage brug te doen is; leeg = niets (vlet_route.cpp, sluis_lijnen.cpp: 1 vieren, -1 doorhalen)
 	bool sluis_knop = false; int wil_tip = 0;     // je kunt hier nu op de knop drukken; stootwillen: 1 hang ze buiten, -1 haal ze binnen
@@ -152,7 +152,7 @@ public:
 	int boot_nr() const;
 	bool schouw() const;
 	std::string model(Deel d) const;            // naam van het model, leeg als deze boot dat deel niet heeft
-	void zet_windkracht(double bft);            // Beaufort, 0 tot 8
+	void zet_windkracht(double bft);            // Beaufort, 0 tot HARDSTE_WIND
 	void giet(double kg);                       // zoveel water in de boot, voor tests en foto's
 	/// Verder met dt seconden. Rekent in vaste stappen van 1/60 s en tekent daar vloeiend tussenin.
 	void verder(double dt, const Invoer& in);

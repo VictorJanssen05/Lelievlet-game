@@ -4,6 +4,7 @@
 #include "eigen.h"
 #include "oefenweg.h"
 #include "samen.h"
+#include "slepen.h"
 
 namespace vletspel {
 
@@ -11,7 +12,7 @@ namespace vletspel {
 void VletSpel::Binnen::op_nieuwe_plek() {
 	hek.vergeet();
 	vast = 0;
-	sleep_los();
+	slepen->alles_los();
 	landvasten.clear();
 	vlet.trek = Variant::lijst({});
 	schoot = SchootLoop();

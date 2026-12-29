@@ -15,7 +15,7 @@ void Server::nieuwe_baas() {
 }
 
 void Server::zet_wind(const Wind& w) {
-	inst.wind = {std::clamp(w.bft, 0.0, 8.0), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
+	inst.wind = {std::clamp(w.bft, 0.0, HARDSTE_WIND), std::fmod(std::fmod(w.van, 360.0) + 360.0, 360.0)};
 	allen(pak_wind(inst.wind));
 }
 
@@ -57,8 +57,8 @@ void Server::keur_opnieuw() {
 }
 
 bool Server::naar_huis(int motorboot) {
-	if (motorboot < 0 || motorboot >= static_cast<int>(vaartuigen.size()) || vaartuigen[static_cast<size_t>(motorboot)].schipper != 0) return false;
-	vaartuigen[static_cast<size_t>(motorboot)] = {};
+	if (motorboot < 0 || motorboot >= MOTORBOTEN || vaartuigen[static_cast<size_t>(motorboot)].rekent != 0) return false;
+	zet_thuis(motorboot);
 	allen(pak_vaartuigen(vaartuigen));
 	return true;
 }

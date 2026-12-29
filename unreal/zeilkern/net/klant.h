@@ -33,6 +33,7 @@ public:
 	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0, sluizen_versie = 0, kar_versie = 0;
 	std::deque<std::string> meldingen;
 	std::deque<std::pair<int, int>> geroepen;      // wie, en welke zin
+	std::deque<std::pair<int, int>> lijnen;        // wie een lijn naar jouw zeilboot gooit, en vanaf welke motorboot; -1 los
 	struct Uiterlijk { Pas pas; int versie = 0; };
 	std::map<int, Uiterlijk> passen;    // hoe de vlet en de zeiler van een ander eruitzien; niets als we het nog niet weten
 
@@ -67,6 +68,8 @@ public:
 	double achter(int id) const;        // s: zoveel terug
 	/// Waar hij nu ongeveer is, om niet tegenaan te varen.
 	bool nu(int id, double t, Staat& uit) const;
+	/// Waar dit vaartuig in die stand ligt; niets als die speler het niet uitrekent.
+	static const MotorStaat* van(const Staat& s, int nr);
 
 private:
 	struct Peiling { double heen, verschil; };
@@ -80,7 +83,7 @@ private:
 		std::deque<Staat> rij;
 		std::deque<double> oud;         // s: hoe oud de laatste stand was toen de volgende kwam
 		double achter = KIJK_ACHTER;
-		double boot[4] = {}, loper[4] = {}, motor[4] = {};      // x, y, z en koers: zoveel staat hij in beeld nog naast de goede plek
+		double boot[4] = {}, loper[4] = {}, motor[4] = {}, mee[MEE_MEEST][4] = {};      // x, y, z en koers: zoveel staat hij in beeld nog naast de goede plek
 	};
 	std::map<int, Zicht> standen;
 	std::deque<Peiling> peilingen;

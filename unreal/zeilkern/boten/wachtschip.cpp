@@ -88,7 +88,7 @@ void Wachtschip::zet_neer(double x, double z, double koers_) {
 	if (op_zijn_plek(0.5) && trossen.bij_huis(boot.pos, boot.yaw, daar)) trossen.leg(daar, boot.pos, boot.yaw);
 }
 
-void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant&) {
+void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) {
 	const double gas_nu = boot.lever;
 	if (bemand) {
 		boot.lever = clampf(gas_nu + clampf(in.gas, -1.0, 1.0) * HENDEL * STAP, -1.0, 1.0);
@@ -106,6 +106,11 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	boot.hut_f = hut;
 	boot.obstacles = dichtbij(obstakels);
 	boot.lijn_kracht = vast || trossen.aantal_vast() == 0 ? Vector3() : trossen.kracht(boot, trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(3.0), STAP);
+	for (const Variant& l : trek) {      // sleeplijnen
+		const Vector3 p = l[0], f = l[1];
+		const double fx = f.dot(boot.forward()), fy = f.dot(boot.starboard());
+		boot.lijn_kracht += Vector3(fx, fy, p.x * fy - p.z * fx);
+	}
 	// vast aan de kant mag de motor draaien, maar niet in de versnelling
 	const double hendel = boot.lever;
 	if (vast && absf(hendel) > WachtschipPhysics::NEUTRAL) boot.lever = 0.0;

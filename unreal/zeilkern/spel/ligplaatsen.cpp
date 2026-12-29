@@ -115,7 +115,7 @@ bool VletSpel::Binnen::Ligplaatsen::hoort_er(int nr) const {
 	if (is_eigen(nr)) return b.eigen->p.vlet.er && !samen;      // bij samen zeilen ziet ieder dezelfde steiger, met alleen de boten van de club
 	if (!samen) return true;
 	for (const net::Speler& s : b.samen->klant.spelers) if (s.boot == nr) return false;
-	return vrij_voor(nr);
+	return elders[static_cast<size_t>(nr)] || vrij_voor(nr);
 }
 
 bool VletSpel::Binnen::Ligplaatsen::vrij_voor(int nr) const {
@@ -142,11 +142,7 @@ void VletSpel::Binnen::Ligplaatsen::verder(double dt) {
 		for (int i = 0; i < aantal(); i++) leg_neer(i, box(i));
 	}
 	const bool samen = b.samen->doet_mee();
-	for (int i = 0; samen && i < aantal(); i++) {      // samen heeft elke boot een vaste plek
-		if (!elders[static_cast<size_t>(i)]) continue;
-		elders[static_cast<size_t>(i)] = false;
-		leg_neer(i, box(i));
-	}
+	if (samen) volg_server();
 	if (wil >= 0) {
 		wil_t -= dt;
 		if (!samen || wil_t <= 0.0 || !b.te_voet) wil = -1;
@@ -207,7 +203,7 @@ void VletSpel::Binnen::Ligplaatsen::deinen(const Vector3& oog, const Deining::Ho
 	}
 	deining.verder(water, hek, Vector2(oog.x, oog.z), dt);
 	for (int i = 0; i < aantal(); i++) {
-		if (!te_zien(i)) continue;
+		if (!te_zien(i) || los[static_cast<size_t>(i)]) continue;
 		const Deining::Ligger& l = deining.liggers()[static_cast<size_t>(i)];
 		beeld[static_cast<size_t>(i)].boot = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + ligt[static_cast<size_t>(i)].diep, l.p.y)});
 		if (Vector2(oog.x, oog.z).distance_to(l.p) < WEG) lijnen(i);
@@ -217,7 +213,7 @@ void VletSpel::Binnen::Ligplaatsen::deinen(const Vector3& oog, const Deining::Ho
 void VletSpel::Binnen::Ligplaatsen::hinder(const Vector2& bij, Variant& uit) const {
 	for (int i = 0; i < aantal(); i++) {
 		const Vector2 p = ligt[static_cast<size_t>(i)].p, h = half(i);
-		if (te_zien(i) && p.distance_to(bij) < DICHTBIJ) uit.append(Variant::boek({{"a", p - h}, {"b", p + h}, {"r", tuig(i).half_breed}, {"v", Vector2()}, {"boot", true}}));
+		if (te_zien(i) && p.distance_to(bij) < DICHTBIJ) uit.append(Variant::boek({{"a", p - h}, {"b", p + h}, {"r", tuig(i).half_breed}, {"v", vaart[static_cast<size_t>(i)]}, {"boot", true}}));
 	}
 }
 

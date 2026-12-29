@@ -5,6 +5,7 @@
 #include "klus.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "slepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
 
@@ -106,7 +107,7 @@ void VletSpel::zet_start(double x, double z, double koers) {
 
 void VletSpel::zet_windkracht(double bft) {
 	if (samen()) return b->samen->kies_wind(bft, rad_to_deg(b->env.wind_base_from));
-	b->windkracht = clampf(bft, 0.0, 8.0);
+	b->windkracht = clampf(bft, 0.0, net::HARDSTE_WIND);
 	b->zet_wind();
 	b->lees_meters();
 }
@@ -159,6 +160,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		b->gids(dt, in.sluis);
 		if (in.in_uit) b->in_uit();
 		if (in.roep_motorboot) b->roep_motorboot();
+		if (in.slepen) b->slepen->bedien();
 		b->kies_wind(in);
 	}
 	if (in.opnieuw && dt > 0.0 && !(baan && b->baan.tegen())) b->meters.bericht = "Opnieuw";
@@ -175,7 +177,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		b->stappen++;
 		b->zoek_vormen();
 		b->trek_lijnen();
-		b->trek_sleep();
+		b->slepen->trek();
 		const int64_t botsingen = b->vlet.impact_count;
 		if (baan) b->baan.voor(STAP);
 		b->golfburen->til();
@@ -188,6 +190,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (b->vlet.impact_count > botsingen) b->meters.klap_ms = maxf(b->meters.klap_ms, b->vlet.impact_speed);
 		b->vrij->stap();
 		b->gast->stap();
+		b->slepen->stap();
 		if (!b->bezig()) b->stap_motorboten();
 		else if (samen.aan()) {
 			Variant om = Variant::lijst({});

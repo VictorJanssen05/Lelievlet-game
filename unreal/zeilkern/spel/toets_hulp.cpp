@@ -33,7 +33,7 @@ void overal(std::vector<Regel>& r, const Meters& m) {
 
 std::vector<Regel> varen(const Meters& m) {
 	std::vector<Regel> r = {{samen({ROER_BB, ROER_SB}), "stick", "sturen"}, {samen({GROOT_AAN, GROOT_VIER}), "RT  RB", "grootschoot strak, los"}, {samen({FOK_AAN, FOK_VIER}), "LT  LB", "fokkenschoot strak, los"},
-			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(IN_UIT), "X", "uitstappen"},
+			{toets_naam(FOK_OVER), "A", "fok over"}, {toets_naam(ZWAARD_OP_NEER), "B", "zwaard"}, {toets_naam(VASTMAKEN), "X", "vastmaken, los"}, {toets_naam(SLEPEN), "L3", "sleepboot roepen"}, {toets_naam(IN_UIT), "X", "uitstappen"},
 			{toets_naam(OPNIEUW_TOETS), "L3", "opnieuw"}, {toets_naam(SCOUTS_OM), "L3", "scouts aan boord"}, {samen({ROEIEN_OM, WRIKKEN_OM}), "L3", "roeien, wrikken"}, {toets_naam(NAAR_MOTORBOOT), "L3", "naar een RIB, en terug"},
 			{toets_naam(UITLEG_PIJLEN), "L3", "krachtpijlen (en " + samen({UITLEG_METEN, UITLEG_GRAFIEKEN, UITLEG_DRUK, UITLEG_STROOM, UITLEG_PUNTEN}, " ") + ")"}, {"", "L3", "vasthouden: alle knoppen"}};
 	overal(r, m);
@@ -52,8 +52,8 @@ std::vector<Regel> motor(const Meters& m) {
 	std::vector<Regel> r;
 	const Regel sturen{samen({STUUR_BB, STUUR_SB}), "stick", "sturen"};
 	const std::string gas = samen({GAS_VOORUIT, GAS_ACHTERUIT});
-	if (hendel) r = {{gas, "RT  LT", "vooruit, achteruit"}, {toets_naam(MOTOR_IN), "LB", "gas in het midden"}, sturen, {toets_naam(VASTMAKEN), "B", avontuur ? "alle landvasten los, vast" : "je boot slepen, los"}};
-	else r = {{gas, "RT  LT", "gas, achteruit"}, sturen, {samen({MOTOR_IN, MOTOR_UIT}), "LB  RB", "motor schuin zetten"}, {toets_naam(IN_UIT), "X", "uitstappen"}};
+	if (hendel) r = {{gas, "RT  LT", "vooruit, achteruit"}, {toets_naam(MOTOR_IN), "LB", "gas in het midden"}, sturen, {toets_naam(VASTMAKEN), "B", avontuur ? "landvasten of sleep los, vast" : "boot slepen, los"}, {toets_naam(SLEPEN), "L3", "nog een boot slepen"}};
+	else r = {{gas, "RT  LT", "gas, achteruit"}, sturen, {samen({MOTOR_IN, MOTOR_UIT}), "LB  RB", "motor schuin zetten"}, {toets_naam(VASTMAKEN), "B", "boot slepen, los"}, {toets_naam(IN_UIT), "X", "uitstappen"}};
 	if (avontuur) {
 		r.push_back({samen({LANDVAST_1, LANDVAST_2, LANDVAST_3, LANDVAST_4}, " "), "L3", "een landvast los, vast"});
 		r.push_back({toets_naam(STUURHUT_TOETS), "L3", "stuurhut omlaag, omhoog"});

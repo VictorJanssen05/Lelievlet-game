@@ -96,8 +96,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		double koers = 0.0, achter = 0.0, voor = 0.0, breed = 0.0;      // zijn romp: van en tot langs de boot, en de halve breedte
 		Variant vormen = Variant::lijst({});                          // steigers in de buurt
 		Hekgolf hek;
-		bool sleept = false;                                          // heeft een beting om mee te slepen
-		boten::Sleep sleep;
+		boten::Sleep sleep;                                           // wat erachter hangt
+		double kg = 1000.0;                                           // ongeveer, voor de schaduw aan een sleeplijn (samen_sleep.cpp)
+		Vector3 oog_voor, hanepoot;                                   // waar een lijn aan zijn boeg vastzit; en waar de hanepoot aan stuurboord vastzit, 0 = geen
+		void sleepmaten(const Variant& maat);                         // vlet_sleep.cpp
 		std::unique_ptr<Schipdek> dek;                                // alleen als je erop kunt rondlopen (vlet_dek.cpp)
 		bool extra = false, weg = false;                              // extra: een RIB erbij voor samen zeilen; weg: die ligt nergens, tot iemand hem oproept
 		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
@@ -146,6 +148,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
+	struct Slepen; std::unique_ptr<Slepen> slepen;      // elke boot achter elke motorboot (slepen.h)
 	Binnen();
 	~Binnen();
 	Uitleg uitleg;
@@ -222,10 +225,6 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	/// Van een andere boot: de lijnen van zijn ogen over de rand van de kade om de bolders; niets buiten een kolk.
 	void kolk_lijnen(std::vector<Houding>& uit, const Stand3& boot, const Tuig& t) const;
 	void meters_avontuur();
-	bool kan_haken();
-	void sleep_los();
-	void wissel_sleep();
-	void trek_sleep();
 	void maak_sleeplijn(std::vector<Houding>& uit);
 	void span_lijn(std::vector<Houding>& uit, const Stand3& boot, const Vector3& oog, const Vector3& haakpunt, double lang, double kracht);
 	void meters_sleep();
