@@ -64,6 +64,8 @@ def beeld():
             d["plek"][0] += stuurhut.SCHUIF_VOOR
         if naam == "schroef":
             d["plek"][1] = romp.AS_Y
+        if naam == "dak":
+            d["schuif"][0]["langs"] = [stuurhut.DAK_VOORUIT, 0.0, 0.0]
         if naam == "mast":
             d["draai"][0]["maal"] = MAST_PLAT
     b["maat_scan"] = 1
