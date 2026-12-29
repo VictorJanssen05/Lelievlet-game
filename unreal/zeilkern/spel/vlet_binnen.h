@@ -97,6 +97,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		std::vector<Vorm> vormen;                                     // steigers in de buurt (vlet_botsen.cpp)
 		Hekgolf hek;
 		boten::Sleep sleep;                                           // wat erachter hangt
+		double kg = 1000.0;                                           // ongeveer, voor de schaduw aan een sleeplijn (samen_sleep.cpp)
 		Vector3 oog_voor, hanepoot;                                   // waar een lijn aan zijn boeg vastzit; en waar de hanepoot aan stuurboord vastzit, 0 = geen
 		void sleepmaten(const Variant& maat);                         // vlet_sleep.cpp
 		std::unique_ptr<Schipdek> dek;                                // alleen als je erop kunt rondlopen (vlet_dek.cpp)
