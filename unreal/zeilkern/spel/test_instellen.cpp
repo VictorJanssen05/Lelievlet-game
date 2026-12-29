@@ -115,8 +115,8 @@ int test_instellen(VletSpel& s) {
 	klik("Standaard terugzetten");
 	kijk(wil(BEELDHOEK) == 75.0, "en weer standaard");
 	klik("Geluid");
-	klik("100%", -100.0);      // de tekst boven de laatste schuif: botsen
-	kijk(wil(VOL_EFFECT) < 0.4 && wil(VOL_ALLES) == 1.0, "klikken in een schuif");
+	klik("100%", -100.0);      // de tekst boven de laatste schuif: de radio in de loods
+	kijk(wil(VOL_MUZIEK) < 0.4 && wil(VOL_EFFECT) == 1.0 && wil(VOL_ALLES) == 1.0, "klikken in een schuif");
 	klik("In beeld");
 	double onder = 0.0;
 	for (const MeterDing& m : beeld({})) if (m.soort == MeterDing::VAK && m.punten[0] > 640.0f && m.punten[2] > 900.0f && m.punten[2] < 1300.0f) onder = std::fmax(onder, m.punten[1] + m.punten[3]);
