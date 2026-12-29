@@ -1,6 +1,7 @@
 // Uitleg staat in botser.h.
 #include "botser.h"
 #include "helling.h"
+#include "langszij.h"
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
@@ -157,13 +158,15 @@ void VletSpel::Binnen::Botser::zeilboot() {
 void VletSpel::Binnen::Botser::motoren() {
 	for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) {
 		Motorplek& m = b.motorboten[static_cast<size_t>(i)];
-		if (m.weg) continue;
+		if (m.weg || b.langszij->sla_over(i)) continue;
+		Klaar klaar;
 		Lichaam l = m.boot->lichaam();
 		if (m.volgt) {      // een ander rekent zijn kant uit; hier telt alleen hoe zwaar hij is
 			l.rand = m.echt->lichaam().rand;
 			l.massa = m.echt->massa();
 			l.stroef = m.echt->stroef;
 			l.lijnen = 0.0;
+			b.langszij->zet_schim(Slepen::MOTOR + i, l, klaar);
 		}
 		if (l.zwaar() && !m.volgt) {
 			if (l.naar.distance_to(m.vormen_bij) > 3.0) {
@@ -178,7 +181,7 @@ void VletSpel::Binnen::Botser::motoren() {
 		}
 		const bool zwerft = l.lijnen > 0.0 && !m.thuis(1.0) && !aan_kant(l, m.achter, m.voor, m.breed + (m.hut ? KANT_SCHIP : KANT_BOOT), m.vormen);
 		if (zwerft) l.lijnen = 0.0;
-		erbij(std::move(l));
+		erbij(std::move(l), std::move(klaar));
 		alle.back().motor = i;
 		alle.back().zwerft = zwerft;
 		alle.back().slot = !m.volgt && m.boot->vast && !b.samen->reken_ik(Slepen::MOTOR + i) ? i : -1;
@@ -271,7 +274,7 @@ void VletSpel::Binnen::Botser::reken() {
 		const Wie& w = alle[wie[k]];
 		if (!gaat_mee(w, mee[k], door_mij[wie[k]] != 0)) continue;
 		if (w.klaar) w.klaar(mee[k]);
-		if (w.motor < 0) continue;
+		if (w.motor < 0 || w.klaar) continue;
 		b.motorboten[static_cast<size_t>(w.motor)].boot->stoot(mee[k], klap[wie[k]]);
 	}
 }

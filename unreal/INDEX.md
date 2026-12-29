@@ -228,6 +228,10 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen: vletten van de computer en boten van de steiger aan de lijn | `spel/sleep_zwerf.cpp` | `volg`, `hinder`, `stap_zwervers` |
 | Slepen: de sleepboot van de computer die jou sleept, en zijn weg | `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp` | `roep_hulp`, `volg_route`, `vaarweg` |
 | Slepen bij samen zeilen: wie rekent welke boot uit, de lijnen van anderen | `spel/samen_sleep.cpp` | `neem_over`, `volg_lijnen`, `zet_schaduw` |
+| Langszij: de Baldur maakt met drie lijnen naast een ander schip vast; vast en los, wat de lijnen trekken, landvasten los bij gas | `spel/langszij.cpp`, `spel/langszij.h` | `maak_vast`, `los`, `wissel`, `trek`, `vaar_weg`; test `spel/test_langszij.cpp` |
+| Langszij: naast welk schip dat kan, en waar de drie lijnen vastzitten | `spel/langszij_waar.cpp` | `zoek`, `past`, `maak`, `OGEN`, `BOORD` |
+| Langszij: hoe hard een lijn trekt en hoe hij wordt ingehaald | `boten/zijlijnen.cpp`, `boten/zijlijnen.h` | `leg`, `stap` |
+| Langszij bij samen zeilen: de schim van een schip dat een ander uitrekent, en hoe hard er geduwd wordt | `spel/samen_langszij.cpp`; de server in `net/server_boten.cpp` | `volg_server`, `volg_schim`, `neem_duw`, `doe_langs`, `maat`; test `spel/test_samen_langszij.cpp` |
 | Landvasten van de Avontuur bij samen zeilen: wat wie op het dek staat gooit, naar wie stuurt | `spel/samen_tros.cpp` (berichten: `net/afspraken_boten.cpp`, `Tros` en `LijnStaat`) | `lijnen_van`, `volg_trossen`, `neem_lijnen` |
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
 | Lijnen blijven achter een paal haken en liggen er omheen: sleep, landvasten van de Avontuur, neus aan een paal | `boten/omleiding.cpp`, `boten/omleiding.h`; de palen in `spel/vlet_inlezen.cpp` | `volg`, `haak`, `laat_los`, `punten`, `Palen`; test `spel/test_omleiding.cpp` |
@@ -236,6 +240,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
 | Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
 | Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
+| Verlijeren van de motorboten: lateraalpunt, windpunt, scheg en loefbijter, wind | `boten/zijvlak.cpp` en `boten/zijvlak.h`; maten meten: `gereedschap/zijvlak.py` | `water`, `wind`, `vinnen`, `lucht` |
 | Avontuur: hoe hard een landvast trekt | `boten/trossen.cpp` | `kracht`, `zet` |
 | Avontuur in het spel: toetsen, bolders, touwen in beeld | `spel/vlet_avontuur.cpp` | `bestuur_avontuur`, `wissel_bolder`, `maak_trossen`, `hut_waarden` |
 | Anker van de Avontuur: ketting, houden en krabben, lier | `boten/anker.cpp` | `stap`, `boog`, `houdt`, `wissel`, `vier`; test `boten/test_anker.cpp` |
@@ -269,14 +274,17 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | De bemanning juicht bij een finish of gehaalde les, en voelt een botsing | `spel/meeleven.cpp`, `wal/lijf_groet.cpp` | `Meeleven::stap`, `Lijf::juich`; test `spel/test_meeleven.cpp` |
 | Wie er overboord ligt: water trappelen, naar je kijken, zwaaien | `spel/drenkeling.cpp` | `Drenkeling::stap`; test `spel/test_drenkeling.cpp` |
 | Jos, de boze buurman van Aeolus: wanneer hij komt aanrennen, wat hij roept, zijn stootwil | `spel/buurman.cpp`, waar jij bent en hoe hij eruitziet `spel/vlet_buurman.cpp` | `bij_hem`, `stap`, `beweeg`; `zet_buurman`; test `spel/test_buurman.cpp` |
+| Pratende mensen in de haven: balkon van Maasgroep 18, sterke verhalen bij Aeolus, wacht bij het welpenlokaal | alle zinnen `spel/praters_zinnen.cpp`; wie waar staat, verhalen en wacht `spel/praters.cpp`; waar het balkon op let `spel/praters_balkon.cpp`; koppeling met het spel `spel/vlet_praters.cpp` | `BALKON_Z`, `VERHALEN`, `WACHT_Z`; `verhalen`, `wacht`, `beweeg`; `nieuws`, `mening`; `zet_praters`; test `spel/test_praters.cpp` |
 | Wandelaars die bij de sluizen blijven kijken en zwaaien | `spel/sluiskijkers.cpp` | `SluisKijkers::stap` |
 | In de sluis de lijnen vieren en doorhalen | `spel/sluis_lijnen.cpp` | `houd_lijnen`, `kolk_lijnen`, `LAAT`, `HARD`; de handen van de bemanning aan de lijn: `teken_sluislijnen`, `Lijf::houd` |
 | Waar de landvasten van elke motorboot heen gaan: de kant waar de wal echt ligt, palen, waar ze aan boord vastzitten | `spel/meerlijnen.cpp`, `spel/meerlijnen.h`, `boten/trossen.cpp` | `ligging`, `OGEN`, `maak_meerlijnen`, `bij_huis`; test `spel/test_meerlijnen.cpp` |
-| Met een tros op het dek van de Avontuur: een lijn om een paal leggen terwijl hij vaart, welke paal en welke lijn, het touw in zijn handen | `spel/voordek.cpp`, `spel/voordek.h`; de krachten in `boten/trossen.cpp` | `vastmaken`, `zoek`, `kies_lijn`, `handen`, `leg_om`, `kracht`; test `spel/test_voordek.cpp`, met drie spelers `spel/test_samen_voordek.cpp` |
+| Met een tros op het dek van de Avontuur: een lijn om een paal leggen terwijl hij vaart, welke paal en welke lijn, het touw in zijn handen | `spel/voordek.cpp`, `spel/voordek.h`; de krachten in `boten/trossen.cpp` | `vastmaken`, `vind`, `kies_lijn`, `handen`, `leg_om`, `kracht`; test `spel/test_voordek.cpp`, met drie spelers `spel/test_samen_voordek.cpp` |
+| Ole, de voordekker van de computer als je alleen vaart: wanneer hij gooit, plaats maken, hoe hij eruitziet | `spel/ole.cpp`, `spel/ole.h` | `stap`, `knop`, `aan_het_werk`, `iemand_voor`, `loop`; test `spel/test_ole.cpp` |
 | Waar alle palen van de kaart staan | `gereedschap/palen.py` (`spel/palen.h`) | `palen`, `sluispalen` |
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
+| Spraakwolken: wie er een krijgt (hooguit twee tegelijk), hoe ze eruitzien; iemand iets laten zeggen | `spel/wolken.cpp`, op het scherm gezet in `Source/VletAnderen.cpp`; bekijken met `gereedschap/wolken_svg.cpp` | `Wolken::zeg`, `Wolken::verder`, `spraakwolken`; `NamenBeeld` |
 | De ene kleine melding in beeld: wat voorgaat, de woorden, en het knopje erbij | `spel/melding.cpp` | `kies_melding`, `teken_melding`, `teken_knop` |
 | Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |
 | Sluis: hoe snel het water loopt, de schuiven, de stroming op een boot | `route/sluizen.cpp` | `kolk_peil`, `straal`, `stroom`, `schuif_open` |
@@ -459,6 +467,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Beginnen op een plek uit het menu, in je zeilboot of een motorboot | `spel/startplek.cpp`, plekken in `spel/gebied.h`; menu: `Source/VletKeuzes.cpp`, `Source/VletGebied.cpp`; test `spel/test_startplek.cpp` | `begin_op`, `KiesBoot`, `MotorNu`, `KiesPlek`, `BeginPlek` |
 | Beginnen op de steiger, en van daar in een andere boot stappen | `spel/steiger_begin.cpp` | `leg_klaar`, `naar_steiger`, `stap_in`, `neem` |
 | Die boten tekenen, de camera bij het begin, en foto's ervan (`-steigerfoto`) | `Source/VletSteiger.cpp` | `TekenLigplaatsen`, `KijkSteiger`, `SteigerFotos` |
+| Over de buitentrap naar het balkon van het hoofdgebouw lopen: vloer, reling, bocht van de trap | `helling/balkon.cpp`, `helling/balkon.h` | `vloer`, `mag`, `loop`, `langs` |
+| Bamischijven: pakken bij de frituurpan, opladen, gooien, je arm, plons, tip, samen zeilen | `spel/frituur.cpp`, `spel/frituur.h`; de server in `net/server_spullen.cpp` | `bedien`, `beweeg`, `maak_wereld`, `tips`, `oude_worpen`; tests `spel/test_frituur.cpp`, met vier spelers `spel/test_samen_frituur.cpp` |
+| Hoe een bamischijf vliegt, waar hij op valt en hoe lang de vlek blijft | `spel/bamibaan.cpp`, `spel/bamibaan.h` | `snelheid`, `raak`, `ligt` |
+| Schijven en vlekken tekenen, en foto's ervan (`-bamifoto`) | `Source/VletFrituur.cpp`, `Source/VletFrituur.h` | `TekenBami`, `BamiFotos` |
+| De buitentrap, het balkon, de frituurpan en de bamischijf maken; hoe hoog alles daar is (opnieuw draaien als de haven of een boot verandert) | `gereedschap/balkon/maak_balkon.py`, `gereedschap/balkon/bami.py`, `gereedschap/balkon/hoogtes.py` | |
 | Ruilen met de reservevlet, en de boot die je liet staan | `spel/tweede_boot.cpp` | `wissel`, `stap_in`, `herstel`, `zet_boot` |
 | Helling en loods: om muren en boten heen lopen | `helling/weg.cpp` | `rooster`, `pad` |
 | Helling en loods: plekken, muren en de deur | `helling/terrein.cpp`, de muren uit Godot met `gereedschap/helling_muren.gd` | `geblokt`, `vloer`, `muur` |

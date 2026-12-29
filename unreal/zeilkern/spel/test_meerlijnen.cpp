@@ -96,9 +96,9 @@ void avontuur(const std::string& spel) {
 		s.leg_motorboot(NR, thuis.x + ref.x.x * p.langs + ref.z.x * p.dwars, thuis.z + ref.x.z * p.langs + ref.z.z * p.dwars, koers + p.om);
 		tik(s, Invoer(), 5);
 		const std::string naam = std::string("Avontuur ") + p.naam;
-		if (!m.touwen.empty()) tik(s, vast);      // op zijn eigen plek begint hij vast
+		if (!s.meters().landvasten.empty() || s.meters().motor_vast) tik(s, vast);      // op zijn eigen plek begint hij vast
 		tik(s, Invoer(), 3);
-		kijk(m.touwen.empty(), naam + ": is eerst los", static_cast<double>(m.touwen.size()));
+		kijk(s.meters().landvasten.empty() && !s.meters().motor_vast, naam + ": is eerst los", static_cast<double>(m.touwen.size()));
 		tik(s, vast);
 		const std::string zei = s.meters().bericht;
 		tik(s, Invoer(), 3);
@@ -124,7 +124,7 @@ void avontuur(const std::string& spel) {
 		kijk(s.meters().landvast_vast[0] && weer.buiten[1 - p.kant] < 0.05, naam + ": koplijn weer vast, zelfde kant", weer.buiten[0], weer.buiten[1]);
 		tik(s, vast);
 		tik(s, Invoer(), 3);
-		kijk(m.touwen.empty(), naam + ": alles los", static_cast<double>(m.touwen.size()));
+		kijk(s.meters().landvasten.empty() && !s.meters().motor_vast, naam + ": alles los", static_cast<double>(m.touwen.size()));
 	}
 	// midden op de plas is er geen wal
 	s.leg_motorboot(NR, 0.0, 0.0, 0.0);

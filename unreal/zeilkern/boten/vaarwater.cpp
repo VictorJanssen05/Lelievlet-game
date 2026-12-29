@@ -33,18 +33,18 @@ double Vaarwater::inzakken(double inhoud, double lang, double diep, double u) {
 
 // Zijn romp ligt zes keer zo breed als diep, met een vlakke bodem en ronde kimmen. De formules uit Godot zijn van zeeschepen, die twee tot vier keer zo breed
 // als diep zijn, en remden hem opzij te hard. Aannames, gekozen binnen wat voor zulke vormen gewoon is en gecontroleerd in test_vaargedrag.cpp:
-static constexpr double GLIJ_ROMP = 0.6;            // ronde kim: het water glijdt eronderdoor (een scherpe hoek geeft ruim 1)
-static constexpr double GLIJ_SCHEG = 1.2;           // vlakke plaat onder de romp
+static constexpr double CD_ROMP = 0.6;              // ronde kim: het water glijdt eronderdoor (de vlet met zijn hoekige kim heeft 0,8)
 static constexpr double TRAAG = 0.29;               // overal even zwaar, zoals een doos: wortel van een twaalfde
 // Uit zijn massa alleen volgt dat hij bij wegvaren 3 m voor zijn midden draait. In het echt draait hij om zijn voorkant, ongeveer bij de mast op 7 m (Victor, 2026-12-29).
 static constexpr double ROER_OPZIJ = 1.85;          // daarop afgesteld: het roer zet hem meer opzij, met hetzelfde draaiende koppel
-static constexpr double DRAAI = 1.7;                // zijn kiel en scheg lopen bijna over de hele lengte en remmen het draaien: roer recht, dan houdt hij snel op
-static constexpr double WIND_OPZIJ = 1.1;           // hoekige roef en stuurhut (een gladde opbouw 0,9)
 
-void Vaarwater::schip(WachtschipPhysics& b) {
+void Vaarwater::schip(WachtschipPhysics& b, const Variant& maten) {
 	const Variant& v = b.vorm;
 	if (!v.has("massa")) return;
-	b.scheef_langs = true;
+	zijvlak.lees(maten["zijvlak"]);
+	zijvlak.cd_romp = CD_ROMP;
+	b.eigen_zij = true;
+	b.glij_romp = b.glij_scheg = b.wind_opzij = 0.0;      // dat rekent zijvlak uit
 	b.massa = getal(v["massa"]);
 	b.schroef_d = getal(v["prop_d"]);
 	b.keerkoppeling = KEERKOPPELING;
@@ -53,10 +53,6 @@ void Vaarwater::schip(WachtschipPhysics& b) {
 	b.roer_slip = 0.0;      // het schroefwater langs het roer rekent werk() uit
 	b.traag = TRAAG;
 	b.roer_opzij = ROER_OPZIJ;
-	b.draai_deel = DRAAI;
-	b.glij_romp = GLIJ_ROMP;
-	b.glij_scheg = GLIJ_SCHEG;
-	b.wind_opzij = WIND_OPZIJ;
 	// rollen uit de vorm: hoe hoog het metacentrum boven het zwaartepunt ligt
 	const double t = getal(v["draft_body"]), br = getal(v["bwl"]), cb = getal(v["cb"]), cw = minf(0.55 + 0.45 * cb, 1.0);
 	const double gm = t * (5.0 / 6.0 - cb / (3.0 * cw)) + cw * cw * br * br / (12.0 * t * cb) - KG, straal = 0.38 * br;
@@ -66,7 +62,7 @@ void Vaarwater::schip(WachtschipPhysics& b) {
 	b.rol_bocht = maxf(KG - 0.5 * t, 0.0) / (G * gm);
 }
 
-void Vaarwater::werk(WachtschipPhysics& b, const LakeData* plas, double t, double dt) {
+void Vaarwater::werk(WachtschipPhysics& b, const LakeData* plas, EnvState& env, double dt) {
 	const Variant& v = b.vorm;
 	if (!v.has("massa")) return;
 	// de helft van het water dat de schroef wegduwt, gaat met het roer mee opzij: dat duwt het achterschip de andere kant op en trekt wat van zijn vaart af
@@ -75,7 +71,7 @@ void Vaarwater::werk(WachtschipPhysics& b, const LakeData* plas, double t, doubl
 	b.straal_y = -straal * std::sin(om);
 	const double tg = getal(v["draft_body"]), br = getal(v["bwl"]), lwl = getal(v["lwl"]), cb = getal(v["cb"]), am = getal(v["grootspant"]);
 	double d = 100.0, w = 1000.0;
-	if (plas != nullptr) plas->vaarwater(b.pos.x, b.pos.z, Vector2(b.starboard().x, b.starboard().z), 0.5 * br, t, d, w);
+	if (plas != nullptr) plas->vaarwater(b.pos.x, b.pos.z, Vector2(b.starboard().x, b.starboard().z), 0.5 * br, env.sim_time, d, w);
 	const double diepst = getal(v["draft_max"]);      // de scheg steekt onder de vlakke bodem uit
 	d = maxf(d, diepst + 0.1);
 	// geleidelijk: de romp is 23 m lang, dus hij merkt een andere bodem niet ineens
@@ -88,10 +84,11 @@ void Vaarwater::werk(WachtschipPhysics& b, const LakeData* plas, double t, doubl
 	b.tegen_water = minf((1.0 + smal) / (1.0 - vaartverlies(am, diepte, b.u)) * (1.0 + 0.5 * std::pow(dicht, 8.0)), MEEST);
 	const double l = tg / diepte, n = cb * br / tg;
 	const auto kijima = [l](double macht) { return maxf(1.0, std::pow(1.0 - l, -macht) - l); };
-	b.ondiep_y = minf(kijima(0.40 * n), 12.0);
-	b.ondiep_n = minf(kijima(0.425 * n), 12.0);
-	b.ondiep_r = minf(kijima(1.5 - 7.14 * 2.0 * tg / lwl), 12.0);
-	b.ondiep_dwars = minf(kijima(1.0), 6.0);
+	const Zijvlak::Kracht k = zijvlak.water(b.u, b.v, b.r, {minf(kijima(0.40 * n), 12.0), minf(kijima(1.0), 6.0)});
+	b.zij_water = Vector3(k.x, k.y, k.n);
+	const Vector2 waai = Zijvlak::waait(env, b.pos, b.forward(), b.starboard());
+	const Zijvlak::Kracht duw = zijvlak.wind(waai.x, waai.y, b.u, b.v, b.r, clampf(b.hut_f, 0.0, 1.0));
+	b.zij_wind = Vector3(duw.x, duw.y, duw.n);
 	b.ondiep_mee = meewater(diepte / tg, br / tg);
 	b.inzakken = minf(inzakken(getal(v["vol_uw"]), lwl, diepte, b.u * (1.0 + smal)), 0.5 * (diepte - diepst));
 	onder_kiel = diepte - diepst - b.inzakken;

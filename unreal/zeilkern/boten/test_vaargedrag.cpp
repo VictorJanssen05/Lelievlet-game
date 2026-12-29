@@ -35,7 +35,7 @@ struct Proef {
 		env.gust_enabled = false;
 		env.rebuild_waves();
 		b.zet(maten);
-		boten::Vaarwater::schip(b);
+		v.schip(b, maten);
 		b.start_engine();
 	}
 	/// Vaart zo door tot klaar() of hooguit s seconden, en geeft de tijd.
@@ -44,7 +44,7 @@ struct Proef {
 		for (; n < s && !klaar(); n += 1.0 / 60.0) {
 			b.lever = hendel;
 			b.rudder_cmd = roer;
-			v.werk(b, &water, t, 1.0 / 60.0);
+			v.werk(b, &water, env, 1.0 / 60.0);
 			b.step(env, &water, 1.0 / 60.0);
 			env.sim_time += 1.0 / 60.0;
 			weg += b.speed / 60.0;
@@ -101,7 +101,7 @@ static void stuur_los(const Variant& maten) {
 		vaar(0.0, 0.0, 12.0);      // zo lang heeft 45 ton nodig om recht te trekken
 		const double k = w.koers();
 		vaar(0.0, 0.0, 10.0);
-		eis("schip draait daarna nog in 10 s", absf(graden(wrapf(w.koers() - k, -GD_PI, GD_PI))), "graden", 0.0, duur < 2.0 ? 1.8 : 3.3);      // na 70 graden roer duurt rechttrekken langer;
+		eis("schip draait daarna nog in 10 s", absf(graden(wrapf(w.koers() - k, -GD_PI, GD_PI))), "graden", 0.0, duur < 2.0 ? 1.8 : 3.8);      // na 70 graden roer duurt rechttrekken langer;
 	}
 }
 
@@ -157,15 +157,18 @@ int main(int argc, char** argv) {
 	x0 = 1e9, x1 = -1e9;
 	ondiep.vaar(1.0, 1.0, 80.0);
 	ondiep.vaar(1.0, 1.0, 400.0, [&] { x0 = minf(x0, ondiep.b.pos.x); x1 = maxf(x1, ondiep.b.pos.x); return false; });
-	eis("draaicirkel in 1,5 m water", x1 - x0, "m", bocht.b.speed > 0.0 ? 22.0 : 0.0, 250.0);
+	eis("draaicirkel in 1,5 m water", x1 - x0, "m", bocht.b.speed > 0.0 ? 21.0 : 0.0, 250.0);
 
+	// scheef varend houdt de loefbijter het lateraalpunt voor het midden, en de stuurhut het windpunt erachter: de boeg komt naar de wind
+	eis("lateraalpunt, 10 graden scheef", bocht.v.zijvlak.lateraalpunt(2.0, 0.35), "m", 0.5, 3.0);
+	eis("windpunt, wind dwars", bocht.v.zijvlak.windpunt(0.0), "m", -2.0, 0.0);
 	// drijven met de motor uit, wind dwars
 	for (const double w : {5.0, 10.0}) {
 		Proef drijf(m, 2.6, 1000.0, w);
 		drijf.b.yaw = GD_PI - drijf.env.wind_from;      // wind dwars in
 		drijf.vaar(0.0, 0.0, 300.0);
 		std::printf("wind %.0f m/s: na 5 minuten drijft hij %.2f m/s, waarvan %.2f opzij, en is hij %.0f graden gedraaid, helling %.1f graden\n", w, drijf.b.speed, drijf.b.v, 57.3 * (drijf.b.yaw - (GD_PI - drijf.env.wind_from)), drijf.b.roll * 57.3);
-		eis("wegwaaien", drijf.b.speed, "m/s", 0.065 * w, 0.09 * w);
+		eis("wegwaaien", drijf.b.speed, "m/s", 0.05 * w, 0.07 * w);
 	}
 	Proef slinger(m, 2.6, 1000.0);
 	slinger.b.roll = 0.05;

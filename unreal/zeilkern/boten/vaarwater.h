@@ -3,6 +3,7 @@
 #pragma once
 #include "../bron/lake_data.h"
 #include "../bron/wachtschip_physics.h"
+#include "zijvlak.h"
 
 namespace boten {
 
@@ -19,10 +20,11 @@ struct Vaarwater {
 	double onder_kiel = 100.0;   // m tussen het schip en de bodem, met het inzakken erbij
 
 	/// Eenmalig: gewicht, schroef en rollen van het echte schip.
-	static void schip(WachtschipPhysics& b);
+	void schip(WachtschipPhysics& b, const Variant& maten);
 	/// Elke stap, voor b.step.
-	void werk(WachtschipPhysics& b, const LakeData* plas, double t, double dt);
+	void werk(WachtschipPhysics& b, const LakeData* plas, EnvState& env, double dt);
 
+	Zijvlak zijvlak;             // romp, loefbijter, scheg en opbouw, per stuk
 	/// Zoveel van zijn vaart kost ondiep water (Lackenby 1963): am = m2 grootspant, u in m/s.
 	static double vaartverlies(double am, double diep, double u);
 	/// Harder dan dit kan een schip niet in een kanaal, in m/s: dan kan het water er niet meer langs terug (Schijf 1949). vol: m2 schip per m2 water.

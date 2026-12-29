@@ -1,5 +1,6 @@
 // De boten die van iedereen zijn: wie welke motorboot vaart, en wat er achter wat hangt. De server rekent niets uit; hij zegt wie dat doet:
 // de schipper, en voor een boot zonder schipper wie hem sleept, tot die hem los heeft en hij stilligt.
+#include <algorithm>
 #include <functional>
 
 #include "server.h"
@@ -10,13 +11,20 @@ namespace {
 constexpr double TROS_REIK = 25.0;      // m van het midden van het schip tot de paal: zijn halve lengte en een worp
 }
 
-/// Wat er zonder schipper achter deze boot hangt wordt door dezelfde speler uitgerekend.
+/// Wat er zonder schipper achter of langszij deze boot hangt wordt door dezelfde speler uitgerekend.
 void Server::geef(int nr, int id) {
 	for (int n = 0; nr >= 0 && n < BOTEN; n++) {
 		vaartuigen[static_cast<size_t>(nr)].rekent = id;
+		if (const int m = maat(nr); m >= 0) if (const Vaartuig& v = vaartuigen[static_cast<size_t>(m)]; v.schipper == 0 && v.achter < 0 && v.rekent != id) geef(m, id);
 		nr = erachter(nr);
 		if (nr >= 0 && vaartuigen[static_cast<size_t>(nr)].schipper != 0) return;
 	}
+}
+
+/// Wat er langszij deze boot vastligt, of -1.
+int Server::maat(int nr) const {
+	for (int i = 0; i < BOTEN; i++) if (vaartuigen[static_cast<size_t>(i)].langs == nr) return i;
+	return vaartuigen[static_cast<size_t>(nr)].langs;
 }
 
 /// Wie deze boot uitrekent; 0 niemand.
@@ -59,6 +67,7 @@ void Server::lijn_los(int nr) {
 void Server::zet_thuis(int nr) {
 	lijn_los(nr);
 	lijn_los(erachter(nr));
+	if (const int m = maat(nr); m >= 0) vaartuigen[static_cast<size_t>(m)].langs = -1;
 	vaartuigen[static_cast<size_t>(nr)] = {};
 }
 
@@ -77,10 +86,12 @@ void Server::neem_motor(Speler& s, const Wens& w) {
 	allen(pak_vaartuigen(vaartuigen));
 }
 
-/// Niemand meer aan het stuur. Hangt hij aan een lijn, dan rekent de sleper hem verder uit; ligt hij voor anker, dan blijft wie uitstapte dat doen.
+/// Niemand meer aan het stuur. Hangt hij aan een lijn, dan rekent de sleper hem verder uit, en ligt hij langszij iets, wie dat uitrekent. Voor anker blijft wie uitstapte dat doen.
 void Server::van_boord(Vaartuig& v) {
 	v.schipper = 0;
-	if (const int voor = baas(v.achter); voor != 0) geef(static_cast<int>(&v - vaartuigen.data()), voor);
+	const int nr = static_cast<int>(&v - vaartuigen.data()), m = maat(nr);
+	if (const int voor = baas(v.achter); voor != 0) geef(nr, voor);
+	else if (m >= 0 && vaartuigen[static_cast<size_t>(m)].rekent != 0) v.rekent = vaartuigen[static_cast<size_t>(m)].rekent;
 	else if (v.achter >= 0 || v.staat.anker.fase == 0) v.rekent = 0;      // wat er leeg achter hangt houdt hij bij tot het stilligt
 }
 
@@ -110,17 +121,18 @@ void Server::zonder(int id) {
 	allen(pak_vaartuigen(vaartuigen));
 }
 
+/// Een boot die iemand kan aanhaken: niet de lege van de club waar nu iemand in vaart.
+bool Server::is_er(int nr) const {
+	if (nr >= ZEILERS) return vaartuigen[static_cast<size_t>(nr)].schipper != 0;
+	return std::none_of(spelers.begin(), spelers.end(), [&](const Speler& p) { return MOTORBOTEN + p.boot == nr; });
+}
+
 /// Vaartuig nr achter een ander, of los. Iedereen mag elke boot aanhaken, behalve een zeilboot waar een ander mee zeilt.
 void Server::doe_lijn(Speler& s, const Wens& w) {
 	if (inst.race || w.nr >= BOTEN) return;
 	const int nr = w.nr;
 	int voor = w.a >= 0.0 && w.a < BOTEN ? static_cast<int>(w.a) : -1;
 	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
-	const auto is_er = [&](int k) {
-		if (k >= ZEILERS) return vaartuigen[static_cast<size_t>(k)].schipper != 0;
-		for (const Speler& p : spelers) if (MOTORBOTEN + p.boot == k) return false;      // daar vaart iemand in
-		return true;
-	};
 	if (voor < 0) lijn_los(nr);
 	else if (v.achter < 0 && is_er(nr) && is_er(voor)) {
 		if (zeilt(s, nr) || zeilt(s, voor)) zeg(s.id, "Die boot is aan het zeilen.");
@@ -139,6 +151,23 @@ void Server::doe_lijn(Speler& s, const Wens& w) {
 	allen(pak_vaartuigen(vaartuigen));
 }
 
+/// Een motorboot maakt langszij Vaartuig nr vast, of een van de twee gooit los.
+void Server::doe_langs(Speler& s, const Wens& w) {
+	if (inst.race || w.nr >= BOTEN) return;
+	const int nr = w.nr, motor = w.a >= 0.0 && w.a < MOTORBOTEN ? static_cast<int>(w.a) : -1, m = maat(nr);
+	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
+	if (motor < 0) {
+		if (m >= 0 && (v.rekent == s.id || baas(m) == s.id)) v.langs = vaartuigen[static_cast<size_t>(m)].langs = -1;
+	} else if (motor != nr && baas(motor) == s.id && m < 0 && maat(motor) < 0 && is_er(nr)) {
+		if (zeilt(s, nr)) zeg(s.id, "Die boot is aan het zeilen.");
+		else {
+			v.langs = motor;
+			if (v.schipper == 0 && v.achter < 0) geef(nr, s.id);
+		}
+	}
+	allen(pak_vaartuigen(vaartuigen));
+}
+
 /// Wie op het dek staat legt een landvast of gooit hem los; dat gaat naar wie dat schip uitrekent.
 void Server::geef_tros(const Speler& s, Tros t) {
 	const Staat* ik = staat_van(s.id);
@@ -152,7 +181,7 @@ void Server::geef_tros(const Speler& s, Tros t) {
 void Server::ligt_stil(int id, int nr) {
 	if (nr >= BOTEN) return;
 	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
-	if (v.rekent == id && v.schipper == 0 && v.achter < 0) v.rekent = 0;
+	if (v.rekent == id && v.schipper == 0 && v.achter < 0 && maat(nr) < 0) v.rekent = 0;
 	allen(pak_vaartuigen(vaartuigen));
 }
 
@@ -179,7 +208,7 @@ void Server::bij_anker(int id, int nr) {
 void Server::in_gebruik(int boot) {
 	if (boot < 0 || boot >= CLUBBOTEN) return;
 	const Vaartuig& v = vaartuigen[static_cast<size_t>(MOTORBOTEN + boot)];
-	if (!v.bekend && v.achter < 0 && v.rekent == 0) return;
+	if (!v.bekend && v.achter < 0 && v.langs < 0 && v.rekent == 0) return;
 	zet_thuis(MOTORBOTEN + boot);
 	allen(pak_vaartuigen(vaartuigen));
 }
