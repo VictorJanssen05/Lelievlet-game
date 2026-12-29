@@ -1,4 +1,5 @@
 // Het anker van de Avontuur in het spel: de knoppen, te voet bij de lier, de ketting in beeld, en wat je ervan hoort. De natuurkunde staat in boten/anker.cpp.
+#include "samen.h"
 #include "slepen.h"
 
 namespace vletspel {
@@ -27,7 +28,7 @@ void VletSpel::Binnen::doe_anker(boten::Wachtschip& w, int wat) {
 /// Sta je op het voordek bij de ankerlier? Het schip, of niets.
 VletSpel::Binnen::Motorplek* VletSpel::Binnen::bij_lier() {
 	Motorplek* const m = te_voet ? schip() : nullptr;
-	return m && m->hut && m->dek->aan_boord && m->boot->wachtschip() && std::hypot(m->dek->lok.x - LIER[0], m->dek->lok.z - LIER[1]) < BIJ_LIER ? m : nullptr;
+	return m && m->hut && m->dek->aan_boord && m->wacht() && std::hypot(m->dek->lok.x - LIER[0], m->dek->lok.z - LIER[1]) < BIJ_LIER ? m : nullptr;
 }
 
 /// Hoe het anker en de lier staan, en de ketting: over het dek, en van de kluis tot onder water. Alles in de assen van het schip.
@@ -88,6 +89,48 @@ void VletSpel::Binnen::luister_anker(KlankStand& s, double dt) {
 		if (dt <= 0.0 || absf(d) > SPRONG) continue;
 		const Vector3 p = vec(motor_beeld[i].boot.plek) + vec(motor_beeld[i].boot.x) * 11.1 + Vector3(0.0, 1.6, 0.0);
 		s.anker = {maxf(d / dt, 0.0), maxf(-d / dt, 0.0), was < 1.0 && nu >= 1.0, punt(p)};
+	}
+}
+
+// ------------------------------------------------------------------ samen zeilen
+
+static_assert(boten::Anker::HAALT + 1 == net::ANKER_FASEN && boten::Anker::MEEST <= net::KETTING_MEEST, "zoals in net/afspraken.h");
+
+void neem_anker(boten::Wachtschip* w, const net::AnkerStaat& a) {
+	if (!w) return;
+	boten::Anker n;
+	n.fase = static_cast<boten::Anker::Fase>(a.fase);
+	n.grond = a.grond;
+	n.ketting = a.ketting;
+	n.doel = a.doel;
+	n.plek = Vector2(a.x, a.z);
+	n.bodem = a.bodem;
+	n.lier = a.fase == 0 ? w->anker.lier : a.lier;
+	n.krabt = a.krabt;
+	w->anker.neem(n);
+}
+
+/// Rekent een ander het schip uit, dan vragen we het hem. Is het van niemand, dan letten wij er voortaan op.
+void VletSpel::Binnen::Samen::bij_lier(int nr) {
+	const bool ander = van_ander(nr);
+	if (aan() && !race() && nr != mijn_motor) {
+		if (!ander && !van_mij(nr)) {
+			gevraagd.insert(nr);
+			lijn_vraag = klant.vaartuigen_versie;
+		}
+		if (ander || gevraagd.count(nr) > 0) klant.wens({net::Wens::ANKER, nr, 1.0, 0.0, 0});
+	}
+	if (!ander) return b.doe_anker(*b.motorboten[nr].wacht(), 1);
+	const boten::Anker::Fase f = b.motorboten[nr].wacht()->anker.fase;
+	b.meters.bericht = f == boten::Anker::ZAKT || f == boten::Anker::LIGT ? "Anker op" : "Anker zakt";
+}
+
+/// Een medespeler staat bij de lier van een schip dat wij uitrekenen.
+void VletSpel::Binnen::Samen::volg_ankers() {
+	for (; !klant.ankers.empty(); klant.ankers.pop_front()) {
+		const int nr = klant.ankers.front();
+		if (nr >= static_cast<int>(b.motorboten.size()) || b.motorboten[nr].volgt || race()) continue;
+		if (boten::Wachtschip* w = b.motorboten[nr].boot->wachtschip()) b.aan_stuur == nr ? meld(w->anker.wissel()) : void(w->anker.wissel());
 	}
 }
 

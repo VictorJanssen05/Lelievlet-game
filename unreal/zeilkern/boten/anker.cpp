@@ -87,6 +87,15 @@ std::string Anker::vier() {
 	return "Ketting erbij";
 }
 
+void Anker::neem(const Anker& a) {
+	const double k = ketting, l = lier;
+	const bool verder = uit() && absf(a.ketting - k) < 0.5;
+	*this = a;
+	ketting_was = verder ? k : ketting;
+	lier_was = verder ? l : lier;
+	ingraven = grond ? 1.0 : 0.0;
+}
+
 Vector3 Anker::stap(WachtschipPhysics& s, double diepte, double dt) {
 	trek = 0.0;
 	ketting_was = ketting;

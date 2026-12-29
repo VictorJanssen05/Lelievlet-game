@@ -93,8 +93,7 @@ int test_drenkeling(VletSpel& s); int test_loefkant(VletSpel& s); int test_botse
 int test_voordoen(VletSpel& s, const std::string& les);
 int test_wachtschip(VletSpel& s); int test_ankeren(VletSpel& s); int test_uitleg(const std::string& spel);
 int test_instellen(VletSpel& s);
-int test_bedienen(VletSpel& s);
-int test_tips(VletSpel& s);
+int test_bedienen(VletSpel& s); int test_tips(VletSpel& s);
 int test_minikaart(VletSpel& s);
 int test_vrij(VletSpel& s);
 int test_zwanen(const std::string& spel);

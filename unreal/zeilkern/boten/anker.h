@@ -41,6 +41,8 @@ public:
 	std::string wissel();                  // laten zakken, of ophalen; geeft terug wat er gebeurt
 	std::string vier();                    // vijf meter ketting erbij: dan trekt hij vlakker en houdt het anker beter
 	bool uit() const { return fase != OP; }
+	/// Zoals een ander hem uitrekende (samen zeilen): het ligt dan al goed.
+	void neem(const Anker& a);
 	/// Een rekenstap. diepte: m water onder de boeg. Geeft de kracht op het schip zoals WachtschipPhysics::lijn_kracht.
 	Vector3 stap(WachtschipPhysics& schip, double diepte, double dt);
 

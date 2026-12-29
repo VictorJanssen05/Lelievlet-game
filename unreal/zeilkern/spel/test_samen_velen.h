@@ -102,7 +102,7 @@ inline Proef w;
 inline const char* const NAMEN[] = {"Anna", "Bram", "Casper", "Daan", "Eva", "Finn", "Guus", "Hanna"};
 enum { ANNA, BRAM, CASPER, DAAN, EVA, FINN, GUUS, HANNA };
 constexpr int ALLEN = 8;
-constexpr int THOR = 2, AVONTUUR = 3;
+constexpr int BALDUR = 1, THOR = 2, AVONTUUR = 3;
 inline VletSpel& s(int i) { return *w.p[static_cast<size_t>(i)].s; }
 inline Invoer& in(int i) { return w.p[static_cast<size_t>(i)].in; }
 inline std::string getal(double g) { char b[32]; std::snprintf(b, sizeof(b), "%.2f", g); return b; }
