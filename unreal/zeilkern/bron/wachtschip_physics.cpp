@@ -83,7 +83,7 @@ void WachtschipPhysics::stop_engine() {
 void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	t += dt;
 	// Stuurwerk: het roer volgt het stuurwiel met een vaste snelheid
-	rudder = move_toward(rudder, rudder_cmd * RUDDER_MAX, roer_snel * dt);
+	rudder = move_toward(rudder, rudder_cmd * roer_max, roer_snel * dt);
 	gear = absf(lever) < NEUTRAL ? 0 : (lever > 0.0 ? 1 : -1);
 
 	// Schroef (aan de schroefzijde)
@@ -173,7 +173,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	double u_r = va;
 	if (thrust > 0.0) {
 		double slip = 8.0 * thrust / (RHO * GD_PI * schroef_d * schroef_d);
-		double z = va * absf(va) + SLIP_FRAC * slip;
+		double z = va * absf(va) + roer_slip * slip;
 		u_r = signf(z) * std::sqrt(absf(z));
 	}
 	double v_r = 0.5 * (v + r * rud_x);  // stroming rechtgetrokken door de romp
@@ -184,9 +184,9 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 	// Roer naar stuurboord (+) bij vooruit: kracht naar bakboord op het achterschip, boeg naar stuurboord.
 	// Achteruit (water van achteren) werkt het omgekeerd en slapper.
 	double f_n = 0.5 * RHO * rud_a * ur2 * rud_lift * std::sin(alpha) * (u_r >= 0.0 ? 1.0 : -0.5);
-	double x_rud = -0.3 * f_n * std::sin(rudder);
-	double y_rud = -1.2 * f_n * std::cos(rudder);
-	double n_rud = -(rud_x + 0.2 * -0.45 * lwl) * f_n * std::cos(rudder);
+	double x_rud = straal_x - 0.3 * f_n * std::sin(rudder);
+	double y_rud = roer_opzij * (straal_y - 1.2 * f_n * std::cos(rudder));
+	double n_rud = straal_y * rud_x - (rud_x + 0.2 * -0.45 * lwl) * f_n * std::cos(rudder);
 
 	// Schroefeffect: rechtsdraaiend loopt het achterschip achteruit naar bakboord, linksdraaiend naar stuurboord
 	double y_pw = 0.0;
@@ -240,7 +240,7 @@ void WachtschipPhysics::step(EnvState& env, LakeData* lake, double dt) {
 
 	// Gekoppelde bewegingsvergelijkingen met 3D-gescande toegevoegde massa (my, myr door loefbijter/scheg, Jz)
 	double mx = massa * 0.05;
-	double iz = massa * std::pow(0.25 * lwl, 2.0);
+	double iz = massa * std::pow(traag * lwl, 2.0);
 	double m_yy = massa + my;
 	double i_zz = iz + jz;
 	double det = maxf(m_yy * i_zz - myr * myr, 1.0);

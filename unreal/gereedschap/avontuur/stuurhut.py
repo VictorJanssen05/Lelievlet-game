@@ -18,6 +18,7 @@ MIDDEN = (VOOR + ACHTER) / 2
 DIK = 0.035
 SCHUIF_VOOR, SCHUIF_ACHTER = -0.78, -0.54     # zover staat het binnenwerk naar achteren tegenover het vorige model
 DAK = (MIDDEN, 3.28, 0.0)
+DAK_VOORUIT = 2.30                            # m: met de hut omlaag ligt het dak op de kajuit; hoe hoog staat in zeilkern/spel/vlet_avontuur.cpp
 PLEK = {"voorraam": (VOOR, RAAM, 0.0), "achterraam": (ACHTER, RAAM, 0.0), "dak": DAK}
 ONDER, BOVEN = "hutrood", "hutbruin"
 

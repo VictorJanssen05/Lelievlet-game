@@ -35,7 +35,10 @@ double Vaarwater::inzakken(double inhoud, double lang, double diep, double u) {
 // als diep zijn, en remden hem opzij te hard. Aannames, gekozen binnen wat voor zulke vormen gewoon is en gecontroleerd in test_vaargedrag.cpp:
 static constexpr double GLIJ_ROMP = 0.6;            // ronde kim: het water glijdt eronderdoor (een scherpe hoek geeft ruim 1)
 static constexpr double GLIJ_SCHEG = 1.2;           // vlakke plaat onder de romp
-static constexpr double DRAAI = 1.7;                // zijn kiel en scheg lopen bijna over de hele lengte en remmen het draaien: daardoor ligt zijn draaipunt ver naar voren
+static constexpr double TRAAG = 0.29;               // overal even zwaar, zoals een doos: wortel van een twaalfde
+// Uit zijn massa alleen volgt dat hij bij wegvaren 3 m voor zijn midden draait. In het echt draait hij om zijn voorkant, ongeveer bij de mast op 7 m (Victor, 2026-12-29).
+static constexpr double ROER_OPZIJ = 1.85;          // daarop afgesteld: het roer zet hem meer opzij, met hetzelfde draaiende koppel
+static constexpr double DRAAI = 1.7;                // zijn kiel en scheg lopen bijna over de hele lengte en remmen het draaien: roer recht, dan houdt hij snel op
 static constexpr double WIND_OPZIJ = 1.1;           // hoekige roef en stuurhut (een gladde opbouw 0,9)
 
 void Vaarwater::schip(WachtschipPhysics& b) {
@@ -46,9 +49,13 @@ void Vaarwater::schip(WachtschipPhysics& b) {
 	b.schroef_d = getal(v["prop_d"]);
 	b.keerkoppeling = KEERKOPPELING;
 	b.roer_snel = ROER_SNEL;
+	b.roer_max = ROER_MAX;
+	b.roer_slip = 0.0;      // het schroefwater langs het roer rekent werk() uit
+	b.traag = TRAAG;
+	b.roer_opzij = ROER_OPZIJ;
+	b.draai_deel = DRAAI;
 	b.glij_romp = GLIJ_ROMP;
 	b.glij_scheg = GLIJ_SCHEG;
-	b.draai_deel = DRAAI;
 	b.wind_opzij = WIND_OPZIJ;
 	// rollen uit de vorm: hoe hoog het metacentrum boven het zwaartepunt ligt
 	const double t = getal(v["draft_body"]), br = getal(v["bwl"]), cb = getal(v["cb"]), cw = minf(0.55 + 0.45 * cb, 1.0);
@@ -62,6 +69,10 @@ void Vaarwater::schip(WachtschipPhysics& b) {
 void Vaarwater::werk(WachtschipPhysics& b, const LakeData* plas, double t, double dt) {
 	const Variant& v = b.vorm;
 	if (!v.has("massa")) return;
+	// de helft van het water dat de schroef wegduwt, gaat met het roer mee opzij: dat duwt het achterschip de andere kant op en trekt wat van zijn vaart af
+	const double straal = LANGS_ROER * maxf(b.thrust, 0.0), om = buigt(b.rudder);
+	b.straal_x = -straal * (1.0 - std::cos(om));
+	b.straal_y = -straal * std::sin(om);
 	const double tg = getal(v["draft_body"]), br = getal(v["bwl"]), lwl = getal(v["lwl"]), cb = getal(v["cb"]), am = getal(v["grootspant"]);
 	double d = 100.0, w = 1000.0;
 	if (plas != nullptr) plas->vaarwater(b.pos.x, b.pos.z, Vector2(b.starboard().x, b.starboard().z), 0.5 * br, t, d, w);
