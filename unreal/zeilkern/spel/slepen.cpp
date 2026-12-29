@@ -10,6 +10,7 @@ namespace vletspel {
 
 namespace {
 constexpr double ROEP_S = 40.0;                       // zo lang wacht een vlet met gestreken zeilen op je
+constexpr double LAAT_GAAN = 2.0;                            // s na de laatste duw: wie een zware boot duwt krijgt hem anders nooit op gang
 constexpr double UITGEDREVEN = 0.15;                         // m/s: dan is een losgegooide boot uitgedreven
 /// Weerstand van een vlet met de zeilen neer: huid en golven. Alleen voor wie een ander sleept bij samen zeilen; anders rekent de boot zelf.
 double weerstand(double v) { return 0.5 * 1000.0 * 0.0089 * 8.0 * v * v + 260.0 * std::pow(v / 2.71, 4.5); }
@@ -198,7 +199,7 @@ void VletSpel::Binnen::Slepen::trek() {
 		if (achter_wie(MOTOR + static_cast<int>(i)) >= 0) {
 			if (m.vast) maak_los(MOTOR + static_cast<int>(i));
 			m.drijft = true;
-		} else if (m.drijft && m.vaart() < UITGEDREVEN) m.drijft = false;
+		} else if (m.drijft && m.vaart() < UITGEDREVEN && m.raak_s() > LAAT_GAAN) m.drijft = false;
 	}
 	// samen zeilen: de vlet van een ander achter jouw motorboot rekent hij zelf uit; hier voel je alleen wat hij tegenhoudt
 	if (b.aan_stuur < 0 || !b.samen->doet_mee()) return;
