@@ -32,8 +32,11 @@ public:
 		Vector3 thuis_bolder, thuis_uit;      // zoals het schip met stuurboord aan de wal ligt; anders wordt dat gespiegeld
 		bool elders = false, om_paal = false;      // niet aan de bolders van zijn eigen steiger; en dan om een paal of met een lus op de wal
 		double straal = 0.0;                  // m, van die paal
+		bool hand = false;                    // een dekknecht legde hem om een paal en houdt het eind vast: hij haalt in, viert en laat slippen
+		double worp = 1.0;                    // onder de 1 vliegt de lus nog naar de paal
 	};
 	std::vector<Lijn> lijnen;
+	int uitgelopen = -1;                      // deze lijn was op en ging overboord; wie het leest zet het terug op -1
 
 	/// Het stuk "lijnen" van motorboten.json; het schip ligt nu op zijn ligplaats.
 	void lees(const Variant& v, const Vector3& plek, double yaw);
@@ -44,6 +47,11 @@ public:
 	bool zet(int i, bool aan, const WachtschipPhysics& schip);
 	/// In een sluis: lijn i over de rand van de kade om een bolder. Losgooien brengt hem terug naar zijn eigen steiger.
 	void om_bolder(int i, const Vector3& rand, const Vector3& bolder, const WachtschipPhysics& schip);
+	/// De dekknecht gooit lijn i om een paal, met welke vaart het schip ook langskomt. sluis: om een bolder op de kade, en wal is dan de rand.
+	void leg_om(int i, const Vector3& wal, double straal, bool sluis, const Vector3& bolder, const WachtschipPhysics& schip);
+	/// De bolder en de kluis van lijn i aan de kant van het schip waar deze plek ligt.
+	static void naar_kant(Lijn& l, const Vector3& wal, const Vector3& pos, double yaw);
+	void vlieg(double dt);                    // elke rekenstap: de lussen die nog in de lucht zijn
 	/// Ligt het schip hier bij zijn eigen steiger, dan horen de lijnen aan de bolders daar, aan de goede kant en aan het goede eind.
 	bool bij_huis(const Vector3& pos, double yaw, Ligging& uit) const;
 	/// Lijn i zoals hij bij deze ligging hoort. Alleen de plekken; los of vast blijft zoals het was.

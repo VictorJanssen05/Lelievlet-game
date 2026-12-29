@@ -112,7 +112,7 @@ struct Meters {      // voor het scherm
 	double motor_roer = 0.0;     // -1 vol bakboord .. 1 vol stuurboord: waar het roer of de motor van je motorboot echt staat
 	std::string landvasten;      // welke er vastzitten: "koplijn, voorspring"
 	bool landvast_vast[4] = {};
-	std::string bolder;          // wat je bij deze bolder kunt doen: "koplijn losgooien"; leeg = geen
+	std::string bolder, tros, tros_anders;      // wat je bij deze bolder kunt doen: "koplijn losgooien"; met een tros op het dek: wat vastmaken doet, en gebruiken; leeg = geen
 	bool stuurhut_laag = false;
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
