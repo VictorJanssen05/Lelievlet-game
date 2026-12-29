@@ -9,6 +9,7 @@ namespace boten {
 using namespace zeil;
 
 struct Vaarwater {
+	static constexpr double ROER_SNEL = deg_to_rad(12.0);      // rad/s: van midden naar vol roer in 3 s (Victor, 2026-12-29: net iets sneller; het was 9 graden per s)
 	double diepte = 100.0;       // m water op deze plek
 	double breed = 1000.0;       // m van oever tot oever
 	double onder_kiel = 100.0;   // m tussen het schip en de bodem, met het inzakken erbij

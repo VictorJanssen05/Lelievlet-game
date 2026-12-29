@@ -115,7 +115,7 @@ bool VletSpel::Binnen::Ligplaatsen::hoort_er(int nr) const {
 	if (is_eigen(nr)) return b.eigen->p.vlet.er && !samen;      // bij samen zeilen ziet ieder dezelfde steiger, met alleen de boten van de club
 	if (!samen) return true;
 	for (const net::Speler& s : b.samen->klant.spelers) if (s.boot == nr) return false;
-	return elders[static_cast<size_t>(nr)] || vrij_voor(nr);
+	return vrij_voor(nr);
 }
 
 bool VletSpel::Binnen::Ligplaatsen::vrij_voor(int nr) const {
@@ -142,7 +142,11 @@ void VletSpel::Binnen::Ligplaatsen::verder(double dt) {
 		for (int i = 0; i < aantal(); i++) leg_neer(i, box(i));
 	}
 	const bool samen = b.samen->doet_mee();
-	if (samen) volg_server();
+	for (int i = 0; samen && i < aantal(); i++) {      // samen heeft elke boot een vaste plek
+		if (!elders[static_cast<size_t>(i)]) continue;
+		elders[static_cast<size_t>(i)] = false;
+		leg_neer(i, box(i));
+	}
 	if (wil >= 0) {
 		wil_t -= dt;
 		if (!samen || wil_t <= 0.0 || !b.te_voet) wil = -1;

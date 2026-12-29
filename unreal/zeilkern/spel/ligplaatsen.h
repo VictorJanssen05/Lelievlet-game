@@ -47,7 +47,6 @@ struct VletSpel::Binnen::Ligplaatsen {
 	void drijf(int nr, const BootStand& s);
 	void toon(int nr, const BootStand& s);
 	void lig_stil(int nr);
-	void volg_server();                    // samen_sleep.cpp
 	void hinder(const Vector2& bij, Variant& uit) const;
 	void romp(std::vector<Loper::Romp>& uit) const;
 	double vrij_zicht(double afstand) const;      // voor schuin_achter

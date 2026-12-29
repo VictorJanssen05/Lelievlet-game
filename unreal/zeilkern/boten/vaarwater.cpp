@@ -45,6 +45,7 @@ void Vaarwater::schip(WachtschipPhysics& b) {
 	b.massa = getal(v["massa"]);
 	b.schroef_d = getal(v["prop_d"]);
 	b.keerkoppeling = KEERKOPPELING;
+	b.roer_snel = ROER_SNEL;
 	b.glij_romp = GLIJ_ROMP;
 	b.glij_scheg = GLIJ_SCHEG;
 	b.draai_deel = DRAAI;

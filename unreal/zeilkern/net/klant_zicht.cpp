@@ -28,24 +28,6 @@ void vaar_door(MotorStaat& m, double s) {
 	m.z += m.vz * s;
 }
 
-void meng(const MotorStaat& m, const MotorStaat& n, double f, MotorStaat& w) {
-	if (std::hypot(n.x - m.x, n.z - m.z) >= SPRONG) return;
-	w.x = tussen(m.x, n.x, f);
-	w.y = tussen(m.y, n.y, f);
-	w.z = tussen(m.z, n.z, f);
-	const auto as = [f](const double* van, const double* naar, double* uit) {
-		double l = 0.0;
-		for (int i = 0; i < 3; i++) {
-			uit[i] = tussen(van[i], naar[i], f);
-			l += uit[i] * uit[i];
-		}
-		for (int i = 0; i < 3; i++) uit[i] /= std::sqrt(std::max(l, 1e-9));
-	};
-	as(m.ax, n.ax, w.ax);
-	as(m.ay, n.ay, w.ay);
-	for (int i = 0; i < 8; i++) w.w[i] = std::fabs(n.w[i] - m.w[i]) < PI_ ? tussen(m.w[i], n.w[i], f) : n.w[i];
-}
-
 Staat meng(const Staat& a, const Staat& b, double f) {
 	Staat u = b;
 	u.t = tussen(a.t, b.t, f);
@@ -75,8 +57,24 @@ Staat meng(const Staat& a, const Staat& b, double f) {
 		u.kar.d = tussen(a.kar.d, b.kar.d, f);
 		u.kar.hoek = draai(a.kar.hoek, b.kar.hoek, f);
 	}
-	if (a.motor >= 0 && a.motor == b.motor) meng(a.vaartuig, b.vaartuig, f, u.vaartuig);
-	for (auto& [nr, w] : u.mee) for (const auto& [eerst, m] : a.mee) if (eerst == nr) meng(m, MotorStaat(w), f, w);
+	const MotorStaat &m = a.vaartuig, &n = b.vaartuig;
+	if (a.motor >= 0 && a.motor == b.motor && std::hypot(n.x - m.x, n.z - m.z) < SPRONG) {
+		MotorStaat& w = u.vaartuig;
+		w.x = tussen(m.x, n.x, f);
+		w.y = tussen(m.y, n.y, f);
+		w.z = tussen(m.z, n.z, f);
+		const auto as = [f](const double* van, const double* naar, double* uit) {
+			double l = 0.0;
+			for (int i = 0; i < 3; i++) {
+				uit[i] = tussen(van[i], naar[i], f);
+				l += uit[i] * uit[i];
+			}
+			for (int i = 0; i < 3; i++) uit[i] /= std::sqrt(std::max(l, 1e-9));
+		};
+		as(m.ax, n.ax, w.ax);
+		as(m.ay, n.ay, w.ay);
+		for (int i = 0; i < 8; i++) w.w[i] = std::fabs(n.w[i] - m.w[i]) < PI_ ? tussen(m.w[i], n.w[i], f) : n.w[i];
+	}
 	return u;
 }
 
@@ -86,24 +84,6 @@ void mis(const double (&a)[4], const double (&b)[4], double (&uit)[4]) {
 	for (int i = 0; i < 4; i++) uit[i] = ver ? 0.0 : i == 3 ? std::remainder(a[3] - b[3], 2.0 * PI_) : a[i] - b[i];
 }
 double koers(const MotorStaat& m) { return std::atan2(m.ax[2], m.ax[0]); }
-
-void schuif(MotorStaat& m, const double (&d)[4]) {
-	m.x += d[0];
-	m.y += d[1];
-	m.z += d[2];
-	const double c = std::cos(d[3]), s = std::sin(d[3]);
-	for (double* as : {m.ax, m.ay}) {
-		const double x = as[0];
-		as[0] = x * c - as[2] * s;
-		as[2] = x * s + as[2] * c;
-	}
-}
-
-const MotorStaat* Klant::van(const Staat& s, int nr) {
-	if (s.motor == nr) return &s.vaartuig;
-	for (const auto& m : s.mee) if (m.first == nr) return &m.second;
-	return nullptr;
-}
 
 bool Klant::toen(int id, double t, Staat& uit) const {
 	const auto i = standen.find(id);
@@ -126,7 +106,6 @@ bool Klant::nu(int id, double t, Staat& uit) const {
 	const double s = std::clamp(t - uit.t, 0.0, DOORVAREN);
 	vaar_door(uit.boot, s);
 	if (uit.motor >= 0) vaar_door(uit.vaartuig, s);
-	for (auto& m : uit.mee) vaar_door(m.second, s);
 	return true;
 }
 
@@ -143,8 +122,16 @@ bool Klant::zien(int id, double t, Staat& uit) const {
 	uit.loper.y += z.loper[1];
 	uit.loper.z += z.loper[2];
 	uit.loper.koers += z.loper[3];
-	schuif(uit.vaartuig, z.motor);
-	for (size_t i = 0; i < uit.mee.size() && i < MEE_MEEST; i++) schuif(uit.mee[i].second, z.mee[i]);
+	MotorStaat& m = uit.vaartuig;
+	m.x += z.motor[0];
+	m.y += z.motor[1];
+	m.z += z.motor[2];
+	const double c = std::cos(z.motor[3]), s = std::sin(z.motor[3]);
+	for (double* as : {m.ax, m.ay}) {
+		const double x = as[0];
+		as[0] = x * c - as[2] * s;
+		as[2] = x * s + as[2] * c;
+	}
 	return true;
 }
 
@@ -171,11 +158,9 @@ void Klant::neem_stand(int id, const Staat& s, double nu) {
 	toen(id, t - z.achter, q);
 	mis({p.boot.x, p.boot.y, p.boot.z, p.boot.yaw}, {q.boot.x, q.boot.y, q.boot.z, q.boot.yaw}, z.boot);
 	for (double* d : {z.loper, z.motor}) std::fill(d, d + 4, 0.0);
-	for (auto& d : z.mee) std::fill(d, d + 4, 0.0);
 	if (p.te_voet && q.te_voet && p.loper.dek == q.loper.dek) mis({p.loper.x, p.loper.y, p.loper.z, p.loper.koers}, {q.loper.x, q.loper.y, q.loper.z, q.loper.koers}, z.loper);
-	const auto scheel = [](const MotorStaat& m, const MotorStaat& n, double (&uit)[4]) { mis({m.x, m.y, m.z, koers(m)}, {n.x, n.y, n.z, koers(n)}, uit); };
-	if (p.motor >= 0 && p.motor == q.motor) scheel(p.vaartuig, q.vaartuig, z.motor);
-	for (size_t i = 0; i < q.mee.size() && i < MEE_MEEST; i++) if (const MotorStaat* m = van(p, q.mee[i].first)) scheel(*m, q.mee[i].second, z.mee[i]);
+	const MotorStaat &m = p.vaartuig, &n = q.vaartuig;
+	if (p.motor >= 0 && p.motor == q.motor) mis({m.x, m.y, m.z, koers(m)}, {n.x, n.y, n.z, koers(n)}, z.motor);
 }
 
 /// Elk beeld: hoe ver we terugkijken past zich aan de wifi van die speler en van ons aan, en missers verdwijnen.
@@ -183,7 +168,6 @@ void Klant::stel_zicht(double dt) {
 	const double over = std::exp(-dt / ZACHT);
 	for (auto& [id, z] : standen) {
 		for (double* d : {z.boot, z.loper, z.motor}) for (int i = 0; i < 4; i++) d[i] *= over;
-		for (auto& d : z.mee) for (double& w : d) w *= over;
 		if (z.oud.size() < 10) continue;
 		std::vector<double> rij(z.oud.begin(), z.oud.end());
 		const auto k = rij.begin() + static_cast<std::ptrdiff_t>(OP_TIJD * static_cast<double>(rij.size() - 1));
