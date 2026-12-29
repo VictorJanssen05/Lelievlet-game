@@ -15,7 +15,7 @@ fi
 for f in "$spel"/unreal/zeilkern/bron/*.cpp "$spel"/unreal/zeilkern/route/*.cpp "$spel"/unreal/zeilkern/boten/*.cpp "$spel"/unreal/zeilkern/wal/*.cpp "$spel"/unreal/zeilkern/lessen/*.cpp "$spel"/unreal/zeilkern/wedstrijd/*.cpp "$spel"/unreal/zeilkern/net/*.cpp "$spel"/unreal/zeilkern/eigen/*.cpp "$spel"/unreal/zeilkern/helling/*.cpp "$spel"/unreal/zeilkern/spel/*.cpp; do
 	[ -f "$f" ] && echo "$f" || true
 done | xargs -P 4 -I{} sh -c '${CXX:-g++} -std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable $(case "$1" in (*/enet_alles.cpp) echo -w ;; esac) -I"$0/unreal/zeilkern/net/enet/include" -c "$1" -o "$2/$(basename "$1" .cpp).o"' "$spel" {} "$map/spel"
-los=$(cd "$spel/unreal/zeilkern/spel" && grep -l "^int main" test_*.cpp ../*/test_*.cpp | xargs -n1 basename | sed "s/.cpp$//" | grep -v "^test_spel$\|^test_beheer$" | sort -u)      # tests met een eigen main zijn een programma op zich
+los=$(cd "$spel/unreal/zeilkern/spel" && grep -l "^int main" test_*.cpp ../*/test_*.cpp | xargs -n1 basename | sed "s/.cpp$//" | grep -v "^test_spel$\|^test_beheer$\|^test_verbind$" | sort -u)      # tests met een eigen main zijn een programma op zich
 for t in $los; do mv "$map/spel/$t.o" "$map/"; done
 ${CXX:-g++} "$map"/spel/*.o -o "$map/test_spel" &
 for t in $los; do ${CXX:-g++} "$map/$t.o" $(ls "$map"/spel/*.o | grep -v '/test_') -o "$map/$t" & done
