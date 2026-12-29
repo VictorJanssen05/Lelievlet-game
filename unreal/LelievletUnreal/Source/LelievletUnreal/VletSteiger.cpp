@@ -11,6 +11,7 @@ namespace
 	constexpr double TE_VER = 40000.0;                      // cm: verder weg is een boot in een volle haven niet meer te zien
 	constexpr double BEGIN = 20.0;                          // s, de eerste foto; tot dan laadt alles nog
 	constexpr int32 ORION = 5;
+	constexpr double JOS_X = -564.2, JOS_Z = -22.8;         // m op de kaart: naast de eerste steiger van Aeolus
 }
 
 void AVletPawn::TekenLigplaatsen()
@@ -39,7 +40,7 @@ void AVletPawn::KijkSteiger()
 	bKijkKlaar = false;
 }
 
-/// -steigerfoto: zoals je begint, de hele steiger van boven en van het water, en overstappen in de Orion.
+/// -steigerfoto: zoals je begint, de hele steiger van boven en van het water, overstappen in de Orion, en Jos van Aeolus.
 void AVletPawn::SteigerFotos(float DeltaSeconds)
 {
 	WalIn = vletspel::Invoer();
@@ -66,5 +67,18 @@ void AVletPawn::SteigerFotos(float DeltaSeconds)
 	if (Nu(BEGIN + 16.0)) Foto(TEXT("steiger_4_bij_de_orion"));
 	WalIn.in_uit = Nu(BEGIN + 17.0);
 	if (Nu(BEGIN + 22.0)) Foto(TEXT("steiger_5_aan_boord"));
-	if (Nu(BEGIN + 25.0)) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+	if (Nu(BEGIN + 24.0)) { GeefVlet(0.0); Spel->zet_start(JOS_X, JOS_Z, 24.0); }      // tussen de boten van Aeolus: dan komt Jos aanrennen (spel/buurman.cpp)
+	if (T >= BEGIN + 24.0)
+	{
+		Stand = ECamera::Vrij;
+		KijkRust = 0.0;
+		KijkHoogte = 0.18;
+		KijkAfstand = 7.0;
+		const vletspel::Punt Boot = Spel->boot().plek;
+		for (const vletspel::AndereLoper& L : Spel->klussers())
+			if (L.vast == "vlet_stootwil") KijkRichting = FMath::Atan2(L.plek.z - Boot.z, Boot.x - L.plek.x);      // jouw boot voor, Jos erachter
+	}
+	if (Nu(BEGIN + 26.5)) Foto(TEXT("steiger_6_jos_rent"));
+	if (Nu(BEGIN + 33.0)) Foto(TEXT("steiger_7_jos"));
+	if (Nu(BEGIN + 34.0)) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
 }
