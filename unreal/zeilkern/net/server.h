@@ -131,6 +131,7 @@ private:
 	void doe_lijn(Speler& s, const Wens& w);
 	void geef_tros(const Speler& s, Tros t);
 	void ligt_stil(int id, int nr);
+	void weggeduwd(int id, int nr);
 	void bij_anker(int id, int nr);
 	void in_gebruik(int boot);
 	// server_vloot.cpp

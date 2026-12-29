@@ -161,10 +161,10 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST, RAAK } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
 	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); ANKER: motorboot nr; LIJN: Vaartuig nr aan een lijn, a = achter welk Vaartuig (-1 los), b = 1 aan zijn achterkant; LIGT: Vaartuig nr ligt stil
-	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien
+	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien; RAAK: ik duw de lege boot nr weg en reken hem uit tot hij stilligt
 	int ronde = 0;               // bij VOORTGANG en LIJN
 };
 

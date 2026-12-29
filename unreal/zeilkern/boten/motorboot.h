@@ -76,7 +76,6 @@ public:
 	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
 	virtual double draait() const = 0;              // rad/s, + = naar stuurboord
 	virtual Massa massa() const = 0;
-	double raak_s() const { return raak_t; }        // s sinds hij iets raakte
 	/// Hoe hij in deze rekenstap bewoog, voor boten::bots. Zijn muren zet de aanroeper erbij.
 	Lichaam lichaam() const;
 	/// Wat bots() daarvan maakte. klap: hoe hard hij iets raakte, m/s; onder 0 = niets geraakt.

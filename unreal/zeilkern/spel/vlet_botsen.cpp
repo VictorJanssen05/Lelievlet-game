@@ -154,19 +154,6 @@ void VletSpel::Binnen::Botser::zeilboot() {
 	});
 }
 
-/// Is er wal of een steiger waar zijn landvasten aan vast kunnen zitten? Midden op het water ligt een boot zonder schipper alleen maar stil.
-bool VletSpel::Binnen::Botser::aan_kant(const Motorplek& m, const Lichaam& l) const {
-	if (m.thuis(1.0)) return true;
-	const double reik = m.breed + (m.hut ? KANT_SCHIP : KANT_BOOT);
-	const Vector2 langs(std::cos(l.koers), std::sin(l.koers));
-	for (int i = 0; i <= 10; i++) {
-		const Vector2 q = l.naar + langs * lerpf(m.achter, m.voor, i / 10.0);
-		if (b.plas.land_sdf(q.x, q.y) > -reik) return true;
-		for (const Vorm& v : m.vormen) if (wedstrijd::afstand_lijnstuk(q, v.a, v.b) < reik + v.r) return true;
-	}
-	return false;
-}
-
 void VletSpel::Binnen::Botser::motoren() {
 	for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) {
 		Motorplek& m = b.motorboten[static_cast<size_t>(i)];
@@ -177,7 +164,7 @@ void VletSpel::Binnen::Botser::motoren() {
 			l.massa = m.echt->massa();
 			l.stroef = m.echt->stroef;
 			l.lijnen = 0.0;
-		} else if (m.boot->vast && b.samen->doet_mee()) l.massa = Massa();      // de server weet waar hij ligt
+		}
 		if (l.zwaar() && !m.volgt) {
 			if (l.naar.distance_to(m.vormen_bij) > 3.0) {
 				m.vormen_bij = l.naar;
@@ -189,11 +176,13 @@ void VletSpel::Binnen::Botser::motoren() {
 			deuren_bij(l);
 			if (!m.boot->vast) oever_bij(l);
 		}
-		const bool zwerft = l.lijnen > 0.0 && !aan_kant(m, l);
+		const bool zwerft = l.lijnen > 0.0 && !m.thuis(1.0) && !aan_kant(l, m.achter, m.voor, m.breed + (m.hut ? KANT_SCHIP : KANT_BOOT), m.vormen);
 		if (zwerft) l.lijnen = 0.0;
 		erbij(std::move(l));
 		alle.back().motor = i;
 		alle.back().zwerft = zwerft;
+		alle.back().slot = !m.volgt && m.boot->vast && !b.samen->reken_ik(Slepen::MOTOR + i) ? i : -1;
+		telt(m.geduwd);
 	}
 }
 
@@ -265,20 +254,25 @@ void VletSpel::Binnen::Botser::reken() {
 	}
 	if (mee.empty()) return;
 	std::vector<double> klap(alle.size(), -1.0);
+	std::vector<char> door_mij(alle.size(), 0);
 	for (Raak r : boten::bots(mee, STAP)) {
 		r.wie = static_cast<int>(wie[static_cast<size_t>(r.wie)]);
 		if (r.ander >= 0) r.ander = static_cast<int>(wie[static_cast<size_t>(r.ander)]);
 		klap[static_cast<size_t>(r.wie)] = maxf(klap[static_cast<size_t>(r.wie)], maxf(r.vn, 0.0));
 		if (r.ander >= 0) klap[static_cast<size_t>(r.ander)] = maxf(klap[static_cast<size_t>(r.ander)], maxf(r.vn, 0.0));
+		if (r.ander >= 0) for (const auto& [een, twee] : {std::pair(static_cast<size_t>(r.wie), static_cast<size_t>(r.ander)), std::pair(static_cast<size_t>(r.ander), static_cast<size_t>(r.wie))}) {
+			if (duwt_zelf(twee) && alle[een].geduwd) *alle[een].geduwd = 0.0;
+			const Wie& q = alle[twee];
+			door_mij[een] |= q.slot < 0 && (q.klaar || (q.motor >= 0 && !b.motorboten[static_cast<size_t>(q.motor)].volgt));
+		}
 		if (vaart && (r.wie == 0 || r.ander == 0)) voel(r, r.wie == 0);
 	}
 	for (size_t k = 0; k < mee.size(); k++) {
 		const Wie& w = alle[wie[k]];
+		if (!gaat_mee(w, mee[k], door_mij[wie[k]] != 0)) continue;
 		if (w.klaar) w.klaar(mee[k]);
 		if (w.motor < 0) continue;
-		boten::Motorboot& boot = *b.motorboten[static_cast<size_t>(w.motor)].boot;
-		if (w.zwerft && (mee[k].d_vaart != Vector2() || mee[k].d_draait != 0.0)) boot.vast = false, boot.drijft = true;      // hij drijft weg tot hij weer stilligt (Slepen::trek)
-		boot.stoot(mee[k], klap[wie[k]]);
+		b.motorboten[static_cast<size_t>(w.motor)].boot->stoot(mee[k], klap[wie[k]]);
 	}
 }
 
