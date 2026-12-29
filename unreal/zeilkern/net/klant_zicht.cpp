@@ -55,7 +55,7 @@ Staat meng(const Staat& a, const Staat& b, double f) {
 	Staat u = b;
 	u.t = tussen(a.t, b.t, f);
 	const BootStaat &p = a.boot, &q = b.boot;
-	if (std::hypot(q.x - p.x, q.z - p.z) < SPRONG) {
+	if (p.nr == q.nr && std::hypot(q.x - p.x, q.z - p.z) < SPRONG) {
 		u.boot.x = tussen(p.x, q.x, f);
 		u.boot.y = tussen(p.y, q.y, f);
 		u.boot.z = tussen(p.z, q.z, f);
@@ -174,7 +174,8 @@ void Klant::neem_stand(int id, const Staat& s, double nu) {
 	z.rij.push_back(s);
 	if (z.rij.size() > ONTHOUD) z.rij.pop_front();
 	toen(id, t - z.achter, q);
-	mis({p.boot.x, p.boot.y, p.boot.z, p.boot.yaw}, {q.boot.x, q.boot.y, q.boot.z, q.boot.yaw}, z.boot);
+	std::fill(z.boot, z.boot + 4, 0.0);
+	if (p.boot.nr == q.boot.nr) mis({p.boot.x, p.boot.y, p.boot.z, p.boot.yaw}, {q.boot.x, q.boot.y, q.boot.z, q.boot.yaw}, z.boot);
 	for (double* d : {z.loper, z.motor}) std::fill(d, d + 4, 0.0);
 	for (auto& d : z.mee) std::fill(d, d + 4, 0.0);
 	if (p.te_voet && q.te_voet && p.loper.dek == q.loper.dek) mis({p.loper.x, p.loper.y, p.loper.z, p.loper.koers}, {q.loper.x, q.loper.y, q.loper.z, q.loper.koers}, z.loper);

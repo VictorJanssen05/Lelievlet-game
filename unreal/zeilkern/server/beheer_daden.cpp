@@ -125,7 +125,7 @@ std::string BeheerDaden::pas_aan(net::Server& s, const Json& d) {
 	}
 	keuzes.naam = s.inst.naam;
 	keuzes.spelers = s.inst.hooguit;
-	keuzes.wind = s.wind();
+	keuzes.wind = s.gewone_wind();
 	return keuzes.bewaar(map) ? "" : "Het werkt nu wel, maar opslaan in server.txt lukt niet.";
 }
 
@@ -175,7 +175,7 @@ void BeheerDaden::bewaar_vaste() {
 	for (const auto& s : huis.spellen) {
 		const net::Instellingen& i = s->inst;
 		if (s == huis.spellen.front() || i.stop_als_leeg) continue;
-		Json d = {{"naam", i.naam}, {"gebied", i.gebied}, {"race", i.race}, {"max", i.hooguit}, {"wind", i.wind.bft}, {"wind_van", i.wind.van}, {"blijft", true}};
+		Json d = {{"naam", i.naam}, {"gebied", i.gebied}, {"race", i.race}, {"max", i.hooguit}, {"wind", s->gewone_wind().bft}, {"wind_van", s->gewone_wind().van}, {"blijft", true}};
 		if (const net::Wedloop* w = s->wedstrijd()) d.update({{"baan", w->soort}, {"aftellen", w->aftellen}, {"zelf_start", w->zelf_start}});
 		lijst.push_back(d);
 	}

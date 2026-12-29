@@ -122,12 +122,8 @@ void samen() {
 	k.pop_back();
 	Staat u;
 	ok(tot(2.0, stap, [&] { return k[0]->toen(k[1]->welkom.id, k[0]->klok(seconden()), u); }), "je ziet waar een ander is");
-	Wens w{Wens::WIND, 0, 6.0, 90.0, 0};
-	k[1]->wens(w);
-	tot(0.3, stap, [&] { return false; });
-	ok(k[0]->welkom.wind.bft == 4.0 && !k[1]->meldingen.empty(), "een gewone speler kan de wind niet veranderen");
-	k[0]->wens(w);
-	ok(tot(1.0, stap, [&] { return k[2]->welkom.wind.bft == 6.0 && k[2]->welkom.wind.van == 90.0; }), "de beheerder wel, bij iedereen");
+	k[1]->wens({Wens::WIND, 0, 9.0, 450.0, 0});
+	ok(tot(1.0, stap, [&] { return k[0]->welkom.wind.bft == 6.0 && k[2]->welkom.wind.bft == 6.0 && k[2]->welkom.wind.van == 90.0; }), "iedereen kan de wind kiezen, voor iedereen, hooguit 6");
 	k[1]->wens({Wens::MOTOR, 1, 0, 0, 0});
 	tot(0.3, stap, [&] { return false; });
 	k[2]->wens({Wens::MOTOR, 1, 0, 0, 0});
