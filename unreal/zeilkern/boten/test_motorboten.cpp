@@ -149,6 +149,36 @@ static bool golf(const char* soort, const Variant& maten) {
 	return goed;
 }
 
+/// Een smalle strook land dwars voor de boeg: ook op vol gas komt hij er niet overheen, en hij schiet niet terug.
+struct Eiland : LakeData {
+	double land_sdf(double x, double) const override { return 1.5 - absf(x - 150.0); }
+	Vector2 land_grad(double x, double) const override { return Vector2(x < 150.0 ? 1.0 : -1.0, 0.0); }
+};
+static bool strook(const char* soort, const Variant& maten) {
+	const boten::Insteek water;
+	const auto boot = boten::maak_motorboot(soort, water, maten);
+	EnvState env;
+	env.wind_speed = 0.01;
+	env.rebuild_waves();
+	Eiland land;
+	boot->leg(0.0, 0.0, GD_PI * 0.5);      // boeg naar het oosten
+	boten::MotorInvoer in;
+	in.gas = 1.0;
+	double ver = 0.0, hard = 0.0, terug = 0.0;
+	int raak = -1;
+	for (int i = 0; i < 60 * 90; i++) {
+		boot->stap(in, true, 0.0, env, &land, Variant::lijst({}));
+		env.sim_time += 1.0 / 60.0;
+		ver = maxf(ver, boot->plek().x);
+		hard = maxf(hard, boot->vaart());
+		if (raak < 0 && boot->plek().x > 147.4) raak = i;
+		if (raak >= 0 && i < raak + 120) terug = maxf(terug, -boot->snelheid().x);      // daarna draait hij zelf om en vaart hij weg
+	}
+	const bool goed = ver > 145.0 && ver < 148.7 && terug < 3.0;
+	std::printf("%s %s vol gas op een strook land: %.1f m/s, komt tot %.2f (land vanaf 148,5), terug met %.1f m/s\n", goed ? "GOED" : "FOUT", soort, hard, ver, terug);
+	return goed;
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const std::string map = argv[1];
@@ -161,5 +191,6 @@ int main(int argc, char** argv) {
 	goed = golf("rib", maten) && goed;
 	goed = golf("baldur", maten) && goed;
 	goed = golf("thor", maten) && goed;
+	for (const char* b : {"rib", "baldur", "whaly", "animal", "thor"}) goed = strook(b, maten) && goed;
 	return goed ? 0 : 1;
 }

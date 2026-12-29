@@ -29,6 +29,25 @@ static void aan_de_lijn(RibPhysics& b, const Vector3& p, double nu, double koers
 	b.speed = 0.0;
 }
 
+/// De oever duwt in RibPhysics zacht terug, en voorbij het midden van een smal eiland zelfs vooruit: met een vaart schoof je eroverheen,
+/// of je vloog als een bal terug. Hier houdt het op. was: de vaart voor deze stap.
+static void houd_van_de_wal(RibPhysics& b, const LakeData* plas, const Vector3& was) {
+	constexpr double RAND = 0.2, STUK = 0.6;      // m tussen het midden van de boot en het land, en zo ver hooguit terug per stap
+	constexpr double DUW = 1.2, WEG = 1.0;        // m, vanaf hier duwt RibPhysics; harder dan dit (m/s) duwt de oever je niet weg
+	if (!plas || (b.water_override && b.water_override(b.pos.x, b.pos.z))) return;
+	const double sdf = plas->land_sdf(b.pos.x, b.pos.z);
+	if (sdf <= -DUW) return;
+	const Vector2 g = plas->land_grad(b.pos.x, b.pos.z);
+	const double lang = g.length();
+	if (lang < 1e-6) return;
+	const Vector3 land(g.x / lang, 0.0, g.y / lang);
+	const double erin = b.vel.dot(land), eerst = maxf(WEG, -was.dot(land));
+	if (erin < -eerst) b.vel -= land * (erin + eerst);
+	if (sdf <= -RAND) return;
+	b.pos -= land * minf(sdf + RAND, STUK);
+	if (erin > 0.0) b.vel -= land * erin;
+}
+
 static double kompas(const Basis& b) { return std::atan2(b.kolom(0).x, -b.kolom(0).z); }
 
 // ---------------------------------------------------------------- de RIB
@@ -91,7 +110,9 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 	rib.trim = in.trim_naar >= 0.0 ? in.trim_naar : clampf(rib.trim + in.trim * 0.5 * STAP, 0.0, 1.0);
 	rib.turbo = in.turbo;
 	rib.obstacles = obstakels;
+	const Vector3 was = rib.vel;
 	rib.step(env, plas, STAP);
+	houd_van_de_wal(rib, plas, was);
 	houd_buiten();
 	if (bemand) toerental();
 	else rpm = 0.0;
@@ -130,7 +151,9 @@ void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData
 	boot.trek = trek;
 	boot.sleept = sleept;
 	boot.obstacles = obstakels;
+	const Vector3 was = boot.vel;
 	boot.step(env, plas, STAP);
+	houd_van_de_wal(boot, plas, was);
 }
 
 void OpenBoot::houd_vast(const Vector3& p, double k) {
