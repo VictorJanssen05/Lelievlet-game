@@ -186,7 +186,7 @@ void VletSpel::Binnen::Ligplaatsen::deinen(const Vector3& oog, const Deining::Ho
 	}
 	deining.verder(water, hek, Vector2(oog.x, oog.z), dt);
 	for (int i = 0; i < AANTAL; i++) {
-		if (!te_zien(i)) continue;
+		if (!te_zien(i) || los[static_cast<size_t>(i)]) continue;
 		const Deining::Ligger& l = deining.liggers()[static_cast<size_t>(i)];
 		beeld[static_cast<size_t>(i)].boot = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + ligt[static_cast<size_t>(i)].diep, l.p.y)});
 		if (Vector2(oog.x, oog.z).distance_to(l.p) < WEG) lijnen(i);
@@ -196,7 +196,7 @@ void VletSpel::Binnen::Ligplaatsen::deinen(const Vector3& oog, const Deining::Ho
 void VletSpel::Binnen::Ligplaatsen::hinder(const Vector2& bij, Variant& uit) const {
 	for (int i = 0; i < AANTAL; i++) {
 		const Vector2 p = ligt[static_cast<size_t>(i)].p, h = half(i);
-		if (te_zien(i) && p.distance_to(bij) < DICHTBIJ) uit.append(Variant::boek({{"a", p - h}, {"b", p + h}, {"r", tuig(i).half_breed}, {"v", Vector2()}, {"boot", true}}));
+		if (te_zien(i) && p.distance_to(bij) < DICHTBIJ) uit.append(Variant::boek({{"a", p - h}, {"b", p + h}, {"r", tuig(i).half_breed}, {"v", vaart[static_cast<size_t>(i)]}, {"boot", true}}));
 	}
 }
 

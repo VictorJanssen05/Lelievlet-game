@@ -1,0 +1,83 @@
+// Slepen: elke motorboot kan elke andere boot aan de lijn nemen, ook een hele sleep achter elkaar, en een sleepboot van de computer sleept jou.
+// De krachten staan in boten/sleep.cpp; daardoor telt van elke boot zijn echte gewicht.
+#pragma once
+#include <map>
+
+#include "race_spel.h"
+#include "vlet_binnen.h"
+
+namespace vletspel {
+
+struct VletSpel::Binnen::Slepen {
+	explicit Slepen(Binnen& binnen) : b(binnen) {}
+
+	/// Nummers van de boten in boten::Sleep: jouw zeilboot, dan de motorboten, de vletten die rondvaren (Vrij) en die aan de steiger liggen (Ligplaatsen).
+	enum { EIGEN = 0, MOTOR = 1, VRIJ = 100, LIGGER = 200 };
+	/// De motorboot waar deze achter hangt, of -1.
+	int achter_wie(int id) const;
+	std::string naam(int id) const;        // "de Thor"
+	std::string sleept(int motor) const;   // namen van alles wat erachter hangt; leeg = niets
+	/// De boot die deze motorboot nu aan zijn sleep kan hangen, of -1. ook_liggers: ook boten die op hun eigen plek vastliggen.
+	int zoek(int motor, bool ook_liggers) const;
+	/// Zit je in je zeilboot: de motorboot vlakbij waar je achter kunt gaan hangen, of -1.
+	int zoek_sleper() const;
+	/// Wat de speler doet; geven terug wat er gebeurde.
+	std::string wissel(int motor, bool ook_liggers);      // los, of anders vast
+	std::string haak(int motor, int id);
+	std::string los(int motor);
+	void laat_los(int id);                 // deze, en alles wat erachter hangt
+	void alles_los();
+	void vergeet();                        // opnieuw beginnen: ook de boten die nog ronddrijven
+	void bedien();                         // de knop Invoer::slepen
+	/// Voor elke rekenstap, na de landvasten: wat elke lijn trekt.
+	void trek();
+	/// Na elke rekenstap: de boten van de steiger die nu niet vastliggen, en de sleepboot van de computer.
+	void stap();
+	/// Een vlet van de computer aan de lijn: het roer naar de sleper, en anderen duwen hem opzij.
+	void volg(int id, boten::LichteBoot& boot, double& roer, double dt);
+	/// Alle lijnen achter deze motorboot, behalve die van jouw zeilboot; in de assen van de motorboot.
+	void toon(double t);                   // de boten van de steiger die nu varen, tussen twee stappen in
+	void teken(int motor, const Stand3& st, double t, std::vector<Houding>& uit) const;
+	/// Waar de lijn aan de boot of de sleper ervoor vastzit, op de kaart.
+	Vector3 haakpunt(int motor, size_t nr, double t) const;
+
+	// de sleepboot van de computer (sleep_hulp.cpp)
+	struct Hulp {
+		enum Doet { WEG, KOMT, SLEEPT, GAAT } doet = WEG;
+		int motor = -1;
+		std::vector<Vector2> route;        // op de kaart; vanaf rond gaat hij steeds rond
+		size_t nu = 0, rond = 0;
+		Vector2 langs;                     // de kant die hij jou op gaat slepen
+		double som = 0.0, tijd = 0.0, koers = 0.0;      // van de regelaar van het gas; s dat hij dit al doet; waar zijn boeg heen wees
+		boten::MotorInvoer in;
+	} hulp;
+	std::string roep_hulp();               // komen, of weer weg
+	void stop_hulp();                      // meteen terug op zijn ligplaats
+	const boten::MotorInvoer* stuurt(int motor) const { return hulp.doet != Hulp::WEG && hulp.motor == motor ? &hulp.in : nullptr; }
+	std::string hulp_tip() const;
+
+private:
+	Binnen& b;
+	struct Zwerver {
+		boten::LichteBoot boot;
+		BootStand vorig, nieuw;
+		double roer = 0.0;
+	};
+	std::map<int, Zwerver> zwervers;       // nummer in Ligplaatsen
+	bool haal(int id, boten::Sleepling& s, Vector3& vaart) const;
+	Stand3 stand_op(int id, double t) const;
+	bool mag(int motor, int id) const;
+	bool ligt_thuis(int id) const;
+	void maak_los(int id);                 // de landvasten van een boot die aan de sleep gaat
+	void duw_opzij(int id, boten::LichteBoot& boot) const;
+	void stap_zwervers();
+	void stap_hulp();
+	void vaar_hulp(double koers, double hard);      // rad kompas, en m/s
+	void volg_route(double hard);
+	bool zoek_begin(const Motorplek& m, const Vector2& boeg, const Vector2& verder, Vector2& uit) const;
+	int vrije_hulp() const;
+	/// Een weg over open water van p naar q, langs steigers en de kant; leeg als die er niet is (sleep_koers.cpp).
+	std::vector<Vector2> vaarweg(const Vector2& p, const Vector2& q) const;
+};
+
+}  // namespace vletspel

@@ -49,6 +49,7 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 	In.roeien = Drukt(ROEIEN_OM);
 	In.vanzelf_uitzitten = Drukt(UITZIT_AUTO);
 	In.vastmaken = Drukt(VASTMAKEN);
+	In.slepen = Drukt(SLEPEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
 	In.wind_draai = Drukt(WIND_DRAAIEN) ? 1 : 0;
 	In.windkracht = (Drukt(WIND_MEER) ? 1 : 0) - (Drukt(WIND_MINDER) ? 1 : 0);

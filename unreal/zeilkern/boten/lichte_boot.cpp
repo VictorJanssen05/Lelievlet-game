@@ -6,7 +6,7 @@
 
 namespace boten {
 
-static constexpr double ROMP_KG = 950.0, G = 9.81, WATER = 1000.0, MENS = 75.0, MENS_Z = -0.40, MENS_X[] = {-1.90, -0.60, 0.40};
+static constexpr double G = 9.81, WATER = 1000.0, MENS = 75.0, MENS_Z = -0.40, MENS_X[] = {-1.90, -0.60, 0.40};
 static constexpr double ROER_X = -2.65, ROER_Z = 0.33, TRAAG_GIEK = 18.0, TRAAG_FOK = 3.5, KANT = 2.2;
 static constexpr double AFDUWEN = 350.0, HAAK = 6.0, VOORIN = 1.2;      // N met twee man, m tot de wal waar het nog kan, en m voor het midden
 // helling in graden -> hoe ver het drijfpunt opschuift, m
@@ -24,12 +24,21 @@ struct LichteBoot::Druk {
 };
 
 void LichteBoot::leg(double px, double pz, double kompas) {
-	const double stap_was = rekenstap;
+	const double stap_was = rekenstap, kg = romp_kg;
+	const int wie = mensen;
 	*this = LichteBoot();
 	rekenstap = stap_was;
+	romp_kg = kg;
+	mensen = wie;
 	x = -pz;
 	y = px;
 	psi = kompas;
+}
+
+void LichteBoot::duw(const Vector2& kracht, double voor) {
+	const Vector2 f = naar_boot(-kracht.y, kracht.x, psi);
+	duw_f += f;
+	duw_n += f.y * voor;
 }
 
 Vector2 LichteBoot::snelheid() const {
@@ -48,17 +57,18 @@ LichteBoot::Druk LichteBoot::krachten(const Stand& s, double roer, double zwaard
 	if (!buren.empty()) wind = vuile_wind(w.x, w.y, s.s[0], s.s[1], s.s[2], buren);
 	const Vector2 w2 = naar_boot(wind.x, wind.y, s.s[2]);
 	Druk uit;
-	uit.fx = romp_weerstand(st.u, st.phi) + wal.x;
-	uit.fy = wal.y;
-	uit.n = afduw_n;
+	uit.fx = romp_weerstand(st.u, st.phi) + wal.x + duw_f.x;
+	uit.fy = wal.y + duw_f.y;
+	uit.n = afduw_n + duw_n;
 	// rechtop komen: vorm van de romp, de bemanning en demping
-	uit.k = -ROMP_KG * G * (signf(st.phi) * uit_tabel(OPRICHT, rad_to_deg(absf(st.phi)))) - 220.0 * st.p - 180.0 * st.p * absf(st.p);
-	for (const double mx : MENS_X) uit.k += rechtop(Vector3(mx, bemanning, MENS_Z), st.phi).y * (MENS * G);
+	uit.k = -romp_kg * G * (signf(st.phi) * uit_tabel(OPRICHT, rad_to_deg(absf(st.phi)))) - 220.0 * st.p - 180.0 * st.p * absf(st.p);
+	for (int i = 0; i < mensen; i++) uit.k += rechtop(Vector3(MENS_X[i], bemanning, MENS_Z), st.phi).y * (MENS * G);
 	for (int i = 0; i < 7; i++) uit.bij(kracht_op({ROMP, Vector3(-2.35 + 0.67 * (i + 0.5), 0.22 * std::sin(st.phi), 0.18), 0.0, 0.0, 0.0, i < 2 ? 0.28 : 0.22, WATER}, st, Vector3()));
 	const double diep = 0.5 * clampf(zwaard, 0.0, 1.0), recht = diep * maxf(0.25, std::cos(st.phi)), vlak = diep * 0.45;
 	uit.bij(kracht_op({ZWAARD, Vector3(0.39, 0.0, 0.28 + 0.5 * diep), 0.0, 0.0, 0.0, vlak, WATER, maxf(0.15, recht * recht / maxf(1e-4, vlak))}, st, Vector3()));
 	const Vector3 zog(0.88 * st.u, 0.80 * (st.v + st.r * ROER_X) - st.p * ROER_Z, 0.0);
 	uit.bij(kracht_op({ROER, Vector3(ROER_X, 0.0, ROER_Z), clampf(roer * 0.6, -deg_to_rad(35.0), deg_to_rad(35.0)), 0.0, 0.0, 0.20, WATER, 1.6}, st, Vector3(), &zog));
+	if (gestreken) return uit;
 	uit.zeil = zeilen(st, giek, giek_v, fok, fok_v, bak_kant, Vector3(w2.x, w2.y, 0.0));
 	uit.bij(uit.zeil.onder);
 	uit.bij(uit.zeil.boven);
@@ -81,11 +91,12 @@ static double scharnier(double& stand, double& snel, double moment, double traag
 
 void LichteBoot::een_stap(double roer, double groot_max, double fok_max, double zwaard, const Wind& w, const Vector2& wal, const std::vector<Buur>& buren, double dt) {
 	double mens_i = 0.0, mens_j = 0.0;
-	for (const double mx : MENS_X) {
+	for (int i = 0; i < mensen; i++) {
+		const double mx = MENS_X[i];
 		mens_i += MENS * (bemanning * bemanning + MENS_Z * MENS_Z);
 		mens_j += MENS * (mx * mx + bemanning * bemanning);
 	}
-	const double m = ROMP_KG + 3.0 * MENS, m_u = m + 0.08 * m, m_v = m + 0.85 * m, j_x = 1.25 * (650.0 + mens_i), j_z = 1.5 * (3100.0 + mens_j);
+	const double m = romp_kg + mensen * MENS, m_u = m + 0.08 * m, m_v = m + 0.85 * m, j_x = 1.25 * (650.0 + mens_i), j_z = 1.5 * (3100.0 + mens_j);
 	const auto helling = [&](const Stand& s, const Druk& f) {
 		const double ps = s.s[2], uu = s.s[4], vv = s.s[5], rr = s.s[7];
 		return Stand{{uu * std::cos(ps) - vv * std::sin(ps), uu * std::sin(ps) + vv * std::cos(ps), rr, s.s[6], (f.fx + m_v * vv * rr) / m_u, (f.fy - m_u * uu * rr) / m_v, f.k / j_x,
@@ -159,10 +170,13 @@ void LichteBoot::stap(const Bediening& in, EnvState& env, const LakeData* plas, 
 	const double doel = hoog * 0.6 * clampf(maxf(0.0, -phi * hoog) / 0.21, 0.0, 1.0);
 	bemanning += clampf(doel - bemanning, -0.6 * dt, 0.6 * dt);
 	rest += clampf(dt, 0.0, 0.05);
+	bool duwde = false;
 	while (rest >= rekenstap) {
 		rest -= rekenstap;
 		een_stap(in.roer, minf(GIEK_MAX, 0.08 + in.schoot * 1.4), 0.1 + in.fokkenschoot * 1.1, in.zwaard, wind, wal, buren, rekenstap);
+		duwde = true;
 	}
+	if (duwde) duw_f = Vector2(), duw_n = 0.0;
 	const Vector2 nu = plek();
 	const double vx = std::cos(yaw()) * 2.2, vz = -std::sin(yaw()) * 2.2, voor = env.water_height(nu.x + vx, nu.y + vz, t), achter = env.water_height(nu.x - vx, nu.y - vz, t);
 	hoogte = 0.5 * (voor + achter) + 0.04;

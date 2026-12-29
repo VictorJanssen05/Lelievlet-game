@@ -1,5 +1,5 @@
 // De motorboten inlezen (motorboot_beeld.json uit gereedschap/export/motorboten.gd), hoe hun delen staan, en hun getallen voor de meters.
-#include "vlet_binnen.h"
+#include "slepen.h"
 
 #include <iterator>
 
@@ -41,13 +41,12 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 		m.boot = boten::maak_motorboot(m.sleutel, insteek, maten);
 		if (!m.boot || b["ligplaats"].size() != 3) return false;
 		const Variant& maat = maten[m.sleutel.c_str()];
-		m.sleept = maat.has("sleep");
 		uit.romp.breedte = 0.0;
 		if (maat.has("romp")) {
 			const Variant& r = maat["romp"];
 			uit.romp = {getal(r["x0"]), getal(r["y0"]), getal(r["w"]), getal(r["h"]), getal(r["breedte"])};
 		}
-		if (m.sleept) m.sleep.lees(maat["sleep"]);
+		m.sleepmaten(maat);
 		if (maat.has("dek")) {
 			auto dek = std::make_unique<Scheepsdek>();
 			if (!dek->lees(maat["dek"])) return false;
@@ -96,6 +95,7 @@ bool VletSpel::Binnen::lees_motorboten(const Variant& beeld_, const Variant& mat
 }
 
 void VletSpel::Binnen::meng_motorboten(double t, double dt) {
+	slepen->toon(t);
 	for (size_t i = 0; i < motorboten.size(); i++) {
 		const Motorplek& m = motorboten[i];
 		motor_beeld[i].zichtbaar = !m.weg;
@@ -107,8 +107,10 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 		if (m.hut) hut_waarden(m, s.w[boten::W_HUT], w);
 		MotorBeeld& uit = motor_beeld[i];
 		uit.boot = houding({s.basis, s.plek});
+		uit.touwen.clear();
 		if (m.hut) maak_trossen(m, {s.basis, s.plek}, uit.touwen);
-		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt || (film && !m.boot->vast);
+		slepen->teken(static_cast<int>(i), {s.basis, s.plek}, t, uit.touwen);
+		uit.bemand = static_cast<int>(i) == aan_stuur || m.volgt || slepen->stuurt(static_cast<int>(i)) || (film && !m.boot->vast);
 		std::vector<Stand3> st(m.delen.size());
 		for (size_t k = 0; k < m.delen.size(); k++) {
 			const Motorplek::Deel& d = m.delen[k];

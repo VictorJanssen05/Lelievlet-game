@@ -101,7 +101,7 @@ void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& b
 	boot.vel = draai * boot.vel;      // wie tegen een golf op vaart, duikt erin
 }
 
-void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant&) {
+void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& obstakels, const Variant& trek) {
 	const double g = clampf(in.gas, -1.0, 1.0), s = clampf(in.stuur, -1.0, 1.0);
 	hendel = move_toward(hendel, g, STAP * (absf(g) > absf(hendel) ? 1.6 : 2.5));
 	stuur = move_toward(stuur, s, STAP * (s != 0.0 ? 3.5 : 4.5));
@@ -111,6 +111,11 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 	rib.turbo = in.turbo;
 	rib.obstacles = obstakels;
 	const Vector3 was = rib.vel;
+	for (const Variant& l : trek) {      // RibPhysics kent geen lijnen: dezelfde kracht als een stoot vooraf
+		const Vector3 f = l[1];
+		rib.vel += f / rib.massa() * STAP;
+		rib.omega += rib._inv_inertia_world() * (rib.basis * Vector3(l[0])).cross(f) * STAP;
+	}
 	rib.step(env, plas, STAP);
 	houd_van_de_wal(rib, plas, was);
 	houd_buiten();

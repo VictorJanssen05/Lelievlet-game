@@ -6,6 +6,7 @@
 #include "../boten/vloot.h"
 #include "deining.h"
 #include "loods.h"
+#include "race_spel.h"
 
 namespace vletspel {
 
@@ -35,6 +36,12 @@ struct VletSpel::Binnen::Ligplaatsen {
 	/// Aan de ene kant van de steiger liggen de vletten, aan de andere de Avontuur: wie je aankijkt gaat voor. ver: m tot de hartlijn van de zeilboot op p.
 	bool liever_motor(int motor, double ver, const Vector2& p) const;
 	std::string naam(int nr) const;
+	// aan de sleep of drijvend (sleep_zwerf.cpp)
+	const Tuig& tuig_van(int nr) const;
+	BootStand stand_nu(int nr) const;
+	void drijf(int nr, const BootStand& s);
+	void toon(int nr, const BootStand& s);
+	void lig_stil(int nr);
 	void hinder(const Vector2& bij, Variant& uit) const;
 	void romp(std::vector<Loper::Romp>& uit) const;
 	double vrij_zicht(double afstand) const;      // voor schuin_achter
@@ -47,6 +54,8 @@ private:
 	std::array<AndereBoot, AANTAL> beeld;
 	std::array<Ligt, AANTAL> ligt;
 	std::array<bool, AANTAL> ziet{}, was{}, opzij{}, elders{};      // was: hoort er te liggen; opzij: wacht tot jij weg bent van zijn plek; elders: jij maakte hem ergens anders vast
+	std::array<bool, AANTAL> los{};        // drijft of wordt gesleept
+	std::array<Vector2, AANTAL> vaart{};   // m/s
 	Deining deining;
 	bool gelegd = false, oud = true;       // oud: deining kent de plekken nog niet
 	int wil = -1;                          // samen zeilen: naar deze boot stap je over zodra de server het goed vindt

@@ -1,4 +1,4 @@
-// Je eigen boot slepen met de Thor en de Baldur: aanhaken, wegvaren, een bocht, stoppen en losgooien.
+// Je eigen boot slepen met de Thor, de Baldur, de RIB en de Avontuur: aanhaken, wegvaren, een bocht, stoppen en losgooien.
 #include <cmath>
 #include <cstdio>
 
@@ -25,7 +25,7 @@ int test_sleep(VletSpel& s) {
 	Invoer lijn, wissel;
 	lijn.vastmaken = true;
 	wissel.in_uit = true;
-	for (int nr : {2, 1, 0}) {
+	for (int nr : {2, 1, 0, 3}) {
 		s.zet_start(-283.0, -351.0, 73.0);
 		Invoer strijk;
 		strijk.hijs_groot = strijk.hijs_fok = true;
@@ -33,12 +33,8 @@ int test_sleep(VletSpel& s) {
 		vaar(25.0, 0.0, 0.0);
 		s.neem_sleper(nr);
 		const std::string naam = s.motorboten()[nr].naam;
+		if (nr == 3) s.verder(1.0 / 60.0, lijn);      // de Avontuur gooit eerst zijn landvasten los
 		vaar(0.4, 1.0, 0.0);      // losvaren
-		if (nr == 0) {
-			s.verder(1.0 / 60.0, lijn);
-			meld(s.meters().sleper.empty(), naam + " kan niet slepen", 0.0, 0.0);
-			break;
-		}
 		meld(s.meters().kan_haken && ver() > 4.0, naam + " kan aanhaken (m tussen de boten)", ver(), 0.0);
 		s.verder(1.0 / 60.0, lijn);
 		meld(s.meters().sleper == naam && !s.meters().kan_haken, naam + " aangehaakt", 0.0, 0.0);

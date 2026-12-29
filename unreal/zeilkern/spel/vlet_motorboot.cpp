@@ -2,6 +2,7 @@
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "slepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
 #include "voorkeuren.h"
@@ -33,7 +34,10 @@ double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
 
 /// Terug op zijn ligplaats.
 void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
-	if (sleper >= 0 && &m == &motorboten[sleper]) sleep_los();
+	const int nr = static_cast<int>(&m - motorboten.data());
+	slepen->los(nr);
+	slepen->laat_los(Slepen::MOTOR + nr);
+	if (slepen->stuurt(nr)) slepen->hulp.doet = Slepen::Hulp::WEG;
 	leg_neer(m, m.lig.x, m.lig.y, m.koers);
 	m.weg = m.extra && !m.volgt;
 	m.vormen_bij = Vector2(1e9, 1e9);
@@ -176,7 +180,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;
 	meters.turbo = motor_in.turbo && motorboten[aan_stuur].sleutel == "rib";
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
-	else if (in.vastmaken) wissel_sleep();
+	else if (in.vastmaken) meters.bericht = slepen->wissel(aan_stuur, false);
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
 	b.rechtgezet = false;
 }
@@ -207,7 +211,7 @@ void VletSpel::Binnen::stap_motorboten() {
 		Motorplek& m = motorboten[i];
 		if (m.weg) continue;
 		if (m.volgt) samen->zet_volgboot(i);
-		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot) : nullptr;      // in de film vaart iedereen
+		const boten::MotorInvoer* mee = film && !m.extra ? film->stuur(m.sleutel, *m.boot) : slepen->stuurt(i);      // in de film vaart iedereen
 		const bool bemand = i == aan_stuur || m.volgt || mee;
 		Variant bij = Variant::lijst({});
 		if (!m.volgt && (bemand || !m.boot->vast)) {      // ook als hij uitdrijft terwijl jij op het dek loopt

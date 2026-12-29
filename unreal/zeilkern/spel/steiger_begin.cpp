@@ -115,12 +115,12 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 	v.pos.y = b.plas.water_y(b.env, daar.p.x, daar.p.y, b.env.sim_time) + daar.diep;
 	b.op_nieuwe_plek();
 	v.obstacles = Variant::lijst({});      // daar zit deze boot zelf nog bij
-	b.vast = 1;
+	b.vast = daar.lijnen.empty() ? 0 : 1;      // na slepen drijft hij los
 	b.landvasten = daar.lijnen;
 	b.te_voet = false;
 	b.invoer["sheet"] = 0.55;
 	b.invoer["jib_sheet"] = 0.5;
-	b.meters.bericht = "Aan boord van de " + naam(nr) + ". Gooi eerst los";
+	b.meters.bericht = "Aan boord van de " + naam(nr) + (b.vast != 0 ? ". Gooi eerst los" : "");
 }
 
 void VletSpel::zet_start_steiger() {
