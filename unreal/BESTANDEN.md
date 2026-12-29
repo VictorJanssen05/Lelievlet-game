@@ -238,7 +238,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 
 - `avontuur_maat.py`: brengt de Avontuur na `export.gd`, `vlaggen.py` en `rompmeten.py` op zijn echte maat (23,47 x 3,89 m)
 - `avontuur_mast.py`: snijdt daarna mast, want en kachelpijp van de Avontuur los, zodat ze plat kunnen onder een lage brug
-- `avontuur/`: maakt na `avontuur_mast.py` het echte model van de Avontuur, naar Victors 3D-scan (daarna `avontuur/onderwater.py`, `rompmeten.py` en `rompatlas.py` opnieuw)
+- `avontuur/`: maakt na `avontuur_mast.py` het echte model van de Avontuur, naar Victors 3D-scan (daarna `avontuur/onderwater.py`, `zijvlak.py`, `rompmeten.py` en `rompatlas.py` opnieuw)
   - `maak_avontuur.py` schrijft alle `Bron/avontuur_*.glb`, plekken, bolders en `zeilkern/wal/avontuurvorm.h`; `romp.py`, `opbouw.py`, `stuurhut.py`, `dekspullen.py`, `losse_delen.py` maken de delen; `vormen.py` platen, buizen en letters; `stoffen.py` kleuren
   - `meten.py`: mat de huid eenmalig uit de scan (`vorm.json`, met de stand in `stand.json`); `binnen.npz` is het binnenwerk van de stuurhut uit het vorige model
 - `export.gd`: modellen uit Godot halen, met `export/basis.gd` (materialen, glb schrijven), `export/onderdeel.gd` (een model met zijn materialen), `export/vlet.gd`, `export/stootwillen.gd`, `export/stuurman.gd`, `export/te_voet.gd`, `export/loods.gd`, `export/lopen.gd`, `export/motorboten.gd` en `export/avontuur.gd` (met een scherm: xvfb-run), `export/stad.gd`, `export/haven.gd`, `export/natuur.gd`, `export/groei.gd`, `export/sier.gd`, `export/gebied_vaart.gd`, `export/bootjes.gd`, `export/water.gd`, `export/les.gd`, `export/route.gd`, `export/route_sluis.gd`

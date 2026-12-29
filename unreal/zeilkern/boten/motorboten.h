@@ -12,7 +12,7 @@ void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& b
 /// De RIB van Maasgroep 18: het gas springt terug, en de motor kan schuin (scripts/gameplay/tender_mode.gd).
 class RibBoot : public Motorboot {
 public:
-	RibBoot(const Insteek& water, const Variant& maten);
+	RibBoot(const Insteek& water, const Variant& maten = Variant());
 	Vector3 plek() const override { return rib.pos; }
 	Basis houding() const override { return rib.basis; }
 	Vector3 snelheid() const override { return rib.vel; }
