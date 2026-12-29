@@ -218,9 +218,10 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 	klanten[van].zelfde = h.zelfde;
 	verbinding_van[s.id] = van;
 	spelers.push_back(s);
+	zeiler_erbij(s.id);
 	noteer(s.naam + (was.empty() ? " doet mee" : " is terug"));
 	lijn.stuur(van, pak_welkom({s.id, inst.gebied, inst.race, s.beheerder, inst.naam, inst.wind}), true);
-	lijn.stuur(van, pak_vaartuigen(vaartuigen), true);
+	allen(pak_vaartuigen(vaartuigen));
 	lijn.stuur(van, pak_kar(kar), true);
 	if (!sluizen.empty()) lijn.stuur(van, pak_sluizen(sluizen), true);
 	allen(pak_spelers(spelers));

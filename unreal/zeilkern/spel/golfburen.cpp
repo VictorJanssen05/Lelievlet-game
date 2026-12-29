@@ -1,6 +1,8 @@
 // Welke boten dichtbij genoeg zijn, en wat hun golven met de vlet en de motorboten doen.
 #include "golfburen.h"
 
+#include "slepen.h"
+
 #include <algorithm>
 
 namespace vletspel {
@@ -52,7 +54,7 @@ Hekgolf& VletSpel::Binnen::Golfburen::volg() {
 		const bool vaart = std::hypot(v.x, v.z) > VAART_MIN && !m.weg && std::hypot(p.x - hier.x, p.z - hier.z) < ZIE;
 		if (k != b.aan_stuur && !vaart) continue;
 		m.hek.volg(p.x, p.z, v.x, v.z, t);
-		if (k != b.aan_stuur || b.sleper == k) erbij(m.hek, p.x, p.z);
+		if (k != b.aan_stuur || b.sleper == Slepen::MOTOR + k) erbij(m.hek, p.x, p.z);
 		else alle.push_back({&m.hek, p.x, p.z});      // ook als hij stilligt: zijn golven lopen door
 	}
 	b.hek.volg(vlet.plek.x, vlet.plek.z, vv.x, vv.z, t);
