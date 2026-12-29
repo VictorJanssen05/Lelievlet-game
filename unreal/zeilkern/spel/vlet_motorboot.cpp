@@ -1,6 +1,7 @@
 // De motorboten waar je in kunt stappen (RIB, Baldur, Thor, Avontuur): instappen vanaf de wal, varen, oproepen en weer uitstappen.
 // Varen zelf: boten/motorboten.cpp. Inlezen en tekenen: motorboot_beeld.cpp.
 #include "ligplaatsen.h"
+#include "meevaren.h"
 #include "samen.h"
 #include "slepen.h"
 #include "sluisgast.h"
@@ -41,6 +42,7 @@ void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 	if (slepen->stuurt(nr)) slepen->hulp.doet = Slepen::Hulp::WEG;
 	leg_neer(m, m.lig.x, m.lig.y, m.koers);
 	m.weg = m.extra && !m.volgt;
+	if (nr != aan_stuur) m.maten = 0;
 	m.vormen_bij = Vector2(1e9, 1e9);
 	m.hek.vergeet();
 }
@@ -49,6 +51,7 @@ void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 int VletSpel::Binnen::kan_motorboot() const {
 	int beste = -1;
 	double ver = INSTAP;
+	if (mee->zit()) return -1;
 	for (const Motorplek& m : motorboten) if (te_voet && m.dek && m.dek->aan_boord) return m.dek->bij_wiel() ? static_cast<int>(&m - motorboten.data()) : -1;
 	for (int i = 0; te_voet && i < static_cast<int>(motorboten.size()); i++) {
 		if (motorboten[i].weg) continue;
@@ -66,9 +69,11 @@ void VletSpel::Binnen::in_motorboot_stappen(int nr) {
 		meters.bericht = "Niet tijdens een wedstrijd";
 		return;
 	}
+	if (!mee->zit() && mee->stap_in(nr)) return;
 	if (!samen->vraag_motor(nr)) return;
-	const bool vanaf_wal = te_voet && motorboten[nr].tot(loper.x, loper.z) < INSTAP;
+	const bool vanaf_wal = te_voet && !mee->zit() && motorboten[nr].tot(loper.x, loper.z) < INSTAP;
 	te_voet = false;
+	mee->los();
 	aan_stuur = nr;
 	if (vanaf_wal) begin_overboord(false, nr);
 	motorboten[nr].weg = false;
@@ -76,8 +81,8 @@ void VletSpel::Binnen::in_motorboot_stappen(int nr) {
 }
 
 /// De droge plek naast de boot die het dichtst bij het stuur is.
-bool VletSpel::Binnen::uit_motorboot(double& x, double& z, double hoogstens) const {
-	const Motorplek& m = motorboten[aan_stuur];
+bool VletSpel::Binnen::uit_motorboot(double& x, double& z, double hoogstens, int nr) const {
+	const Motorplek& m = motorboten[nr < 0 ? aan_stuur : nr];
 	if (m.boot->vaart() > hoogstens) return false;
 	const Vorm v = m.vorm();
 	const Vector2 ik = mijn_zitplek();
@@ -192,6 +197,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	meters.turbo = motor_in.turbo && motorboten[aan_stuur].sleutel == "rib";
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
 	else if (in.vastmaken) meters.bericht = slepen->wissel(aan_stuur, false);
+	if (in.scouts) mee->wissel();
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
 	b.rechtgezet = false;
 }
@@ -242,6 +248,7 @@ void VletSpel::Binnen::stap_motorboten() {
 			ligplaatsen->hinder(p, bij);
 			for (int k = 0; k < static_cast<int>(motorboten.size()); k++) if (k != i && motorboten[k].tot(p.x, p.y) < DICHTBIJ) bij.append(boek(motorboten[k].vorm(), motorboten[k].boot->snelheid()));
 		}
+		m.boot->lading = m.volgt ? Variant::lijst({}) : this->mee->lading(i);
 		m.boot->stap(mee ? *mee : motor_in, bemand, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas, bij);
 		if (boten::Wachtschip* s = m.boot->wachtschip(); s && s->vast && s->trossen.aantal_vast() == 0) s->lijnen_aan(ligging(m));      // de bemanning maakte hem vast
 		if (m.tot(vlet.pos.x, vlet.pos.z) < DICHTBIJ) {

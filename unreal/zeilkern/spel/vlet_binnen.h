@@ -53,10 +53,10 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Hozer hozer; Zwaardhand zwaardhand; Stootwillen stootwillen;      // wie er hoost, het zwaard bedient, en de stootwillen ophangt (hoos_beeld.cpp, zwaard_beeld.cpp, stootwil_beeld.cpp)
 	void teken_wrikken(double dt); void teken_roeien(double dt); void roei_ander(AndereBoot& uit, double dt); void teken_hozen(double dt); void teken_zwaardhand(double dt); void teken_stootwillen(double dt); int middelste() const; Gewicht gewicht_nu(); void wrik_ander(AndereBoot& uit, double dt);
 	Overboord overboord; std::vector<float> zat;      // zat: hoe je het laatst in je boot of motorboot zat; overboord: als je in- of uitstapt; bij welke motorboot, -1 je eigen boot (overboord_beeld.cpp)
-	int overboord_boot = -1;
+	int overboord_boot = -1; Stand3 overboord_wal; const Lijf* mijn_zit() const;      // waar je stond toen je instapte; hoe je nu zit
 	void begin_overboord(bool uit, int motor);
 	void teken_overboord(double dt); void stap_zelf_over(double dt); void teken_drenkeling(double dt, const std::vector<Voorwerp>& spullen);
-	void stap_over(Overboord& o, double dt, int motor, const Houding& vletplek, bool is_schouw, Lijf* zit, const std::vector<float>& zat, Lijf& loopt, const Stand3& wal);
+	void stap_over(Overboord& o, double dt, int motor, const Houding& vletplek, bool is_schouw, Lijf* zit, const std::vector<float>& zat, Lijf& loopt, const Stand3& wal, size_t wie = 0);      // wie: in Bemanning::wie, bij een motorboot
 	bool open_boot(int motor) const;
 	Vector2 mijn_zitplek() const;
 	Vector3 schoot_hand[2];        // waar ze hun schoot het laatst vasthielden, en hoe ver ze hem vasthebben
@@ -100,6 +100,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		Vector3 oog_voor, hanepoot;                                   // waar een lijn aan zijn boeg vastzit; en waar de hanepoot aan stuurboord vastzit, 0 = geen
 		void sleepmaten(const Variant& maat);                         // vlet_sleep.cpp
 		std::unique_ptr<Schipdek> dek;                                // alleen als je erop kunt rondlopen (vlet_dek.cpp)
+		int maten = 0;                                                // zoveel scouts varen er mee, naast de stuurman (meevaren.h)
 		bool extra = false, weg = false;                              // extra: een RIB erbij voor samen zeilen; weg: die ligt nergens, tot iemand hem oproept
 		bool volgt = false;                                           // iemand anders vaart hem (samen_anderen.cpp); boot is dan een VolgBoot
 		std::unique_ptr<boten::Motorboot> echt;                       // en dit is zolang de echte
@@ -147,7 +148,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
-	struct Slepen; std::unique_ptr<Slepen> slepen;      // elke boot achter elke motorboot (slepen.h)
+	struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen;      // wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h)
 	Binnen();
 	~Binnen();
 	Uitleg uitleg;
@@ -200,7 +201,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void zet_zwanen(const Punt& oog, double dt);
 	int kan_motorboot() const;
 	void in_motorboot_stappen(int nr);
-	bool uit_motorboot(double& x, double& z, double hoogstens = 1.0) const;
+	bool uit_motorboot(double& x, double& z, double hoogstens = 1.0, int nr = -1) const;
 	void uit_motorboot_stappen();
 	void vaar_motorboot(const Invoer& in);
 	double wal_kant(const Motorplek& m) const;

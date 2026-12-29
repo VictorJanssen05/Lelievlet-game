@@ -3,12 +3,16 @@
 #include "helling.h"
 #include "klus.h"
 #include "loods.h"
+#include "meevaren.h"
 #include "samen.h"
 #include "uiterlijk.h"
 
 namespace vletspel {
 
+int VletSpel::Binnen::Samen::vaart_mee(const Ander& a) { return a.er && a.toen.te_voet && a.toen.loper.soort == LijfStand::ZIT ? a.toen.loper.dek : -1; }
+
 net::LoperStaat VletSpel::Binnen::Samen::mijn_loper() const {
+	if (b.mee->zit()) return b.mee->mijn_staat();
 	int spul = eigen::NIETS_VAST;
 	const LijfStand l = b.helling->bezig() ? b.helling->mijn_stand : b.klus->mijn_stand(spul);
 	net::LoperStaat uit{b.loper.x, b.loper.y, b.loper.z, b.loper.koers, l.vaart, l.buk, l.soort, spul, -1};
@@ -32,7 +36,13 @@ void VletSpel::Binnen::Samen::maak_lopers() {
 		const net::LoperStaat& l = a.toen.loper;
 		Vector3 p(l.x, l.y, l.z);
 		double koers = l.koers;
-		if (l.dek >= 0) {
+		const int mee = vaart_mee(a);
+		if (mee >= 0) {
+			if (mee >= static_cast<int>(b.motorboten.size()) || b.mee->op_plek(mee, a.id) < 0) continue;
+			const Motorplek& m = b.motorboten[mee];
+			p = vletspel::stand(b.motor_beeld[mee].boot) * p;
+			koers += m.boot->koers();
+		} else if (l.dek >= 0) {
 			if (l.dek >= static_cast<int>(b.motorboten.size()) || !b.motorboten[l.dek].dek) continue;
 			const Motorplek& m = b.motorboten[l.dek];
 			p = m.dek->naar_kaart(p);
@@ -40,6 +50,7 @@ void VletSpel::Binnen::Samen::maak_lopers() {
 		}
 		lopers.push_back({{p.x, p.y, p.z}, koers, a.lijf.get(), s->naam, s->boot, a.uiterlijk ? a.uiterlijk->zeiler : eigen::Zeiler(), "", {}});
 		lopers.back().roept = a.roept;
+		lopers.back().zit = mee >= 0;
 		if (l.spul >= 0 && l.vaart < 0.3) b.loods->geef_in_hand(lopers.back(), *a.lijf, l.spul, l.buk > 0.5, a.gereedschap);
 	}
 }

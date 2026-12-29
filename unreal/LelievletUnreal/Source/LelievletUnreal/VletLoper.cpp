@@ -14,7 +14,7 @@ void AVletPawn::MaakLoper()
 
 void AVletPawn::TekenLoper()
 {
-	const bool bNu = Spel->te_voet();
+	const bool bNu = Spel->te_voet() && Spel->meters().mee_motor < 0;      // wie meevaart staat bij de mensen van die boot
 	Schipper->SetVisibility(bNu && !Spel->meters().in_kajuit && !Spel->klus().bezig && Stand != ECamera::AanBoord);      // niet als je door zijn ogen kijkt
 	if (bNu != bTeVoet)
 	{

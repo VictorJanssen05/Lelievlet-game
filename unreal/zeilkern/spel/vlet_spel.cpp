@@ -5,6 +5,7 @@
 #include "klus.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "meevaren.h"
 #include "slepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
@@ -93,6 +94,7 @@ void VletSpel::Binnen::lees_meters() {
 		meters.kan_motorboot = ligplaatsen->naam(nr);
 		meters.kan_in = false;
 	}
+	mee->meters();
 }
 
 void VletSpel::zet_start(double x, double z, double koers) {
@@ -215,6 +217,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->meng_beeld(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0), dt);
+	b->mee->volg();
 	b->teken_overboord(dt);
 	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
 	const zeil::RibPhysics* const rib = b->aan_stuur >= 0 && b->motorboten[b->aan_stuur].sleutel == "rib" ? b->motorboten[b->aan_stuur].boot->romp() : nullptr;

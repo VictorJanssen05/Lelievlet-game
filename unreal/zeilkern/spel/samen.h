@@ -78,6 +78,8 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 		std::vector<float> zat;            // en hoe hij het laatst in zijn boot zat
 	};
 	std::vector<Ander> anderen;
+	static int vaart_mee(const Ander& a);  // de motorboot waar hij op een bank zit, of -1 (samen_lopers.cpp)
+	const net::Speler* schipper(int nr) const;      // de andere speler die nu deze motorboot vaart, of niets
 	std::vector<AndereLoper> lopers;
 	void kijk(double dt);
 	/// Wie er loopt, nadat de schepen op hun plek voor dit beeld liggen (samen_lopers.cpp).

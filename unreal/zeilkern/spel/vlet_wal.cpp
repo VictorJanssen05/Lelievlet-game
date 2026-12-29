@@ -2,6 +2,7 @@
 #include "helling.h"
 #include "klus.h"
 #include "ligplaatsen.h"
+#include "meevaren.h"
 #include "slepen.h"
 
 namespace vletspel {
@@ -77,17 +78,19 @@ bool VletSpel::Binnen::spring_af(int motor) {
 }
 
 bool VletSpel::Binnen::kan_in() {
-	return te_voet && !helling->droog() && absf(loper.y - vlet.pos.y) < HOOG && tot_boot() < (loper.zwemt ? INSTAP_ZWEM : INSTAP);
+	return te_voet && !mee->zit() && !helling->droog() && absf(loper.y - vlet.pos.y) < HOOG && tot_boot() < (loper.zwemt ? INSTAP_ZWEM : INSTAP);
 }
 
 void VletSpel::Binnen::in_uit() {
 	if (aan_stuur >= 0) return uit_motorboot_stappen();
+	if (mee->zit()) return mee->enter();
 	if (helling->enter()) return;
 	const int motor = kan_motorboot();
 	if (const int nr = ligplaatsen->bij_boot(); nr >= 0) return ligplaatsen->stap_in(nr);
 	if (loods->bij_boot()) return loods->stap_in();
 	if (motor >= 0 && (!kan_in() || ligplaatsen->liever_motor(motor, tot_boot(), Vector2(vlet.pos.x, vlet.pos.z)))) return in_motorboot_stappen(motor);
 	if (te_voet) {
+		if (!kan_in() && mee->ga_zitten()) return;
 		if (schip() && schip()->dek->aan_boord && !kan_in()) {
 			meters.bericht = "Loop door de deur naar het stuurwiel";
 			return;
@@ -128,6 +131,7 @@ void VletSpel::Binnen::laat_vlet_los() {
 void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	meters.bericht.clear();
 	laat_vlet_los();
+	if (mee->zit()) return;
 	if (helling->bezig()) return helling->bedien(in);
 	if (in.gebruiken && (klus->pak_op() || helling->gebruik())) return;      // de verfhoek eerst: de boot staat er vlak achter
 	std::vector<Loper::Romp> rompen;
@@ -165,8 +169,8 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 bool VletSpel::te_voet() const { return b->te_voet; }
 Punt VletSpel::loper() const { return {b->loper.x, b->loper.y, b->loper.z}; }
 double VletSpel::loper_koers() const { return b->loper.koers; }
-double VletSpel::loper_vaart() const { return b->loper.vaart; }
-double VletSpel::loper_oog() const { return 1.15 - 0.6 * b->loper.zak(); }
+double VletSpel::loper_vaart() const { return b->mee->zit() ? b->motorboten[static_cast<size_t>(b->mee->motor)].boot->vaart() : b->loper.vaart; }
+double VletSpel::loper_oog() const { return b->mee->zit() ? b->mee->oog() : 1.15 - 0.6 * b->loper.zak(); }
 const Lijf& VletSpel::lijf() const { return b->lijf; }
 double VletSpel::vrij_zicht(const Punt& a, const Punt& b_) const {
 	constexpr double STUK = 0.2, RUIM = 0.35;      // m

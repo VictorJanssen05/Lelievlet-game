@@ -65,6 +65,9 @@ public:
 	Gevoel voel(double dt, double x_x, double x_y, double x_z, double z_y);
 	/// Iemand in een motorboot, in de assen van zijn plek; w: wat hij vasthoudt.
 	void stuur_motor(double dt, const AanBoord::Stand& stand, const Lijf& mal, const Gevoel& g, int nummer, const Stuurwerk& w);
+	/// Iemand die meevaart in een motorboot (bemanning_mee.cpp), of juist niet meer.
+	void mee(double dt, size_t i, const AanBoord::Stand& zit, const Stand3& van_man, const Lijf& mal, const Gevoel& g, double loef, uint32_t nummer, const eigen::Zeiler& kleren);
+	void verberg(size_t i);
 	const Rijder& aan_motor() const { return rijder; }
 	/// De stuurman ben jij of een andere speler.
 	void kleed(const eigen::Zeiler& z) { wie[0].kleren = z; }
@@ -96,6 +99,8 @@ private:
 	int nu_kant = 0;
 	Stuurhand stuurhand;
 	Blik blik[PLEKKEN];
+	struct Gast { uint32_t nummer = 0; Blik blik; };
+	std::vector<Gast> gasten;              // net zo geteld als wie
 	int gekleed = -1;
 	double koers = 0.0, draait = 0.0;
 	int groeter = 0, met = 0;              // wie er zwaait naar een andere boot (0: niemand), en met welke hand

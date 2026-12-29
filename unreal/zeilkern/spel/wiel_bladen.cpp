@@ -94,6 +94,11 @@ void slepen(const Meters& m, WielBlad& b) {
 	if (!m.haak_wie.empty() || !sleept) b.knoppen.push_back(knop("sleep_vast", sleept ? "Nog een boot erbij" : "Boot slepen", tik(&Invoer::slepen), m.haak_wie.empty() ? "vaar voor een boot" : m.haak_wie));
 }
 
+/// Wie er meevaart: elke druk een scout erbij, en na vol weer alleen jij.
+void mensen(const Meters& m, WielBlad& b) {
+	if (m.aan_boord_max > 1) b.knoppen.push_back(knop("scouts", "Mensen aan boord", tik(&Invoer::scouts), m.aan_boord == 1 ? "alleen jij" : std::to_string(m.aan_boord) + " van de " + std::to_string(m.aan_boord_max), m.aan_boord > 1));
+}
+
 WielBlad rib(const Meters& m) {
 	WielBlad b{"RIB", {}};
 	const auto stand = [&](const char* icoon, const char* naam, double w) {
@@ -103,6 +108,7 @@ WielBlad rib(const Meters& m) {
 	stand("trim_half", "Motor half", 0.4);
 	stand("trim_uit", "Motor uittrimmen", 1.0);
 	slepen(m, b);
+	mensen(m, b);
 	b.knoppen.push_back(eruit(m.kan_uit));
 	b.knoppen.push_back(knop("rib_weg", "RIB opruimen", tik(&Invoer::roep_motorboot), "terug in de vlet"));
 	return b;
@@ -112,6 +118,7 @@ WielBlad motorboot(const Meters& m) {
 	const bool avontuur = m.motor_soort == "avontuur";
 	WielBlad b{m.motorboot, {knop("neutraal", "Gas in het midden", [](Invoer& in, PadUit&) { in.motortrim = -1.0; })}};
 	slepen(m, b);
+	mensen(m, b);
 	if (avontuur) {
 		b.knoppen.push_back(knop(m.landvasten.empty() && !m.motor_vast ? "vast" : "los", m.landvasten.empty() && !m.motor_vast ? "Vastmaken" : "Alles losgooien", tik(&Invoer::vastmaken)));
 		b.knoppen.push_back(knop("stuurhut", m.stuurhut_laag ? "Stuurhut omhoog" : "Stuurhut omlaag", tik(&Invoer::stuurhut)));
@@ -137,9 +144,16 @@ WielBlad lopen(const Meters& m) {
 	WielBlad b{"Aan wal", {}};
 	auto& k = b.knoppen;
 	const auto erin = [&](const std::string& naam, const std::string& wat) { k.push_back(knop("instappen", naam, tik(&Invoer::in_uit), wat)); };
+	if (m.mee_motor >= 0) {
+		if (m.op_dek) k.push_back(knop("uitstappen", "Opstaan", tik(&Invoer::in_uit)));
+		else if (m.stuur_vrij) k.push_back(knop("stuurwiel", "Stuur pakken", tik(&Invoer::in_uit)));
+		else k.push_back(eruit(false));
+		return b;
+	}
 	if (m.bij_wiel) k.push_back(knop("stuurwiel", "Stuur pakken", tik(&Invoer::in_uit)));
-	else if (!m.kan_motorboot.empty()) erin("Instappen", "in de " + m.kan_motorboot);
+	else if (!m.kan_motorboot.empty()) erin("Instappen", m.mee_met.empty() ? "in de " + m.kan_motorboot : "meevaren met " + m.mee_met);
 	else if (m.kan_in) erin("Instappen", "in je boot");
+	else if (m.kan_zitten) erin("Gaan zitten", "op de bank");
 	if (!m.bolder.empty()) k.push_back(knop("vast", "Landvast", tik(&Invoer::vastmaken), m.bolder));
 	else if (m.kan_in && (m.vast != 0 || m.kan_vast != 0)) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "ligt los"));
 	for (const KnopTip& t : m.knoppen) if (t.actie == GEBRUIKEN) k.push_back(knop("gebruiken", t.wat, tik(&Invoer::gebruiken)));
