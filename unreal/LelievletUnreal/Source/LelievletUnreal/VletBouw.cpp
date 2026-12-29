@@ -65,7 +65,7 @@ void FVletBouw::Invoer(const APlayerController& Speler, vletspel::SchermInvoer& 
 	In.wijs_x = As(EKeys::Gamepad_LeftX);
 	In.wijs_y = -As(EKeys::Gamepad_LeftY);
 	In.duw_x = As(EKeys::Gamepad_RightX);
-	In.duw_y = -As(EKeys::Gamepad_RightY);
+	In.duw_y = As(EKeys::Gamepad_RightY);      // omlaag is plus; Unreal heeft deze as al omgedraaid
 	In.zoom = (Speler.WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1.0 : 0.0) - (Speler.WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1.0 : 0.0)
 		+ 0.12 * (As(EKeys::Gamepad_RightTriggerAxis) - As(EKeys::Gamepad_LeftTriggerAxis));
 	if (!bNep) return;

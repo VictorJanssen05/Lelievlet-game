@@ -31,7 +31,7 @@ vletspel::PadStand AVletPawn::LeesPadStand() const
 	Nu.lx = As(EKeys::Gamepad_LeftX);
 	Nu.ly = As(EKeys::Gamepad_LeftY);
 	Nu.rx = As(EKeys::Gamepad_RightX);
-	Nu.ry = As(EKeys::Gamepad_RightY);
+	Nu.ry = -As(EKeys::Gamepad_RightY);      // Unreal draait alleen deze as om (FSceneViewport): omhoog is daar -1
 	Nu.lt = As(EKeys::Gamepad_LeftTriggerAxis);
 	Nu.rt = As(EKeys::Gamepad_RightTriggerAxis);
 	return Nu;
@@ -47,7 +47,9 @@ void AVletPawn::LeesPad(float DeltaSeconds, vletspel::Invoer& In)
 	if (Doe.kijk_x != 0.0 || Doe.kijk_y != 0.0)
 	{
 		KijkRichting -= Doe.kijk_x * 2.6 * DeltaSeconds;
-		KijkHoogte = FMath::Clamp(KijkHoogte - Doe.kijk_y * 1.5 * DeltaSeconds, -0.35, 1.3);
+		// omhoog is omhoog kijken: aan boord gaat je blik omhoog, daarbuiten zakt de camera (zie ZetCamera)
+		const double Kant = Stand == ECamera::AanBoord && !Spel->meters().in_kajuit ? 1.0 : -1.0;
+		KijkHoogte = FMath::Clamp(KijkHoogte + Kant * Doe.kijk_y * 1.5 * DeltaSeconds, -0.35, 1.3);
 		KijkRust = 0.0;
 	}
 	if (Doe.zoom) KijkAfstand = vletspel::pad_zoom(KijkAfstand);
