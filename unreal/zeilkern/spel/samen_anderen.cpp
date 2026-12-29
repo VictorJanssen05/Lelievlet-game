@@ -45,7 +45,7 @@ void VletSpel::Binnen::Samen::kijk(double dt) {
 	}
 }
 
-int VletSpel::Binnen::Samen::vloot_nr(const net::Speler& s) const { return race() && (*b.vloot)[s.boot].schouw ? boten::DRAAK : s.boot; }
+int VletSpel::Binnen::Samen::vloot_nr(const net::BootStaat& s) const { return race() && (*b.vloot)[s.nr].schouw ? boten::DRAAK : s.nr; }
 
 void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt) {
 	size_t n = 0;
@@ -53,11 +53,11 @@ void VletSpel::Binnen::Samen::maak_boten(std::vector<AndereBoot>& uit, double dt
 	for (Ander& a : anderen) {
 		const net::Speler* s = klant.zoek(a.id);
 		a.boot_nr = -1;
-		if (!a.er || !s || s->boot >= b.vloot->aantal) continue;
+		if (!a.er || !s || a.toen.boot.nr >= b.vloot->aantal) continue;
 		const net::BootStaat& q = a.toen.boot;
 		a.boot_nr = static_cast<int>(n);
 		AndereBoot& u = uit[n++];
-		u.vloot = vloot_nr(*s);
+		u.vloot = vloot_nr(q);
 		u.roept = a.roept;
 		u.naam = a.toen.te_voet ? "" : s->naam;      // dan staat zijn naam boven hemzelf
 		u.bemand = !q.onbemand && !a.toen.droog;
@@ -102,9 +102,8 @@ void VletSpel::Binnen::Samen::hinder(Botser& bij) const {
 	for (const Ander& a : anderen) {
 		if (!a.er || a.nu.droog) continue;
 		const net::BootStaat& q = a.nu.boot;
-		const net::Speler* s = klant.zoek(a.id);
 		boten::Lichaam l;
-		l.rand = &bij.zeilromp(s && s->boot < b.vloot->aantal && (*b.vloot)[vloot_nr(*s)].schouw);
+		l.rand = &bij.zeilromp(q.nr < b.vloot->aantal && (*b.vloot)[vloot_nr(q)].schouw);
 		l.vaart = Vector2(q.vx, q.vz);
 		l.naar = Vector2(q.x, q.z);
 		l.van = l.naar - l.vaart * STAP;

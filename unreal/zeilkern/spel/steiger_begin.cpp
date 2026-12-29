@@ -54,13 +54,15 @@ int VletSpel::Binnen::Ligplaatsen::bij_boot() const {
 	const auto rug = [&](const Vector2& p) { return !b.loper.zwemt && kijkt.dot(p - ik) < 0.0 ? ACHTER_JE : 0.0; };      // er kan aan allebei de kanten een boot liggen
 	double ver = 1e9, best = 1e9;
 	int uit = -1;
+	Vector2 plek;
 	for (int i = 0; i < aantal(); i++) {
-		if (!te_zien(i) || absf(b.loper.y - boot(i).boot.plek.y) > HOOG) continue;
-		const double l = tot(i), telt = l + rug(ligt[static_cast<size_t>(i)].p);
-		if (l < (b.loper.zwemt ? INSTAP_ZWEM : INSTAP) && telt < best) best = telt, ver = l, uit = i;
+		Ligt daar;
+		if (!leeg(i, daar) || absf(b.loper.y - b.plas.water_y(b.env, daar.p.x, daar.p.y, b.env.sim_time)) > HOOG) continue;
+		const double l = tot(i, daar), telt = l + rug(daar.p);
+		if (l < (b.loper.zwemt ? INSTAP_ZWEM : INSTAP) && telt < best) best = telt, ver = l, uit = i, plek = daar.p;
 	}
 	if (uit < 0 || (b.kan_in() && b.tot_boot() + rug(Vector2(b.vlet.pos.x, b.vlet.pos.z)) < best) || (b.loods->bij_boot() && b.loods->tot() < ver)) return -1;
-	return liever_motor(b.kan_motorboot(), ver, ligt[static_cast<size_t>(uit)].p) ? -1 : uit;
+	return liever_motor(b.kan_motorboot(), ver, plek) ? -1 : uit;
 }
 
 bool VletSpel::Binnen::Ligplaatsen::liever_motor(int motor, double ver, const Vector2& p) const {
@@ -76,13 +78,14 @@ void VletSpel::Binnen::Ligplaatsen::stap_in(int nr) {
 	if (!b.samen->doet_mee()) return neem(nr);
 	wil = nr;      // de server moet het goed vinden: misschien stapt een ander er net in
 	wil_t = WACHT;
-	b.samen->kies_boot(nr);
+	leeg(nr, wil_ligt);
+	b.samen->kies_boot(nr, true);
 }
 
 /// Jij zit nu in deze boot, en wat je achterlaat blijft liggen waar het lag, vast of los. Stond het op de kar of in de loods, dan leggen de scouts het
 /// terug in zijn box.
 void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
-	const Ligt daar = ligt[static_cast<size_t>(nr)];
+	const Ligt daar = b.samen->doet_mee() ? wil_ligt : ligt[static_cast<size_t>(nr)];
 	const auto laat = [&](int oude, const Ligt& waar) {
 		if (oude < 0) return;
 		leg_neer(oude, waar);
@@ -105,6 +108,16 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 		b.gekozen = vloot;
 		b.als_club = plas() && nr != EIGEN && b.loods->is_eigen(vloot);
 	}
+	zet_neer(daar);
+	b.te_voet = false;
+	b.invoer["sheet"] = 0.55;
+	b.invoer["jib_sheet"] = 0.5;
+	b.meters.bericht = "Aan boord van de " + naam(nr);
+}
+
+/// Je boot ligt nu hier, met de zeilen omlaag. Weten we niet hoe hij vastlag, dan gaan de lijnen naar de kant die er is.
+void VletSpel::Binnen::Ligplaatsen::zet_neer(const Ligt& daar) {
+	BoatPhysics& v = b.vlet;
 	b.invoer["main_hoist"] = b.invoer["jib_hoist"] = 0.0;
 	b.invoer["rif"] = 0.0;
 	v.zet_rif(0.0);
@@ -115,10 +128,10 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 	v.obstacles = Variant::lijst({});      // daar zit deze boot zelf nog bij
 	b.vast = daar.lijnen.empty() && daar.vast != 3 ? 0 : daar.vast;      // na slepen drijft hij los
 	b.landvasten = daar.lijnen;
-	b.te_voet = false;
-	b.invoer["sheet"] = 0.55;
-	b.invoer["jib_sheet"] = 0.5;
-	b.meters.bericht = "Aan boord van de " + naam(nr);
+	if (daar.vast != 0 && daar.lijnen.empty()) b.vast = b.zoek_wal(b.landvasten);
+	const Vector2 voor(std::cos(v.yaw), -std::sin(v.yaw));
+	v.u = daar.vaart.dot(voor);
+	v.v = daar.vaart.dot(Vector2(voor.y, -voor.x));
 }
 
 void VletSpel::zet_start_steiger() {

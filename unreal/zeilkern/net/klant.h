@@ -34,6 +34,7 @@ public:
 	std::deque<std::string> meldingen;
 	std::deque<std::pair<int, int>> geroepen;      // wie, en welke zin
 	std::deque<int> ankers;                        // op welk schip van jou iemand anders de ankerlier bedient
+	std::deque<int> landvasten;                    // wie jouw zeilboot vanaf de kant vastmaakt of losgooit
 	struct Uiterlijk { Pas pas; int versie = 0; };
 	std::map<int, Uiterlijk> passen;    // hoe de vlet en de zeiler van een ander eruitzien; niets als we het nog niet weten
 
@@ -50,6 +51,8 @@ public:
 		pas_t = nu + PAS_ELKE;
 		if (Bytes b = pak_pas(PAS, 0, mijn()); b != pas_was) lijn.stuur(1, pas_was = std::move(b), true);
 	}
+
+	void pas_meteen() { pas_t = 0.0; }      // je stapte over: wacht geen seconde
 
 	bool klok_klaar() const { return !peilingen.empty(); }
 	/// De tijd op de server.

@@ -22,6 +22,7 @@ bool Server::begin(const Instellingen& i, double nu) {
 	vaartuigen.assign(BOTEN, {});
 	sluizen.clear();
 	kar = {};
+	wind_gewoon = inst.wind;
 	leider = WedloopLeider();
 	leider.stand.soort = std::clamp(i.keus.soort, 0, WedloopLeider::BANEN - 1);
 	leider.stand.aftellen = i.keus.aftellen;
@@ -237,27 +238,26 @@ void Server::weg(int van) {
 	if (id == 0) return;
 	const Speler* wie = zoek(id);
 	const bool baas = wie && wie->beheerder;
+	const int wie_boot = wie ? wie->boot : -1;
 	if (wie) noteer(wie->naam + " is weg");
 	verbinding_van.erase(id);
 	std::erase_if(spelers, [&](const Speler& s) { return s.id == id; });
 	passen.erase(id);
+	if (wie_boot >= 0) in_gebruik(wie_boot);      // die ligt weer in zijn box
 	zonder(id);
 	neem_kar(id, {Wens::KAR, 0, Kar().d});
 	if (inst.race) leider.weg(id);
 	if (baas) nieuwe_baas();
+	if (spelers.empty()) inst.wind = wind_gewoon;
 	allen(pak_spelers(spelers));
 }
 
 void Server::verzoek(Speler& s, const Wens& w, double nu) {
 	switch (w.soort) {
-		case Wens::BOOT:
-			s.boot = vrije_boot(w.nr, s.id);
-			if (s.boot != w.nr) zeg(s.id, "In die boot vaart al iemand anders.");
-			allen(pak_spelers(spelers));
-			return in_gebruik(s.boot);
+		case Wens::BOOT: return neem_boot(s, w);
+		case Wens::LANDVAST: return landvast(s, w.nr);
 		case Wens::WIND:
-			if (!s.beheerder) return zeg(s.id, "De wind kiest wie het spel opende.");
-			return zet_wind({w.a, w.b});
+			return waai(s, {w.a, w.b});
 		case Wens::MOTOR: return neem_motor(s, w);
 		case Wens::LIJN: return doe_lijn(s, w);
 		case Wens::LIGT: return ligt_stil(s.id, w.nr);
