@@ -13,6 +13,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletRadio.cpp`: de radio in de loods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts; `VletSteiger.cpp`: de boten aan de steiger van Maasgroep 18
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
 - `VletZwanen.h`, `VletZwanen.cpp`: de zwanen, eenden, ganzen en reigers, en de foto's ervan
+- `VletSloepen.cpp`: de sloepen van andere mensen, en de foto's ervan
 - `VletHuid.h`: een mens tekenen, gedeeld door stuurman en schipper
 - `VletHulp.h`: omrekenen van meters en assen van het spel naar Unreal
 - `VletMenu.h`, `VletMenu.cpp`: het startmenu
@@ -113,6 +114,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `vlet_spel.cpp` vaste rekenstappen en meters, `vlet_boot.cpp` vlet of schouw, `vlet_laden.cpp` (met `klem.h`), `vlet_inlezen.cpp`, `vlet_aanleggen.cpp`, `vlet_bestuur.cpp`, `vlet_beeld.cpp`, `vlet_doek.cpp` (met `doekrand.h`), `vlet_opdoek.cpp` (met `opdoek.h`), `vlet_rif.cpp`, `vlet_fokpak.cpp`, `vlet_schoot.cpp`, `vlet_water.cpp`, `vlet_lessen.cpp`, `vlet_anderen.cpp`, `vlet_wal.cpp`, `vlet_motorboot.cpp`, `vlet_sleep.cpp`, `vlet_dek.cpp`, `vlet_avontuur.cpp`, `vlet_ponton.cpp`, `vlet_film.cpp` (met `film.h`), `vlet_route.cpp`, `vlet_sluis.cpp`, `vlet_uitleg.cpp`, `vlet_lucht.cpp`, `vlet_meting.cpp`, `motorboot_beeld.cpp`; `test_motorvaart.cpp` vaart een rondje met elke motorboot, `test_sleep.cpp` sleept, `test_dek.cpp` loopt over de Thor, `test_wachtschip.cpp` loopt over de Avontuur en vaart ermee, `test_onderweg.cpp` gaat door de sluis en onder een lage brug door, `test_sluis.cpp` schut in beide sluizen heen en terug
 - `effect.h`, `vlet_effect.cpp`, `vlet_kielzog.cpp`, `schroefwater.h`, `schroefwater.cpp`, `schroefkaart.cpp`, `spetters.h`, `spetters.cpp`, `deining.h`, `deining.cpp`, `rompen.h`, `rompen.cpp`: wat er op en rond het water beweegt; `test_effect.cpp` vaart ermee
 - `sluis_lijnen.cpp`: in de kolk de landvasten vieren en doorhalen, zelf of door de bemanning; `test_sluislijnen.cpp`
+- `sloepen.h`, `vlet_sloepen.cpp`, `sloep_vaart.cpp`, `sloep_sluis.cpp`, `sloep_weg.h`, `sloep_weg.cpp`, `sloep_praat.h`, `sloep_praat.cpp`, `samen_sloepen.cpp`, `sloep_beeld.h`, `sloep_beeld.cpp`: de sloepen die af en toe langskomen; `test_sloepen.h`, `test_sloepen.cpp`, `test_sloepen_boord.cpp`, `test_samen_sloepen.cpp`
 - `sluisgast.h`, `sluisgast.cpp`: de vlet die met je mee de sluis in gaat; `test_sluisgast.cpp`
 - `test_sluisram.cpp`: met vol gas tegen dichte sluisdeuren en kades, geen boot komt erdoor
 - `sluisschipper.h`, `sluisschipper.cpp`: de rustige schipper die de Avontuur door de sluis vaart, voor de test en voor -avontuursluisfoto
@@ -193,7 +195,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 Ieder rekent zijn eigen boot uit, net als alleen; de server geeft door waar iedereen is. Kent geen beeld en geen boten.
 
 - `pakje.h` (getallen in bytes), `afspraken.h`, `afspraken.cpp`, `nette_naam.cpp` (namen en teksten van spelers opschonen), `verbinding.h`, `verbinding.cpp` (het enige bestand dat ENet kent), `enet_alles.cpp`
-- `server.h`, `server.cpp`, `server_beheer.cpp`, `server_spullen.cpp`, `server_boten.cpp`, `server_vloot.cpp`, `afspraken_boten.cpp`, `server_pas.cpp`, `pas.h`, `pas.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `klant_zicht.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
+- `server.h`, `server.cpp`, `server_beheer.cpp`, `server_spullen.cpp`, `server_boten.cpp`, `server_vloot.cpp`, `afspraken_boten.cpp`, `sloep_staat.h`, `sloep_staat.cpp`, `server_pas.cpp`, `pas.h`, `pas.cpp`, `wedloop.h`, `wedloop.cpp`, `klant.h`, `klant.cpp`, `klant_zicht.cpp`, `briefjes.h`, `briefjes.cpp`, `zoeker.h`, `zoeker.cpp`, `huis.h`, `huis.cpp`
 - `naam_filter.h`, `naam_filter.cpp` (zoeken), `naam_woorden.cpp` (inlezen): vertaald uit `scripts/accounts/naam_filter.gd`
 - `test_net.cpp`: server en spelers met een slecht net ertussen (`slecht_net.h`); `test_pas.cpp`: de eigen vletten en hun namen; `test_namen.cpp`: het namenfilter naast dat van Godot
 - `enet/`: ENet 1.3.17, niet zelf geschreven en niet wijzigen
@@ -271,7 +273,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `vlaggen.py`: haalt de stilstaande vlaggen uit de modellen en maakt de plaatjes van de vlaggen, na `export.gd` draaien
 - `stella_maris.py`: eigen vakken voor dolboord en stootrand van de afgemeerde vlet, en de naam van Stella Maris; na `vlaggen.py` draaien
 - `stella_schepen.py`: dezelfde kleuren op de sleper en de kajuitboot van Stella Maris, na `stella_maris.py` draaien
-- `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet); daarna `maak_wal.py` voor de boten op de kant, met `onderstel.py` (kiel, schroef, stempels, trailers)
+- `jachten/`: de boten in de jachthavens, elk anders; `maak_jachten.py` na `stella_schepen.py` draaien (kiest per boot model en kleuren, op de plek van de boot van Godot), `motorboten.py` en `zeilboten.py` (de soorten), `uitrusting.py` (reling, tuig, tent), `vormen.py` (romp en opbouw), `kleuren.py` (het palet); `maak_sloepen.py` voor de sloepen die langsvaren; daarna `maak_wal.py` voor de boten op de kant, met `onderstel.py` (kiel, schroef, stempels, trailers)
 - `jachten/stella_kajuit.py`: de kajuitboot van Stella Maris opnieuw, met banken, helmstok en grootschoot; na `maak_jachten.py` draaien
 - `baldur.py`: haalt de kimplaten van de Baldur, maakt zijn motorkap bruin met 25 achterop en zet de vlaggenstok op de beting; ook na een export draaien
 - `thor.py`: maakt van de houten stootrand van de Thor een touw, en de plaatjes van de antislipverf; ook na een export draaien

@@ -11,6 +11,7 @@
 #include "meevaren.h"
 #include "ole.h"
 #include "slepen.h"
+#include "sloepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
 
@@ -176,6 +177,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->draai_pontons();
 	b->vrij->verder(dt);
 	b->gast->verder();
+	b->sloepen->verder(dt);
 	b->rest += dt;
 	b->stappen = 0;
 	b->meters.klap_ms = 0.0;
@@ -198,6 +200,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		} else b->eigen->na_stap(false);
 		b->vrij->stap();
 		b->gast->stap();
+		b->sloepen->stap();
 		b->slepen->stap();
 		if (!b->bezig()) {      // in een les of parkoers zijn dit de steigers daarvan
 			b->stap_motorboten();
@@ -225,6 +228,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->draag(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->ole->stap(dt);
 	b->meng_motorboten(clampf(b->rest / STAP, 0.0, 1.0), dt);
+	b->sloepen->teken(clampf(b->rest / STAP, 0.0, 1.0), dt);
 	b->mee->volg();
 	b->teken_overboord(dt);
 	const bool zeilt = !b->te_voet && b->aan_stuur < 0 && b->vast == 0 && b->meters.sleper.empty() && !b->vlet.flooded && !b->helling->droog();
@@ -254,6 +258,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	samen.na(dt);
 	for (const auto* wie : {&klussers(), &andere_lopers()})
 		for (const AndereLoper& l : *wie) if (l.zegt) b->wolken.zeg(l.lijf, {l.plek.x, l.plek.y + Wolken::HOOFD, l.plek.z}, l.naam, l.hoorbaar);
+	b->sloepen->praten(dt), b->sloepen->meld();
 	b->wolken.verder(dt, b->mijn_plek());
 }
 

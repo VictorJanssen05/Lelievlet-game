@@ -201,6 +201,8 @@ void onder_zeil() {
 	w.kijk(s(BRAM).meters().gesleept.empty() && s(ANNA).meters().sleep_wie.empty(), "Bram gooit los");
 	s(BRAM).leg_motorboot(0, -120.0, 20.0, 0.0);      // uit de buurt, anders hangt Casper straks achter hem
 	vaar(15.0, 1.0, 45.0);
+	s(CASPER).neem_motorboot(BALDUR);      // terug naar zijn ligplaats: uitgedreven ligt hij soms zo dichtbij dat Anna hem eerst aanhaakt
+	w.loop(0.5);
 	q = achter(8.5);
 	s(CASPER).stap_over(-1);
 	s(CASPER).zet_start(q.x, q.z, koers());

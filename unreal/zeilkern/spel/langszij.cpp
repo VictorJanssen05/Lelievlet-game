@@ -12,6 +12,8 @@ namespace {
 constexpr double TE_HARD = 1.0;                  // m/s verschil
 constexpr double GAS = 0.16;                     // zoveel gas gooit de landvasten van het schip los, net als die van een motorboot zelf
 constexpr double LAAG = 0.2;                     // m boven het water: lijn en stootrand trekken en duwen op dezelfde hoogte, dus helt hij er niet van
+constexpr double CD_ROMP = 0.8;                  // recht opzij, bodem met een kim: zoals in boten/zijvlak.h
+constexpr int STUKJES = 10;
 }
 
 const VletSpel::Binnen::Langszij::Paar* VletSpel::Binnen::Langszij::bij(int motor) const {
@@ -111,6 +113,19 @@ void VletSpel::Binnen::Langszij::draai_aan(int id, double n) {
 	trek_aan(id, Vector2(), -opzij);
 }
 
+/// Je zeilboot draait met de Baldur ernaast veel harder dan onder zeil. BoatPhysics rekent de romp opzij in een punt bij het midden, en dat remt
+/// het draaien niet. Hier dus per stukje van de lengte: hoe verder van het midden, hoe harder het water erdwars tegenaan staat.
+void VletSpel::Binnen::Langszij::rem_draaien() {
+	const BoatPhysics& v = b.vlet;
+	const double lang = 2.0 * b.tuigen[b.schouw ? 1 : 0].half_lang, stuk = lang / STUKJES;
+	double n = 0.0;
+	for (int i = 0; i < STUKJES; i++) {
+		const double x = (i + 0.5) * stuk - 0.5 * lang, dwars = v.v + v.r * x;      // naar bakboord
+		n += 0.5 * 1000.0 * CD_ROMP * v.hydro.lateral_area_live / STUKJES * dwars * absf(dwars) * x;
+	}
+	draai_aan(Slepen::EIGEN, n);
+}
+
 bool VletSpel::Binnen::Langszij::ligt_vast(int id) const {
 	if (id == Slepen::EIGEN) return b.vast != 0;
 	if (id >= Slepen::LIGGER) return b.slepen->zwervers.count(id - Slepen::LIGGER) == 0;
@@ -145,6 +160,7 @@ void VletSpel::Binnen::Langszij::trek() {
 			los(nr);
 			continue;
 		}
+		if (schip && p.id == Slepen::EIGEN) rem_draaien();
 		if (hem) {
 			Vector2 f;
 			double n = 0.0;

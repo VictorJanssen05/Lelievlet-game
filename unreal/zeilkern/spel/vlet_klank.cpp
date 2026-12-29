@@ -6,6 +6,7 @@
 #include "klus.h"
 #include "masten.h"
 #include "samen.h"
+#include "sloepen.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -159,6 +160,7 @@ void VletSpel::Binnen::luister_motoren(KlankStand& s) {
 		if (k == aan_stuur || toeren < 1.0 || (luidst.toeren > 1.0 && ver >= luidst.ver)) continue;
 		luidst = {toeren, std::fabs(m.boot->stand(1.0).w[boten::W_HENDEL]), ver, p};
 	}
+	sloepen->luister(s);
 }
 
 /// De zeilboten van anderen: hoe hard ze varen, en of ze met klapperende zeilen in de wind liggen.

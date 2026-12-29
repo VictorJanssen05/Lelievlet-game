@@ -31,6 +31,8 @@ bool Klant::verbind(const std::string& ip, int poort, const Hallo& h, double nu)
 	pas_t = 0.0;
 	peilingen.clear();
 	meldingen.clear();
+	sloepen = {};
+	sloepen_versie = 0;
 	begonnen = laatst = vorig_nu = nu;
 	peil_t = stuur_t = 0.0;
 	if (!lijn.verbind(ip, poort)) {
@@ -54,6 +56,7 @@ void Klant::op(const std::string& reden) {
 
 void Klant::tros(const Tros& t) { if (stand == BINNEN) lijn.stuur(1, pak_tros(TROS, t), true); }
 void Klant::gooi(const Worp& w) { if (stand == BINNEN) lijn.stuur(1, pak_worp(GOOI, w), true); }
+void Klant::sloepen_uit(const SloepenStaat& v) { if (stand == BINNEN) lijn.stuur(1, pak_sloepen(SLOEPEN, v), false); }
 void Klant::wens(const Wens& w) {
 	if (stand == BINNEN) lijn.stuur(1, pak_wens(w), true);
 }
@@ -148,6 +151,12 @@ void Klant::bericht(const Bytes& b, double nu) {
 			if (Kar k; lees_kar(b, k)) {
 				kar = k;
 				kar_versie++;
+			}
+			break;
+		case SLOEPEN_VAN:
+			if (SloepenStaat v; lees_sloepen(b, v) && (sloepen_versie == 0 || v.t > sloepen.t)) {
+				sloepen = v;
+				sloepen_versie++;
 			}
 			break;
 		case PAS_VAN: {

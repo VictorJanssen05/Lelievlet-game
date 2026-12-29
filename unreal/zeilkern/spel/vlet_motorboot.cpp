@@ -140,7 +140,9 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 
 void VletSpel::neem_motorboot(int nr) {
 	if (nr < 0 || nr >= static_cast<int>(b->motorboten.size())) return;
-	if (!b->samen->schipper(nr)) b->leg_motorboot(b->motorboten[nr]);      // vaart er iemand in, dan blijft hij waar hij is, met zijn sleep
+	const int id = Binnen::Slepen::MOTOR + nr;
+	const bool bij_ander = b->langszij->vast(id) && !b->samen->reken_ik(id);      // een ander heeft hem langszij: je stapt daar in
+	if (!b->samen->schipper(nr) && !bij_ander) b->leg_motorboot(b->motorboten[nr]);      // vaart er iemand in, dan blijft hij waar hij is, met zijn sleep
 	b->in_motorboot_stappen(nr);
 }
 

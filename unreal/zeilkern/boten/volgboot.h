@@ -9,6 +9,7 @@ class VolgBoot : public Motorboot {
 public:
 	Stand doel;                     // hier ligt hij na de volgende rekenstap; W_SCHROEF is de snelheid van de schroef
 	Vector3 snel;
+	int versie = -1;                // de lijst van de server waarmee hij hier voor het laatst is neergelegd
 
 	Vector3 plek() const override { return doel.plek; }
 	Basis houding() const override { return doel.basis; }

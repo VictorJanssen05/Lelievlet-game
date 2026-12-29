@@ -3,7 +3,7 @@ import unreal
 
 from .basis import MP, eal, mel, zeg
 from .bootverf import F1, F3, RUIS, plek
-from .inlezen import nanite, plaatje, slots
+from .inlezen import bewaar_als, mesh, nanite, plaatje, slots
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 from .neerzetten import schaduw_vast, zet_model
 from .ondergrond import instellen
@@ -59,6 +59,16 @@ def walboten(m, naam, assen):
     nanite(m)
     schaduw_vast(zet_model(m, naam))
     eal.save_loaded_asset(m)
+
+
+def sloepen(assen):
+    """De sloepen van andere mensen (gereedschap/jachten/maak_sloepen.py). Ze staan niet in het level: Source/VletSloepen.cpp laat ze varen."""
+    stof = _deinend("M_sloep", palet(), assen, True, False)
+    for i in range(3):
+        m = mesh("sloep_%d" % i)
+        m.set_material(0, stof)
+        nanite(m)
+        bewaar_als(m, "sloep_%d" % i)
 
 
 def palet():

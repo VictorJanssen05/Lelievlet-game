@@ -245,7 +245,9 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 void VletSpel::Binnen::Samen::zet_volgboot(int nr) {
 	auto& boot = static_cast<boten::VolgBoot&>(*b.motorboten[nr].boot);
 	net::MotorStaat s;
-	if (!stand_van(nr, s)) return;
+	// geeft de een hem net aan een ander, dan stuurt even niemand hem: blijf dan liggen, want de plek die de server eerder noemde is oud
+	if (!vaart_daar(nr, s) && (boot.versie == klant.vaartuigen_versie || !stand_van(nr, s))) return;
+	boot.versie = klant.vaartuigen_versie;
 	boot.doel.plek = Vector3(s.x, s.y, s.z);
 	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
 	boot.doel.basis = Basis(x, y, x.cross(y)).orthonormalized();
