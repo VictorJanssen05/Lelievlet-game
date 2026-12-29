@@ -97,7 +97,7 @@ bool VletSpel::Binnen::Slepen::mag(int motor, int id) const {
 	if (id != EIGEN && b.samen->doet_mee()) return false;      // de anderen zien alleen boten waar iemand in zit
 	if (id == EIGEN) return !b.helling->droog();
 	if (id >= VRIJ) return true;
-	if (id == MOTOR + b.aan_stuur || stuurt(id - MOTOR)) return false;
+	if (stuurt(id - MOTOR)) return false;
 	for (int m = motor; m >= 0; m = achter_wie(MOTOR + m)) if (id == MOTOR + m) return false;
 	return true;
 }
@@ -139,20 +139,38 @@ int VletSpel::Binnen::Slepen::zoek(int motor, bool ook_liggers) const {
 	return beste;
 }
 
-int VletSpel::Binnen::Slepen::zoek_sleper() const {
-	if (b.te_voet || b.aan_stuur >= 0 || b.sleper >= 0 || b.bezig()) return -1;
-	const Vector3 oog = b.vlet.get_boat_basis() * b.boeg + b.vlet.pos;
+int VletSpel::Binnen::Slepen::zoek_sleper(int id, bool ook_liggers) const {
+	if (b.bezig() || achter_wie(id) >= 0 || (id == EIGEN && (b.te_voet || b.aan_stuur >= 0))) return -1;
+	boten::Sleepling s;
+	Vector3 v;
+	if (!haal(id, s, v)) return -1;
+	const Vector3 oog = s.stand * s.boeg + s.plek;
 	int beste = -1;
 	double ver = 1e9;
 	for (size_t i = 0; i < b.motorboten.size(); i++) {
 		const Motorplek& m = b.motorboten[i];
-		if (m.weg || (m.boot->vast && m.thuis(THUIS)) || static_cast<int>(m.sleep.links.size()) >= m.sleep.hoogstens || !mag(static_cast<int>(i), EIGEN)) continue;
+		if (m.weg || (!ook_liggers && m.boot->vast && m.thuis(THUIS)) || static_cast<int>(m.sleep.links.size()) >= m.sleep.hoogstens || !mag(static_cast<int>(i), id)) continue;
 		const Vector3 p = haakpunt(static_cast<int>(i), m.sleep.links.size(), 1.0);
 		if (!boten::Sleep::kan(p, oog, Vector3()) || p.distance_to(oog) >= ver) continue;
 		ver = p.distance_to(oog);
 		beste = static_cast<int>(i);
 	}
 	return beste;
+}
+
+double VletSpel::Binnen::Slepen::af(int motor, int id) const {
+	boten::Sleepling s;
+	Vector3 v;
+	if (!haal(id, s, v)) return 1e9;
+	const Vector3 p = haakpunt(motor, b.motorboten[static_cast<size_t>(motor)].sleep.links.size(), 1.0), oog = s.stand * s.boeg + s.plek;
+	return std::hypot(oog.x - p.x, oog.z - p.z);
+}
+
+VletSpel::Binnen::Slepen::Keus VletSpel::Binnen::Slepen::kies(int motor, bool ook_liggers) const {
+	const int id = zoek(motor, ook_liggers), voor = b.motorboten[static_cast<size_t>(motor)].weg ? -1 : zoek_sleper(MOTOR + motor, ook_liggers);
+	const bool eigen = id == EIGEN && b.vast == 0;      // die gaat voor
+	if (voor >= 0 && !eigen && (id < 0 || af(voor, MOTOR + motor) < af(motor, id))) return {voor, MOTOR + motor};
+	return {id >= 0 ? motor : -1, id};
 }
 
 }  // namespace vletspel

@@ -138,9 +138,10 @@ Melding Kiezer::motorboot() const {
 		return w;
 	}
 	if (!m.sleper.empty() && !ligt) return een(VASTMAKEN, "B", "Sleep los");
+	if (!m.gesleept.empty() && !ligt) return een(VASTMAKEN, "B", "Lijn losgooien");
 	Melding w;
 	if (ligt) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
-	else if (m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", "Boot slepen"));
+	else if (m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", m.hang_wie.empty() ? "Boot slepen" : "Achter de " + m.hang_wie));
 	else if (m.gas_hoe) w.knopjes.push_back(knop(GAS_VOORUIT, "RT", "Gas geven"));
 	if (m.kan_uit) w.knopjes.push_back(knop(IN_UIT, "X", m.op_schip ? "Stuur loslaten" : "Uitstappen"));
 	return w.leeg() ? Melding{sprint_tekst(m), {}} : w;

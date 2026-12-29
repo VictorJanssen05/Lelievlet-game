@@ -215,7 +215,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Motorboten: gashendel en stuur per soort | `boten/motorboten.cpp` | `reken`, `toerental`, `zet_hendel` |
 | Motorboten: in- en uitstappen, oproepen, botsen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
 | Slepen: aanhaken, losgooien, wat elke lijn trekt, de knop | `spel/slepen.cpp` | `haak`, `wissel`, `bedien`, `trek` |
-| Slepen: welke boot er dichtbij genoeg is, en welke mag | `spel/sleep_wie.cpp` | `zoek`, `zoek_sleper`, `mag` |
+| Slepen: welke boot er dichtbij genoeg is, en welke mag | `spel/sleep_wie.cpp` | `zoek`, `zoek_sleper`, `kies`, `mag` |
 | Slepen: de lijnen in beeld, en waar ze op elke motorboot vastzitten | `spel/vlet_sleep.cpp` | `sleepmaten`, `teken`, `span_lijn` |
 | Slepen: vletten van de computer en boten van de steiger aan de lijn | `spel/sleep_zwerf.cpp` | `volg`, `duw_opzij`, `stap_zwervers` |
 | Slepen: de sleepboot van de computer die jou sleept, en zijn weg | `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp` | `roep_hulp`, `volg_route`, `vaarweg` |
