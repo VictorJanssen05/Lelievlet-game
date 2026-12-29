@@ -1,6 +1,7 @@
 // Van toetsen naar roer, schoten en bemanning (scripts/main.gd, _boot_toetsen).
 #include <algorithm>
 
+#include "../net/afspraken.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -123,7 +124,7 @@ void VletSpel::Binnen::bestuur(double dt, const Invoer& in) {
 /// Meer of minder wind, of uit een andere hoek. In een les of parkoers ligt de wind vast.
 void VletSpel::Binnen::kies_wind(const Invoer& in) {
 	if (in.windkracht == 0 && in.wind_draai == 0) return;
-	windkracht = clampf(windkracht + in.windkracht, 0.0, 8.0);
+	windkracht = clampf(windkracht + in.windkracht, 0.0, net::HARDSTE_WIND);
 	if (in.wind_draai != 0) env.wind_from = env.wind_base_from = fposmod(env.wind_base_from + in.wind_draai * GD_PI * 0.25, GD_TAU);
 	zet_wind();
 	meters.bericht = in.wind_draai != 0 ? "Wind uit het " + windstreek(rad_to_deg(env.wind_base_from)) : "Windkracht " + std::to_string(static_cast<int>(windkracht));

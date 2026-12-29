@@ -92,6 +92,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bewegingen van de schipper te voet | `wal/lijf.cpp` | `volg`, `gang`, `vorm` |
 | Schipper aan wal tekenen, looptoetsen, foto's | `Source/VletLoper.cpp`, `Source/VletHuid.h` | `TekenLoper`, `LeesLopen`, `WalFotos` |
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
+| Hoe hoog de golven zijn bij harde wind, en hoe hard het hooguit waait | `spel/plas.cpp`, `net/afspraken.h` | `golfwind`, `reken_golven`; `HARDSTE_WIND` |
+| Het water bekijken zonder Unreal | `gereedschap/water/proefwater.py`, getallen uit `gereedschap/water/watergetallen.cpp` | `water_code`, `lees_water`, `glsl` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
 | Golven van andere boten in beeld, en de vlet en motorboten die erop deinen | `spel/golfburen.cpp`, `boten/motorboten.cpp` | `volg`, `til`, `golf_onder`, `kantel_mee` |

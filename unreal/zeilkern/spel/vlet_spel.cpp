@@ -109,7 +109,7 @@ void VletSpel::zet_start(double x, double z, double koers) {
 
 void VletSpel::zet_windkracht(double bft) {
 	if (samen()) return b->samen->kies_wind(bft, rad_to_deg(b->env.wind_base_from));
-	b->windkracht = clampf(bft, 0.0, 8.0);
+	b->windkracht = clampf(bft, 0.0, net::HARDSTE_WIND);
 	b->zet_wind();
 	b->lees_meters();
 }
