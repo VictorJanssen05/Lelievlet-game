@@ -129,7 +129,7 @@ struct MotorBeeld {
 	std::shared_ptr<Bemanning> mensen;      // leeg zolang er nog niemand mee voer
 	std::shared_ptr<class Riemen> riemen;    // alleen bij een motorboot die je kunt roeien (riemen.h)
 	std::shared_ptr<class Zeilbeeld> zeilen;      // alleen bij de Aphrodite (zeilbeeld.h), en haar drie zeilen
-	std::vector<ZeilDoek> doeken;
+	std::vector<ZeilDoek> doeken; size_t lopend = 0;      // en zoveel van touwen, achteraan, zijn haar schoten en vallen
 	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };
 

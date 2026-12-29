@@ -142,7 +142,9 @@ void VletSpel::Binnen::meng_motorboten(double t, double dt) {
 				for (size_t k = 0; k < m.delen.size(); k++) if (m.delen[k].naam == naam) return st[k];
 				return Stand3{Basis(), Vector3()};
 			};
+			const size_t landvasten = uit.touwen.size();
 			uit.zeilen->maak(uit.doeken, waar, [&](const Vector3& a, const Vector3& b, double r) { maak_lijn(uit.touwen, a, b, r); });
+			uit.lopend = uit.touwen.size() - landvasten;
 		}
 		uit.vol = uit.bemand || mee->iemand(static_cast<int>(i));
 		uit.ik = mee->motor == static_cast<int>(i) ? mee->zitje + 1 : aan_stuur == static_cast<int>(i) ? 0 : -1;

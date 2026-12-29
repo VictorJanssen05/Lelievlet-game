@@ -27,7 +27,8 @@ struct Uitkomst { int stukjes = 0; double buiten[2] = {}, door = 0.0, op_wal = 0
 Uitkomst meet(const MotorBeeld& m, double half, double lang) {
 	Uitkomst uit;
 	const Houding& b = m.boot;
-	for (const Houding& t : m.touwen) {
+	for (size_t i = 0; i + m.lopend < m.touwen.size(); i++) {
+		const Houding& t = m.touwen[i];
 		if (!t.zichtbaar) continue;
 		uit.stukjes++;
 		const double x = t.plek.x, z = t.plek.z;
