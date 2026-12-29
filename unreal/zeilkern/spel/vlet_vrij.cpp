@@ -7,6 +7,7 @@
 #include "ligplaatsen.h"
 #include "samen.h"
 #include "slepen.h"
+#include "sloepen.h"
 #include "sluisgast.h"
 #include "voorkeuren.h"
 
@@ -132,7 +133,8 @@ static double tussen(const Vaartuig& a, const Vaartuig& b) {
 void VletSpel::Binnen::Vrij::kijk() {
 	bool telt = false;
 	const Vaartuig ik = jij(telt);
-	const std::vector<Vaartuig> anderen = vaartuigen();
+	std::vector<Vaartuig> anderen = vaartuigen();
+	b.sloepen->vaartuigen(anderen);
 	std::vector<Vaartuig> alle = anderen;
 	alle.push_back(ik);
 	if (const int h = b.slepen->hulp.doet != Slepen::Hulp::WEG ? b.slepen->hulp.motor : -1; h >= 0) {      // voor de sleepboot van de computer wijken ze ook

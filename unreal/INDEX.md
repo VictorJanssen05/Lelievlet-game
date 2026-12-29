@@ -277,6 +277,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | De Avontuur in de sluis aan twee lijnen om de bolders | `spel/vlet_avontuur.cpp`, `boten/trossen.cpp` | `sluisbolders`, `om_bolder` |
 | De vlet die met je mee de sluis in gaat: wachtplaats, vaarlijn, wanneer hij stopt | `spel/sluisgast.cpp` | `KANTEN`, `kies_plek`, `volg_pad`, `stap` |
 | Over de dichte sluisdeuren lopen, met een leuning | `spel/vlet_sluis.cpp`, `wal/loopkaart.cpp` | `leg_planken`, `houdt_tegen` |
+| Sloepen van andere mensen: wanneer er een komt en weer gaat, wie er om ze heen vaart, wat er gebeurt als je ertegenaan vaart | `spel/vlet_sloepen.cpp` | `verder`, `zoek_buren`, `hinder` |
+| Sloepen: de vaarlijn over de Rotte, door het Kralingseverlaat en de rondjes over de plas | `spel/sloep_weg.cpp` | `RONDJE`, `ERIN_BOEZEM`, `rotte`, `sloep_weg` |
+| Sloepen: hoe hard ze varen en hoe ze uitwijken | `spel/sloep_vaart.cpp` | `kijk`, `vaar`, `vaart_hier` |
+| Sloepen bij de sluis: wie er eerst mag, wanneer ze op de knop drukken | `spel/sloep_sluis.cpp` | `mag_erin`, `bedien`, `schutten` |
+| Wat de mensen in een sloep over zwemvesten roepen | `spel/sloep_praat.cpp` | `SCOUTS`, `ZWEMT`, `SLUIS`, `stap` |
 | Spraakwolken: wie er een krijgt (hooguit twee tegelijk), hoe ze eruitzien; iemand iets laten zeggen | `spel/wolken.cpp`, op het scherm gezet in `Source/VletAnderen.cpp`; bekijken met `gereedschap/wolken_svg.cpp` | `Wolken::zeg`, `Wolken::verder`, `spraakwolken`; `NamenBeeld` |
 | De ene kleine melding in beeld: wat voorgaat, de woorden, en het knopje erbij | `spel/melding.cpp` | `kies_melding`, `teken_melding`, `teken_knop` |
 | Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |

@@ -113,6 +113,17 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_slepen" "$spel" hulp
 "$map/test_slepen" "$spel" haven
 "$map/test_slepen" "$spel" harderhaven
+"$map/test_sloepen" "$spel" heen
+"$map/test_sloepen" "$spel" terug
+"$map/test_sloepen" "$spel" rondje0a
+"$map/test_sloepen" "$spel" rondje0b
+"$map/test_sloepen" "$spel" rondje1a
+"$map/test_sloepen" "$spel" rondje1b
+"$map/test_sloepen" "$spel" rondje2a
+"$map/test_sloepen" "$spel" rondje2b
+"$map/test_sloepen" "$spel" regels
+"$map/test_sloepen" "$spel" sluis
+"$map/test_sloepen" "$spel" komen
 "$map/test_startplek" "$spel"
 "$map/test_meerlijnen" "$spel"
 "$map/test_omleiding" "$spel"

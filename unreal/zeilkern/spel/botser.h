@@ -28,6 +28,7 @@ struct VletSpel::Binnen::Botser {
 	void lichte_boot(boten::LichteBoot& boot, const BootStand& vorig, BootStand& nieuw, bool schouw, std::function<void(const BootStand&)> daarna = nullptr);
 	/// Een zeilboot van de club die stilligt zonder dat hij ergens aan vastzit. Nee als er wal naast ligt en je alleen vaart: dan schuift hij in zijn landvasten.
 	bool losse(int nr, const Vector2& p, double yaw, bool schouw);
+	void kant_bij(boten::Lichaam& l) const;      // steigers, sluisdeuren en de oever waar hij op stuit
 	void telt(double& geduwd) { alle.back().geduwd = &geduwd; }      // van de laatste: s sinds iemand ertegenaan duwde
 	const boten::Romprand& zeilromp(bool schouw);
 

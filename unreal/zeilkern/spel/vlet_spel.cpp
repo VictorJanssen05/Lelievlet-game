@@ -8,6 +8,7 @@
 #include "samen.h"
 #include "meevaren.h"
 #include "slepen.h"
+#include "sloepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
 
@@ -173,6 +174,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	b->draai_pontons();
 	b->vrij->verder(dt);
 	b->gast->verder();
+	b->sloepen->verder(dt);
 	b->rest += dt;
 	b->stappen = 0;
 	b->meters.klap_ms = 0.0;
@@ -195,6 +197,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		} else b->eigen->na_stap(false);
 		b->vrij->stap();
 		b->gast->stap();
+		b->sloepen->stap();
 		b->slepen->stap();
 		if (!b->bezig()) {      // in een les of parkoers zijn dit de steigers daarvan
 			b->stap_motorboten();
@@ -249,6 +252,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 	samen.na(dt);
 	for (const auto* wie : {&klussers(), &andere_lopers()})
 		for (const AndereLoper& l : *wie) if (l.zegt) b->wolken.zeg(l.lijf, {l.plek.x, l.plek.y + Wolken::HOOFD, l.plek.z}, l.naam, l.hoorbaar);
+	b->sloepen->praten(dt);
 	b->wolken.verder(dt, b->mijn_plek());
 }
 

@@ -144,6 +144,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	SluisWacht sluiswacht; Wolken wolken;      // de sluiswachter bij elke sluis; wie iets zegt, krijgt een wolkje (wolken.h)
 	SluisKijkers sluiskijkers; Buurman buurman; void zet_buurman(double dt, std::vector<AndereLoper>& uit); Drenkeling drenkeling;     // en de wandelaars die blijven kijken; wie er in een les overboord ligt
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
+	struct Sloepen; std::unique_ptr<Sloepen> sloepen; void sluis_boten(std::vector<Vector2>& boten, std::vector<Vector2>& romp) const;      // sloepen van andere mensen (sloepen.h); wie er in de weg van de sluisdeuren kan liggen
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
 	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen; struct Voordek; std::unique_ptr<Voordek> voordek;      // met een tros op het dek van de Avontuur (voordek.h); wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h)
