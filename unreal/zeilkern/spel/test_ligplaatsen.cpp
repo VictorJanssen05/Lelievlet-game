@@ -48,6 +48,22 @@ void in_uit(Speler& p) { p.druk([](Invoer& i) { i.in_uit = true; }); }
 bool naar(Speler& p, double d) { return p.loop(12.0, d, 25.0); }
 }
 
+/// Zoveel ruimte zit er tussen de blik van de camera (12 m achter je) en de Avontuur of de Thor. Hun rompen staan hier los van de code.
+double zicht(const Speler& p) {
+	const Houding b = p.s.boot();
+	const double r = std::atan2(-b.x.z, b.x.x) + 3.141592653589793 + p.s.schuin_achter(12.0);
+	struct Schip { double a0, d0, a1, d1, r; };
+	double uit = 1e9;
+	for (double l = 0.0; l <= 12.0; l += 0.25) {
+		const helling::Plek q = p.t.naar_terrein(b.plek.x + std::cos(r) * l, b.plek.z - std::sin(r) * l);
+		for (const Schip& s : {Schip{15.09, 8.16, 15.09, 27.84, 1.90}, Schip{4.71, 14.60, 9.49, 14.60, 1.50}}) {
+			const double da = s.a1 - s.a0, dd = s.d1 - s.d0, t = std::fmax(0.0, std::fmin(1.0, ((q.a - s.a0) * da + (q.d - s.d0) * dd) / (da * da + dd * dd)));
+			uit = std::fmin(uit, std::hypot(q.a - s.a0 - da * t, q.d - s.d0 - dd * t) - s.r);
+		}
+	}
+	return uit;
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 1;
 	const std::string map = argv[1];
@@ -133,6 +149,31 @@ int main(int argc, char** argv) {
 	p.stap(3);
 	kijk(s.te_voet() && s.schouw() && std::fabs(waar(p).d - 35.1) < 0.6 && te_zien(s) == 8 && kleinste(s) > 1.8, "en een schouw", waar(p).d, kleinste(s));
 
+	// aan boord houdt de camera bij elke boot vrij zicht, ook als je wegvaart
+	for (int nr = 0; nr < 9; nr++) {
+		s.zet_boot(nr);
+		s.zet_start_steiger();
+		in_uit(p);
+		p.stap(2);
+		kijk(!s.te_voet() && zicht(p) > 0.5, std::string("vrij zicht op de ") + boten::VLOOT[nr].naam + " (m ruimte, hoek)", zicht(p), s.schuin_achter(12.0));
+	}
+	s.zet_boot(5);
+	s.zet_start_steiger();
+	in_uit(p);
+	p.druk([](Invoer& i) { i.vastmaken = i.hijs_groot = i.hijs_fok = true; });
+	double krap = 1e9, sprong = 0.0, vorige = s.schuin_achter(12.0);
+	p.in.automaat = true;
+	p.in.koers_doel = s.meters().wind_uit + 100.0;
+	for (int i = 0; i < 3600; i++) {
+		p.stap();
+		krap = std::fmin(krap, zicht(p));
+		sprong = std::fmax(sprong, std::fabs(s.schuin_achter(12.0) - vorige));
+		vorige = s.schuin_achter(12.0);
+	}
+	p.in = {};
+	kijk(krap > 0.5, "en bij het wegvaren (m ruimte, grootste sprong van de hoek in een beeld)", krap, sprong);
+	kijk(s.schuin_achter(12.0) == 0.0, "op het water hangt hij weer recht achter je", s.schuin_achter(12.0), waar(p).a);
+
 	// je eigen vlet ligt er ook, naast alle zes van de club
 	s.zet_boot(3);
 	p.stap(3);
@@ -155,6 +196,9 @@ int main(int argc, char** argv) {
 	m.zet_start_steiger();
 	e.stap(5);
 	kijk(m.in_eigen_vlet() && te_zien(m) == 9 && m.ligplaats_te_zien(3), "je eigen vlet, en alle zes de vletten en drie schouwen", te_zien(m), waar(e).d);
+	in_uit(e);
+	kijk(!m.te_voet() && zicht(e) > 0.5, "vrij zicht op je eigen vlet, naast de Thor (m ruimte, hoek)", zicht(e), m.schuin_achter(12.0));
+	in_uit(e);
 	kijk(kleinste(m) > 1.9, "ook nu ligt niemand op een ander", kleinste(m));
 	{
 		const Punt was = m.boot().plek;
