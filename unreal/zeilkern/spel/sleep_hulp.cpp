@@ -17,7 +17,7 @@ constexpr double VOORUIT = 11.0;                           // m, zo ver kijkt hi
 constexpr double GEEFT_OP = 90.0, UIT_BEELD = 120.0;       // s, en m
 constexpr double TIP_S = 15.0, SCHEEF = 0.6;               // s, en rad naast de lijn: dan zegt hij hoe je moet sturen
 constexpr int RONDE = 24;                                  // punten van het rondje
-const char* const LIEFST[] = {"thor", "whaly", "baldur", "animal", "rib"};
+const char* const LIEFST[] = {"thor", "whaly", "baldur", "animal", "rib", "jeugd"};
 double kompas(const Vector2& van, const Vector2& naar) { return std::atan2(naar.x - van.x, -(naar.y - van.y)); }
 }
 

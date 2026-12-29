@@ -216,6 +216,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Een nieuwe motorboot erbij | `gereedschap/export/motorboten.gd`, dan `boten/motorboten.cpp` | `motorboten`, `maak_motorboot` |
 | Motorboten: natuurkunde (vertaald) | `zeilkern/bron/rib_physics.cpp`, `zeilkern/bron/baldur_physics.cpp`, `zeilkern/bron/thor_physics.cpp`, `zeilkern/bron/wachtschip_physics.cpp` | `_substep`, `_stap` |
 | Motorboten: vastliggen, losgooien, omslaan | `boten/motorboot.cpp` | `stap`, `leg` |
+| Jeugdbestuursbootje: roeien met de motor omhoog, de kracht van elke slag | `boten/roeiboot.cpp`; test `boten/test_roeiboot.cpp` | `reken`, `haal`, `blad` |
+| Jeugdbestuursbootje: riemen en schipper in beeld, de toets | `spel/riemen.cpp`; test `spel/test_riemen.cpp` | `volg_riemen`, `wissel_riemen`, `zet_jeugd_houding` |
 | Motorboten: gashendel en stuur per soort | `boten/motorboten.cpp` | `reken`, `toerental`, `zet_hendel` |
 | Motorboten: in- en uitstappen, oproepen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
 | Met meer mensen in een motorboot: scouts mee, meevaren met een ander, zitten op de Thor; hun gewicht | `spel/meevaren.cpp`, waar je kunt zitten in `spel/zitjes.cpp`, hoe ze bewegen in `spel/bemanning_mee.cpp` | `bezet`, `wissel`, `stap_in`, `enter`, `lading`, `zit_op`, `mee` |
@@ -482,6 +484,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |
 | Bewegingen te voet uit Godot halen | `gereedschap/export/te_voet.gd` | `te_voet` |
 | Modellen en ligplaatsen van de motorboten uit Godot halen | `gereedschap/export/motorboten.gd` | `motorboten` |
+| Jeugdbestuursbootje: van Victors model naar het spel, met maten, gewicht en ligplaats | `gereedschap/jeugd/maak_jeugd.py` | `LENGTE`, `PLAATS`, `DELEN` |
 | Maten en proefvaarten van de motorboten uit Godot halen | `gereedschap/meet_motorboten.gd` | `_vaar`, `_sleep_vaart` |
 | Loopkaart uit Godot halen | `gereedschap/export/lopen.gd` | `lopen` |
 | Bootjes van de zeilschool uit Godot halen | `gereedschap/export/bootjes.gd` | `bootjes` |

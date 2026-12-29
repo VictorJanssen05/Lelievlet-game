@@ -110,8 +110,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 		boten::Wachtschip* wacht() const;          // ook als een ander hem vaart; niets bij andere boten
 		bool thuis(double ruim) const;
 	};
-	/// Wat er in de stuurhut van de Avontuur beweegt, na de waarden van boten::Waarde.
-	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, B_MAST, B_WANT_WEG, BEELDWAARDEN };
+	/// Wat er in de stuurhut van de Avontuur beweegt, en de riemen van het jeugdbestuursbootje, na de waarden van boten::Waarde.
+	enum Beeldwaarde { B_DAK = boten::WAARDEN, B_DAK_OP, B_RAAM, B_ZAK, B_ZAK_IN, B_DEUR_SB, B_PLANK_WEG, B_VERTROKKEN, B_OLIE, B_AMPERE, B_TEMPERATUUR, B_BLOK_OP, B_BLOK_IN, B_MAST, B_WANT_WEG, B_RIEM_WEG, B_RIEM_HOEK, B_RIEM_BB, B_RIEM_SB, BEELDWAARDEN };
 	boten::Insteek insteek;
 	std::vector<Motorplek> motorboten;
 	std::vector<MotorBeeld> motor_beeld;
@@ -211,7 +211,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_dek();
 	const boten::Ligging& ligging(const Motorplek& m) const;      // meerlijnen.cpp, tot en met lus
 	bool wal_langs(const Motorplek& m, const Vector2& van, const Vector2& r, double kijk, Vector3& uit, double& ver) const; bool wal_opzij(const Motorplek& m, double x, double kant, double kijk, Vector3& uit, double& ver) const; bool paal_bij(const Motorplek& m, Vector3& wal, double& straal) const;
-	void maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
+	void volg_riemen(size_t nr, double dt, const Stand3& st, double* w); void wissel_riemen(Motorplek& m); void maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
 	static void touw(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double hang, double r, int n); static void lus(std::vector<Houding>& uit, const Vector3& p, double straal, double r);
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
 	bool sluisbolders(const Vector3& p, const Vector3& voor, Vector3 rand[2], Vector3 bolder[2]) const;

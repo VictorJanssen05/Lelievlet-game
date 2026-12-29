@@ -16,10 +16,10 @@ struct Gebied {
 	const char* laadtitel;       // op het laadscherm (VletLaadscherm.cpp)
 	const char* laadfoto;        // in Bron/menu, als er geen film is
 	const char* laadfilm;        // in Content/Movies, zonder .mp4; leeg is geen film
-	const char* motorboten[5];   // waaruit je kiest, volgorde van motorboot_beeld.json (test_startplek); wat over is, is leeg
+	const char* motorboten[6];   // waaruit je kiest, volgorde van motorboot_beeld.json (test_startplek); wat over is, is leeg
 };
 constexpr Gebied GEBIEDEN[] = {
-	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS, false, "Lelievlet op de Kralingse Plas", "laad_plas.jpg", "laadfilm", {"RIB", "Baldur", "Thor", "Avontuur", "Aphrodite"}},
+	{"", "plas.json", "Kralingse_Plas", &boten::DE_PLAS, false, "Lelievlet op de Kralingse Plas", "laad_plas.jpg", "laadfilm", {"RIB", "Baldur", "Thor", "Avontuur", "Jeugdbestuur", "Aphrodite"}},
 	{"harderhaven", "kaart.json", "Harderhaven", &boten::DE_ZEILSCHOOL, true, "Lelievlet in Harderhaven", "laad_harderhaven.jpg", "", {"RIB", "Baldur", "Whaly", "Animal"}},
 };
 

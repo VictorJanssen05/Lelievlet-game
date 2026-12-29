@@ -42,7 +42,7 @@ from plas.zwanen import zwanen
 VERSIE = 62      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
-MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_", "aphrodite_")
+MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_", "aphrodite_", "jeugd_")
 # alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
 OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "waterkant": waterkant, "beschoeiing": beschoeiing, "terreingras": sprieten, "sluisgroen": sluis.groen}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")

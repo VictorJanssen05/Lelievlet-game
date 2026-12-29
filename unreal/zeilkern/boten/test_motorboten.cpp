@@ -219,6 +219,6 @@ int main(int argc, char** argv) {
 	goed = golf("rib", maten) && goed;
 	goed = golf("baldur", maten) && goed;
 	goed = golf("thor", maten) && goed;
-	for (const char* b : {"rib", "baldur", "whaly", "animal", "thor"}) goed = strook(b, maten) && goed;
+	for (const char* b : {"rib", "baldur", "whaly", "animal", "jeugd", "thor"}) goed = strook(b, maten) && goed;
 	return goed ? 0 : 1;
 }

@@ -117,6 +117,7 @@ struct MotorBeeld {
 	bool bemand = false, zichtbaar = true;
 	bool vol = false; int ik = -1;           // er zit iemand in, ook zonder stuurman; en wie in mensen jij bent
 	std::shared_ptr<Bemanning> mensen;      // leeg zolang er nog niemand mee voer
+	std::shared_ptr<class Riemen> riemen;    // alleen bij een motorboot die je kunt roeien (riemen.h)
 	RompVak romp;                // waar geen water in hoort; breedte 0: overal dicht
 };
 

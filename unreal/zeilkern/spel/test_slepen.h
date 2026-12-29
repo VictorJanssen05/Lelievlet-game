@@ -17,7 +17,7 @@ void kijk(bool goed, const std::string& wat, double a = 0.0, double b = 0.0) {
 	std::printf("%s slepen: %s (%.2f, %.2f)\n", goed ? "[GOED]" : "[FOUT]", wat.c_str(), a, b);
 }
 double ver(const Punt& a, const Punt& b) { return std::hypot(a.x - b.x, a.z - b.z); }
-enum { RIB, BALDUR, THOR, AVONTUUR };
+enum { RIB, BALDUR, THOR, AVONTUUR, JEUGD };
 constexpr double GRADEN = 57.29577951308232;
 
 struct Proef : Speler {

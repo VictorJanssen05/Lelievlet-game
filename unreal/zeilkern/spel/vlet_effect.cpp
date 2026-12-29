@@ -26,6 +26,7 @@ void VletSpel::Binnen::volg_schroef(int nr, double dt) {
 	else if (m.sleutel == "aphrodite") van_schip(static_cast<const boten::Zeeschouw*>(nullptr));
 	else if (m.hut) van_schip(static_cast<const WachtschipPhysics*>(nullptr));
 	else if (m.boot->vliegt_s() <= 0.0) kracht = kracht_buitenboord(s, hendel, vaart);
+	if (m.boot->toeren() < 100.0) kracht = 0.0;      // uit, zoals bij het roeien
 	if (m.boot->vast || m.weg) kracht = 0.0;
 	Vector3 plek = w.plek;
 	for (const MotorBeeld::Deel& d : motor_beeld[nr].delen) if (d.model.ends_with("_schroef")) plek = w.plek + bas * vec(d.stand.plek);
