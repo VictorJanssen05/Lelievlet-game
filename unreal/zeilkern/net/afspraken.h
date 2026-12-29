@@ -25,9 +25,9 @@ constexpr int MEE_MEEST = 6;                             // zoveel boten zonder 
 
 enum Bericht : uint8_t {
 	// speler naar server
-	HALLO = 1, STAAT, WENS, PAS,
+	HALLO = 1, STAAT, WENS, PAS, TROS,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, LIJN_VAN,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, LIJN_VAN, TROS_VAN,
 	// heen en terug
 	PEIL = 40,
 };
@@ -52,6 +52,7 @@ struct LoperStaat {
 	int soort = 0;               // vletspel::LijfStand::Soort
 	int spul = -1;               // gereedschap in de hand bij het klussen (eigen::Spul), of -1
 	int dek = -1;                // de motorboot waar hij op staat (koers dan ook vanaf de boeg), of -1 als hij aan wal is
+	int tros = -1;               // welke landvast van dat schip hij in zijn handen heeft, of -1
 };
 
 /// De botenkar terwijl een speler hem heeft, in de assen van het terrein van Maasgroep 18 (helling/terrein.h).
@@ -63,6 +64,15 @@ struct KarStaat {
 };
 constexpr int HELPERS_MEEST = 12, LOODSPLEKKEN = 3;
 
+/// Een landvast van de Avontuur die vastzit, zoals boten::Trossen::Lijn. Plekken op de kaart.
+struct LijnStaat {
+	bool vast = false, bakboord = false, recht = false;      // recht: van de bolder aan die kant meteen over het boord
+	bool hand = false, sluis = false, om_paal = false, elders = false;
+	double wal[3] = {}, om[3] = {};      // om: de bolder op de kade, alleen in een sluis
+	double straal = 0.0, lengte = 0.0, spanning = 0.0, worp = 1.0;      // m, m, N
+};
+constexpr int TROSSEN = 4;
+
 /// Een motorboot; de zijkant volgt uit de andere twee assen.
 struct MotorStaat {
 	double x = 0.0, y = 0.0, z = 0.0;
@@ -70,6 +80,7 @@ struct MotorStaat {
 	double vx = 0.0, vy = 0.0, vz = 0.0;
 	double w[8] = {};            // boten::Waarde
 	bool vast = true;
+	LijnStaat lijnen[TROSSEN];
 };
 
 /// Alles van een speler op een tijdstip van de server.
@@ -146,6 +157,13 @@ struct Wens {
 	static constexpr int EEN_SPELER = 255;
 };
 
+/// Iemand op het dek van een motorboot die een ander uitrekent: leg deze landvast, of gooi hem los.
+struct Tros {
+	enum Soort { LOS, PAAL, SLUIS, THUIS } soort = LOS;      // THUIS: aan de bolder van zijn eigen steiger
+	int wie = 0, motor = 0, lijn = 0;      // wie: de server vult het in
+	double wal[3] = {}, om[3] = {}, straal = 0.0;
+};
+
 /// Wie een motorboot vaart (0 niemand) en waar hij het laatst lag; bekend: iemand heeft hem al eens verplaatst. rekent: wie zegt waar hij is.
 /// Dat is de schipper, en zonder schipper wie hem sleept, tot hij stilligt.
 struct Vaartuig {
@@ -191,6 +209,10 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& v);
 /// Speler id gooit een lijn naar jouw zeilboot, vanaf deze motorboot; -1: hij gooit je los.
 Bytes pak_lijn(int id, int motorboot);
 bool lees_lijn(const Bytes& b, int& id, int& motorboot);
+Bytes pak_tros(Bericht soort, const Tros& t);
+bool lees_tros(const Bytes& b, Tros& t);
+void pak_lijnen(Schrijver& s, const MotorStaat& v);
+void lees_lijnen(Lezer& l, MotorStaat& v);
 Bytes pak_sluizen(const std::vector<Sluisstand>& v);
 bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& v);
 Bytes pak_kar(const Kar& k);

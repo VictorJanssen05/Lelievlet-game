@@ -28,6 +28,7 @@ net::MotorStaat motor_staat(const boten::Motorboot& m) {
 	u.vz = v.z;
 	std::copy(s.w, s.w + boten::WAARDEN, u.w);
 	u.vast = m.vast;
+	if (const auto* w = dynamic_cast<const boten::Wachtschip*>(&m)) lijnen_naar(w->trossen, u);
 	return u;
 }
 static_assert(boten::WAARDEN == 8, "net::MotorStaat::w heeft er evenveel");

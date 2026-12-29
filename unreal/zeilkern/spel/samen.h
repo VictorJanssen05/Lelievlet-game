@@ -67,6 +67,7 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 		net::Staat toen, nu;               // toen: voor het beeld, een tel geleden; nu: om niet tegenaan te varen
 		double hijs[2] = {1.0, 1.0};
 		std::unique_ptr<Lijf> lijf;
+		double tros = 0.0;                 // hoe ver zijn handen al om de tros zitten
 		Werkhand gereedschap;              // hoe hij het vasthoudt bij het klussen
 		std::shared_ptr<Uiterlijk> uiterlijk;      // leeg zolang we het nog niet weten
 		Overboord over;                    // hij stapt in of uit (samen_overstap.cpp)
@@ -122,6 +123,13 @@ struct VletSpel::Binnen::Samen : SamenSpel {
 	int van_net(int sleper) const;
 	Vector3 trekt_aan(int slot, int sleper) const;
 
+	// samen_tros.cpp
+	void lijnen_van(int nr, const net::MotorStaat& s);      // de landvasten van dit schip zoals wie het uitrekent ze stuurt
+	/// Reken ik de lijnen van dit schip uit? Is het van niemand, dan neem ik het. Nee: vraag het met vraag_tros.
+	bool neem_lijnen(int nr);
+	void vraag_tros(const net::Tros& t) { klant.tros(t); }
+	void volg_trossen();
+
 	// samen_roepen.cpp
 	RoepKeuze roep_keus;
 	void roep(double dt, const Invoer& in);
@@ -164,6 +172,7 @@ private:
 	int lijn_vraag = -1;                   // vaartuigen_versie toen ik voor het laatst iets over een lijn vroeg
 	std::map<int, int> stil_gemeld;        // per vaartuig, de versie waarbij ik zei dat het stilligt
 	int mijn_motor = -1;                   // die ik van de server heb of vroeg
+	double houd_tot = 0.0;                 // zo lang houd ik een schip dat stilligt, omdat ik er net aan de lijnen zat
 	int motor_vraag = -1;                  // vaartuigen_versie toen ik hem vroeg
 	bool mijn_kar = false;                 // ik heb de botenkar, of vroeg hem net
 	int kar_vraag = 0, kar_gezien = -1;
@@ -185,5 +194,6 @@ private:
 
 /// Een motorboot die van niemand is, of die iemand anders vaart.
 net::MotorStaat motor_staat(const boten::Motorboot& m);
+void lijnen_naar(const boten::Trossen& t, net::MotorStaat& uit);
 
 }  // namespace vletspel

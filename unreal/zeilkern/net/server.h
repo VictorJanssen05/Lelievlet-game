@@ -122,6 +122,7 @@ private:
 	void van_boord(Vaartuig& v);
 	void zonder(int id);
 	void doe_lijn(Speler& s, const Wens& w);
+	void geef_tros(const Speler& s, Tros t);
 	void ligt_stil(int id, int nr);
 	void in_gebruik(int boot);
 	// server_spullen.cpp
