@@ -221,6 +221,7 @@ void VletSpel::Binnen::Ligplaatsen::hinder(Botser& bij) {
 			bij.gesleept(l.p, l.yaw, is_schouw(i), vaart[static_cast<size_t>(i)]);
 			continue;
 		}
+		if (elders[static_cast<size_t>(i)] && bij.losse(i, l.p, l.yaw, is_schouw(i))) continue;      // die liet iemand achter op open water
 		bij.afgemeerd(l.p, l.yaw, is_schouw(i), samen ? Botser::Klaar() : [this, i](const boten::Lichaam& q) {
 			Ligt& hier = ligt[static_cast<size_t>(i)];
 			if (q.d_plek == Vector2() && q.d_koers == 0.0) return;

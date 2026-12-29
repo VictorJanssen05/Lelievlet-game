@@ -73,11 +73,11 @@ public:
 	virtual bool slaat_om() const { return false; }
 	virtual double vliegt_s() const { return 0.0; }
 	virtual const RibPhysics* romp() const { return nullptr; }      // voor de spetters; niets bij een schip
+	virtual const Wachtschip* wachtschip() const { return nullptr; }
 	virtual Wachtschip* wachtschip() { return nullptr; }            // alleen bij de Avontuur; niet als een ander hem vaart
 	virtual Roeiboot* roeiboot() { return nullptr; }                // alleen bij een boot met riemen; niet als een ander hem vaart
 	virtual double draait() const = 0;              // rad/s, + = naar stuurboord
 	virtual Massa massa() const = 0;
-	double raak_s() const { return raak_t; }        // s sinds hij iets raakte
 	/// Hoe hij in deze rekenstap bewoog, voor boten::bots. Zijn muren zet de aanroeper erbij.
 	Lichaam lichaam() const;
 	/// Wat bots() daarvan maakte. klap: hoe hard hij iets raakte, m/s; onder 0 = niets geraakt.

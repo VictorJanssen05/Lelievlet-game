@@ -136,6 +136,7 @@ void Server::bericht(int van, const Bytes& b, double nu) {
 	if (!k.binnen || id == 0) return;
 	if (b[0] == STAAT) return staat(k, id, b, nu);
 	if (b[0] == PAS) return neem_pas(k, id, b);
+	if (Tros t; b[0] == TROS && lees_tros(b, t)) return geef_tros(*zoek(id), t);
 	Wens w;
 	if (b[0] == WENS && lees_wens(b, w)) verzoek(*zoek(id), w, nu);
 }
@@ -261,6 +262,7 @@ void Server::verzoek(Speler& s, const Wens& w, double nu) {
 		case Wens::MOTOR: return neem_motor(s, w);
 		case Wens::LIJN: return doe_lijn(s, w);
 		case Wens::LIGT: return ligt_stil(s.id, w.nr);
+		case Wens::RAAK: return weggeduwd(s.id, w.nr);
 		case Wens::ANKER: return bij_anker(s.id, w.nr);
 		case Wens::LAAT_MOTOR: return laat_motor(s.id, w.nr == 1);
 		case Wens::SLUIS:

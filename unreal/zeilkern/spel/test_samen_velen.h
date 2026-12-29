@@ -34,14 +34,14 @@ struct Proef {
 		if (!goed) mis++;
 		std::printf("%s samen met velen: %s\n", goed ? "[GOED]" : "[FOUT]", wat.c_str());
 	}
-	bool open(int op, bool race) {
+	bool open(int op, bool race, double bft = 3.0) {
 		poort = op;
 		net::Instellingen i;
 		i.naam = "Proefspel";
 		i.spelversie = net::SPELVERSIE;
 		i.poort = op;
 		i.race = race;
-		i.wind = {3.0, 225.0};
+		i.wind = {bft, 225.0};
 		i.keus.zelf_start = false;
 		i.keus.aftellen = 20;
 		return huis.begin(i, true, nu);

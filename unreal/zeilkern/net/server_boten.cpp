@@ -6,6 +6,10 @@
 
 namespace net {
 
+namespace {
+constexpr double TROS_REIK = 25.0;      // m van het midden van het schip tot de paal: zijn halve lengte en een worp
+}
+
 /// Wat er zonder schipper achter deze boot hangt wordt door dezelfde speler uitgerekend.
 void Server::geef(int nr, int id) {
 	for (int n = 0; nr >= 0 && n < BOTEN; n++) {
@@ -63,7 +67,10 @@ void Server::neem_motor(Speler& s, const Wens& w) {
 	Vaartuig& v = vaartuigen[static_cast<size_t>(w.nr)];
 	if (v.schipper != 0 && v.schipper != s.id && !stuur_vrij(v.schipper, w.nr)) zeg(s.id, "Daar vaart al iemand anders in.");
 	else {
-		for (int i = 0; i < MOTORBOTEN; i++) if (Vaartuig& ander = vaartuigen[static_cast<size_t>(i)]; ander.schipper == s.id && i != w.nr) van_boord(ander);
+		for (int i = 0; i < MOTORBOTEN; i++) if (Vaartuig& ander = vaartuigen[static_cast<size_t>(i)]; ander.schipper == s.id && i != w.nr) {
+			if (ander.achter >= 0) van_boord(ander);
+			else ander.schipper = 0;      // hij kan nog uitdrijven: wie eraf ging rekent door tot hij stilligt
+		}
 		v.schipper = s.id;
 		geef(w.nr, s.id);
 	}
@@ -132,10 +139,30 @@ void Server::doe_lijn(Speler& s, const Wens& w) {
 	allen(pak_vaartuigen(vaartuigen));
 }
 
+/// Wie op het dek staat legt een landvast of gooit hem los; dat gaat naar wie dat schip uitrekent.
+void Server::geef_tros(const Speler& s, Tros t) {
+	const Staat* ik = staat_van(s.id);
+	const Vaartuig& v = vaartuigen[static_cast<size_t>(t.motor)];
+	if (inst.race || !ik || !ik->te_voet || ik->loper.dek != t.motor || v.rekent == 0 || v.rekent == s.id) return;
+	if (t.soort != Tros::LOS && t.soort != Tros::THUIS && std::hypot(t.wal[0] - v.staat.x, t.wal[2] - v.staat.z) > TROS_REIK) return;
+	t.wie = s.id;
+	if (const auto naar = verbinding_van.find(v.rekent); naar != verbinding_van.end()) lijn.stuur(naar->second, pak_tros(TROS_VAN, t), true);
+}
+
 void Server::ligt_stil(int id, int nr) {
 	if (nr >= BOTEN) return;
 	Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
 	if (v.rekent == id && v.schipper == 0 && v.achter < 0) v.rekent = 0;
+	allen(pak_vaartuigen(vaartuigen));
+}
+
+/// Een lege boot die niemand uitrekent en waar deze speler tegenaan vaart. Zijn er twee tegelijk, dan krijgt de eerste hem.
+void Server::weggeduwd(int id, int nr) {
+	if (inst.race || nr < 0 || nr >= MOTORBOTEN + CLUBBOTEN) return;
+	const Vaartuig& v = vaartuigen[static_cast<size_t>(nr)];
+	bool mag = v.schipper == 0 && v.rekent == 0;
+	for (const Speler& p : spelers) mag = mag && MOTORBOTEN + p.boot != nr;
+	if (mag) geef(nr, id);
 	allen(pak_vaartuigen(vaartuigen));
 }
 

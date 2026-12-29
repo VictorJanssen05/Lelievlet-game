@@ -33,6 +33,7 @@ public:
 	int spelers_versie = 0, wind_versie = 0, vaartuigen_versie = 0, wedloop_versie = 0, sluizen_versie = 0, kar_versie = 0;
 	std::deque<std::string> meldingen;
 	std::deque<std::pair<int, int>> geroepen;      // wie, en welke zin
+	std::deque<Tros> trossen;           // wie er op het dek van een schip dat jij uitrekent een landvast legt of losgooit
 	std::deque<int> ankers;                        // op welk schip van jou iemand anders de ankerlier bedient
 	std::deque<int> landvasten;                    // wie jouw zeilboot vanaf de kant vastmaakt of losgooit
 	struct Uiterlijk { Pas pas; int versie = 0; };
@@ -42,6 +43,7 @@ public:
 	void stop();
 	void verder(double nu);
 	void wens(const Wens& w);
+	void tros(const Tros& t);           // aan wie dat schip uitrekent
 	/// Mag elk beeld; gaat 20 keer per seconde de deur uit.
 	void stuur(const Staat& s, double nu);
 
