@@ -1,5 +1,5 @@
 // Vastmaken aan een steiger, de kade of een paal, en weer losgooien. De lijnen trekken zoals in scripts/physics/neus_lijn.gd.
-#include "vlet_binnen.h"
+#include "slepen.h"
 
 namespace vletspel {
 
@@ -104,7 +104,11 @@ int VletSpel::Binnen::kan_vast() {
 }
 
 void VletSpel::Binnen::wissel_vast() {
-	if (sleper >= 0) return wissel_sleep();
+	if (sleper >= 0) {
+		slepen->laat_los(Slepen::EIGEN);
+		meters.bericht = "Sleep losgegooid";
+		return;
+	}
 	if (vast != 0) {
 		if (vast == 3 && ponton.bezig()) ponton.roep("Anker op!");
 		meters.bericht = vast == 3 ? "Anker op! Je vaart weer vrij" : "Los!";
@@ -122,7 +126,8 @@ void VletSpel::Binnen::wissel_vast() {
 		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER, 0.0, Vector3()}};
 		return ponton.roep("Anker zakt");
 	}
-	if (soort == 0) meters.bericht = "Hier kun je niet vastmaken";
+	if (const int m = soort == 0 ? slepen->zoek_sleper() : -1; m >= 0) meters.bericht = slepen->haak(m, Slepen::EIGEN);
+	else if (soort == 0) meters.bericht = "Hier kun je niet vastmaken";
 	else if (v > (soort == 2 ? PAAL_V : steiger_v(l))) meters.bericht = "Te snel om vast te maken";
 	else {
 		vast = soort;

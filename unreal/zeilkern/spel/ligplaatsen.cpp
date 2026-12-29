@@ -5,6 +5,8 @@
 #include "eigen.h"
 #include "helling.h"
 #include "samen.h"
+#include "slepen.h"
+#include "vrij.h"
 
 namespace vletspel {
 
@@ -14,35 +16,50 @@ constexpr double RAND = 0.69, PAALTOP = 1.5;                               // m 
 constexpr double DIEP[2] = {0.01, 0.05};                                   // m: zo hoog ligt een stille vlet en een schouw in de rekenkern (test_ligplaatsen)
 constexpr double PAAL_VER = 3.0, SPELING = 0.05;                           // m
 constexpr double DICHTBIJ = 25.0, WEG = 40.0;                              // m: verder weg hoeft de botsing het niet te weten; zo ver moet jij weg zijn voor een boot terugkomt
-struct Box { double a, d; };                                               // het midden van de boot; de boeg wijst altijd van de lange steiger af
-constexpr Box BOXEN[] = {
-	{8.05, 18.0}, {8.05, 20.4}, {8.05, 22.8}, {8.05, 25.2}, {8.05, 27.6}, {8.05, 30.0}, {7.7, 32.4}, {7.7, 35.1}, {9.0, 39.8}, {8.05, 11.0},
+enum Hoe { DWARS, AAN_TAK, LANGSZIJ };                                     // met de spiegel naar de lange steiger, langs de dwarse tak, of langs de lange steiger aan de andere kant
+struct Box { double a, d; Hoe hoe = DWARS; };                              // het midden van de boot
+constexpr Box BOXEN[] = {      // Maasgroep 18
+	{8.05, 18.0}, {8.05, 20.4}, {8.05, 22.8}, {8.05, 25.2}, {8.05, 27.6}, {8.05, 30.0}, {7.7, 32.4}, {7.7, 35.1}, {9.0, 39.8, AAN_TAK}, {8.05, 11.0},
 };
-constexpr int LANGSZIJ = 8;                                                // de Njord, aan de kopse kant
+constexpr Box SCHOOLBOXEN[] = {      // de zeilschool: de Bootjes waar ze in Godot ook liggen, de schouwen aan de lege kant van de steiger
+	{8.05, 15.6}, {8.05, 18.5}, {8.05, 21.4}, {8.05, 24.3}, {8.05, 27.2}, {8.05, 30.1}, {8.05, 33.0}, {8.05, 35.9}, {8.05, 38.8},
+	{14.3, 19.0, LANGSZIJ}, {14.3, 25.5, LANGSZIJ}, {14.3, 32.0, LANGSZIJ},
+};
+constexpr double SCHOOL_NUL[2] = {-352.034, -436.685}, SCHOOL_LANGS[2] = {-0.83512, 0.55007}, SCHOOL_UIT[2] = {0.55007, 0.83512};      // assen als helling::Terrein, van de steiger in Bron/harderhaven/scene.json
 }
 
 bool VletSpel::Binnen::samen_mee() const { return samen->doet_mee(); }
-bool VletSpel::Binnen::Ligplaatsen::kan() const { return mag && b.helling->er; }
+bool VletSpel::Binnen::Ligplaatsen::kan() const { return mag && (b.helling->er || !plas()); }
+
+const helling::Terrein& VletSpel::Binnen::Ligplaatsen::grond() const {
+	static const helling::Terrein SCHOOL = [] {
+		helling::Terrein t;
+		for (int i = 0; i < 2; i++) t.nul[i] = SCHOOL_NUL[i], t.langs[i] = SCHOOL_LANGS[i], t.uit[i] = SCHOOL_UIT[i];
+		return t;
+	}();
+	return plas() ? b.helling->t : SCHOOL;
+}
 
 int VletSpel::Binnen::Ligplaatsen::mijn() const {
+	if (!plas()) return b.boot_nr;
 	if (b.boot_nr >= EIGEN) return -1;
 	return !b.samen->doet_mee() && b.eigen->vaart() ? EIGEN : b.boot_nr;
 }
 
 int VletSpel::Binnen::Ligplaatsen::tweede() const {
 	const Loods::Tweede& t = b.loods->tweede;
-	if (t.nr >= EIGEN) return -1;
+	if (!plas() || t.nr >= EIGEN) return -1;
 	return b.loods->eigen_tweede() ? EIGEN : t.nr;
 }
 
 VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::box(int nr) const {
-	const helling::Terrein& t = b.helling->t;
-	const Box& hier = BOXEN[nr];
+	const helling::Terrein& t = grond();
+	const Box& hier = plas() ? BOXEN[nr] : SCHOOLBOXEN[nr];
 	Ligt uit;
 	double x = 0.0, z = 0.0;
 	t.naar_kaart({hier.a, hier.d}, x, z);
 	uit.p = Vector2(x, z);
-	uit.yaw = GD_PI * 0.5 - t.koers(-1.0, 0.0);
+	uit.yaw = GD_PI * 0.5 - (hier.hoe == LANGSZIJ ? t.koers(0.0, 1.0) : t.koers(-1.0, 0.0));
 	uit.diep = DIEP[is_schouw(nr) ? 1 : 0];
 	const Tuig& tuig_ = tuig(nr);
 	const auto oog_plek = [&](const Vector3& oog) { const Vector3 w = draai_y(uit.yaw) * oog; return Vector2(uit.p.x + w.x, uit.p.y + w.z); };
@@ -52,7 +69,11 @@ VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::box(int nr) c
 		uit.lijnen.push_back({oog, aan, maxf(0.4, Vector3(o.x, uit.diep + oog.y, o.y).distance_to(aan) + SPELING), 0.0, Vector3()});
 	};
 	const auto op_rand = [&](double a, double d) { t.naar_kaart({a, d}, x, z); return Vector2(x, z); };
-	if (nr == LANGSZIJ) {
+	if (hier.hoe == LANGSZIJ) {
+		for (const Vector3& oog : {tuig_.boeg, tuig_.hek_oog}) lijn(oog, op_rand(STEIGER_A + STEIGER_HALF - 0.05, hier.d + oog.x * 1.1), RAND);
+		return uit;
+	}
+	if (hier.hoe == AAN_TAK) {
 		for (const Vector3& oog : {tuig_.boeg, tuig_.hek_oog}) lijn(oog, op_rand(hier.a - oog.x * 1.1, TAK_D + STEIGER_HALF - 0.05), RAND);
 		return uit;
 	}
@@ -92,10 +113,11 @@ void VletSpel::Binnen::Ligplaatsen::leg_neer(int nr, const Ligt& waar) {
 bool VletSpel::Binnen::Ligplaatsen::hoort_er(int nr) const {
 	if (!kan() || !gelegd || b.bezig() || b.film || nr == mijn() || nr == tweede()) return false;
 	const bool samen = b.samen->doet_mee();
-	if (nr == EIGEN) return b.eigen->p.vlet.er && !samen;      // bij samen zeilen ziet ieder dezelfde steiger, met alleen de boten van de club
+	if (!plas()) for (const Vrij::Boot& a : b.vrij->boten) if (a.vloot == nr) return false;      // dit Bootje vaart rond
+	if (is_eigen(nr)) return b.eigen->p.vlet.er && !samen;      // bij samen zeilen ziet ieder dezelfde steiger, met alleen de boten van de club
 	if (!samen) return true;
 	for (const net::Speler& s : b.samen->klant.spelers) if (s.boot == nr) return false;
-	return vrij_voor(nr);
+	return elders[static_cast<size_t>(nr)] || vrij_voor(nr);
 }
 
 bool VletSpel::Binnen::Ligplaatsen::vrij_voor(int nr) const {
@@ -119,14 +141,10 @@ void VletSpel::Binnen::Ligplaatsen::verder(double dt) {
 	if (!kan()) return;
 	if (!gelegd) {
 		gelegd = true;
-		for (int i = 0; i < AANTAL; i++) leg_neer(i, box(i));
+		for (int i = 0; i < aantal(); i++) leg_neer(i, box(i));
 	}
 	const bool samen = b.samen->doet_mee();
-	for (int i = 0; samen && i < AANTAL; i++) {      // samen heeft elke boot een vaste plek
-		if (!elders[static_cast<size_t>(i)]) continue;
-		elders[static_cast<size_t>(i)] = false;
-		leg_neer(i, box(i));
-	}
+	if (samen) volg_server();
 	if (wil >= 0) {
 		wil_t -= dt;
 		if (!samen || wil_t <= 0.0 || !b.te_voet) wil = -1;
@@ -136,7 +154,7 @@ void VletSpel::Binnen::Ligplaatsen::verder(double dt) {
 			neem(nr);
 		}
 	}
-	for (int i = 0; i < AANTAL; i++) {
+	for (int i = 0; i < aantal(); i++) {
 		const size_t k = static_cast<size_t>(i);
 		const bool hoort = hoort_er(i);
 		if (hoort && !was[k]) {
@@ -144,7 +162,7 @@ void VletSpel::Binnen::Ligplaatsen::verder(double dt) {
 			teken(i);
 		}
 		if (opzij[k] && ligt[k].p.distance_to(Vector2(b.vlet.pos.x, b.vlet.pos.z)) > WEG) opzij[k] = false;
-		if (hoort && i == EIGEN) teken(i);      // naam en kleur kunnen net veranderd zijn
+		if (hoort && is_eigen(i)) teken(i);      // naam en kleur kunnen net veranderd zijn
 		was[k] = hoort;
 		ziet[k] = hoort && !opzij[k];
 	}
@@ -154,7 +172,7 @@ void VletSpel::Binnen::Ligplaatsen::verder(double dt) {
 void VletSpel::Binnen::Ligplaatsen::teken(int nr) {
 	AndereBoot& uit = beeld[static_cast<size_t>(nr)];
 	const Ligt& l = ligt[static_cast<size_t>(nr)];
-	if (nr == EIGEN) {
+	if (is_eigen(nr)) {
 		if (!uit.uiterlijk) uit.uiterlijk = std::make_shared<Uiterlijk>(b.eigen->romp, b.eigen->huid);
 		uit.uiterlijk->leen = &b.eigen->schade;
 		uit.uiterlijk->boot = b.eigen->scherm.uiterlijk();
@@ -186,8 +204,8 @@ void VletSpel::Binnen::Ligplaatsen::deinen(const Vector3& oog, const Deining::Ho
 		for (const Ligt& l : ligt) deining.erbij(l.p.x, l.p.y, l.yaw);
 	}
 	deining.verder(water, hek, Vector2(oog.x, oog.z), dt);
-	for (int i = 0; i < AANTAL; i++) {
-		if (!te_zien(i)) continue;
+	for (int i = 0; i < aantal(); i++) {
+		if (!te_zien(i) || los[static_cast<size_t>(i)]) continue;
 		const Deining::Ligger& l = deining.liggers()[static_cast<size_t>(i)];
 		beeld[static_cast<size_t>(i)].boot = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + ligt[static_cast<size_t>(i)].diep, l.p.y)});
 		if (Vector2(oog.x, oog.z).distance_to(l.p) < WEG) lijnen(i);
@@ -196,9 +214,13 @@ void VletSpel::Binnen::Ligplaatsen::deinen(const Vector3& oog, const Deining::Ho
 
 void VletSpel::Binnen::Ligplaatsen::hinder(Botser& bij) {
 	const bool samen = b.samen->doet_mee();      // dan heeft elke boot een vaste plek
-	for (int i = 0; i < AANTAL; i++) {
-		if (!te_zien(i)) continue;
+	for (int i = 0; i < aantal(); i++) {
+		if (!te_zien(i) || b.slepen->drijft(i)) continue;      // wat drijft of aan de sleep hangt: Slepen::hinder
 		Ligt& l = ligt[static_cast<size_t>(i)];
+		if (samen && los[static_cast<size_t>(i)]) {      // die rekent een ander uit
+			bij.gesleept(l.p, l.yaw, is_schouw(i), vaart[static_cast<size_t>(i)]);
+			continue;
+		}
 		bij.afgemeerd(l.p, l.yaw, is_schouw(i), samen ? Botser::Klaar() : [this, i](const boten::Lichaam& q) {
 			Ligt& hier = ligt[static_cast<size_t>(i)];
 			if (q.d_plek == Vector2() && q.d_koers == 0.0) return;
@@ -209,8 +231,15 @@ void VletSpel::Binnen::Ligplaatsen::hinder(Botser& bij) {
 	}
 }
 
+void VletSpel::Binnen::Ligplaatsen::in_de_weg(const Vector2& bij, Variant& uit) const {
+	for (int i = 0; i < aantal(); i++) {
+		const Vector2 p = ligt[static_cast<size_t>(i)].p, h = half(i);
+		if (te_zien(i) && p.distance_to(bij) < DICHTBIJ) uit.append(Variant::boek({{"a", p - h}, {"b", p + h}, {"r", tuig(i).half_breed}, {"v", vaart[static_cast<size_t>(i)]}, {"boot", true}}));
+	}
+}
+
 void VletSpel::Binnen::Ligplaatsen::romp(std::vector<Loper::Romp>& uit) const {
-	for (int i = 0; i < AANTAL; i++) {
+	for (int i = 0; i < aantal(); i++) {
 		if (!te_zien(i) || tot(i) > DICHTBIJ) continue;
 		const Vector2 h = half(i), a = ligt[static_cast<size_t>(i)].p - h, c = ligt[static_cast<size_t>(i)].p + h;
 		uit.push_back({a.x, a.y, c.x, c.y, tuig(i).half_breed});
@@ -220,6 +249,12 @@ void VletSpel::Binnen::Ligplaatsen::romp(std::vector<Loper::Romp>& uit) const {
 bool VletSpel::ligplaats_te_zien(int nr) const { return b->ligplaatsen->te_zien(nr); }
 const AndereBoot& VletSpel::ligplaats_boot(int nr) const { return b->ligplaatsen->boot(nr); }
 int VletSpel::ligplaatsen() { return Binnen::Ligplaatsen::AANTAL; }
-void VletSpel::vul_haven(bool aan) { b->ligplaatsen->vul(aan); }
+void VletSpel::vul_haven(bool aan) {
+	b->ligplaatsen->vul(aan);
+	if (!aan || b->ligplaatsen->plas()) return;
+	// de Bootjes die in het level aan deze steiger liggen maken plaats voor de echte
+	for (const Deining::Ligger& l : b->deining.liggers()) std::erase_if(b->vormen, [&](const Binnen::Vorm& v) { return absf(v.r - 0.9) < 0.05 && ((v.a + v.b) * 0.5).distance_to(l.p) < 0.5; });
+	b->vormen_bij = Vector2(1e9, 1e9);
+}
 
 }  // namespace vletspel

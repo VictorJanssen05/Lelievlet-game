@@ -3,6 +3,7 @@
 #include "helling.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "slepen.h"
 #include "sluisgast.h"
 #include "vrij.h"
 
@@ -51,20 +52,47 @@ void VletSpel::Binnen::Botser::afgemeerd(const Vector2& p, double yaw, bool scho
 	erbij(std::move(l), std::move(klaar));
 }
 
-void VletSpel::Binnen::Botser::computerboot(boten::Schipper& s, const BootStand& vorig, BootStand& nieuw) {
+void VletSpel::Binnen::Botser::gesleept(const Vector2& p, double yaw, bool schouw, const Vector2& vaart) {
 	Lichaam l;
-	l.rand = &zeilromp(false);
+	l.rand = &zeilromp(schouw);
+	l.naar = p;
+	l.van = p - vaart * STAP;
+	l.koers_van = l.koers = -yaw;
+	l.vaart = vaart;
+	const double kg = schouw ? SCHOUW_KG : LEEG;
+	l.massa = {kg, 1.5 * kg, 2.5 * kg};
+	erbij(std::move(l));
+}
+
+void VletSpel::Binnen::Botser::lichte_boot(boten::LichteBoot& boot, const BootStand& vorig, BootStand& nieuw, bool schouw, std::function<void(const BootStand&)> daarna) {
+	Lichaam l;
+	l.rand = &zeilromp(schouw);
 	l.van = vorig.plek;
 	l.naar = nieuw.plek;
 	l.koers_van = -vorig.yaw;
 	l.koers = -nieuw.yaw;
-	l.vaart = s.boot.snelheid();
-	l.draait = s.boot.r;
-	l.massa = s.boot.massa();
-	erbij(std::move(l), [&s, &nieuw](const Lichaam& q) {
-		s.boot.stoot(q);
-		nieuw = stand_van(s);
+	l.vaart = boot.snelheid();
+	l.draait = boot.r;
+	l.massa = boot.massa();
+	if (boot.gestreken) {      // wie zeilt kijkt zelf uit voor de kant
+		muren_bij(l, b.vormen);
+		deuren_bij(l);
+		oever_bij(l);
+	}
+	erbij(std::move(l), [&boot, &nieuw, daarna](const Lichaam& q) {
+		boot.stoot(q);
+		nieuw.plek = boot.plek();
+		nieuw.yaw = boot.yaw();
+		if (daarna) daarna(nieuw);
 	});
+}
+
+void VletSpel::Binnen::Botser::computerboot(boten::Schipper& s, const BootStand& vorig, BootStand& nieuw) { lichte_boot(s.boot, vorig, nieuw, false); }
+
+void VletSpel::Binnen::Botser::deuren_bij(Lichaam& l) const {
+	Variant deur = Variant::lijst({});
+	b.plas.deuren(l.naar.x, l.naar.y, b.env.sim_time, deur);
+	for (const Variant& d : deur) l.muren.push_back({d["a"], d["b"], getal(d["r"])});
 }
 
 void VletSpel::Binnen::Botser::muren_bij(Lichaam& l, const std::vector<Vorm>& rond) const {
@@ -143,9 +171,7 @@ void VletSpel::Binnen::Botser::motoren() {
 				for (const Vorm& v : b.vormen) if (wedstrijd::afstand_lijnstuk(l.naar, v.a, v.b) < ruim + v.r) m.vormen.push_back(v);
 			}
 			muren_bij(l, m.vormen);
-			Variant deur = Variant::lijst({});
-			b.plas.deuren(l.naar.x, l.naar.y, b.env.sim_time, deur);
-			for (const Variant& d : deur) l.muren.push_back({d["a"], d["b"], getal(d["r"])});
+			deuren_bij(l);
 			if (!m.boot->vast) oever_bij(l);
 		}
 		erbij(std::move(l));
@@ -201,6 +227,7 @@ void VletSpel::Binnen::Botser::reken() {
 		b.gast->hinder(*this);
 		b.loods->hinder(*this);
 		b.ligplaatsen->hinder(*this);
+		b.slepen->hinder(*this);
 	}
 	los_t += STAP;
 	zet_af();

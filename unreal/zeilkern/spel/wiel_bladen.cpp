@@ -41,6 +41,7 @@ WielBlad zeilen(const Meters& m) {
 		else if (m.vast == 2 || (m.vast == 0 && m.kan_vast == 2)) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Los van de paal" : "Lijn om de paal", tik(&Invoer::vastmaken), m.vast ? "neus aan de paal" : "neus bij de paal"));
 		else k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "vaart los"));
 	}
+	if (!m.in_les && !(m.sleper.size() > 0 && !m.hulp_er)) k.push_back(m.kan_haken ? knop("sleep_vast", "Laat je slepen", tik(&Invoer::slepen), "achter de " + m.haak_wie) : knop(m.hulp_er ? "sleep_los" : "sleep_vast", m.hulp_er ? "Sleepboot wegsturen" : "Sleepboot roepen", tik(&Invoer::slepen), m.hulp_er ? "" : "hij sleept je", m.hulp_er));
 	if (!m.ponton.empty()) k.push_back(knop("oefenen", m.oefent ? "Andere oefening" : "Oefenen", tik(&Invoer::oefenen), "bij het ponton", m.oefent));
 	k.push_back(knop(m.grootzeil_op ? "groot_neer" : "groot_op", m.grootzeil_op ? "Grootzeil strijken" : "Grootzeil hijsen", tik(&Invoer::hijs_groot), m.grootzeil_op ? "staat" : "gestreken", m.grootzeil_op));
 	k.push_back(knop(m.fok_op ? "fok_neer" : "fok_op", m.fok_op ? "Fok strijken" : "Fok hijsen", tik(&Invoer::hijs_fok), m.fok_op ? "staat" : "gestreken", m.fok_op));
@@ -81,6 +82,14 @@ WielBlad uitleg(const Meters& m) {
 	return b;
 }
 
+/// Slepen kan met elke motorboot: alles los, en een boot erbij zolang er een dichtbij ligt.
+void slepen(const Meters& m, WielBlad& b) {
+	const bool sleept = !m.sleep_wie.empty();
+	if (!m.gesleept.empty()) return b.knoppen.push_back(knop("sleep_los", "Lijn losgooien", tik(&Invoer::slepen), "van de " + m.gesleept, true));
+	if (sleept) b.knoppen.push_back(knop("sleep_los", "Sleep losgooien", tik(m.haak_wie.empty() ? &Invoer::slepen : &Invoer::vastmaken), m.sleep_wie, true));
+	if (!m.haak_wie.empty() || !sleept) b.knoppen.push_back(knop("sleep_vast", sleept ? "Nog een boot erbij" : "Boot slepen", tik(&Invoer::slepen), m.haak_wie.empty() ? "vaar voor een boot" : m.haak_wie));
+}
+
 WielBlad rib(const Meters& m) {
 	WielBlad b{"RIB", {}};
 	const auto stand = [&](const char* icoon, const char* naam, double w) {
@@ -89,16 +98,17 @@ WielBlad rib(const Meters& m) {
 	stand("trim_in", "Motor intrimmen", 0.0);
 	stand("trim_half", "Motor half", 0.4);
 	stand("trim_uit", "Motor uittrimmen", 1.0);
+	slepen(m, b);
 	b.knoppen.push_back(knop("uitstappen", "Uitstappen", tik(&Invoer::in_uit), "bij de kant"));
 	b.knoppen.push_back(knop("rib_weg", "RIB opruimen", tik(&Invoer::roep_motorboot), "terug in de vlet"));
 	return b;
 }
 
 WielBlad motorboot(const Meters& m) {
-	const bool sleept = !m.sleper.empty(), avontuur = m.motor_soort == "avontuur";
+	const bool avontuur = m.motor_soort == "avontuur";
 	WielBlad b{m.motorboot, {knop("neutraal", "Gas in het midden", [](Invoer& in, PadUit&) { in.motortrim = -1.0; })}};
-	if (!avontuur) b.knoppen.push_back(knop(sleept ? "sleep_los" : "sleep_vast", sleept ? "Sleep losgooien" : "Vlet aanhaken", tik(&Invoer::vastmaken), sleept ? "sleept" : "", sleept));
-	else {
+	slepen(m, b);
+	if (avontuur) {
 		b.knoppen.push_back(knop(m.landvasten.empty() && !m.motor_vast ? "vast" : "los", m.landvasten.empty() && !m.motor_vast ? "Vastmaken" : "Alles losgooien", tik(&Invoer::vastmaken)));
 		b.knoppen.push_back(knop("stuurhut", m.stuurhut_laag ? "Stuurhut omhoog" : "Stuurhut omlaag", tik(&Invoer::stuurhut)));
 	}

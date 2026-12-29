@@ -109,7 +109,7 @@ Keuzes Keuzes::laad(const fs::path& map) {
 	if (!naam.empty()) k.naam = naam;
 	k.gebied = tekst_van("kaart") == "harderhaven" ? 1 : 0;
 	k.spelers = static_cast<int>(getal_van("spelers", k.spelers, 1, net::MAX_SPELERS));
-	k.wind = {getal_van("wind", k.wind.bft, 1.0, 8.0), getal_van("richting", k.wind.van, 0.0, 360.0)};
+	k.wind = {getal_van("wind", k.wind.bft, 1.0, net::HARDSTE_WIND), getal_van("richting", k.wind.van, 0.0, 360.0)};
 	k.eigen_spellen = tekst_van("eigen_spellen") != "nee";
 	k.beheer_poort = static_cast<int>(getal_van("beheer_poort", k.beheer_poort, 0, 65535));
 	return k;

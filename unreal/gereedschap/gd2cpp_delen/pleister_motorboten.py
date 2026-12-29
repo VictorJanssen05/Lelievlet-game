@@ -54,6 +54,10 @@ var ondiep_r := 1.0                  # weerstand tegen draaien
 var ondiep_dwars := 1.0              # weerstand tegen opzij schuiven
 var ondiep_mee := 1.0                # water dat opzij meebeweegt
 var inzakken := 0.0                  # m dat hij dieper ligt door zijn vaart
+var glij_romp := CD_CROSS            # weerstand van de romp recht opzij
+var glij_scheg := CD_FIN             # hetzelfde voor scheg en loefbijter
+var draai_deel := 1.0                # zoveel van de weerstand tegen draaien
+var wind_opzij := 0.9                # hoe goed de opbouw dwarswind vangt
 var rol_veer := 1.4                  # 1/s2
 var rol_demp := 0.9                  # 1/s
 var rol_kracht := 1.0 / 2.6e6        # rad per N opzij
@@ -76,9 +80,9 @@ def wachtschip(s, pleister, zonder):
         ("func _init() -> void:\n	vorm = AvontuurVorm.haal()\n",
          "## Zijn deel van motorboten.json.\nfunc zet(maten: Dictionary) -> void:\n	vorm = maten[\"vorm\"]\n	omtrek.clear()\n	for p: Array in vorm[\"hull_pts\"]:\n		omtrek.append(Vector2(float(p[0]), float(p[1])))\n", 1),
         ("	for st: Vector4 in strips:\n		var sx := st.x\n", "	for st: Array in strips:\n		var sx := float(st[0])\n", 1),
-        ("st.y * (CD_CROSS * st.z + CD_FIN * st.w)", "float(st[1]) * (CD_CROSS * float(st[2]) + CD_FIN * float(st[3]))", 1),
+        ("st.y * (CD_CROSS * st.z + CD_FIN * st.w)", "float(st[1]) * (glij_romp * float(st[2]) + glij_scheg * float(st[3]))", 1),
         ("	for ws: Vector3 in w_strips:\n		var wa := lerpf(ws.y, ws.z, hf)\n", "	for ws: Array in w_strips:\n		var wx := float(ws[0])\n		var wa := lerpf(float(ws[1]), float(ws[2]), hf)\n", 1),
-        ("r * ws.x", "r * wx", 1), ("dfy * ws.x", "dfy * wx", 1),
+        ("wa * 0.9 * vwi", "wa * wind_opzij * vwi", 1), ("r * ws.x", "r * wx", 1), ("dfy * ws.x", "dfy * wx", 1),
         ("vorm[\"hull_pts\"], obstacles", "omtrek, obstacles", 1),
         ("float(bots[\"klap\"]) > 0.3 and", "float(bots[\"klap\"]) > 0.3 and", 1),
         ("	if env != null:\n		var g", "	if true:\n		var g", 1),
@@ -92,7 +96,7 @@ def wachtschip(s, pleister, zonder):
         ("+ ROUGH + cr) * u * absf(u)", "+ ROUGH + cr) * u * absf(u) * tegen_water * tegen_water", 1),
         ("	var q1 := 0.5 * RHO * lwl * lwl * U\n", "	var q1 := 0.5 * RHO * lwl * lwl\n	var ua := absf(u) if scheef_langs else U\n	var us := u if scheef_langs else U\n", 1),
         ("(yv * v + yr * r * lwl)", "(yv * ondiep_y * v * ua + yr * ondiep_r * r * lwl * us)", 1),
-        ("(nv * v + nr * r * lwl)", "(nv * ondiep_n * v * us + nr * ondiep_r * r * lwl * ua)", 1),
+        ("(nv * v + nr * r * lwl)", "(nv * ondiep_n * v * us + nr * draai_deel * ondiep_r * r * lwl * ua)", 1),
         ("* vl * absf(vl)", "* vl * absf(vl) * ondiep_dwars", 1),
         ("	var my: float = vorm[\"my\"]\n", "	var my: float = float(vorm[\"my\"]) * ondiep_mee\n", 1),
         ("	var myr: float = vorm[\"myr\"]\n", "	var myr: float = float(vorm[\"myr\"]) * ondiep_mee\n", 1),
@@ -111,7 +115,7 @@ def baldur(s, pleister, zonder):
     for i, as_ in enumerate("xyz"):
         s = re.sub(r"\bbasis\.%s\b" % as_, "basis.kolom(%d)" % i, s)
     lees = "\n".join("	%s = maten[\"%s\"]" % (v, v) for v in
-                     "massa_kg lang breed statisch vermogen schroef_eta kantel_vrij staart lucht c_zuig c_wrijf c_schuin c_grip c_zij poot golf_lang golf_deel stil vinnen".split())
+                     "massa_kg lang breed statisch vermogen schroef_eta kantel_vrij staart lucht c_zuig c_wrijf c_schuin c_grip c_zij poot rem_los uitloop golf_lang golf_deel stil vinnen".split())
     s = pleister(s, [
         ("var soort := Bijboot.BALDUR\n", "", 1),
         ("const KLEM := ", "const _KLEM := ", 1), ("const VIN_PLAAT := ", "const _VIN_PLAAT := ", 1),

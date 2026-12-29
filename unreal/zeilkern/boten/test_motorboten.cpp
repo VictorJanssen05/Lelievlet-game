@@ -179,6 +179,31 @@ static bool strook(const char* soort, const Variant& maten) {
 	return goed;
 }
 
+/// De Baldur vaart 36 km/u. Gashendel terug: hij valt meteen terug tot onder de rompsnelheid (8,5 km/u) en ligt daarna snel stil.
+static bool van_het_gas(const Variant& maten) {
+	const boten::Insteek water;
+	const auto boot = boten::maak_motorboot("baldur", water, maten);
+	EnvState env;
+	env.wind_speed = 0.0;
+	env.rebuild_waves();
+	boot->leg(0.0, 0.0, 0.0);
+	boten::MotorInvoer in;
+	in.gas = 1.0;
+	for (int i = 0; i < 60 * 30; i++) boot->stap(in, true, 0.0, env, nullptr);
+	const double top = boot->vaart() * 3.6;
+	const Vector3 van = boot->plek();
+	double romp = 99.0, stil = 99.0;
+	for (int i = 1; i < 60 * 15; i++) {
+		in.gas = boot->gas() > 0.0 ? -1.0 : 0.0;
+		boot->stap(in, true, 0.0, env, nullptr);
+		if (boot->vaart() * 3.6 < 8.5) romp = minf(romp, i / 60.0);
+		if (boot->vaart() * 3.6 < 1.0) stil = minf(stil, i / 60.0);
+	}
+	const bool goed = absf(top - 36.0) < 1.0 && romp < 3.0 && stil < 7.5;
+	std::printf("%s baldur %.1f km/u, gas eraf: rompsnelheid na %.1f s, bijna stil na %.1f s, %.0f m verder\n", goed ? "GOED" : "FOUT", top, romp, stil, (boot->plek() - van).length());
+	return goed;
+}
+
 int main(int argc, char** argv) {
 	if (argc < 2) return 2;
 	const std::string map = argv[1];
@@ -188,6 +213,7 @@ int main(int argc, char** argv) {
 	for (const char* s : {"baldur", "whaly", "animal"}) goed = vaar<BaldurPhysics>(s, maten, goud) && goed;
 	goed = sleep_vaart<ThorPhysics>("thor", GD_PI * 0.5, map, maten, goud) && goed;
 	goed = sleep_vaart<BaldurPhysics>("baldur", 0.0, map, maten, goud) && goed;
+	goed = van_het_gas(maten) && goed;
 	goed = golf("rib", maten) && goed;
 	goed = golf("baldur", maten) && goed;
 	goed = golf("thor", maten) && goed;

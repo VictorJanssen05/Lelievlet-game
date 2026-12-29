@@ -2,6 +2,7 @@
 #include <algorithm>
 
 #include "ligplaatsen.h"
+#include "slepen.h"
 #include "vlet_binnen.h"
 
 namespace vletspel {
@@ -9,7 +10,7 @@ namespace vletspel {
 void VletSpel::Binnen::begin() {
 	ponton.stop();
 	draai_pontons();
-	sleep_los();
+	slepen->vergeet();
 	hek.vergeet();
 	klemmen.nu.clear();
 	vormen_bij = Vector2(1e9, 1e9);      // de vormen opnieuw zoeken

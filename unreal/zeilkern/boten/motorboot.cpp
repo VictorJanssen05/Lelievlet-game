@@ -22,6 +22,7 @@ void Motorboot::leg(double x, double z, double koers_, double water) {
 	til(water);
 	maak_vast(plek(), koers_);
 	om_t = klap_ms = duw_t = draai = 0.0;
+	drijft = false;
 	nieuw = Stand();
 	nieuw.plek = plek();
 	nieuw.basis = houding();
@@ -31,7 +32,7 @@ void Motorboot::leg(double x, double z, double koers_, double water) {
 
 void Motorboot::stap(const MotorInvoer& in, bool bemand, double wal, EnvState& env, LakeData* plas) {
 	const MotorInvoer niets;
-	if (!bemand && !vast && !iemand) maak_vast(plek(), koers());      // je stapte uit: de lijnen gaan vast
+	if (!bemand && !vast && !iemand && !drijft) maak_vast(plek(), koers());      // je stapte uit: de lijnen gaan vast
 	if (bemand && vast && gas_gooit_los() && absf(gas()) > LOS_BIJ) {
 		vast = false;
 		duw_t = wal != 0.0 ? DUW_S : 0.0;

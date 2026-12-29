@@ -70,12 +70,15 @@ int test_pad(VletSpel& s) {
 	nu.lx = 0.1;
 	beeld();
 	const double dood = in.stick;
-	nu.lx = 0.4;
+	nu.lx = 0.5;
 	beeld();
-	const double klein = in.stick;
-	nu.lx = 1.0;
+	const double half = in.stick;
+	nu.lx = 0.75;
 	beeld();
-	kijk(dood == 0.0 && klein > 0.05 && klein < 0.15 && std::fabs(in.stick - 1.0) < 1e-9, "sturen is fijn rond het midden");
+	const double driekwart = in.stick;
+	nu.lx = -1.0;
+	beeld();
+	kijk(dood == 0.0 && half > 0.05 && half < 0.10 && driekwart > 0.25 && driekwart < 0.40 && std::fabs(in.stick + 1.0) < 1e-9, "sturen is fijn rond het midden, vol roer pas aan het eind");
 	nu.lx = 0.0;
 
 	const bool vanzelf = s.meters().vanzelf_uitzitten;

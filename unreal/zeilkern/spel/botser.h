@@ -21,7 +21,11 @@ struct VletSpel::Binnen::Botser {
 	void erbij(boten::Lichaam l, Klaar klaar = nullptr) { alle.push_back({std::move(l), std::move(klaar), -1}); }
 	/// Een zeilboot die ergens afgemeerd ligt. klaar krijgt hoe ver hij opschoof; zonder klaar ligt hij muurvast.
 	void afgemeerd(const Vector2& p, double yaw, bool schouw, Klaar klaar);
+	/// Een lege zeilboot die een ander ergens heen sleept.
+	void gesleept(const Vector2& p, double yaw, bool schouw, const Vector2& vaart);
 	void computerboot(boten::Schipper& s, const BootStand& vorig, BootStand& nieuw);
+	/// Een lichte boot; ligt hij aan de sleep of drijft hij, dan stuit hij ook op steigers en de oever. daarna krijgt waar hij nu ligt.
+	void lichte_boot(boten::LichteBoot& boot, const BootStand& vorig, BootStand& nieuw, bool schouw, std::function<void(const BootStand&)> daarna = nullptr);
 	const boten::Romprand& zeilromp(bool schouw);
 
 	// afduwen (vlet_afduwen.cpp)
@@ -49,6 +53,7 @@ private:
 	void zeilboot();
 	void motoren();
 	void muren_bij(boten::Lichaam& l, const std::vector<Vorm>& rond) const;
+	void deuren_bij(boten::Lichaam& l) const;
 	void oever_bij(boten::Lichaam& l) const;
 	void voel(const boten::Raak& r, bool ik_eerst);
 	Variant raakt(const Wie& w) const;

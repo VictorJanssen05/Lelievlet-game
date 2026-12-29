@@ -24,11 +24,12 @@ public:
 	double klap(double) const override { return boot.last_impact; }      // recht op de muur; zacht erlangs schuiven is geen botsing
 	Wachtschip* wachtschip() override { return this; }
 
-	/// Alle landvasten los, of weer vast. bij_kant: er is hier een steiger of kade; ver van zijn ligplaats gaat hij daar in een keer aan vast.
-	std::string wissel_alles(bool bij_kant);
+	/// Alle landvasten los, of weer vast aan de wal van waar; ver van zijn ligplaats gaat hij daar in een keer aan vast.
+	std::string wissel_alles(const Ligging& waar);
+	void lijnen_aan(const Ligging& waar) { trossen.leg(waar, boot.pos, boot.yaw); }      // hij lag al vast, maar nog zonder lijnen
 	/// In een sluis: de koplijn en het achterlandvast elk over de rand van de kade om een bolder.
 	std::string vast_in_sluis(const Vector3 rand[2], const Vector3 bolder[2]);
-	std::string wissel_lijn(int i);          // een landvast los of vast; geeft terug wat er gebeurde
+	std::string wissel_lijn(int i, const Ligging& waar);      // een landvast los of vast; geeft terug wat er gebeurde
 	std::string wissel_hut();                // de stuurhut omhoog of omlaag
 	bool op_zijn_plek(double ruim) const;    // ligt hij binnen zoveel m van zijn ligplaats?
 

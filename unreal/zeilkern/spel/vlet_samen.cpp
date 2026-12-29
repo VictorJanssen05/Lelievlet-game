@@ -4,6 +4,7 @@
 #include "loods.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "slepen.h"
 
 #include "../boten/vuile_wind.h"
 #include "gebied.h"
@@ -76,6 +77,7 @@ void VletSpel::Binnen::Samen::weg(const std::string& zin) {
 	if (!was_aan) return;
 	anderen.clear();
 	lopers.clear();
+	b.slepen->alleen_eigen();
 	volg_motorboten();
 	mijn_motor = -1;
 	b.helling->alleen();
@@ -94,7 +96,7 @@ void VletSpel::Binnen::Samen::weg(const std::string& zin) {
 void VletSpel::Binnen::Samen::neem_wind() {
 	wind_gezien = klant.wind_versie;
 	const net::Wind& w = klant.welkom.wind;
-	b.windkracht = clampf(w.bft, 0.0, 8.0);
+	b.windkracht = clampf(w.bft, 0.0, net::HARDSTE_WIND);
 	b.env.wind_base_from = b.env.wind_from = deg_to_rad(w.van);
 	b.zet_wind();
 }
@@ -102,7 +104,22 @@ void VletSpel::Binnen::Samen::neem_wind() {
 bool VletSpel::Binnen::Samen::plek_vrij(const Vector2& p) const {
 	if (b.plas.land_sdf(p.x, p.y) > -VAN_WAL || b.vormen_rond(p, 4.0).size() > 0) return false;
 	for (const Ander& a : anderen) if (a.er && std::hypot(a.nu.boot.x - p.x, a.nu.boot.z - p.y) < UIT_ELKAAR - 2.0) return false;
+	for (const Motorplek& m : b.motorboten) if (m.tot(p.x, p.y) < UIT_ELKAAR - 4.0) return false;
 	return true;
+}
+
+/// Een vrije plek bij s, in rijen van vijf naast elkaar. over: zoveel vrije plekken laat je voor anderen.
+Vector2 VletSpel::Binnen::Samen::naast(const Vector2& s, double koers, int over) const {
+	const Vector2 langs(std::sin(koers), -std::cos(koers)), opzij(std::cos(koers), std::sin(koers));
+	Vector2 p = s;
+	for (int n = 0; n < 60; n++) {
+		const int rij = n / 5, k = n % 5;
+		const Vector2 q = s - langs * (rij * 1.5 * UIT_ELKAAR) + opzij * ((k % 2 ? 1.0 : -1.0) * ((k + 1) / 2) * UIT_ELKAAR);
+		if (!plek_vrij(q)) continue;
+		p = q;
+		if (over-- <= 0) break;
+	}
+	return p;
 }
 
 /// Naast elkaar bij de startplek, ieder zijn eigen plaats.
@@ -121,16 +138,7 @@ void VletSpel::Binnen::Samen::ligplek() {
 	const Startplek& hier = *std::find_if(std::begin(STARTPLEKKEN), std::end(STARTPLEKKEN), [&](const Startplek& p) { return p.gebied == gebied; });
 	const Vector3 s(hier.x, 0.0, hier.z);
 	const double koers = deg_to_rad(hier.koers);
-	const Vector2 langs(std::sin(koers), -std::cos(koers)), opzij(std::cos(koers), std::sin(koers));
-	int over = klant.ik() ? klant.ik()->plek : 0;
-	Vector2 p(s.x, s.z);
-	for (int n = 0; n < 60; n++) {
-		const int rij = n / 5, k = n % 5;
-		const Vector2 q = Vector2(s.x, s.z) - langs * (rij * 1.5 * UIT_ELKAAR) + opzij * ((k % 2 ? 1.0 : -1.0) * ((k + 1) / 2) * UIT_ELKAAR);
-		if (!plek_vrij(q)) continue;
-		p = q;
-		if (over-- <= 0) break;
-	}
+	const Vector2 p = naast(Vector2(s.x, s.z), koers, klant.ik() ? klant.ik()->plek : 0);
 	b.start["plek"] = Variant::lijst({p.x, 0.0, p.y});
 	b.start["koers"] = hier.koers;
 	b.begin();
@@ -160,7 +168,8 @@ void VletSpel::Binnen::Samen::welkom() {
 	stand = AAN;
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;
 	race_ronde = race_soort = -1;
-	mijn_motor = motor_vraag = -1;
+	mijn_motor = motor_vraag = lijn_vraag = -1, gevraagd.clear(), stil_gemeld.clear();
+	b.slepen->alleen_eigen();
 	mijn_kar = false;
 	kar_vraag = 0;
 	kar_gezien = -1;
@@ -210,7 +219,9 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 	kijk(dt);
 	passen();
 	neem_sluizen();
+	if (klant.vaartuigen_versie > lijn_vraag) gevraagd.clear();
 	volg_motorboten();
+	volg_lijnen();
 	volg_kar();
 	if (race()) race_beeld();
 	else if (!geplaatst) ligplek();
@@ -232,6 +243,7 @@ void VletSpel::Binnen::Samen::na(double dt) {
 	// uitgestapt: de motorboot is weer voor iedereen, behalve als hij nog drijft met jou op het dek
 	if (mijn_motor >= 0 && b.aan_stuur != mijn_motor && b.motorboten[mijn_motor].boot->vast) laat_motor();
 	meld_kar();
+	meld_stil();
 	klant.stuur(mijn(), nu());
 	maak_lopers();
 	teken_overstap(dt);
@@ -240,7 +252,7 @@ void VletSpel::Binnen::Samen::na(double dt) {
 
 void VletSpel::Binnen::Samen::kies_wind(double bft, double van) {
 	if (!beheerder()) melding = "De wind kiest wie het spel opende";
-	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, 8.0), van, 0});
+	else klant.wens({net::Wens::WIND, 0, clampf(bft, 0.0, net::HARDSTE_WIND), van, 0});
 }
 
 // ---- VletSpel naar buiten toe ----

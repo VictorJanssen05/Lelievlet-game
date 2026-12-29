@@ -1,18 +1,19 @@
 // De steiger van Maasgroep 18, zoals in Godot (scripts/world/maasgroep_site.gd): de zes vletten, je eigen vlet en de drie lelieschouwen liggen er
-// afgemeerd, behalve de boot waar je in vaart. Je begint op de steiger naast je boot, en van de steiger stap je zo in een andere.
+// afgemeerd, behalve de boot waar je in vaart. In Harderhaven zijn het de negen Bootjes en de schouwen aan de steiger van de zeilschool. Je begint op de steiger naast je boot, en van de steiger stap je zo in een andere.
 #pragma once
 #include <array>
 
 #include "../boten/vloot.h"
 #include "deining.h"
 #include "loods.h"
+#include "race_spel.h"
 
 namespace vletspel {
 
 struct VletSpel::Binnen::Ligplaatsen {
 	explicit Ligplaatsen(Binnen& binnen) : b(binnen) {}
 
-	static constexpr int EIGEN = 9, AANTAL = 10;      // 0 tot en met 8: de boten van de club, met hun nummer in de vloot; daarna je eigen vlet
+	static constexpr int EIGEN = 9, AANTAL = 12;      // op de plas 0 tot en met 8: de boten van de club, met hun nummer in de vloot; daarna je eigen vlet. In Harderhaven de hele vloot
 	struct Ligt {
 		Vector2 p;
 		double yaw = 0.0, diep = 0.0;      // diep: m, zijn hoogte boven het water
@@ -22,7 +23,11 @@ struct VletSpel::Binnen::Ligplaatsen {
 	Binnen& b;
 	bool mag = false;                      // Unreal zet hem aan; in de tests is de steiger anders leeg
 	void vul(bool aan) { mag = aan; if (!aan) ziet = was = {}; }      // uit: ze zijn meteen weg
-	bool kan() const;                      // mag, en op de plas
+	bool kan() const;                      // mag, en deze kaart is ingelezen
+	bool plas() const { return b.vloot == &boten::DE_PLAS; }
+	int aantal() const { return plas() ? EIGEN + 1 : b.vloot->aantal; }
+	bool is_eigen(int nr) const { return plas() && nr == EIGEN; }
+	const helling::Terrein& grond() const;      // de steiger loopt langs a = 12, in allebei de havens
 	/// Voor begin(): je boot in zijn box en alles weer op zijn plek. Zet start, en geeft waar de lijnen heen gaan.
 	Ligt leg_klaar();
 	void naar_steiger();                   // na begin(): jij staat ernaast
@@ -36,22 +41,34 @@ struct VletSpel::Binnen::Ligplaatsen {
 	bool liever_motor(int motor, double ver, const Vector2& p) const;
 	std::string naam(int nr) const;
 	void hinder(Botser& bij);
+	// aan de sleep of drijvend (sleep_zwerf.cpp)
+	const Tuig& tuig_van(int nr) const;
+	BootStand stand_nu(int nr) const;
+	void drijf(int nr, const BootStand& s);
+	void toon(int nr, const BootStand& s);
+	void lig_stil(int nr);
+	void volg_server();                    // samen_sleep.cpp
+	void schuif(int nr, const BootStand& s);
+	bool schouw(int nr) const { return is_schouw(nr); }
+	void in_de_weg(const Vector2& bij, Variant& uit) const;      // voor wie zijn weg zoekt (sleep_hulp.cpp)
 	void romp(std::vector<Loper::Romp>& uit) const;
 	double vrij_zicht(double afstand) const;      // voor schuin_achter
 	bool in_box() const;                   // je boot ligt vast in zijn eigen box
 	/// Kun je nu in je eigen box beginnen? Bij samen zeilen kan er iemand liggen.
-	bool plek_voor_mij() const { return !b.samen_mee() || (b.boot_nr < EIGEN && vrij_voor(b.boot_nr)); }
+	bool plek_voor_mij() const { return !b.samen_mee() || ((!plas() || b.boot_nr < EIGEN) && vrij_voor(b.boot_nr)); }
 	bool vrij_voor(int nr) const;          // samen zeilen: niemand anders ligt in deze box
 
 private:
 	std::array<AndereBoot, AANTAL> beeld;
 	std::array<Ligt, AANTAL> ligt;
 	std::array<bool, AANTAL> ziet{}, was{}, opzij{}, elders{};      // was: hoort er te liggen; opzij: wacht tot jij weg bent van zijn plek; elders: jij maakte hem ergens anders vast
+	std::array<bool, AANTAL> los{};        // drijft of wordt gesleept
+	std::array<Vector2, AANTAL> vaart{};   // m/s
 	Deining deining;
 	bool gelegd = false, oud = true;       // oud: deining kent de plekken nog niet
 	int wil = -1;                          // samen zeilen: naar deze boot stap je over zodra de server het goed vindt
 	double wil_t = 0.0;
-	bool is_schouw(int nr) const { return nr != EIGEN && boten::VLOOT[nr].schouw; }
+	bool is_schouw(int nr) const { return !is_eigen(nr) && (*b.vloot)[nr].schouw; }
 	const Tuig& tuig(int nr) const { return b.tuigen[is_schouw(nr) ? 1 : 0]; }
 	Vector2 half(int nr) const;
 	double tot(int nr) const;

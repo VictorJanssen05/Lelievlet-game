@@ -66,6 +66,25 @@ int main(int argc, char** argv) {
 	loop(1.0);
 	kijk(a.ligplaats_te_zien(was) && b.ligplaats_te_zien(was) && !b.ligplaats_te_zien(doel), "haar vorige boot ligt er weer, ook bij Bram");
 	kijk(ver(b.anderen()[0].boot.plek, lig) < 0.6, "Bram ziet haar in de nieuwe boot");
+
+	// samen ergens anders beginnen: naast elkaar, in een zeilboot en een motorboot
+	a.begin_op(4);
+	loop(1.5);
+	b.begin_op(4);
+	loop(1.5);
+	kijk(!a.te_voet() && !b.te_voet() && ver(a.boot().plek, b.boot().plek) > 5.0 && ver(a.boot().plek, b.boot().plek) < 30.0, "allebei op de Schie, naast elkaar (m): " + std::to_string(ver(a.boot().plek, b.boot().plek)));
+	b.begin_op(4, 1);
+	loop(1.5);
+	kijk(b.aan_stuur() == 1 && a.motorboten()[1].bemand && ver(a.motorboten()[1].boot.plek, b.vaartuig().plek) < 3.0, "Anna ziet Bram in de Baldur (m): " + std::to_string(ver(a.motorboten()[1].boot.plek, b.vaartuig().plek)));
+	a.begin_op(4, 1);
+	loop(1.0);
+	kijk(a.aan_stuur() < 0 && b.aan_stuur() == 1, "de Baldur is van Bram, Anna krijgt hem niet");
+	a.begin_op(4, 0);
+	loop(1.5);
+	kijk(a.aan_stuur() >= 0 && a.motorboten()[a.aan_stuur()].sleutel == "rib" && ver(a.vaartuig().plek, b.vaartuig().plek) > 4.0, "Anna krijgt een RIB, naast Bram (m): " + std::to_string(ver(a.vaartuig().plek, b.vaartuig().plek)));
+	b.begin_op(1);
+	loop(1.5);
+	kijk(b.te_voet() && b.aan_stuur() < 0, "Bram staat weer op de steiger");
 	a.sluit_samen();
 	b.sluit_samen();
 	loop(0.5);

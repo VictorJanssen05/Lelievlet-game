@@ -102,12 +102,12 @@ void AVletPawn::BeginPlay()
 	}
 	LeesEigen();
 	Spel->zet_windkracht(2 + BeginWind);
+	ZetBoot(BootNr);      // voor BeginPlek: een andere soort boot begint opnieuw
 	BeginPlek();
 
 	for (int32 I = 0; I < vletspel::DELEN; I++) Delen.Add(MaakModel(UTF8_TO_TCHAR(vletspel::DEEL_NAAM[I])));
 	NaamDeel = MaakModel(TEXT("naam_3"), false);
 	MaakZeilen();
-	ZetBoot(BootNr);
 	MaakLoper();
 	MaakMotorboten();
 	MaakWater();

@@ -6,8 +6,9 @@ namespace boten {
 
 static constexpr double WAAS = 0.25;      // de schroef draait een kwart van echt, anders is het een waas
 
-/// Een gashendel die blijft staan en in neutraal klikt.
-static void zet_hendel(double& hendel, const MotorInvoer& in, double per_s) {
+/// Een gashendel die blijft staan en in neutraal klikt. terug: hoe snel het gas eraf gaat (0 = even snel).
+static void zet_hendel(double& hendel, const MotorInvoer& in, double per_s, double terug = 0.0) {
+	if (terug > 0.0 && hendel * in.gas < 0.0) per_s = terug;
 	const double oud = hendel;
 	hendel = clampf(hendel + clampf(in.gas, -1.0, 1.0) * per_s * Motorboot::STAP, -1.0, 1.0);
 	if (in.neutraal || (oud != 0.0 && signf(oud) != signf(hendel))) hendel = 0.0;
@@ -94,7 +95,7 @@ void kantel_mee(RibPhysics& boot, const Motorboot::Golfvlak& g, const Vector2& b
 	boot.vel = draai * boot.vel;      // wie tegen een golf op vaart, duikt erin
 }
 
-void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant&) {
+void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {
 	const double g = clampf(in.gas, -1.0, 1.0), s = clampf(in.stuur, -1.0, 1.0);
 	hendel = move_toward(hendel, g, STAP * (absf(g) > absf(hendel) ? 1.6 : 2.5));
 	stuur = move_toward(stuur, s, STAP * (s != 0.0 ? 3.5 : 4.5));
@@ -103,6 +104,11 @@ void RibBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData*
 	rib.trim = in.trim_naar >= 0.0 ? in.trim_naar : clampf(rib.trim + in.trim * 0.5 * STAP, 0.0, 1.0);
 	rib.turbo = in.turbo;
 	const Vector3 was = rib.vel;
+	for (const Variant& l : trek) {      // RibPhysics kent geen lijnen: dezelfde kracht als een stoot vooraf
+		const Vector3 f = l[1];
+		rib.vel += f / rib.massa() * STAP;
+		rib.omega += rib._inv_inertia_world() * (rib.basis * Vector3(l[0])).cross(f) * STAP;
+	}
 	rib.step(env, plas, STAP);
 	houd_van_de_wal(rib, plas, was);
 	if (bemand) toerental();
@@ -141,7 +147,7 @@ void OpenBoot::zet_neer(double x, double z, double koers_) {
 
 void OpenBoot::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeData* plas, const Variant& trek) {
 	if (bemand) {
-		zet_hendel(boot.lever, in, 0.8);
+		zet_hendel(boot.lever, in, 0.8, 2.5);
 		zet_wiel(boot.rudder_cmd, in.stuur, 1.8, 2.4);
 		boot.start_engine();      // hij start bij het instappen
 	} else {

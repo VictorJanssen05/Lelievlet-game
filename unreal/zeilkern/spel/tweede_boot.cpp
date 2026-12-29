@@ -152,7 +152,7 @@ void VletSpel::Binnen::Loods::zet_boot() {
 
 const AndereBoot& VletSpel::tweede_boot() const { return b->loods->beeld; }
 bool VletSpel::tweede_te_zien() const { return b->helling->er && (b->loods->beeld.kaal || b->loods->ligt()); }
-bool VletSpel::in_reserve() const { return b->boot_nr == boten::RESERVE; }
+bool VletSpel::in_reserve() const { return b->vloot == &boten::DE_PLAS && b->boot_nr == boten::RESERVE; }
 const eigen::SchadeBeeld& VletSpel::reserve_schade() { return b->loods->schade.beeld(); }
 
 }  // namespace vletspel

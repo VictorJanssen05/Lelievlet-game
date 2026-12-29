@@ -1,10 +1,11 @@
-// De steiger van Maasgroep 18: de zes vletten, je eigen vlet en de schouwtjes die er liggen, en waar je naar kijkt als je er begint. Waar alles ligt
+// De steiger van Maasgroep 18 (de zes vletten, je eigen vlet en de schouwtjes) en die van de zeilschool in Harderhaven (de Bootjes): wat er ligt, en waar je naar kijkt als je er begint. Waar alles ligt
 // en welke er nu zijn rekent de zeilkern uit (spel/ligplaatsen.cpp, steiger_begin.cpp). Ook -steigerfoto, die er foto's van maakt.
 #include "VletPawn.h"
 
 #include "Camera/CameraComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "VletHulp.h"
+#include "../../../zeilkern/spel/gebied.h"
 
 namespace
 {
@@ -40,7 +41,7 @@ void AVletPawn::KijkSteiger()
 	bKijkKlaar = false;
 }
 
-/// -steigerfoto: zoals je begint, de hele steiger van boven en van het water, overstappen in de Orion, en Jos van Aeolus.
+/// -steigerfoto: zoals je begint, de hele steiger van boven en van het water, overstappen in de Orion (in Harderhaven Bootje Blauw), Jos van Aeolus, en dan met de RIB ergens anders beginnen.
 void AVletPawn::SteigerFotos(float DeltaSeconds)
 {
 	WalIn = vletspel::Invoer();
@@ -48,7 +49,7 @@ void AVletPawn::SteigerFotos(float DeltaSeconds)
 	ProefWacht += DeltaSeconds;
 	const auto Nu = [&](double Tijd) { return Toen < Tijd && ProefWacht >= Tijd; };
 	const double T = ProefWacht;
-	if (Nu(BEGIN - 5.0)) { GeefVlet(0.0); Spel->zet_start_steiger(); Stand = ECamera::Volgen; KijkSteiger(); }
+	if (Nu(BEGIN - 5.0)) { if (Gebied == 0) GeefVlet(0.0); Spel->zet_start_steiger(); Stand = ECamera::Volgen; KijkSteiger(); }
 	if (Nu(BEGIN)) Foto(TEXT("steiger_1_begin"));
 	if (T >= BEGIN && T < BEGIN + 12.0)      // schuin van boven, dan laag vanaf het water
 	{
@@ -67,8 +68,8 @@ void AVletPawn::SteigerFotos(float DeltaSeconds)
 	if (Nu(BEGIN + 16.0)) Foto(TEXT("steiger_4_bij_de_orion"));
 	WalIn.in_uit = Nu(BEGIN + 17.0);
 	if (Nu(BEGIN + 22.0)) Foto(TEXT("steiger_5_aan_boord"));
-	if (Nu(BEGIN + 24.0)) { GeefVlet(0.0); Spel->zet_start(JOS_X, JOS_Z, 24.0); }      // tussen de boten van Aeolus: dan komt Jos aanrennen (spel/buurman.cpp)
-	if (T >= BEGIN + 24.0)
+	if (Gebied == 0 && Nu(BEGIN + 24.0)) { GeefVlet(0.0); Spel->zet_start(JOS_X, JOS_Z, 24.0); }      // tussen de boten van Aeolus: dan komt Jos aanrennen (spel/buurman.cpp)
+	if (Gebied == 0 && T >= BEGIN + 24.0 && T < BEGIN + 34.0)
 	{
 		Stand = ECamera::Vrij;
 		KijkRust = 0.0;
@@ -78,7 +79,14 @@ void AVletPawn::SteigerFotos(float DeltaSeconds)
 		for (const vletspel::AndereLoper& L : Spel->klussers())
 			if (L.vast == "vlet_stootwil") KijkRichting = FMath::Atan2(L.plek.z - Boot.z, Boot.x - L.plek.x);      // jouw boot voor, Jos erachter
 	}
-	if (Nu(BEGIN + 26.5)) Foto(TEXT("steiger_6_jos_rent"));
-	if (Nu(BEGIN + 33.0)) Foto(TEXT("steiger_7_jos"));
-	if (Nu(BEGIN + 34.0)) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+	if (Gebied == 0 && Nu(BEGIN + 26.5)) Foto(TEXT("steiger_6_jos_rent"));
+	if (Gebied == 0 && Nu(BEGIN + 33.0)) Foto(TEXT("steiger_7_jos"));
+	if (Nu(BEGIN + 34.0))      // de Coolhaven of de Harderbrug
+	{
+		Spel->begin_op(Gebied == 0 ? vletspel::PLEK_HARDERHAVEN - 1 : vletspel::PLEK_HARDERHAVEN + 2, 0);
+		Stand = ECamera::Volgen;
+		bKijkKlaar = false;
+	}
+	if (Nu(BEGIN + 41.0)) Foto(TEXT("steiger_8_rib_op_een_andere_plek"));
+	if (Nu(BEGIN + 43.0)) UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
 }

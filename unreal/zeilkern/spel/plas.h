@@ -37,6 +37,7 @@ public:
 	/// Sluisdeuren waar een boot hier tegenaan kan varen, erbij in uit.
 	void deuren(double x, double z, double t, Variant& uit) const { if (op_route(x)) route->sluizen.deuren_dik(x, z, t, uit); }
 	Vector2 golf_at(double x, double z) const;
+	static double golfwind(double u10);      // m/s
 	double amp_at(double x, double z, int64_t kanaal) const;
 	double fetch_at(double x, double z) const;
 

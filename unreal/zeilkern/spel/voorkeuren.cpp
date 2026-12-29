@@ -20,6 +20,7 @@ const VoorkeurSoort& soort(size_t i) {
 	static const S LIJST[VOORKEUREN] = {
 		{S::SCHUIF, "kijk_snelheid", INSTEL_KIJKEN, "Snelheid van rondkijken", "Hoe snel de camera draait met de muis of de rechterstick.", 1.0, 0.4, 2.0, 0.1},
 		{S::AANUIT, "kijk_omgekeerd", INSTEL_KIJKEN, "Op en neer omdraaien", "Omhoog bewegen is dan naar beneden kijken.", 0.0},
+		{S::SCHUIF, "beeldhoek", INSTEL_KIJKEN, "Beeldhoek (FOV)", "Hoger: je ziet meer om je heen, maar alles lijkt verder weg.", 75.0, 60.0, 110.0, 5.0, {}, -1, "°"},
 		{S::AANUIT, "trillen", INSTEL_KIJKEN, "Controller laat je voelen", "Trillen bij een botsing, een gijp of in de RIB.", 1.0},
 		{S::AANUIT, "muis_sturen", INSTEL_KIJKEN, "Sturen met de muis", "Schuiven in beeld voor het roer en de schoten.", 0.0},
 		{S::SCHUIF, "vol_alles", INSTEL_GELUID, "Alles", "", 1.0, 0.0, 1.0, 0.1},
@@ -77,7 +78,7 @@ void stap_voorkeur(Voorkeur v, int stap) {
 std::string voorkeur_tekst(Voorkeur v) {
 	const VoorkeurSoort& s = soort(v);
 	const int w = static_cast<int>(std::lround(wil(v)));
-	if (s.vorm == VoorkeurSoort::SCHUIF) return std::to_string(std::lround(wil(v) * 100.0)) + "%";
+	if (s.vorm == VoorkeurSoort::SCHUIF) return std::to_string(std::lround(wil(v) * (s.eenheid[0] == '%' ? 100.0 : 1.0))) + s.eenheid;
 	return s.vorm == VoorkeurSoort::AANUIT ? (w ? "Aan" : "Uit") : s.opties[static_cast<size_t>(w)];
 }
 
@@ -88,6 +89,11 @@ void herstel_voorkeuren(int groep) {
 void kijk_maat(double& opzij, double& op) {
 	opzij *= wil(KIJK_SNELHEID);
 	op *= wil(KIJK_SNELHEID) * (wil_aan(KIJK_OMGEKEERD) ? -1.0 : 1.0);
+}
+
+double beeldhoek(double breder) {
+	constexpr double BREEDST = 120.0;      // daarboven trekt de rand van het beeld scheef
+	return std::fmin(BREEDST, wil(BEELDHOEK) + breder * 1.25);      // Godot telt de hoek van boven naar beneden, Unreal van links naar rechts
 }
 
 std::string instel_regel() {

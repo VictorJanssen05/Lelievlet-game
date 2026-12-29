@@ -80,6 +80,7 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	In.roer = Houdt(STUUR_SB) - Houdt(STUUR_BB);
 	In.motortrim = Houdt(MOTOR_UIT) - Houdt(MOTOR_IN);
 	In.vastmaken = Drukt(VASTMAKEN);      // de sleeplijn, of alle landvasten van de Avontuur
+	In.slepen = Drukt(SLEPEN);
 	In.stuurhut = Drukt(STUURHUT_TOETS);
 	for (int32 Nr = 0; Nr < 4; Nr++) if (Drukt(static_cast<Actie>(LANDVAST_1 + Nr))) In.landvast = Nr + 1;
 	In.afduwen = Houdt(AFDUWEN) > 0.0;

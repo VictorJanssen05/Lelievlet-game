@@ -113,7 +113,7 @@ void VletSpel::begin_film() {
 			if (m.sleutel != w.sleutel || m.extra) continue;
 			b->leg_motorboot(m);
 			m.boot->leg(w.plek.x, w.plek.y, deg_to_rad(w.koers));
-			if (boten::Wachtschip* s = m.boot->wachtschip()) s->wissel_alles(false);
+			if (boten::Wachtschip* s = m.boot->wachtschip()) s->wissel_alles(boten::Ligging());
 			break;
 		}
 }

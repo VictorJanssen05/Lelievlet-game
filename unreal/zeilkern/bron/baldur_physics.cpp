@@ -30,6 +30,8 @@ void BaldurPhysics::zet(Variant maten) {
 	c_grip = getal(maten["c_grip"]);
 	c_zij = getal(maten["c_zij"]);
 	poot = getal(maten["poot"]);
+	rem_los = getal(maten["rem_los"]);
+	uitloop = getal(maten["uitloop"]);
 	golf_lang = getal(maten["golf_lang"]);
 	golf_deel = getal(maten["golf_deel"]);
 	stil = getal(maten["stil"]);
@@ -245,7 +247,10 @@ void BaldurPhysics::_substep(EnvState& env, LakeData* lake, double dt) {
 		double lang_ = absf(v.dot(basis.kolom(0)));
 		double dwars = clampf(v.dot(zij), -0.3 * lang_ - 0.5, 0.3 * lang_ + 0.5);
 		f -= zij * (0.5 * RHO * poot * (3.2 * lang_ * dwars + 1.2 * dwars * absf(dwars)));
-		f -= basis.kolom(0) * (0.5 * RHO * (staart + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35)) * ux * absf(ux));
+		// van het gas af; met een lijn eraan loopt hij langer uit, anders vaart de sleep hem achterop
+		double los = trek.is_empty() && !sleept ? maxf(0.0, 1.0 - absf(throttle) / 0.1) : 0.0;
+		f -= basis.kolom(0) * (0.5 * RHO * (staart + REM * maxf(0.0, 1.0 - absf(throttle) / 0.35) + rem_los * los) * ux * absf(ux));
+		force -= basis.kolom(0) * (uitloop * los * clampf(wet_frac / 0.4, 0.0, 1.0) * ux);
 		force += f;
 		torque += pr.cross(f);
 	}
