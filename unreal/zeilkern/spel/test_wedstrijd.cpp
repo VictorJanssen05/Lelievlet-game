@@ -84,7 +84,7 @@ int test_wedstrijd(VletSpel& s) {
 	Invoer weer;
 	weer.opnieuw = true;
 	s.verder(1.0 / 60.0, weer);
-	kijk(s.anderen().size() == 3 && staat_er("tot de toeter"), "R begint de wedstrijd opnieuw");
+	kijk(s.anderen().size() == 3 && !staat_er("tot de toeter") && staat_er("1e"), "R begint de wedstrijd niet opnieuw");
 	s.pauzeer_les();
 	klik("Ander parkoers");
 	klik("Terug");
