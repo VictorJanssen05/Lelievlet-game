@@ -211,6 +211,6 @@ void VletSpel::Binnen::Ligplaatsen::romp(std::vector<Loper::Romp>& uit) const {
 bool VletSpel::ligplaats_te_zien(int nr) const { return b->ligplaatsen->te_zien(nr); }
 const AndereBoot& VletSpel::ligplaats_boot(int nr) const { return b->ligplaatsen->boot(nr); }
 int VletSpel::ligplaatsen() { return Binnen::Ligplaatsen::AANTAL; }
-void VletSpel::vul_haven(bool aan) { b->ligplaatsen->mag = aan; }
+void VletSpel::vul_haven(bool aan) { b->ligplaatsen->vul(aan); }
 
 }  // namespace vletspel
