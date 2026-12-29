@@ -38,7 +38,7 @@ template <class F> void ram(const char* wat, F&& waar, int slot, double aanloop,
 	in(ANNA).gas = 0.0;
 	const Punt h = waar(ANNA);
 	s(ANNA).leg_motorboot(BALDUR, h.x, h.z + 40.0, 0.0);
-	w.kijk(w.tot(120.0, [&] { return server(slot).rekent == 0; }), "daarna ligt hij stil en is hij weer van niemand");
+	w.kijk(w.tot(400.0, [&] { return server(slot).rekent == 0; }), "daarna ligt hij stil en is hij weer van niemand");
 	w.loop(2.0);
 	const double mis = std::fmax(ver(waar(ANNA), waar(CASPER)), ver(waar(ANNA), waar(BRAM)));
 	w.kijk(mis < 0.3 && ver(waar(CASPER), was) > meer, "bij iedereen op dezelfde plek, " + getal(mis) + " m mis");
@@ -55,7 +55,7 @@ void uitdrijven() {
 	const Punt was = plek(CASPER, THOR);
 	w.loop(3.0);
 	w.kijk(ver(plek(CASPER, THOR), was) > 1.0 && server(THOR).schipper == 0, "de Thor drijft uit als Anna overstapt, " + getal(ver(plek(CASPER, THOR), was)) + " m in 3 s");
-	w.kijk(w.tot(120.0, [] { return server(THOR).rekent == 0; }), "en ligt daarna stil van niemand");
+	w.kijk(w.tot(400.0, [] { return server(THOR).rekent == 0; }), "en ligt daarna stil van niemand");
 }
 
 /// Een vlet van de club die iemand los op het water achterliet.
@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
 	if (argc < 2) return 1;
 	w.map = argv[1];
 	slecht = argc > 2;
-	w.kijk(w.open(48971, false), "de server is open");
+	w.kijk(w.open(48971, false, 1.0), "de server is open");
 	for (int i = 0; i < 3; i++) {
 		w.erbij(NAMEN[i]);
 		s(i).vul_haven(true);

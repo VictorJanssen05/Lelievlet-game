@@ -26,7 +26,7 @@ struct VletSpel::Binnen::Botser {
 	void computerboot(boten::Schipper& s, const BootStand& vorig, BootStand& nieuw);
 	/// Een lichte boot; ligt hij aan de sleep of drijft hij, dan stuit hij ook op steigers en de oever. daarna krijgt waar hij nu ligt.
 	void lichte_boot(boten::LichteBoot& boot, const BootStand& vorig, BootStand& nieuw, bool schouw, std::function<void(const BootStand&)> daarna = nullptr);
-	/// Een zeilboot van de club die stilligt zonder dat hij ergens aan vastzit. Nee als er wal naast ligt.
+	/// Een zeilboot van de club die stilligt zonder dat hij ergens aan vastzit. Nee als er wal naast ligt en je alleen vaart: dan schuift hij in zijn landvasten.
 	bool losse(int nr, const Vector2& p, double yaw, bool schouw);
 	void telt(double& geduwd) { alle.back().geduwd = &geduwd; }      // van de laatste: s sinds iemand ertegenaan duwde
 	const boten::Romprand& zeilromp(bool schouw);

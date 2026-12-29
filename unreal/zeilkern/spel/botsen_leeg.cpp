@@ -28,15 +28,15 @@ bool VletSpel::Binnen::Botser::losse(int nr, const Vector2& p, double yaw, bool 
 	afgemeerd(p, yaw, schouw, niets);
 	Wie& w = alle.back();
 	const double half = w.l.rand->ver();
-	if (aan_kant(w.l, -half, half, 1.0 + KANT_ZEIL, b.vormen)) {
+	w.zwerft = !aan_kant(w.l, -half, half, 1.0 + KANT_ZEIL, b.vormen);
+	if (!w.zwerft && !b.samen->doet_mee()) {
 		alle.pop_back();
 		return false;
 	}
-	w.l.lijnen = 0.0;
-	w.zwerft = true;
+	if (w.zwerft) w.l.lijnen = 0.0;
 	if (!b.samen->reken_ik(Slepen::LIGGER + nr)) w.slot = net::MOTORBOTEN + nr;
 	w.klaar = [this, nr](const boten::Lichaam& q) {
-		if (q.d_vaart != Vector2() || q.d_draait != 0.0) b.slepen->stoot_ligger(nr, q);
+		if (q.d_vaart != Vector2() || q.d_draait != 0.0 || q.d_plek.length() > MERKBAAR) b.slepen->stoot_ligger(nr, q);
 	};
 	return true;
 }

@@ -124,8 +124,8 @@ void zelf() {
 	s(CASPER).leg_motorboot(AVONTUUR, 0.0, 60.0, 90.0);
 	w.loop(1.0);
 	s(CASPER).neem_motorboot(BALDUR);
-	w.loop(1.0);
-	w.kijk(s(BRAM).te_voet() && s(BRAM).meters().op_dek && w.huis.spellen[0]->motorboten()[AVONTUUR].rekent == 0, "de Avontuur is van niemand, Bram staat aan dek");
+	w.loop(20.0);      // hij drijft eerst uit
+	w.kijk(s(BRAM).te_voet() && s(BRAM).meters().op_dek && w.huis.spellen[0]->motorboten()[AVONTUUR].schipper == 0, "de Avontuur drijft uit zonder schipper, Bram staat aan dek");
 	erachter();
 	tik(ANNA, &Invoer::slepen);
 	w.loop(5.0);
@@ -265,7 +265,7 @@ void over() {
 	w.loop(3.0);
 	const Punt rust = plek(CASPER, AVONTUUR);
 	w.loop(3.0);
-	w.kijk(w.huis.spellen[0]->spelers.size() == 2 && ver(rust, plek(CASPER, AVONTUUR)) < 3.0 && ver(plek(BRAM, AVONTUUR), plek(CASPER, AVONTUUR)) < 0.5, "Anna gaat weg: de Avontuur blijft bij de anderen op dezelfde plek");
+	w.kijk(w.huis.spellen[0]->spelers.size() == 2 && ver(rust, plek(CASPER, AVONTUUR)) < 5.0 && ver(plek(BRAM, AVONTUUR), plek(CASPER, AVONTUUR)) < 0.5, "Anna gaat weg: de Avontuur drijft uit, bij de anderen op dezelfde plek");
 }
 }
 
