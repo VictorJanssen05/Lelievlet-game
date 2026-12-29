@@ -15,6 +15,7 @@ struct ClubBoot {
 };
 
 constexpr int VLETTEN = 6, DRAAK = 3, RESERVE = 9;      // RESERVE: staat in de botenloods en zit niet in de keuze (spel/loods.h)
+constexpr int GAST = 10, GASTEN = 4;      // vletten van een andere groep, zonder naam en nummer: die varen rond als de club aan de steiger ligt
 constexpr ClubBoot VLOOT[] = {
 	{"Cassiopeia", "483", 0x1D7A3A, 0x55C073FF, "naam_0"},
 	{"Andromeda", "1571", 0x141414, 0xB4BFC7FF, "naam_1"},
@@ -26,6 +27,7 @@ constexpr ClubBoot VLOOT[] = {
 	{"Neptunes", "71", 0x9AA0A6, 0xD5DADEFF, "schouw_naam_1", true},
 	{"Njord", "95", 0x9AA0A6, 0xD5DADEFF, "schouw_naam_2", true},
 	{"reservevlet", "", 0xE8700A, 0xFF9A3CFF, ""},
+	{"gast 1", "", 0x1F4FA8, 0x5E97EAFF, ""}, {"gast 2", "", 0x1F4FA8, 0x5E97EAFF, ""}, {"gast 3", "", 0x1F4FA8, 0x5E97EAFF, ""}, {"gast 4", "", 0x1F4FA8, 0x5E97EAFF, ""},
 };
 constexpr ClubBoot BOOTJES[] = {
 	{"Bootje Groen", "1405", 0x57A03F, 0x7CC865FF, "bootje_naam_0", false, 0x57A03F},

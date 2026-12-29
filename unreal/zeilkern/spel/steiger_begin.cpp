@@ -1,0 +1,140 @@
+// Beginnen op de steiger van Maasgroep 18 naast je boot, en van daar in een andere boot stappen. Waar alles ligt staat in ligplaatsen.cpp.
+#include "eigen.h"
+#include "helling.h"
+#include "ligplaatsen.h"
+#include "samen.h"
+
+namespace vletspel {
+
+namespace {
+constexpr double INSTAP = 3.0, INSTAP_ZWEM = 4.5, HOOG = 2.6;      // m, zoals bij je eigen boot (vlet_wal.cpp)
+constexpr double WACHT = 3.0;                                      // s op de server
+constexpr double SPRONG = 0.45;                                    // m van de rand van de steiger waar je begint
+}
+
+VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::leg_klaar() {
+	if (b.boot_nr == boten::RESERVE) {      // die gaat terug naar de loods
+		const bool club = b.loods->tweede.club;
+		b.neem_tuig(b.gekozen = b.loods->tweede.nr);
+		b.als_club = club;
+	}
+	if (b.loods->tweede.nr != boten::RESERVE) b.loods->herstel();
+	gelegd = true;
+	elders.fill(false);
+	opzij.fill(false);
+	for (int i = 0; i < AANTAL; i++) leg_neer(i, box(i));
+	const Ligt& l = ligt[static_cast<size_t>(mijn())];
+	b.start["plek"] = Variant::lijst({l.p.x, 0.0, l.p.y});
+	b.start["koers"] = rad_to_deg(GD_PI * 0.5 - l.yaw);
+	return l;
+}
+
+/// Op het hart van de steiger, recht achter de spiegel; bij de Njord op de dwarse tak.
+void VletSpel::Binnen::Ligplaatsen::naar_steiger() {
+	const helling::Terrein& t = b.helling->t;
+	const Vector2 p(b.vlet.pos.x, b.vlet.pos.z);
+	const helling::Plek boot = t.naar_terrein(p.x, p.y);
+	const bool langs = boot.d > 38.0;
+	double x = 0.0, z = 0.0;
+	t.naar_kaart(langs ? helling::Plek{boot.a + 0.5, 37.9} : helling::Plek{12.0 - SPRONG, boot.d}, x, z);
+	b.te_voet = true;
+	b.loper.zet(b.kaart, x, z, std::atan2(p.x - x, -(p.y - z)), 0.0);
+	b.lijf.volg(0.0, b.loper.stand());
+	b.laat_vlet_los();
+}
+
+std::string VletSpel::Binnen::Ligplaatsen::naam(int nr) const { return nr == EIGEN ? b.eigen->p.vlet.naam : boten::VLOOT[nr].naam; }
+
+int VletSpel::Binnen::Ligplaatsen::bij_boot() const {
+	if (!b.te_voet || !kan() || b.helling->bezig()) return -1;
+	double ver = b.loper.zwemt ? INSTAP_ZWEM : INSTAP;
+	int uit = -1;
+	for (int i = 0; i < AANTAL; i++) {
+		if (!te_zien(i) || absf(b.loper.y - boot(i).boot.plek.y) > HOOG) continue;
+		const double l = tot(i);
+		if (l < ver) ver = l, uit = i;
+	}
+	if (uit < 0 || (b.kan_in() && b.tot_boot() < ver) || (b.loods->bij_boot() && b.loods->tot() < ver)) return -1;
+	return liever_motor(b.kan_motorboot(), ver, ligt[static_cast<size_t>(uit)].p) ? -1 : uit;
+}
+
+bool VletSpel::Binnen::Ligplaatsen::liever_motor(int motor, double ver, const Vector2& p) const {
+	if (motor < 0) return false;
+	const Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
+	if (m.dek && m.dek->aan_boord) return true;
+	const Vector2 kijkt(std::sin(b.loper.koers), -std::cos(b.loper.koers)), naar = p - Vector2(b.loper.x, b.loper.z);
+	if (kan() && !b.loper.zwemt && kijkt.dot(naar) > 0.3 * naar.length()) return false;
+	return m.tot(b.loper.x, b.loper.z) < ver - b.half_breed;
+}
+
+void VletSpel::Binnen::Ligplaatsen::stap_in(int nr) {
+	const Helling& h = *b.helling;
+	if (h.droog() || h.kar.vast || h.erf.vrij || h.erf.plek >= 0) {
+		b.meters.bericht = "Zet eerst je andere boot weer in het water";
+		return;
+	}
+	if (b.vast != 1 && b.vast != 2) {
+		b.meters.bericht = "Maak eerst je andere boot vast";
+		return;
+	}
+	if (!b.samen->doet_mee()) return neem(nr);
+	wil = nr;      // de server moet het goed vinden: misschien stapt een ander er net in
+	wil_t = WACHT;
+	b.samen->kies_boot(nr);
+}
+
+/// Jij zit nu in deze boot, en wat je achterlaat blijft liggen waar jij het vastmaakte.
+void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
+	const Ligt daar = ligt[static_cast<size_t>(nr)];
+	const auto laat = [&](int oude, const Ligt& waar) {
+		if (oude < 0) return;
+		leg_neer(oude, waar);
+		elders[static_cast<size_t>(oude)] = true;
+	};
+	BoatPhysics& v = b.vlet;
+	const Vector2 p(v.pos.x, v.pos.z);
+	if (!b.samen->doet_mee()) {
+		if (const int oude = mijn(); oude >= 0) laat(oude, {p, v.yaw, v.pos.y - b.plas.water_y(b.env, p.x, p.y, b.env.sim_time), b.landvasten});
+		else {      // de reservevlet gaat terug naar de loods
+			const Loods::Tweede& t = b.loods->tweede;
+			if (t.plek < 0) laat(tweede(), {t.p, t.yaw, t.diep, t.lijnen});
+			b.loods->herstel();
+		}
+		const int vloot = nr == EIGEN ? b.eigen->p.vlet.plek : nr;
+		b.neem_tuig(vloot);
+		b.gekozen = vloot;
+		b.als_club = nr != EIGEN && b.loods->is_eigen(vloot);
+	}
+	b.invoer["main_hoist"] = b.invoer["jib_hoist"] = 0.0;
+	b.invoer["rif"] = 0.0;
+	v.zet_rif(0.0);
+	v.reset_state(daar.p.x, daar.p.y, GD_PI * 0.5 - daar.yaw);
+	v.main_hoist = v.jib_hoist = 0.0;
+	v.pos.y = b.plas.water_y(b.env, daar.p.x, daar.p.y, b.env.sim_time) + daar.diep;
+	b.op_nieuwe_plek();
+	v.obstacles = Variant::lijst({});      // daar zit deze boot zelf nog bij
+	b.vast = 1;
+	b.landvasten = daar.lijnen;
+	b.te_voet = false;
+	b.invoer["sheet"] = 0.55;
+	b.invoer["jib_sheet"] = 0.5;
+	b.meters.bericht = "Aan boord van de " + naam(nr) + ". Gooi eerst los";
+}
+
+void VletSpel::zet_start_steiger() {
+	b->start["steiger"] = true;
+	b->gewone_wind();
+	b->begin();
+	b->meng_beeld(1.0, 0.0);
+	b->lees_meters();
+}
+
+double VletSpel::schuin_achter() const {
+	if (!b->te_voet || !b->ligplaatsen->kan()) return 0.0;
+	const helling::Plek p = b->helling->t.naar_terrein(b->loper.x, b->loper.z);
+	return std::fabs(p.a - 12.0) < 1.5 && p.d > 5.0 && p.d < 37.0 ? 1.35 : 0.0;
+}
+
+int VletSpel::gekozen_boot() const { return b->loods->club_boot(); }
+
+}  // namespace vletspel

@@ -114,7 +114,7 @@ private:
 	void VerfEigen(bool bOpnieuw); void VerfVlet(FVletVerf& V, const vletspel::EigenBeeld& Wil, const std::vector<eigen::Kuil>& Kuil, int32 Deuk, bool bOpnieuw, const TArray<TObjectPtr<UStaticMeshComponent>>& BootDelen, const TArray<TObjectPtr<UProceduralMeshComponent>>& Doeken, UStaticMeshComponent* Bord); void KleedZeiler(UMeshComponent* Wie, const eigen::Zeiler& Keuze);      // VletEigenVerf.cpp
 	void MaakSchade(); void TekenSchade(); void WerkSchade(FVletSchade& S, const FSchadeVan& Van); void BuigRomp(FVletSchade& S, const FSchadeVan& Van); void VerfRomp(const FVletSchade& S, const UStaticMeshComponent* Romp); void KlaarSchade(); void KlaarSchade(FVletSchade& S); void SchadeFotos(float DeltaSeconds); bool KijkSchade(); void GeefVlet(double Vuil); void GeefSamenVlet();      // VletSchade.cpp en VletSchadeFoto.cpp
 	UProceduralMeshComponent* MaakVel(USceneComponent* Ouder, bool bSchaduw); void TekenLaag(FSchadeLaag& Laag, const eigen::SchadeBeeld& B, USceneComponent* Ouder, bool bZien);
-	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenLoods(); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp en VletLoods.cpp
+	UStaticMeshComponent* MaakLos(const TCHAR* Naam, bool bSchaduw); void MaakKlus(); void TekenKlus(); void TekenLoods(); void TekenLigplaatsen(); void SteigerFotos(float DeltaSeconds); void TekenStof(); void SpeelKlus(float DeltaSeconds); void LeesKlus(vletspel::Invoer& In) const; bool KijkKlus(); void KlusFotos(float DeltaSeconds);      // VletKlus.cpp, VletLoods.cpp en VletSteiger.cpp
 	void MaakLoper(); void TekenLoper();
 	void LeesLopen(vletspel::Invoer& In) const;
 	void LeesZeilen(vletspel::Invoer& In) const;
@@ -177,7 +177,7 @@ private:
 	void LeesKeuzes(); void BewaarKeuzes() const;
 	void ZetKeuze(int32 Nr, int32 Waarde);
 	void ZetBeeld(int32 Nr);
-	void BeginPlek();
+	void BeginPlek(); bool AchterMenu() const; int32 BeginNr() const; void KijkSteiger();
 	vletspel::Invoer MenuVaart(float DeltaSeconds);
 
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
@@ -219,7 +219,7 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
 	UPROPERTY() TArray<FMotorboot> Motorboten;                        // zelfde volgorde als Spel->motorboten()
 	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als je alleen vaart
-	UPROPERTY() TArray<FAndereVlet> Tweede;                           // de boot die je liet staan, hooguit een (VletLoods.cpp)
+	UPROPERTY() TArray<FAndereVlet> Tweede; UPROPERTY() TArray<FAndereVlet> AanSteiger;      // de boot die je liet staan, hooguit een (VletLoods.cpp); de boten aan de steiger (VletSteiger.cpp)
 	UPROPERTY() TArray<FLoper> AndereLopers;                          // andere spelers te voet, idem
 	UPROPERTY() TArray<FLoper> Klussers;                              // de scouts in de loods
 
@@ -283,7 +283,7 @@ private:
 	bool bZeilKleur = false;           // de druk staat op de zeilen
 	bool bWalFoto = false;             // -walfoto: stapt uit, loopt een rondje en maakt foto's
 	bool bEffectFoto = false, bBootFoto = false, bFpsProef = false;      // -fpsproef: wat kost elke instelling; -effectfoto: spetters, schroefwater, deinende boten; -bootfoto: zeilen, lak en vlaggen
-	bool bNatuurFoto = false, bRouteFoto = false, bZwaanFoto = false;      // -zwaanfoto: de zwanen; -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
+	bool bNatuurFoto = false, bRouteFoto = false, bZwaanFoto = false, bSteigerFoto = false;      // -steigerfoto: het begin op de steiger; -zwaanfoto: de zwanen; -natuurfoto: riet, bos en huizen langs de oever; -routefoto: langs de vaarroute
 	bool bPontonFoto = false;          // -pontonfoto: de oefenpontons en het kiezen van een oefening
 	bool bLaadfilm = false;            // -laadfilm: neemt de dronevlucht voor het laadscherm op
 	bool bMotorFoto = false, bAvontuurFoto = false;      // -ribfoto en -avontuurfoto: hetzelfde met de motorboten

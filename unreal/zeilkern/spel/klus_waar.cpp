@@ -25,7 +25,7 @@ void VletSpel::Binnen::Klus::draai_om() {
 
 // ------------------------------------------------------------------ waar je aan klust
 int VletSpel::Binnen::Klus::boot() const { return waar == BOOT ? b.boot_nr : waar == TWEEDE ? b.loods->tweede.nr : -1; }
-bool VletSpel::Binnen::Klus::aan_eigen() const { return waar == BOOT ? b.eigen->vaart() : waar == TWEEDE && b.loods->is_eigen(boot()); }
+bool VletSpel::Binnen::Klus::aan_eigen() const { return waar == BOOT ? b.eigen->vaart() : waar == TWEEDE && b.loods->eigen_tweede(); }
 
 BootSchade* VletSpel::Binnen::Klus::schade() {
 	if (is_hout()) return stuk().schade.get();

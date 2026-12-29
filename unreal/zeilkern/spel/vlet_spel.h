@@ -144,6 +144,8 @@ public:
 	std::string laad(const std::function<std::string(const char*)>& lees, int gebied = 0);
 	/// Begin (en begin opnieuw) op een andere plek van de kaart; koers in graden.
 	void zet_start(double x, double z, double koers);
+	void zet_start_steiger();                   // op de steiger van Maasgroep 18 naast je boot (steiger_begin.cpp), na vul_haven; geldt tot de volgende zet_start
+	int gekozen_boot() const;                   // van vloot(): waar je na een les weer in vaart; van de steiger stap je zo in een andere
 	const boten::Vloot& vloot() const;          // de boten van dit gebied
 	/// Kiest een boot van vloot() (vlet_boot.cpp). boot_nr is waar je nu in vaart: in een les is dat altijd een vlet.
 	void zet_boot(int nr);
@@ -221,8 +223,7 @@ public:
 
 	// de dronevlucht voor het laadscherm (vlet_film.cpp)
 	void begin_film();
-	double film_tijd() const;
-	bool film_klaar() const;
+	double film_tijd() const; bool film_klaar() const;
 	Houding film_oog() const;
 	void open_parkoersen();                     // baan_spel.cpp en baan_scherm.cpp
 	void open_bouwen(const std::string& van = "");      // zelf een parkoers maken (bouw_scherm.cpp); van: begin met een kopie van dit parkoers
@@ -230,8 +231,7 @@ public:
 	const std::map<std::string, std::string>& eigen_parkoersen(int& versie) const;
 	void zet_eigen_parkoersen(const std::map<std::string, std::string>& teksten);      // bij het begin, na laad
 	bool lessen_open() const;                   // in een les of parkoers, of in het scherm ervan
-	bool in_les() const;                        // de boot vaart of ligt klaar voor een les of parkoers
-	bool vrij_verder() const;                  // een parkoers is gestopt en de boot vaart gewoon door
+	bool in_les() const; bool vrij_verder() const;      // de boot vaart of ligt klaar voor een les of parkoers; een parkoers is gestopt en de boot vaart gewoon door
 	bool scherm_open() const;                   // er staan knoppen in beeld: toetsen gaan naar scherm(). In een les ligt de boot dan stil
 	/// Een beeld van het scherm verder. kijk_x, kijk_z = waar de camera heen kijkt.
 	const std::vector<MeterDing>& scherm(double breed, double dt, const SchermInvoer& in, bool controller, double kijk_x, double kijk_z);
@@ -287,12 +287,12 @@ public:
 	const eigen::SchadeBeeld& hout_schade(int stuk);      // de plekken op KlusBeeld::hout
 	const eigen::SchadeBeeld& reserve_schade();           // op de reservevlet, ook als je erin vaart
 	bool in_reserve() const;                    // je vaart in de reservevlet
-	const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
-	bool tweede_te_zien() const;
+	bool tweede_te_zien() const; const AndereBoot& tweede_boot() const;      // de boot die je liet staan: in de loods, of afgemeerd (tweede_boot.cpp)
+	void vul_haven(bool aan);                   // de boten van Maasgroep 18 aan hun steiger (ligplaatsen.cpp); standaard uit. ligplaatsen(): hoeveel, je eigen vlet is de laatste. schuin_achter(): rad, zo ver opzij hoort de camera daar, want tegenover de vletten ligt de Avontuur
+	double schuin_achter() const; static int ligplaatsen(); bool ligplaats_te_zien(int nr) const; const AndereBoot& ligplaats_boot(int nr) const;
 	const std::vector<AndereLoper>& klussers() const;     // scouts in de loods en op het terrein, en de sluiswachters; ook bij samen zeilen
 	const HellingBeeld& helling() const;        // de botenhelling en de botenloods (helling_beeld.cpp)
-	double tijd() const;                        // s, van het beeld
-	int laatste_stappen() const;
+	int laatste_stappen() const; double tijd() const;      // tijd: s, van het beeld
 private:
 	struct Binnen;
 	std::unique_ptr<Binnen> b;

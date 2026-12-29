@@ -8,7 +8,7 @@ namespace vletspel {
 
 bool VletSpel::Binnen::Eigen::vaart() const {
 	if (!p.vlet.er || b.samen->gebied != 0) return false;
-	return b.samen->doet_mee() ? b.samen->in_eigen() : b.boot_nr == p.vlet.plek;
+	return b.samen->doet_mee() ? b.samen->in_eigen() : b.boot_nr == p.vlet.plek && !b.als_club;
 }
 
 const net::NaamFilter* VletSpel::Binnen::Eigen::filter() const { return b.samen->filter.get(); }
@@ -54,6 +54,7 @@ void VletSpel::open_mijn_vlet(bool erin) {
 	b->eigen->scherm.open();
 	if (!erin || samen() || b->samen->gebied != 0) return;
 	b->gekozen = b->eigen->scherm.uiterlijk().plek;
+	b->als_club = false;
 	b->neem_boot(b->gekozen);
 }
 void VletSpel::open_zeiler() { b->eigen->zeiler.open(); }
@@ -62,6 +63,7 @@ bool VletSpel::in_eigen_vlet() const { return b->eigen->vaart(); }
 EigenBeeld VletSpel::eigen_beeld() const {
 	EigenBeeld e = b->eigen->scherm.uiterlijk();
 	if (b->eigen->p.vlet.er && samen()) e.plek = b->samen->eigen_plek();
+	else if (b->als_club && b->boot_nr == e.plek) e.plek = -1;      // hier vaar je in de boot van de club
 	if (b->eigen->zeiler.wat != ZeilerScherm::DICHT) e.kijk = EigenBeeld::ZEILER;
 	return e;
 }

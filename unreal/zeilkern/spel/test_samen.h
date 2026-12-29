@@ -26,7 +26,7 @@ std::string tekst(VletSpel& s) {
 	for (const MeterDing& d : s.scherm(1920, 0.0, {}, false, 1, 0)) alles += d.tekst + " ";
 	return alles;
 }
-void klik(VletSpel& s, const std::string& naam) {
+[[maybe_unused]] void klik(VletSpel& s, const std::string& naam) {
 	SchermInvoer in;
 	for (const MeterDing& d : s.scherm(1920, 0.0, {}, false, 1, 0)) {
 		if (in.klik || d.tekst.rfind(naam, 0) != 0) continue;
@@ -37,7 +37,7 @@ void klik(VletSpel& s, const std::string& naam) {
 	if (!in.klik) kijk(false, "geen knop " + naam + " in: " + tekst(s));
 	s.scherm(1920, 1.0 / 60.0, in, false, 1, 0);
 }
-void typ(VletSpel& s, const std::string& t) {
+[[maybe_unused]] void typ(VletSpel& s, const std::string& t) {
 	for (const char c : t) {
 		SchermInvoer in;
 		in.getypt = std::string(1, c);

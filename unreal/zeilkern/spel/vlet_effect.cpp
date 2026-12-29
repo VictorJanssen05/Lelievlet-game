@@ -1,5 +1,5 @@
 // Wat elk beeld meebeweegt zonder dat de boot er iets van voelt: schroefwater, spetters, windstrepen en de afgemeerde vletten.
-#include "loods.h"
+#include "ligplaatsen.h"
 #include "vlet_binnen.h"
 #include "voorkeuren.h"
 
@@ -76,6 +76,7 @@ void VletSpel::effecten(const Punt& oog) {
 		i.liggers[k] = houding({draai_y(l.yaw) * Deining::kantel(l), Vector3(l.p.x, l.y + l.h.x + Binnen::LIG_Y, l.p.y)});
 	}
 
+	i.ligplaatsen->deinen(vec(oog), water, [&](double x, double z) { return hek.hoogte(x, z); }, dt);
 	i.zet_vlaggen(dt);
 	i.zet_zwanen(oog, dt);
 
@@ -117,6 +118,7 @@ const std::vector<float>& VletSpel::rompen(double x, double z) {
 	for (const MotorBeeld& m : i.motor_beeld) if (m.zichtbaar) i.rompen.erbij(Rompen::vorm(m.sleutel), m.boot, m.romp);
 	for (const AndereBoot& a : i.anderen) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
 	if (const AndereBoot& a = i.loods->beeld; i.loods->ligt()) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
+	for (int k = 0; k < ligplaatsen(); k++) if (const AndereBoot& a = i.ligplaatsen->boot(k); i.ligplaatsen->te_zien(k)) i.rompen.erbij(a.schouw ? SCHOUW : VLET, a.boot, i.tuigen[a.schouw ? 1 : 0].vak);
 	for (const Houding& h : i.liggers) i.rompen.erbij(VLET, h, i.tuigen[0].vak);
 	for (const Binnen::Schip& s : i.schepen) {
 		for (const MotorBeeld& m : i.motor_beeld) {
