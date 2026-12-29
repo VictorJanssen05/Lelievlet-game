@@ -64,7 +64,7 @@ public:
 	virtual void neem_vaart(const Vector3&) {}      // zo hard voer hij toen iemand anders hem nog had (samen zeilen); alleen bij een schip met een dek
 	virtual double gas() const = 0;                 // -1..1, de hendel
 	virtual double toeren() const = 0;
-	virtual double roer_vol() const { return deg_to_rad(35.0); }      // rad, zo ver gaat het roer of de motor opzij; 35 is van de Avontuur
+	virtual double roer_vol() const { return deg_to_rad(70.0); }      // rad, zo ver gaat het roer of de motor opzij; 70 is van de Avontuur
 	virtual int64_t botsingen() const = 0;          // met de oever; al het andere gaat via lichaam() en stoot()
 	/// Hoe hard de botsing van deze stap was, m/s; vaart is hoe hard hij toen voer.
 	virtual double klap(double vaart) const { return vaart; }

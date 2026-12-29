@@ -31,6 +31,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Schip { std::string soort; Houding boot; };
 	std::vector<Schip> schepen;    // die altijd in de haven liggen
 	std::vector<Houding> liggers;
+	struct Zeeschouw { int nr = -1; RompVak vak; } aphrodite;      // de hoeveelste van de liggers zij is, en haar romp (Bron/aphrodite.json)
 	EffectBeeld effect;
 	double effect_tijd = 0.0, boot_y = 0.0;
 	Klanken klanken;               // wat je om je heen hoort (vlet_klank.cpp)
@@ -40,11 +41,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct AnderWas { Punt plek; double vx = 0.0, vz = 0.0; };
 	std::vector<AnderWas> ander_was;
 	std::vector<bool> motor_liep;  // per motorboot, in het vorige beeld
-	void tel_bomen(const Variant& scene);
-	void kijk_rond(KlankStand& s);
-	void luister(const Punt& oor, int dag);
-	void luister_motoren(KlankStand& s);
-	void luister_hol(KlankStand& s);
+	void tel_bomen(const Variant& scene); void kijk_rond(KlankStand& s);
+	void luister(const Punt& oor, int dag); void luister_motoren(KlankStand& s); void luister_hol(KlankStand& s);
 	void luister_anderen(KlankStand& s, double dt); void luister_wal(KlankStand& s); double draagt(const KlankStand& s, const Punt& van);
 	int stoot = 0;                 // stootwillen: 0 opgeborgen, 1 buitenboord, 2 binnenboord
 	AanBoord houdingen;            // hoe je in elke boot zit
@@ -236,11 +234,8 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void maak_uitleg(double dt);
 	void kaart_verder(bool wissel);
 	Vector2 hier() const; bool voorbij_kaart() const;
-	void maak_pijlen(const Stand3& mee);
-	void maak_punten(const Stand3& mee);
-	void maak_druk();
-	void maak_wol();
-	void maak_stroom(const Stand3& mee);
+	void maak_pijlen(const Stand3& mee); void maak_punten(const Stand3& mee); void maak_stroom(const Stand3& mee);
+	void maak_druk(); void maak_wol();
 	void trek_stroom(size_t nr);
 	void maak_meting();
 	double vast_roer = NAN;      // met de muis gekozen, tot je weer zelf stuurt

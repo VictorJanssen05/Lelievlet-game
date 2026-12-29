@@ -1,10 +1,14 @@
-"""Wat er in de haven beweegt: de boten van de jachthavens, en het materiaal van de spetters."""
+"""Wat er in de haven beweegt: de boten van de jachthavens, de zeeschouw Aphrodite, en het materiaal van de spetters."""
+import json
+import os
+
 import unreal
 
-from .basis import MP, eal, mel, zeg
+from .basis import BRON, MP, eal, mel, zeg
 from .bootverf import F1, F3, RUIS, plek
-from .inlezen import nanite, plaatje, slots
-from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
+from .inlezen import mesh, nanite, plaatje, slots
+from .materialen import bewaar, getal, hlsl, knoop, lijnen_dikker, nieuw_materiaal, vast
+from .motorverf import motorverf
 from .neerzetten import schaduw_vast, zet_model
 from .ondergrond import instellen
 from .stella import SCHIP, schepen_plaat
@@ -58,6 +62,22 @@ def walboten(m, naam, assen):
     m.set_material(0, _deinend("M_" + naam, palet(), assen, True, False))
     nanite(m)
     schaduw_vast(zet_model(m, naam))
+    eal.save_loaded_asset(m)
+
+
+def aphrodite(assen):
+    """De zeeschouw aan de kade (gereedschap/aphrodite/maak_aphrodite.py). Ze deint: VletEffect.cpp vindt haar aan haar tag, met haar nummer in haven_vletten."""
+    naam = "haven_aphrodite"
+    m = mesh(naam)
+    motorverf(m, naam)
+    lijnen_dikker(m, naam)
+    nanite(m)
+    with open(os.path.join(BRON, "scene.json"), encoding="utf-8") as f:
+        nr, p = next((i, q) for i, q in enumerate(json.load(f)["haven_vletten"]) if q[0] == naam)
+    c = zet_model(m, naam)
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.get_owner().set_editor_property("tags", ["ligt_%d" % nr])
+    c.get_owner().set_actor_location_and_rotation(assen.punt(p[1:4]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-p[4]), False, True)
     eal.save_loaded_asset(m)
 
 

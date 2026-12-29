@@ -20,7 +20,7 @@ from plas.eigen import eigen
 from plas.groei import planten, soorten
 from plas.gegevens import gegevens_mee
 from plas.gevel import gevels, verf_stad
-from plas.haven import jachtboten, spetters, walboten
+from plas.haven import aphrodite, jachtboten, spetters, walboten
 from plas.haventerrein import haventerrein, sprieten, zeilschool
 from plas.inlezen import bewaar_als, mesh, mesh_eens, nanite, opname, plaatje
 from plas.kaartgrond import kaartgrond, verf_grond
@@ -39,12 +39,12 @@ from plas.waterkant import oever_ver, waterkant
 from plas.zeildoek import MAAT, zeildoek
 from plas.zwanen import zwanen
 
-VERSIE = 61      # hoger maken als de scène opnieuw gebouwd moet worden
+VERSIE = 62      # hoger maken als de scène opnieuw gebouwd moet worden
 GEBIEDEN = (("", "Kralingse_Plas"), ("harderhaven", "Harderhaven"))      # map in Bron en naam van het level, zoals in zeilkern/spel/gebied.h
 ZEILBOOT = ("vlet_", "schouw_", "bootje_")
 MOTORBOOT = ("rib_", "baldur_", "thor_", "whaly_", "animal_", "avontuur_", "jeugd_")
 # alleen op de Kralingse Plas; Harderhaven heeft zijn eigen grove grond. kaartgrond en gevels zijn materialen, die komen voor de modellen zelf
-OP_DE_PLAS = {"ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "waterkant": waterkant, "beschoeiing": beschoeiing, "terreingras": sprieten, "sluisgroen": sluis.groen}
+OP_DE_PLAS = {"haven_aphrodite": aphrodite, "ondergrond": ondergrond, "kaartgrond": kaartgrond, "gevels": gevels, "wieken": wieken, "waterkant": waterkant, "beschoeiing": beschoeiing, "terreingras": sprieten, "sluisgroen": sluis.groen}
 MERK = os.path.join(PROJECT, "Saved", "scene_versie.txt")
 
 

@@ -67,9 +67,17 @@ std::string VletSpel::laad(const std::function<std::string(const char*)>& lees_p
 	if (scene.has("obstakels")) {
 		for (const Variant& v : scene["obstakels"]) b->vormen.push_back({Vector2(getal(v[0]), getal(v[1])), Vector2(getal(v[2]), getal(v[3])), getal(v[4]), v.size() > 5 && getal(v[5]) > 0.5});
 	}
-	for (const Variant& v : scene["haven_vletten"]) b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])));
+	const Variant zeeschouw = gebied == 0 ? json("aphrodite.json") : Variant();
+	if (gebied == 0 && !goed) return "aphrodite.json";
+	for (const Variant& v : scene["haven_vletten"]) {
+		const bool zij = v[0].tekst() == "haven_aphrodite";
+		if (zij) b->aphrodite = {static_cast<int>(b->deining.liggers().size()), {zeeschouw["romp"]["x0"], zeeschouw["romp"]["y0"], zeeschouw["romp"]["w"], zeeschouw["romp"]["h"], zeeschouw["romp"]["breedte"]}};
+		if (zij) b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])), zeeschouw["lengte"], zeeschouw["breed"]);
+		else b->deining.erbij(getal(v[1]), getal(v[3]), deg_to_rad(getal(v[4])));
+	}
 	if (scene.has("haven_schepen")) for (const Variant& v : scene["haven_schepen"]) b->schepen.push_back({v[0].tekst(), houding({draai_y(deg_to_rad(getal(v[4]))), Vector3(getal(v[1]), getal(v[2]), getal(v[3]))})});
 	b->vlaggen.begin(gebied);
+	if (b->aphrodite.nr >= 0) b->vlaggen.erbij({Vlaggen::APHRODITE, 0, "nederland", punt(vec(zeeschouw["vlag"][0])), punt(vec(zeeschouw["vlag"][1])), zeeschouw["vlag_lang"]});
 	b->liggers.resize(b->deining.liggers().size());
 	const Variant motor = json("motorboot_beeld.json"), motormaten = json("motorboten.json");
 	if (!b->lees_motorboten(motor, motormaten)) return "motorboot_beeld.json";
