@@ -2,10 +2,32 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 #include "vlet_binnen.h"
 
 using namespace vletspel;
+
+/// Een vlaag loopt elk beeld een stukje verder: nergens blijft het veld staan om daarna te springen, en het klopt met de vlaag op de boot.
+static bool loopt_door(VletSpel& s) {
+	s.zet_windkracht(5.0);
+	std::vector<float> was = s.golven(0.0, 0.0).veld;
+	double sprong = 0.0, gewoon = 0.0, stil = 1e9;
+	for (int i = 0; i < 180; i++) {
+		s.verder(1.0 / 60.0, Invoer());
+		const std::vector<float>& nu = s.golven(0.0, 0.0).veld;
+		double som = 0.0;
+		for (size_t k = 2; k < nu.size(); k += 4) som += std::fabs(nu[k] - was[k]);
+		som /= static_cast<double>(nu.size() / 4);
+		sprong = std::fmax(sprong, som);
+		stil = std::fmin(stil, som);
+		gewoon += som / 180.0;
+		was = nu;
+	}
+	const bool ok = gewoon > 1e-5 && sprong < 2.0 * gewoon && stil > 0.3 * gewoon;
+	std::printf("%s vlagen lopen door: per beeld %.5f, kleinste %.5f, grootste %.5f\n", ok ? "[GOED]" : "[FOUT]", gewoon, stil, sprong);
+	return ok;
+}
 
 int test_vlagen(VletSpel& s) {
 	const auto toen = std::chrono::steady_clock::now();
@@ -25,7 +47,7 @@ int test_vlagen(VletSpel& s) {
 		vlagenrij(env, -1190.625, 18.75, -1190.625 + j * 18.75, 700.0 * j, 128, rij_);
 		for (int i = 0; i < 128; i++) erg = std::fmax(erg, std::fabs(rij_[i] - env.gust_raw(-1190.625 + i * 18.75, -1190.625 + j * 18.75, 700.0 * j)));
 	}
-	const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 10 && erg < 1e-6;
+	const bool ok = laag >= 0.3 && laag < 0.8 && hoog > 1.2 && hoog <= 1.8 && w.versie - was == 161 && erg < 1e-6;
 	std::printf("%s vlagen: van %.2f tot %.2f keer de wind, water %.2f ms per beeld, verschil met de vlaag op de boot %.0e\n", ok ? "[GOED]" : "[FOUT]", laag, hoog, ms, erg);
-	return ok ? 0 : 1;
+	return (ok ? 0 : 1) + (loopt_door(s) ? 0 : 1);
 }

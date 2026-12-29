@@ -113,7 +113,8 @@ int test_pad(VletSpel& s);           // test_pad.cpp
 int test_pad_ander();                // test_pad_ander.cpp
 int test_harderhaven(const std::string& spel);
 int test_klanken(const std::string& spel);
-int test_vlagen(VletSpel& s);             // test_vlagen.cpp
+int test_hekschuif(Hekgolf h);            // test_hekschuif.cpp
+int test_vlagen(VletSpel& s);
 int test_hemel();
 int test_onderweg(const std::string& spel);
 int test_sluis(const std::string& spel);

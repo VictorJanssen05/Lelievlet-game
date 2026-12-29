@@ -9,7 +9,7 @@ namespace vletspel {
 
 namespace {
 
-constexpr double STAP_M = 0.6, SPRONG = 8.0;      // m tussen twee punten van de baan; verder dan SPRONG is de boot verplaatst
+constexpr double STAP_M = 0.6;      // m tussen twee punten van de baan
 constexpr double VEEG = 4.0, OPZIJ = 19.5;
 constexpr double DUN[3] = {4.0, 9.0, 14.0};       // m opzij van de baan: vanaf hier een op de twee, drie en vier stukken
 constexpr double RECHT = 0.9925, GELIJK = 0.08;      // cosinus van 7 graden; deel van de vaart
@@ -243,6 +243,8 @@ void Hekgolf::klaar() {
 	uit.swap(werk_uit);
 	uit_x = werk[0].ox;
 	uit_z = werk[0].oz;
+	uit_px = werk[0].baan[0].x;
+	uit_pz = werk[0].baan[0].z;
 }
 
 void Hekgolf::blok(int nr) {
