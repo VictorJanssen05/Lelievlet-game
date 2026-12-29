@@ -168,7 +168,7 @@ void VletSpel::Binnen::Samen::welkom() {
 	stand = AAN;
 	wind_gezien = motor_gezien = sluis_gezien = spelers_gezien = race_gezien = 0;
 	race_ronde = race_soort = -1;
-	mijn_motor = motor_vraag = lijn_vraag = -1, gevraagd.clear(), stil_gemeld.clear();
+	mijn_motor = motor_vraag = lijn_vraag = boot_server = -1, gevraagd.clear(), stil_gemeld.clear();
 	b.slepen->alleen_eigen();
 	mijn_kar = false;
 	kar_vraag = 0;
@@ -212,6 +212,7 @@ void VletSpel::Binnen::Samen::voor(double dt) {
 		spelers_gezien = klant.spelers_versie;
 		neem_boot();
 	}
+	volg_landvasten();
 	if (!klant.meldingen.empty()) {
 		melding = klant.meldingen.front();
 		klant.meldingen.pop_front();

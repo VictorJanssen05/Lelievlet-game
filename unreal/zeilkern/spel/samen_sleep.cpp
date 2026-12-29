@@ -7,7 +7,6 @@
 
 namespace vletspel {
 
-namespace {
 BootStand boot_stand(const net::MotorStaat& s) {
 	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
 	BootStand u;
@@ -17,7 +16,6 @@ BootStand boot_stand(const net::MotorStaat& s) {
 	u.duik = std::asin(clampf(x.y, -1.0, 1.0));
 	u.helling = std::atan2(-getal(x.cross(y).y), getal(y.y));
 	return u;
-}
 }
 
 const net::Vaartuig* VletSpel::Binnen::Samen::vaartuig(int slot) const {
@@ -211,8 +209,8 @@ void VletSpel::Binnen::Ligplaatsen::volg_server() {
 				drijf(i, daar);
 				vaart[k] = Vector2(s.vx, s.vz);
 				toon(i, daar);
-			} else if (los[k] || !elders[k] || ligt[k].p.distance_to(daar.plek) > 0.02) {      // daar bleef hij liggen
-				leg_neer(i, {daar.plek, daar.yaw, ligt[k].diep, {}});
+			} else if (const Ligt l = van_server(i, daar, s.vast); los[k] || !elders[k] || ligt[k].vast != l.vast || ligt[k].p.distance_to(l.p) > 0.02) {      // daar bleef hij liggen
+				leg_neer(i, l);
 				elders[k] = true;
 				lig_stil(i);
 			}

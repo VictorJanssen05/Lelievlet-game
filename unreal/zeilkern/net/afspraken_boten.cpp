@@ -43,4 +43,16 @@ bool lees_lijn(const Bytes& b, int& id, int& motorboot) {
 	return l.goed && l.op();
 }
 
+Bytes pak_landvast(int id) {
+	Schrijver s;
+	return s.u8(LANDVAST_VAN).u8(id).b;
+}
+
+bool lees_landvast(const Bytes& b, int& id) {
+	Lezer l(b);
+	l.u8();
+	id = l.u8();
+	return l.goed && l.op();
+}
+
 }  // namespace net

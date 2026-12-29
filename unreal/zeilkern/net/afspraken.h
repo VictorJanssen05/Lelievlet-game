@@ -27,13 +27,14 @@ enum Bericht : uint8_t {
 	// speler naar server
 	HALLO = 1, STAAT, WENS, PAS,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, LIJN_VAN,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, LIJN_VAN, LANDVAST_VAN,
 	// heen en terug
 	PEIL = 40,
 };
 
 /// Een vlet of schouw: plek op de kaart (m), stand (rad) en vaart (m/s).
 struct BootStaat {
+	int nr = 0;                                                // welke van de vloot; loopt gelijk met zijn plek, Speler::boot is er eerder of later
 	double x = 0.0, y = 0.0, z = 0.0, yaw = 0.0, duik = 0.0, helling = 0.0;
 	double vx = 0.0, vz = 0.0, draai = 0.0;
 	double giek = 0.0, fok = 0.0, roer = 0.0, wind = 0.0;      // wind: schijnbaar, + van stuurboord
@@ -139,9 +140,10 @@ struct Wedloop {
 
 /// Een verzoek van een speler.
 struct Wens {
-	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT } soort = BOOT;
+	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, LANDVAST } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
 	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); LIJN: Vaartuig nr aan de sleep, a = achter welke motorboot (-1 los), b = 1 aan zijn achterkant, en met nr EEN_SPELER de zeilboot van speler ronde; LIGT: Vaartuig nr ligt stil
+	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien
 	int ronde = 0;               // bij VOORTGANG en LIJN
 	static constexpr int EEN_SPELER = 255;
 };
@@ -191,6 +193,9 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& v);
 /// Speler id gooit een lijn naar jouw zeilboot, vanaf deze motorboot; -1: hij gooit je los.
 Bytes pak_lijn(int id, int motorboot);
 bool lees_lijn(const Bytes& b, int& id, int& motorboot);
+/// Speler id, op de kant, maakt jouw zeilboot vast of gooit hem los.
+Bytes pak_landvast(int id);
+bool lees_landvast(const Bytes& b, int& id);
 Bytes pak_sluizen(const std::vector<Sluisstand>& v);
 bool lees_sluizen(const Bytes& b, std::vector<Sluisstand>& v);
 Bytes pak_kar(const Kar& k);

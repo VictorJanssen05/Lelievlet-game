@@ -127,6 +127,11 @@ private:
 	void doe_lijn(Speler& s, const Wens& w);
 	void ligt_stil(int id, int nr);
 	void in_gebruik(int boot);
+	// server_vloot.cpp
+	bool boot_vrij(const Speler& s) const;
+	void laat_boot(const Speler& s, bool blijft);
+	void neem_boot(Speler& s, const Wens& w);
+	void landvast(const Speler& s, int van);
 	// server_spullen.cpp
 	void neem_kar(int id, const Wens& w);
 	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats
