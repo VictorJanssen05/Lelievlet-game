@@ -16,6 +16,7 @@ constexpr double GAS = 0.16;                     // zoveel gas gooit de landvast
 constexpr double LAAG = 0.2;                     // m boven het water: lijn en stootrand trekken en duwen op dezelfde hoogte, dus helt hij er niet van
 constexpr double CD_ROMP = 0.8;                  // recht opzij, bodem met een kim: zoals in boten/zijvlak.h
 constexpr int STUKJES = 10;
+constexpr double TOUW = 0.010, BOLDER_R = 0.09, IN_BOORD = 0.12;      // m: dik van het midden af, een slag om een bolder, en zo ver hangt het eind binnen het gangboord
 }
 
 const VletSpel::Binnen::Langszij::Paar* VletSpel::Binnen::Langszij::bij(int ik) const {
@@ -231,6 +232,11 @@ void VletSpel::Binnen::Langszij::teken(int motor, const Stand3& st, double t, st
 		for (int k = 0; k < p.lijnen.aantal; k++) {
 			const boten::Zijlijnen::Lijn& l = p.lijnen.lijn[k];
 			b.span_lijn(uit, st, zelf ? l.a : l.b, ander * (zelf ? l.b : l.a), l.lang, l.f);
+			if (l.over == boten::Zijlijnen::NIET) continue;
+			const auto hier = [&](const Vector3& q) { return zelf ? st.basis.inverse() * (ander * q - st.plek) : q; };      // over de reling naar binnen
+			maak_lijn(uit, hier(l.b), hier(l.dek), TOUW);
+			if (l.over == boten::Zijlijnen::BOLDER) lus(uit, hier(l.dek), BOLDER_R, TOUW);
+			else maak_lijn(uit, hier(l.dek), hier(l.dek - Vector3(0.0, IN_BOORD, 0.0)), TOUW);
 		}
 	}
 }

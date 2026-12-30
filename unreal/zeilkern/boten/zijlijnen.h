@@ -26,8 +26,11 @@ struct Ligt2 {
 class Zijlijnen {
 public:
 	enum { VOOR, ACHTER, SPRING, AANTAL };
+	enum { NIET, GANGBOORD, BOLDER };
 	struct Lijn {
 		Vector3 a, b;                    // waar hij aan de ene en aan de andere boot vastzit, in de assen van die boot
+		int over = NIET;                 // b ligt op de rand van de verschansing: daaroverheen loopt hij naar binnen, naar dek
+		Vector3 dek;                     // de bolder, of waar hij aan het gangboord vastzit; alleen voor het beeld
 		double lang = 0.0, d = 0.0, f = 0.0;      // m touw, m tussen de einden, en N
 		Vector2 trekt;                   // N op de kaart, zo hard trekt hij aan de eerste boot; aan de andere precies andersom
 	};

@@ -40,8 +40,60 @@ const Boord BOORD[] = {
 };
 // De Avontuur, uit het model (gereedschap/avontuur/dekspullen.py en vorm.json): al zijn bolders, met z naar stuurboord, en hoe hoog de reling is op x.
 const Vector3 BOLDERS[] = {{9.97, 1.783, -1.62}, {9.58, 1.715, -1.62}, {9.97, 1.783, 1.64}, {9.58, 1.715, 1.64}, {-6.82, 1.035, -1.66}, {-6.82, 1.035, 1.66}, {-10.20, 1.344, -1.45}, {-10.20, 1.344, 1.45}, {-11.22, 1.426, 1.05}};
-const double RELING[][2] = {{-11.4, 1.345}, {-10.2, 1.254}, {-9.0, 1.056}, {-7.0, 0.949}, {-4.0, 0.906}, {-1.0, 0.948}, {2.0, 1.011}, {5.0, 1.127}, {8.0, 1.375}, {10.0, 1.668}, {11.4, 1.900}};
+const double RELING[][3] = {      // x, hoe hoog de reling is, en hoe ver uit het midden
+	{-11.4, 1.345, 0.990}, {-11.2, 1.342, 1.197}, {-11.0, 1.335, 1.327}, {-10.6, 1.308, 1.472}, {-10.2, 1.254, 1.545}, {-9.6, 1.141, 1.612}, {-9.0, 1.056, 1.629}, {-8.0, 0.975, 1.692}, {-7.0, 0.949, 1.745},
+	{-5.5, 0.918, 1.813}, {-4.0, 0.906, 1.874}, {-1.0, 0.948, 1.939}, {2.0, 1.011, 1.953}, {5.0, 1.127, 1.945}, {6.5, 1.232, 1.922}, {7.5, 1.322, 1.890}, {8.2, 1.398, 1.856}, {8.9, 1.489, 1.826},
+	{9.6, 1.599, 1.784}, {10.0, 1.668, 1.749}, {10.4, 1.736, 1.668}, {10.7, 1.782, 1.546}, {11.0, 1.827, 1.330}, {11.2, 1.861, 1.038}, {11.4, 1.900, 0.000},
+};
+constexpr double REL_VOOR = 10.4, REL_ACHTER = -10.6;      // verder naar de punten loopt de reling te schuin weg
+constexpr double BLOKKEN[] = {2.70, 4.45}, BLOK_BREED = 0.09, BLOK_DIK = 0.112;      // m: haar houten stootblokken, aan allebei de kanten (losse_delen.py)
+constexpr double VRIJ_VAN = 0.03, IN_BOORD = 0.10;                                   // m: zo ver loopt een lijn buiten de reling, en zo ver erbinnen gaat hij naar beneden
 constexpr double VLET = 0.52, SCHOUW = 0.63;
+
+/// De reling van de Avontuur op x: hoogte, en uit het midden.
+Vector2 reling(double x) {
+	size_t i = 1;
+	while (i + 1 < std::size(RELING) && x > RELING[i][0]) i++;
+	const double *p = RELING[i - 1], *q = RELING[i], t = clampf((x - p[0]) / (q[0] - p[0]), 0.0, 1.0);
+	return Vector2(lerpf(p[1], q[1], t), lerpf(p[2], q[2], t));
+}
+
+/// Loopt een lijn van de reling op x naar dit oog (langs haar, en uit het midden) vrij van de stootblokken?
+bool vrij_van_blok(double x, const Vector2& oog) {
+	for (const double blok : BLOKKEN) for (const double k : {-BLOK_BREED, BLOK_BREED}) {
+		const double t = (blok + k - x) / (absf(oog.x - x) < 1e-6 ? 1e-6 : oog.x - x);
+		if (absf(blok - x) < BLOK_BREED + 0.06) return false;
+		if (t > 0.0 && t < 1.0 && lerpf(reling(x).y, oog.y, t) < reling(blok).y + BLOK_DIK + VRIJ_VAN) return false;
+	}
+	return true;
+}
+
+/// Legt een lijn over de reling van de Avontuur. bolder: of l.b nu een bolder is, en anders het gangboord. oog: waar hij heen gaat.
+void leg_over(boten::Zijlijnen::Lijn& l, bool bolder, const Vector2& oog, double kant) {
+	double x = l.b.x;
+	if (bolder) {      // recht van de bolder naar het oog: waar gaat dat over de reling?
+		l.over = boten::Zijlijnen::BOLDER;
+		l.dek = l.b;
+		double in = 0.0, uit = 1.0;
+		for (int i = 0; i < 30; i++) {
+			const double t = 0.5 * (in + uit);
+			(lerpf(absf(l.b.z), oog.y, t) < reling(lerpf(l.b.x, oog.x, t)).y + VRIJ_VAN ? in : uit) = t;
+		}
+		x = lerpf(l.b.x, oog.x, uit);
+	} else {
+		l.over = boten::Zijlijnen::GANGBOORD;
+		const double kort = 0.2 * absf(x - oog.x);      // hij blijft wel dezelfde kant op wijzen
+		for (int i = 0; i < 40; i++) {
+			const double q = l.b.x + (i % 2 ? 0.05 : -0.05) * (i + 1);
+			if (i == 0 && vrij_van_blok(x, oog)) break;
+			if ((q - oog.x) * signf(l.b.x - oog.x) < kort || q > REL_VOOR || q < REL_ACHTER || !vrij_van_blok(q, oog)) continue;
+			x = q;
+			break;
+		}
+		l.dek = Vector3(x, reling(x).x + 0.02, (reling(x).y - IN_BOORD) * kant);
+	}
+	l.b = Vector3(x, reling(x).x + VRIJ_VAN, (reling(x).y + VRIJ_VAN) * kant);
+}
 
 /// Van en tot langs de romp, en hoe breed hij op x is aan deze kant.
 double eind(const boten::Romprand& r, double kant) {
@@ -89,11 +141,7 @@ const boten::Romprand* VletSpel::Binnen::Langszij::romp(int id) const {
 bool VletSpel::Binnen::Langszij::is_avontuur(int id) const { return id >= Slepen::MOTOR && id < Slepen::VRIJ && b.motorboten[static_cast<size_t>(id - Slepen::MOTOR)].sleutel == "avontuur"; }
 
 double VletSpel::Binnen::Langszij::boordhoogte(int id, double x) const {
-	if (is_avontuur(id)) {
-		size_t i = 1;
-		while (i + 1 < std::size(RELING) && x > RELING[i][0]) i++;
-		return lerpf(RELING[i - 1][1], RELING[i][1], clampf((x - RELING[i - 1][0]) / (RELING[i][0] - RELING[i - 1][0]), 0.0, 1.0));
-	}
+	if (is_avontuur(id)) return reling(x).x;
 	const boten::Romprand* r = romp(id);
 	if (id < Slepen::MOTOR || id >= Slepen::VRIJ) return r == &b.botser->zeilromp(true) ? SCHOUW : VLET;
 	for (const Boord& q : BOORD) if (b.motorboten[static_cast<size_t>(id - Slepen::MOTOR)].sleutel == q.sleutel) return lerpf(q.achter, q.voor, clampf((x - eind(*r, -1.0)) / (eind(*r, 1.0) - eind(*r, -1.0)), 0.0, 1.0));
@@ -159,20 +207,26 @@ VletSpel::Binnen::Langszij::Paar VletSpel::Binnen::Langszij::maak(int ik, int id
 		for (const Eind& q : EINDEN) if (soort == q.sleutel) ogen[Zijlijnen::VOOR].plek = q.voor, ogen[Zijlijnen::ACHTER].plek = q.achter;
 	}
 	const double kant = signf(t.in(a.plek).y), mee = std::cos(a.koers - t.koers) < 0.0 ? -1.0 : 1.0, zij = -kant * mee;
-	const double voor = maxf(eind(*r, 1.0) - RAND, 0.0), achter = minf(eind(*r, -1.0) + RAND, 0.0);
+	const double voor = dek ? REL_VOOR : maxf(eind(*r, 1.0) - RAND, 0.0), achter = dek ? REL_ACHTER : minf(eind(*r, -1.0) + RAND, 0.0);
 	for (int i = 0; i < p.lijnen.aantal; i++) {
 		Zijlijnen::Lijn& l = p.lijnen.lijn[i];
 		l.a = Vector3(ogen[i].plek.x, ogen[i].plek.y, ogen[i].plek.z * zij);
 		const double recht = t.in(a.op(Vector2(l.a.x, l.a.z))).x, wijst = ogen[i].wijst * mee, x = clampf(recht + wijst, achter, voor);
 		l.b = Vector3(x, boordhoogte(id, x), kant * half(*r, x, kant));
 		double af = dek ? KLAMP_DEK : KLAMP;
+		bool aan_bolder = false, krap = false;
 		const auto bolder = [&](const Vector3& q) {
-			if (absf(q.x - x) >= af || (q.x - recht) * wijst < 0.0 || absf(q.x - recht) < 0.5 * absf(wijst)) return;      // hij moet wel dezelfde kant op blijven wijzen
+			if (absf(q.x - x) >= af || (!krap && ((q.x - recht) * wijst < 0.0 || absf(q.x - recht) < 0.5 * absf(wijst)))) return;      // hij moet wel dezelfde kant op blijven wijzen
 			af = absf(q.x - x);
 			l.b = q;
+			aan_bolder = true;
 		};
 		if (dek) {
 			for (const Vector3& q : BOLDERS) if (q.z * kant > 0.0) bolder(q);
+			krap = !aan_bolder && absf(x - recht) < 0.75 * absf(wijst);      // voorbij het eind van het schip: dan de dichtste bolder, waar hij ook heen wijst
+			for (const Vector3& q : BOLDERS) if (krap && q.z * kant > 0.0) bolder(q);
+			const double tegen = reling(recht).y + half(*eigen, 0.0, signf(zij)) - l.a.z * signf(zij);      // zo ligt het oog straks, als de lijnen ingehaald zijn
+			leg_over(l, aan_bolder, Vector2(recht, maxf(minf(absf(t.in(a.op(Vector2(l.a.x, l.a.z))).y), tegen), reling(recht).y + 2.0 * VRIJ_VAN)), kant);
 		} else if (id >= Slepen::MOTOR && id < Slepen::VRIJ) {
 			for (const Boord& q : BOORD) if (b.motorboten[static_cast<size_t>(id - Slepen::MOTOR)].sleutel == q.sleutel) for (const Vector3& v : q.bolders) bolder(Vector3(v.x, v.y, v.z * kant));
 		}

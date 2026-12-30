@@ -35,22 +35,44 @@ struct Kade : Proef {
 		}
 		tijd(0.2);
 	}
-	/// Waar de lijnen van deze boot aan de Avontuur vastzitten: x en hoogte in haar assen, voorlijn en achterlijn.
-	std::vector<Punt> einden(int k) {
+	/// De lijnen van deze boot in de assen van de Avontuur, van stukje tot stukje. De eerste tien stukjes lopen naar haar reling, dan gaat hij naar binnen.
+	std::vector<std::vector<Punt>> lijnen(int k) {
 		const Houding a = schip(), h = boot(k);
-		const std::vector<Houding>& t = s.motorboten()[static_cast<size_t>(k)].touwen;
-		const size_t stuk = t.size() / 2;
-		std::vector<Punt> uit;
-		if (t.size() < 2 || t.size() % 2) return uit;
-		for (int i = 0; i < 2; i++) {
-			const Houding& e = t[static_cast<size_t>(i + 1) * stuk - 1];      // het laatste stukje: plek is zijn midden, y zijn hele lengte
+		std::vector<Punt> alle;      // het eind van elk stukje: plek is zijn midden, y zijn hele lengte
+		for (const Houding& e : s.motorboten()[static_cast<size_t>(k)].touwen) {
 			const Punt q{e.plek.x + e.y.x * 0.5, e.plek.y + e.y.y * 0.5, e.plek.z + e.y.z * 0.5};
 			const Punt w{h.plek.x + h.x.x * q.x + h.y.x * q.y + h.z.x * q.z - a.plek.x, h.plek.y + h.x.y * q.x + h.y.y * q.y + h.z.y * q.z - a.plek.y, h.plek.z + h.x.z * q.x + h.y.z * q.y + h.z.z * q.z - a.plek.z};
-			uit.push_back({w.x * a.x.x + w.y * a.x.y + w.z * a.x.z, w.x * a.y.x + w.y * a.y.y + w.z * a.y.z, w.x * a.z.x + w.y * a.z.y + w.z * a.z.z});
+			alle.push_back({w.x * a.x.x + w.y * a.x.y + w.z * a.x.z, w.x * a.y.x + w.y * a.y.y + w.z * a.y.z, w.x * a.z.x + w.y * a.z.y + w.z * a.z.z});
+		}
+		std::vector<std::vector<Punt>> uit;
+		for (size_t i = 0; i + 12 <= alle.size();) {
+			const bool bolder = i + 20 <= alle.size() && std::fabs(alle[i + 11].y - alle[i + 10].y) < 0.03;      // dan komt er een slag omheen
+			const size_t n = bolder ? 20 : 12;
+			uit.emplace_back(alle.begin() + static_cast<std::ptrdiff_t>(i), alle.begin() + static_cast<std::ptrdiff_t>(i + n));
+			i += n;
 		}
 		return uit;
 	}
 };
+
+/// Hoe ver haar reling uit het midden zit, uit het model (vorm.json).
+double reling(double x) {
+	const double R[][2] = {{-11.0, 1.327}, {-10.2, 1.545}, {-9.0, 1.629}, {-7.0, 1.745}, {-4.0, 1.874}, {-1.0, 1.939}, {2.0, 1.953}, {5.0, 1.945}, {7.5, 1.890}, {9.6, 1.784}, {10.4, 1.668}, {11.0, 1.330}};
+	size_t i = 1;
+	while (i < 11 && x > R[i][0]) i++;
+	return R[i - 1][1] + (R[i][1] - R[i - 1][1]) * (x - R[i - 1][0]) / (R[i][0] - R[i - 1][0]);
+}
+
+/// Hoeveel een lijn door de romp of door een stootblok snijdt (m), op het stuk tussen de boot en de reling.
+double door_haar(const std::vector<Punt>& l) {
+	double uit = 0.0;
+	for (size_t i = 0; i < 9; i++) for (int k = 0; k <= 10; k++) {
+		const double t = k / 10.0, x = l[i].x + (l[i + 1].x - l[i].x) * t, z = std::fabs(l[i].z + (l[i + 1].z - l[i].z) * t);
+		const bool blok = std::fabs(x - 2.70) < 0.09 || std::fabs(x - 4.45) < 0.09;
+		uit = std::fmax(uit, reling(x) + (blok ? 0.112 : 0.0) - z);
+	}
+	return uit;
+}
 
 /// Elke boot legt aan, en de Avontuur vaart ermee weg.
 void legaan(const std::string& map, int k, double opzij, double scheef) {
@@ -62,6 +84,11 @@ void legaan(const std::string& map, int k, double opzij, double scheef) {
 	kijk(p.s.meters().langszij == "de Avontuur", wat + ": " + p.s.meters().bericht);
 	p.tijd(8.0);
 	const Punt a = p.schip().plek, b = p.boot(k).plek;
+	if (k != VLET) {      // de lijnen van je vlet tekent de Avontuur
+		double diep = 0.0;
+		for (const auto& l : p.lijnen(k)) diep = std::fmax(diep, door_haar(l));
+		kijk(p.lijnen(k).size() == (k == BALDUR ? 3 : 2) && diep < 0.01, wat + ": zijn lijnen lopen over de reling, niet door de romp (lijnen, m)", static_cast<double>(p.lijnen(k).size()), diep);
+	}
 	p.s.stap_over(AVONTUUR);
 	p.tijd(0.5);
 	kijk(!p.s.meters().langszij.empty(), wat + ": hij blijft vast als je op de Avontuur stapt, " + p.s.meters().langszij);
@@ -81,17 +108,22 @@ void plekken(const std::string& map) {
 	const double X[] = {9.97, 9.58, -6.82, -10.20, -11.22};
 	bool gebruikt[2][5] = {};
 	int boord = 0;
+	double diepst = -1.0;
 	for (const double kant : {-1.0, 1.0}) for (double x = -9.0; x < 9.5; x += 1.0) {
 		Kade p(map);
 		p.leg(RIB, x, kant * 3.3);
 		if (p.s.meters().kan_langs.empty()) continue;
 		p.knop(&Invoer::vastmaken);
 		p.stap(2);
-		const std::vector<Punt> e = p.einden(RIB);
-		if (e.size() != 2) {
-			kijk(false, "twee lijnen", x, static_cast<double>(e.size()));
+		p.tijd(8.0);      // ingehaald
+		const auto l = p.lijnen(RIB);
+		if (l.size() != 2) {
+			kijk(false, "twee lijnen", x, static_cast<double>(l.size()));
 			continue;
 		}
+		const std::vector<Punt> e = {l[0][10], l[1][10]};
+		diepst = std::fmax(diepst, std::fmax(door_haar(l[0]), door_haar(l[1])));
+		if (std::fmax(door_haar(l[0]), door_haar(l[1])) > 0.0) std::printf("       RIB op %.1f, kant %.0f: door de romp %.3f en %.3f\n", x, kant, door_haar(l[0]), door_haar(l[1]));
 		for (const Punt& q : e) {
 			bool raak = false;
 			for (int i = 0; i < 5; i++) if (std::fabs(q.x - X[i]) < 0.2) raak = gebruikt[kant > 0.0][i] = true;
@@ -102,7 +134,8 @@ void plekken(const std::string& map) {
 	}
 	int n = 0;
 	for (const auto& rij : gebruikt) for (const bool g : rij) n += g;
-	kijk(n >= 5 && boord > 5, "bolders gebruikt, en lijnen aan het gangboord", n, boord);
+	kijk(diepst < 0.01, "geen lijn gaat door de romp of door een stootblok (m)", diepst);
+	kijk(n == 9 && boord > 5, "bolders gebruikt, en lijnen aan het gangboord", n, boord);
 }
 
 /// Met de zeilen op langs haar komen: bij het vastmaken gaan ze neer.
