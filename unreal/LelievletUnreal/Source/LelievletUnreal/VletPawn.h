@@ -56,11 +56,11 @@ public:
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
 	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
-	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
+	std::vector<vletspel::MeterDing> NamenBeeld(const std::vector<vletspel::SchermVak>& Bezet) const;      // VletAnderen.cpp
 	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
 	const vletspel::BedienPaneel& Bedienpaneel() const { return Paneel; }
 	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
-	std::vector<vletspel::MeterDing> Kaartje(double Breed) const { return Spel->kaartje(Breed); }
+	std::vector<vletspel::MeterDing> Kaartje(double Breed) const { return Spel->kaartje(Breed); } bool IemandPraat() const { return bGeladen && !Spel->wolken().empty(); }
 
 	// samen zeilen (VletSamen.cpp)
 	void OpenSamen();

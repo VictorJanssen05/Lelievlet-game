@@ -303,7 +303,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Sloepen: waar de mensen zitten en de stuurman zijn handen heeft, waar de spraakwolk komt, schuim, motorgeluid en geen water in de boot | `spel/sloep_beeld.cpp`, `spel/sloep_beeld.h` | `teken`, `mond`, `zog`, `luister`, `sloep_foto`; test `spel/test_sloepen_boord.cpp` |
 | Sloepen tekenen in Unreal, en foto's ervan (`-sloepfoto`) | `Source/VletSloepen.cpp`, `Python/plas/haven.py` (`sloepen`) | `TekenSloepen`, `SloepFotos`, `SloepCamera` |
 | Het model van de sloep, in drie kleuren (daarna `gereedschap/rompatlas.py`) | `gereedschap/jachten/maak_sloepen.py` | `KLEUREN`, `sloep`, `console`, `breedte` |
-| Spraakwolken: wie er een krijgt (hooguit twee tegelijk), hoe ze eruitzien; iemand iets laten zeggen | `spel/wolken.cpp`, op het scherm gezet in `Source/VletAnderen.cpp`; bekijken met `gereedschap/wolken_svg.cpp` | `Wolken::zeg`, `Wolken::verder`, `spraakwolken`; `NamenBeeld` |
+| Spraakwolken: wie er een krijgt (hooguit twee tegelijk), hoe ze eruitzien, vrij van kaartje en meters; iemand iets laten zeggen | `spel/wolken.cpp`, op het scherm gezet in `Source/VletAnderen.cpp`; bekijken met `gereedschap/wolken_svg.cpp` | `Wolken::zeg`, `Wolken::verder`, `spraakwolken`, `bezet_door`, `zoek_plek`; `NamenBeeld` |
 | De ene kleine melding in beeld: wat voorgaat, de woorden, en het knopje erbij | `spel/melding.cpp` | `kies_melding`, `teken_melding`, `teken_knop` |
 | Vaarroute: sluisknop, wat er in beeld staat, de mast plat | `spel/vlet_route.cpp` | `gids`, `zeg_sluis`, `maak_mast` |
 | Sluis: hoe snel het water loopt, de schuiven, de stroming op een boot | `route/sluizen.cpp` | `kolk_peil`, `straal`, `stroom`, `schuif_open` |

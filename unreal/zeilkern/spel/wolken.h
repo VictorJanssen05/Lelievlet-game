@@ -36,7 +36,11 @@ private:
 
 /// Een wolk op het scherm: x, y is de punt van zijn staartje.
 struct WolkPlek { std::string tekst; double x = 0.0, y = 0.0, zicht = 1.0; };
-/// Tekent ze zo dat ze elkaar niet bedekken en binnen het scherm blijven (1080 hoog).
-std::vector<MeterDing> spraakwolken(const std::vector<WolkPlek>& wie, double breed);
+/// Een stuk scherm waar al iets staat.
+struct SchermVak { double x = 0.0, y = 0.0, b = 0.0, h = 0.0; };
+/// Zet erbij waar deze tekenlijst iets neerzet: kaartje, meters, melding. Wat het hele scherm bedekt telt niet mee.
+void bezet_door(const std::vector<MeterDing>& lijst, double breed, std::vector<SchermVak>& uit);
+/// Tekent ze zo dat ze elkaar en de bezette vakken niet raken en binnen het scherm blijven (1080 hoog). Is er nergens plek, dan komt die wolk niet.
+std::vector<MeterDing> spraakwolken(const std::vector<WolkPlek>& wie, double breed, const std::vector<SchermVak>& bezet = {});
 
 }  // namespace vletspel
