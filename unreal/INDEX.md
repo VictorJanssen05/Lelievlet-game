@@ -218,6 +218,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Een nieuwe motorboot erbij | `gereedschap/export/motorboten.gd`, dan `boten/motorboten.cpp` | `motorboten`, `maak_motorboot` |
 | Motorboten: natuurkunde (vertaald) | `zeilkern/bron/rib_physics.cpp`, `zeilkern/bron/baldur_physics.cpp`, `zeilkern/bron/thor_physics.cpp`, `zeilkern/bron/wachtschip_physics.cpp` | `_substep`, `_stap` |
 | Motorboten: vastliggen, losgooien, omslaan | `boten/motorboot.cpp` | `stap`, `leg` |
+| Jeugdbestuursbootje: roeien met de motor omhoog, de kracht van elke slag | `boten/roeiboot.cpp`; test `boten/test_roeiboot.cpp` | `reken`, `haal`, `blad` |
+| Jeugdbestuursbootje: riemen en schipper in beeld, de toets | `spel/riemen.cpp`; test `spel/test_riemen.cpp` | `volg_riemen`, `wissel_riemen`, `zet_jeugd_houding` |
 | Motorboten: gashendel en stuur per soort | `boten/motorboten.cpp` | `reken`, `toerental`, `zet_hendel` |
 | Motorboten: in- en uitstappen, oproepen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
 | Met meer mensen in een motorboot: scouts mee, meevaren met een ander, zitten op de Thor; hun gewicht | `spel/meevaren.cpp`, waar je kunt zitten in `spel/zitjes.cpp`, hoe ze bewegen in `spel/bemanning_mee.cpp` | `bezet`, `wissel`, `stap_in`, `enter`, `lading`, `zit_op`, `mee` |
@@ -236,7 +238,11 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Slepen bij samen zeilen: wat de server bijhoudt | `net/server_boten.cpp` | `doe_lijn`, `geef`, `ligt_stil` |
 | Lijnen blijven achter een paal haken en liggen er omheen: sleep, landvasten van de Avontuur, neus aan een paal | `boten/omleiding.cpp`, `boten/omleiding.h`; de palen in `spel/vlet_inlezen.cpp` | `volg`, `haak`, `laat_los`, `punten`, `Palen`; test `spel/test_omleiding.cpp` |
 | Slepen: hoe hard de lijn trekt | `boten/sleep.cpp` | `stap`, `haak`, `kan` |
-| Zeeschouw Aphrodite aan de kade: model, gewicht, ligplaats, landvasten | `gereedschap/aphrodite/maak_aphrodite.py`, `Python/plas/haven.py`; deinen, vlag en water eruit: `spel/vlet_inlezen.cpp`, `spel/vlet_effect.cpp` | `zakt`, `in_scene`, `aphrodite` |
+| Zeeschouw Aphrodite: model, delen, ligplaats, gewicht en maten uit het model | `gereedschap/aphrodite/maak_aphrodite.py`, `gereedschap/aphrodite/varen.py`, `gereedschap/aphrodite/in_bron.py` | `zakt`, `spanten`, `beeld` |
+| Aphrodite op de motor: weerstand, motor en schroef, roer, wind; rollen en stampen; proefvaarten met grenzen | `boten/zeeschouw.cpp`, `boten/zeeschouw_golf.cpp`, `boten/test_zeeschouw.cpp` | `weerstand`, `op_roer`, `deinen` |
+| Aphrodite onder zeil: kracht per zeil, schoten, zwaard aan lij, volgorde van hijsen; proefvaarten met grenzen | `boten/zeiltuig.cpp`, `boten/zeeschouw.cpp`, `boten/test_zeiltuig.cpp`; maten: `gereedschap/aphrodite/zeilplan.py` | `stap`, `trim`, `deel`, `bemanning` |
+| Aphrodite: zeilen, gaffel, giek, boegspriet, zwaarden en lopend want in beeld, de knop | `spel/zeilbeeld.cpp`, `Source/VletZeeschouw.cpp`; vormen uit het model: `gereedschap/aphrodite/tuigdelen.py`; test `spel/test_zeilbeeld.cpp` | `volg`, `maak`, `wissel_zeilen`, `TekenDoeken` |
+| Aphrodite: de schipper aan de helmstok, en wie er meevaart | `spel/zitjes.cpp`; hoe hij meeloopt: `MEE` in `gereedschap/aphrodite/maak_aphrodite.py` | `aan_helmstok`, `IN_APHRODITE` |
 | Avontuur: varen, landvasten, stuurhut en meters | `boten/wachtschip.cpp` | `reken`, `wissel_alles`, `wissel_lijn`, `wissel_hut` |
 | Avontuur: ondiep en smal water, gewicht, schroef, rollen | `boten/vaarwater.cpp`; diepte per plek: `Plas::vaarwater` in `spel/plas.cpp` | `werk`, `schip`, `grens` |
 | Avontuur: gewicht, onderwaterschip en windvang meten aan het model | `gereedschap/avontuur/onderwater.py` | `onderwater`, `roer`, `wind`, `omtrek` |
@@ -514,6 +520,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Houdingen van de stuurman uit Godot halen | `gereedschap/export/stuurman.gd` | `kant` |
 | Bewegingen te voet uit Godot halen | `gereedschap/export/te_voet.gd` | `te_voet` |
 | Modellen en ligplaatsen van de motorboten uit Godot halen | `gereedschap/export/motorboten.gd` | `motorboten` |
+| Jeugdbestuursbootje: van Victors model naar het spel, met maten, gewicht en ligplaats | `gereedschap/jeugd/maak_jeugd.py` | `LENGTE`, `PLAATS`, `DELEN` |
 | Maten en proefvaarten van de motorboten uit Godot halen | `gereedschap/meet_motorboten.gd` | `_vaar`, `_sleep_vaart` |
 | Loopkaart uit Godot halen | `gereedschap/export/lopen.gd` | `lopen` |
 | Bootjes van de zeilschool uit Godot halen | `gereedschap/export/bootjes.gd` | `bootjes` |

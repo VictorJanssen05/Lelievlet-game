@@ -96,7 +96,7 @@ void VletSpel::Binnen::Frituur::maak_wereld() {
 	for (size_t k = 0; k < b.anderen.size(); k++) erbij(200 + static_cast<int>(k), zeilboot(b.anderen[k].schouw), b.anderen[k].boot);
 	if (b.loods->ligt()) erbij(300, zeilboot(b.loods->beeld.schouw), b.loods->beeld.boot);
 	for (int k = 0; k < VletSpel::ligplaatsen(); k++) if (b.ligplaatsen->te_zien(k)) erbij(400 + k, zeilboot(b.ligplaatsen->boot(k).schouw), b.ligplaatsen->boot(k).boot);
-	for (size_t k = 0; k < b.liggers.size(); k++) if (b.liggers[k].zichtbaar) erbij(500 + static_cast<int>(k), static_cast<int>(k) == b.aphrodite.nr ? "aphrodite" : "vlet", b.liggers[k]);
+	for (size_t k = 0; k < b.liggers.size(); k++) if (b.liggers[k].zichtbaar) erbij(500 + static_cast<int>(k), "vlet", b.liggers[k]);
 	for (size_t k = 0; k < b.schepen.size(); k++) erbij(600 + static_cast<int>(k), b.schepen[k].soort, b.schepen[k].boot);
 }
 

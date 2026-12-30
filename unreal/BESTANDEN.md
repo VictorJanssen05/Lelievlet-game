@@ -8,7 +8,7 @@ Zoek je waar een onderwerp staat? Kijk dan eerst in [`INDEX.md`](INDEX.md). Hier
 - `VletBouw.h`, `VletBouw.cpp`: zelf een parkoers maken: bestanden, muis, controller en foto's
 - `VletAnderPad.h`, `VletAnderPad.cpp`: PlayStation- en Switch-controllers doorgeven aan Unreal
 - `VletRedding.h`: `-reddingfoto`, foto's van juichen en van de drenkeling die aan boord klimt
-- `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletDoek.cpp`, `VletSchoot.cpp`, `VletRif.cpp`, `VletFokpak.cpp`, `VletBemanning.cpp`, `VletLoper.cpp`, `VletLopers.cpp`, `VletMens.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletSluisFoto.cpp`, `VletSluisSchip.cpp`, `VletSluisLicht.cpp`, `VletSluisRamen.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletWolken.cpp`, `VletWaaien.cpp`, `VletLantaarns.cpp`, `VletGeluid.cpp`, `VletKlanken.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`, `VletFpsProef.cpp`: de rest van `AVletPawn`, per onderwerp
+- `VletZeeschouw.cpp`, `VletInvoer.cpp`, `VletPad.cpp`, `VletModellen.cpp`, `VletDoek.cpp`, `VletSchoot.cpp`, `VletRif.cpp`, `VletFokpak.cpp`, `VletBemanning.cpp`, `VletLoper.cpp`, `VletLopers.cpp`, `VletMens.cpp`, `VletWater.cpp`, `VletCamera.cpp`, `VletGebied.cpp`, `VletSluis.cpp`, `VletSluisFoto.cpp`, `VletSluisSchip.cpp`, `VletSluisLicht.cpp`, `VletSluisRamen.cpp`, `VletHelling.cpp`, `VletUitleg.cpp`, `VletEffect.cpp`, `VletNatuur.cpp`, `VletBootfoto.cpp`, `VletGroei.h`, `VletGroei.cpp`, `VletDag.cpp`, `VletWolken.cpp`, `VletWaaien.cpp`, `VletLantaarns.cpp`, `VletGeluid.cpp`, `VletKlanken.cpp`, `VletKeuzes.cpp`, `VletInstellen.cpp`, `VletLessen.cpp`, `VletAnderen.cpp`, `VletUiterlijk.cpp`, `VletSamen.cpp`, `VletLaadfilm.cpp`, `VletVloot.cpp`, `VletMotorboot.cpp`, `VletAvontuur.cpp`, `VletPonton.cpp`, `VletProefvaart.cpp`, `VletMeten.cpp`, `VletFpsProef.cpp`: de rest van `AVletPawn`, per onderwerp
 - `VletEigen.h`, `VletEigen.cpp`, `VletEigenVerf.cpp`: je eigen vlet en je zeiler, bewaren en verven
 - `VletSchade.h`, `VletSchade.cpp`, `VletSchadeFoto.cpp`: krassen, deuken en vuil; `VletKlus.cpp`, `VletKlusFoto.cpp`: klussen in de botenloods; `VletRadio.cpp`: de radio in de loods; `VletLoods.cpp`: de boot die je liet staan en de klussende scouts; `VletSteiger.cpp`: de boten aan de steiger van Maasgroep 18
 - `VletVlaggen.h`, `VletVlaggen.cpp`: de wapperende vlaggen
@@ -100,6 +100,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `spel/test_rijder.cpp`, `spel/test_rijder.h`: een proefvaart aan het stuur van elke motorboot; zijn handen blijven eraan en niets schokt
 - `spel/test_loods.cpp`: de klussende scouts een half uur volgen, hun gereedschap raakt wat ze schuren of verven, en een oude schram op de reservevlet schuren
 - `spel/meevaren.h`, `spel/meevaren.cpp`, `spel/zitjes.h`, `spel/zitjes.cpp`, `spel/bemanning_mee.cpp`: wie er naast de stuurman in een motorboot zit en waar; `spel/test_meevaren.cpp` probeert elke boot, `spel/test_samen_meevaren.cpp` doet het met drie spelers
+- `spel/riemen.h`, `spel/riemen.cpp`: de riemen en de schipper van het jeugdbestuursbootje; `spel/test_riemen.cpp` vaart, roeit en sleept ermee
 - `spel/test_slepen.h`, `spel/test_slepen_zelf.cpp`, `spel/test_slepen_zeil.cpp`, `spel/test_slepen_lang.cpp` (een lange sleep), `spel/slepen.h`, `spel/slepen.cpp`, `spel/sleep_doen.cpp`, `spel/sleep_wie.cpp`, `spel/sleep_zwerf.cpp`, `spel/sleep_hulp.cpp`, `spel/sleep_koers.cpp`, `spel/samen_sleep.cpp` (samen zeilen, met `spel/test_samen_sleep.cpp` en `spel/test_samen_trein.cpp`; `spel/test_samen_stoot.cpp` probeert het botsen): slepen met elke motorboot, en een sleepboot van de computer; `spel/test_slepen.cpp` probeert elke combinatie, de haven uit en Harderhaven
 - `spel/langszij.h`, `spel/langszij.cpp`, `spel/langszij_waar.cpp`, `spel/samen_langszij.cpp`, met `spel/test_langszij.cpp`, `spel/test_langszij_avontuur.cpp` en `spel/test_samen_langszij.cpp`: de Baldur met drie lijnen langszij een ander schip, en elke boot met twee lijnen op de Avontuur
 - `spel/ligplaatsen.h`, `spel/ligplaatsen.cpp`, `spel/steiger_begin.cpp`: de boten aan de steiger van Maasgroep 18, en daar beginnen; `spel/test_ligplaatsen.cpp` speelt het na, `spel/test_samen_steiger.cpp` met twee spelers en `spel/test_samen_boten.cpp` met drie
@@ -179,9 +180,11 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `botsing.h`, `botsing.cpp`: botsen met stoten en gewichten, los van het spel; `test_botsing.cpp`
 - `motorboot.h`, `motorboot.cpp`: wat voor elke motorboot gelijk is; `motorboten.h`, `motorboten.cpp`: de RIB, de open boten (Baldur, Whaly, Animal) en de Thor
 - `wachtschip.h`, `wachtschip.cpp`: de Avontuur; `vaarwater.h`, `vaarwater.cpp`: wat ondiep en smal water met haar doet; `trossen.h`, `trossen.cpp`: haar vier landvasten; `zijlijnen.h`, `zijlijnen.cpp`: de lijnen waarmee een boot langszij een ander schip ligt; `anker.h`, `anker.cpp`: haar anker aan de ketting, met `test_anker.cpp`
+- `zeeschouw.h`, `zeeschouw.cpp`, `zeeschouw_golf.cpp`: zeeschouw Aphrodite; `test_zeeschouw.cpp`: haar proefvaarten op de motor; `zeiltuig.h`, `zeiltuig.cpp`: haar zeilen en zwaarden, met `test_zeiltuig.cpp`; in beeld `spel/zeilbeeld.h`, `spel/zeilbeeld.cpp`, met `spel/test_zeilbeeld.cpp`
 - `sleep.h`, `sleep.cpp`: de sleeplijn achter een motorboot
 - `volgboot.h`: een motorboot die een andere speler vaart
 - `test_vaargedrag.cpp`: proefvaarten met de Avontuur (topsnelheid, uitlopen, stoppen, draaien, wind, ondiep water)
+- `roeiboot.h`, `roeiboot.cpp`: het jeugdbestuursbootje, een open boot die ook kan roeien; `test_roeiboot.cpp` kijkt naar snelheid, slag en draaien
 - `test_rib.cpp`, `test_motorboten.cpp`, `test_avontuur.cpp`: leggen ze naast de metingen uit Godot (`rib_meting.json`, `motorboten_meting.json`)
 - `vloot.h`: de zes vletten, negen Bootjes en drie schouwen waaruit je kiest
 - `profiel.h`, `profiel.cpp` (kracht op een zeil, zwaard of roer), `zeilen.h`, `zeilen.cpp`, `lichte_boot.h`, `lichte_boot.cpp`, `vuile_wind.h`, `vuile_wind.cpp`, `schipper.h`, `schipper.cpp`
@@ -259,6 +262,7 @@ Met de hand geschreven: `gd.h`, `gd.cpp` (Godot-typen in C++), `model_data.h`, `
 - `plaskaart.py`: de kaart van de plas onder een eigen parkoers, naar `Bron/menu/plaskaart.png`
 - `meet_ontwerp.gd`: hetzelfde parkoers in de editor van Godot, voor `test_bouwen.cpp`
 - `rompmeten.py`: meet de romp van de RIB en de Avontuur uit hun model, na `meet_motorboten.gd` draaien
+- `jeugd/`: `maak_jeugd.py` zet het jeugdbestuursbootje (`bron.glb`, Victors model) in het spel; na `export.gd`, `meet_motorboten.gd` of `thor.py` draaien, en daarna `rompatlas.py`
 - `rompatlas.py`: de breedte van elke romp in een plaatje, na `export.gd` of `meet_motorboten.gd` draaien
 - `paspoort_svg.cpp`: het paspoort van je vlet bekijken zonder Unreal
 - `letterbreedte.py`: hoe breed elke letter is, voor `letterbreedte.h`

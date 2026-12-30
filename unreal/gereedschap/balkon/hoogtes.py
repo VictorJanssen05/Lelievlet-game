@@ -20,7 +20,7 @@ ROND, VAK, BOOTVAK, HOOGST = 42.0, 0.25, 0.10, 12.0      # m rond het balkon; m 
 NIKS = -30000
 VAST = ("haven_0", "haven_1", "haven_2", "haven_loods", "haven_loods_balkon", "haven_loods_frituur", "haventerrein", "jachtboten_wal", "haven_boten")
 BOOM = ("mat_78", "blad", "schors")      # de magnolia
-BOTEN = {"vlet": ("vlet_romp",), "schouw": ("schouw_romp",), "aphrodite": ("haven_aphrodite",)}
+BOTEN = {"vlet": ("vlet_romp",), "schouw": ("schouw_romp",)}
 DELEN = ("romp", "motor", "dak", "pijp", "zijwand_bb", "zijwand_sb", "voorraam", "achterraam", "deur")
 
 

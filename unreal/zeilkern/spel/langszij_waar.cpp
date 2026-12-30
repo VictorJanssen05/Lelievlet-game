@@ -29,13 +29,14 @@ struct Eind { const char* sleutel; Vector3 voor, achter; };      // waar die twe
 const Eind EINDEN[] = {
 	{"rib", {1.55, 0.44, 0.10}, {-0.80, 0.31, 0.66}}, {"thor", {3.61, 1.10, 0.0}, {-3.15, 0.72, 1.10}},
 	{"whaly", {2.75, 0.65, 0.20}, {-1.00, 0.44, 0.78}}, {"animal", {3.48, 0.58, 0.40}, {-1.00, 0.35, 0.70}},
+	{"jeugd", {1.83, 0.43, 0.05}, {-1.06, 0.39, 0.55}}, {"aphrodite", {2.30, 1.04, 1.17}, {-3.14, 0.73, 0.815}},
 };
 
 /// Hoe hoog het boord is, achter en voor (m boven het nulpunt), en waar er bolders staan: x langs de boot, y hoogte, z van het midden af.
 struct Boord { const char* sleutel; double achter, voor; std::vector<Vector3> bolders; };
 const Boord BOORD[] = {
 	{"rib", 0.31, 0.44, {}}, {"baldur", 0.37, 0.60, {}}, {"whaly", 0.44, 0.60, {}}, {"animal", 0.35, 0.55, {}},
-	{"thor", 0.72, 1.05, {{-3.15, 0.72, 1.10}}},
+	{"thor", 0.72, 1.05, {{-3.15, 0.72, 1.10}}}, {"jeugd", 0.39, 0.45, {}}, {"aphrodite", 0.73, 1.10, {{2.30, 1.04, 1.17}, {-3.14, 0.73, 0.815}}},
 };
 // De Avontuur, uit het model (gereedschap/avontuur/dekspullen.py en vorm.json): al zijn bolders, met z naar stuurboord, en hoe hoog de reling is op x.
 const Vector3 BOLDERS[] = {{9.97, 1.783, -1.62}, {9.58, 1.715, -1.62}, {9.97, 1.783, 1.64}, {9.58, 1.715, 1.64}, {-6.82, 1.035, -1.66}, {-6.82, 1.035, 1.66}, {-10.20, 1.344, -1.45}, {-10.20, 1.344, 1.45}, {-11.22, 1.426, 1.05}};

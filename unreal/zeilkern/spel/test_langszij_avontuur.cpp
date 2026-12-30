@@ -3,7 +3,7 @@
 #include "test_slepen.h"
 
 namespace {
-constexpr int VLET = -1;
+constexpr int VLET = -1, APHRODITE = 5;
 Punt op(const Houding& h, double voor, double opzij) { return {h.plek.x + h.x.x * voor - h.x.z * opzij, 0.0, h.plek.z + h.x.z * voor + h.x.x * opzij}; }
 double koers_van(const Houding& h) { return std::atan2(h.x.x, -h.x.z) * GRADEN; }
 
@@ -160,7 +160,7 @@ int main(int n, char** a) {
 	const std::string map = a[1], deel = n > 2 ? a[2] : "";
 	const auto wil = [&](const char* d) { return deel.empty() || deel == d; };
 	if (wil("boten")) {
-		legaan(map, RIB, 3.4, 0.0), legaan(map, THOR, 3.8, 20.0), legaan(map, BALDUR, -3.4, 0.0), legaan(map, VLET, 3.6, 0.0), legaan(map, VLET, -3.6, 0.0);
+		legaan(map, RIB, 3.4, 0.0), legaan(map, THOR, 3.8, 20.0), legaan(map, BALDUR, -3.4, 0.0), legaan(map, VLET, 3.6, 0.0), legaan(map, VLET, -3.6, 0.0), legaan(map, JEUGD, 3.1, 0.0), legaan(map, APHRODITE, -4.2, 0.0);
 	}
 	if (wil("plekken")) plekken(map);
 	if (wil("samen")) samen(map);
