@@ -31,13 +31,17 @@ std::vector<int> rij(int voor) {
 
 /// Bram stuurt de Baldur naar een punt, tot hij er is of klaar() ja zegt.
 template <class F> bool vaar(const std::function<Punt()>& doel, double gas, double tijd, F&& klaar) {
+	int stil = 0, terug = 0;      // zit hij tegen de kant, dan een paar tellen achteruit, zoals iedereen doet
 	const bool ja = w.tot(tijd, [&] {
 		const Houding& h = schip(BRAM, BALDUR);
 		const Punt d = doel();
 		const double fout = std::remainder(std::atan2(d.z - h.plek.z, d.x - h.plek.x) - std::atan2(h.x.z, h.x.x), 6.283185307179586);
 		in(BRAM).roer = std::fmax(-1.0, std::fmin(1.0, fout * 2.0));
 		in(BRAM).gas = gas;
-		if (static int n = 0; spoor && n++ % 120 == 0) std::printf("  . %.0f,%.0f naar %.0f,%.0f, %.1f m/s, Casper %.0f,%.0f\n", h.plek.x, h.plek.z, d.x, d.z, s(BRAM).meters().vaart_ms, s(CASPER).boot().plek.x, s(CASPER).boot().plek.z);
+		stil = s(BRAM).meters().vaart_ms < 0.15 ? stil + 1 : 0;
+		if (stil > 360 && terug == 0) terug = 480, stil = 0, std::printf("       Bram zit vast op %.0f,%.0f en vaart achteruit\n", h.plek.x, h.plek.z);
+		if (terug > 0) terug--, in(BRAM).gas = -0.6, in(BRAM).roer = 0.0;
+		if (static int n = 0; spoor && n++ % 120 == 0) std::printf("  . %.0f,%.0f naar %.0f,%.0f, %.1f m/s, Avontuur %.0f,%.0f met %.1f m/s\n", h.plek.x, h.plek.z, d.x, d.z, s(BRAM).meters().vaart_ms, schip(ANNA, AVONTUUR).plek.x, schip(ANNA, AVONTUUR).plek.z, s(ANNA).meters().vaart_ms);
 		return klaar() || ver(h.plek, d) < 3.0;
 	});
 	in(BRAM).gas = in(BRAM).roer = 0.0;
@@ -70,8 +74,11 @@ void haal(int nr, size_t hoeveel) {
 	w.kijk(!s(BRAM).meters().sleep_wie.empty(), "Bram heeft een vlet aan de Baldur");
 	const auto kan = [&] { return !s(BRAM).meters().geef_wie.empty(); };
 	const auto ooit = [] { return false; };
-	if (!vrij) for (const Punt& q : {Punt{-536.0, 0.0, -57.0}, Punt{-523.0, 0.0, -53.0}, Punt{-516.0, 0.0, -20.0}}) vaar([&] { return q; }, 0.5, 60.0, ooit);      // langs de steiger en de haven uit
-	if (varend) in(ANNA).roer_naar = 0.0;      // Anna vaart even rechtuit
+	if (!vrij) for (const Punt& q : {Punt{-536.0, 0.0, -57.0}, Punt{-523.0, 0.0, -53.0}, Punt{-516.0, 0.0, -20.0}, Punt{-506.0, 0.0, 6.0}}) vaar([&] { return q; }, 0.5, 60.0, ooit);      // langs de steiger en de haven uit
+	if (varend) {      // Anna draait rondjes tot Bram in de buurt is, en vaart dan even rechtuit
+		vaar([&] { return schip(BRAM, AVONTUUR).plek; }, 0.8, 300.0, [] { return ver(schip(BRAM, BALDUR).plek, schip(BRAM, AVONTUUR).plek) < 70.0; });
+		in(ANNA).roer_naar = 0.0;
+	}
 	for (int poging = 0; poging < 3 && !kan(); poging++) {      // mist hij, dan vaart hij nog een rondje
 		if (poging > 0) vaar([&] { return bij(0.0, 40.0); }, 0.6, 60.0, ooit);
 		vaar([&] { return bij(-30.0, poging > 0 ? 20.0 : 6.0); }, varend ? 0.8 : 0.6, 150.0, ooit);
@@ -91,7 +98,7 @@ void haal(int nr, size_t hoeveel) {
 	in(BRAM).gas = 0.0;
 	tik(BRAM, &Invoer::vastmaken, 0.5);      // nog een tik, van allebei: dat verandert niets
 	tik(ANNA, &Invoer::vastmaken, 0.5);
-	if (varend) in(ANNA).roer_naar = 0.3;
+	if (varend) in(ANNA).roer_naar = 0.6;
 	w.loop(1.0);
 	w.kijk(server()[AVONTUUR].langs < 0 && server()[BALDUR].langs < 0 && server()[BALDUR].na < 0 && s(ANNA).meters().gesleept.empty(), "nog een tik van Bram en van Anna verandert niets");
 	w.kijk(rij(AVONTUUR).size() == hoeveel && s(BRAM).meters().sleep_wie.empty(), "nu " + std::to_string(hoeveel) + " achter de Avontuur: " + s(ANNA).meters().sleep_wie + " | " + zin);
@@ -116,9 +123,17 @@ void ophaal() {
 	w.loop(1.0);
 	if (s(ANNA).meters().motor_vast) tik(ANNA, &Invoer::vastmaken);
 	std::printf("       %zu vletten, de Avontuur op %.1f, %.1f\n", los.size(), schip(ANNA, AVONTUUR).plek.x, schip(ANNA, AVONTUUR).plek.z);
-	if (varend) in(ANNA).gas = 0.5, w.loop(2.0), in(ANNA).gas = 0.0, in(ANNA).roer_naar = 0.3;      // de hendel blijft staan
+	if (varend) in(ANNA).gas = 0.5, w.loop(2.0), in(ANNA).gas = 0.0, in(ANNA).roer_naar = 0.6;      // de hendel blijft staan
 	for (size_t k = 0; k < los.size(); k++) haal(los[k], k + 1);
-	if (varend) in(ANNA).roer_naar = 0.0;
+	if (varend) {      // eerst draaien tot ze naar het midden van de plas wijst, anders ligt de kant in de weg
+		in(ANNA).roer_naar = 1.0;
+		w.kijk(w.tot(240.0, [] {
+			const Houding& a = schip(ANNA, AVONTUUR);
+			const double x = 0.0 - a.plek.x, z = 100.0 - a.plek.z;
+			return (x * a.x.x + z * a.x.z) / std::hypot(x, z) > 0.95;
+		}), "de Avontuur wijst naar het midden van de plas");
+		in(ANNA).roer_naar = 0.0;
+	}
 	in(ANNA).gas = 0.5;
 	w.loop(45.0);
 	op_een_rij(CASPER, "Casper");
@@ -134,7 +149,7 @@ void ophaal() {
 	const Punt dan = lig(CASPER, rij(AVONTUUR).back());
 	in(BRAM).gas = 1.0;
 	w.loop(30.0);
-	w.kijk(ver(lig(CASPER, rij(AVONTUUR).back()), dan) > 25.0, "en vaart weg met de hele rij, de laatste " + getal(ver(lig(CASPER, rij(AVONTUUR).back()), dan)) + " m");
+	w.kijk(ver(lig(CASPER, rij(AVONTUUR).back()), dan) > 25.0, "en vaart weg met de hele rij, de laatste " + getal(ver(lig(CASPER, rij(AVONTUUR).back()), dan)) + " m, het schip op " + getal(schip(CASPER, AVONTUUR).plek.x) + ", " + getal(schip(CASPER, AVONTUUR).plek.z));
 	op_een_rij(CASPER, "Casper");
 	op_een_rij(ANNA, "Anna");
 }
