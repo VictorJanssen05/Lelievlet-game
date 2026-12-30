@@ -43,7 +43,8 @@ void AVletPawn::MaakWater()
 	Water->SetUsingAbsoluteLocation(true);
 	Water->SetUsingAbsoluteRotation(true);
 	Water->SetUsingAbsoluteScale(true);
-	Water->SetWorldTransform(FTransform::Identity);
+	Water->SetRelativeTransform(FTransform::Identity);
+	Water->UpdateComponentToWorld();      // anders blijft het liggen waar de speler begint, 2 m boven de plas: Unreal ziet geen verschil en doet niets
 	WaterMateriaal = Water->CreateDynamicMaterialInstance(0);
 	GolfPlaatje = MaakPlaatje(vletspel::Golfplaatjes::GOLF_B, vletspel::Golfplaatjes::GOLF_H);
 	TabelPlaatje = MaakPlaatje(vletspel::Golfplaatjes::TAB_B, vletspel::Golfplaatjes::TAB_H);
@@ -129,10 +130,11 @@ void AVletPawn::TekenWater()
 	const Punt Midden = Spel->te_voet() ? Spel->loper() : Spel->vaartuig().plek;
 	const double X = Midden.x, Z = Midden.z;
 	FVector Model = Water->GetComponentLocation() / 100.0;
-	if (FMath::Max(FMath::Abs(X - Model.X), FMath::Abs(Z - Model.Y)) > 500.0)
+	if (FMath::Max(FMath::Abs(X - Model.X), FMath::Abs(Z - Model.Y)) > 500.0 || Model.Z != 0.0)
 	{
 		Model = FVector(FMath::RoundToDouble(X), FMath::RoundToDouble(Z), 0.0);
 		Water->SetWorldLocation(Model * 100.0);
+		Water->UpdateComponentToWorld();
 	}
 	WaterMateriaal->SetVectorParameterValue(TEXT("Net"), FLinearColor((X - Model.X) * 100.0, (Z - Model.Y) * 100.0, 0.0f, 0.0f));
 	const vletspel::Golfplaatjes& G = Spel->golven(X, Z);
