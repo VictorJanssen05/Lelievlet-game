@@ -173,7 +173,7 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	meters.stap_op = static_cast<int>(voeten.waarop);
 	if (in.vastmaken) {
 		if (m && m->hut && m->dek->aan_boord) voordek->vastmaken() ? void() : wissel_bolder();
-		else if (m && m->dek->aan_boord && !meters.dek_sleep.empty()) meters.bericht = slepen->wissel(static_cast<int>(m - motorboten.data()), false);
+		else if (m && m->dek->aan_boord && !meters.dek_sleep.empty()) meters.bericht = slepen->wissel(static_cast<int>(m - motorboten.data()));
 		else if (samen->wissel_ander()) return;
 		else if (helling->droog()) meters.bericht = "Je boot staat op het droge";
 		else if (tot_boot() < INSTAP + 1.0) wissel_vast();

@@ -49,7 +49,7 @@ bool VletSpel::Binnen::sluisbolders(const Vector3& p, const Vector3& voor, Vecto
 void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) {
 	Vector3 rand[2], bolder[2];
 	if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && sluisbolders(w.plek(), w.houding().kolom(0), rand, bolder)) meters.bericht = w.vast_in_sluis(rand, bolder);
-	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || !meters.geef_wie.empty() || (ligging(motorboten[aan_stuur]).kant == 0.0 && (!slepen->leeg(Slepen::MOTOR + aan_stuur) || slepen->achter_wie(Slepen::MOTOR + aan_stuur) >= 0)))) meters.bericht = slepen->wissel(aan_stuur, false);
+	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || !meters.geef_wie.empty() || (ligging(motorboten[aan_stuur]).kant == 0.0 && (!slepen->leeg(Slepen::MOTOR + aan_stuur) || slepen->achter_wie(Slepen::MOTOR + aan_stuur) >= 0)))) meters.bericht = slepen->wissel(aan_stuur);
 	else if (in.vastmaken && ole->knop(w)) {}
 	else if (in.vastmaken) meters.bericht = w.wissel_alles(ligging(motorboten[aan_stuur]));
 	if (in.landvast > 0) meters.bericht = w.wissel_lijn(in.landvast - 1, ligging(motorboten[aan_stuur]));
@@ -80,7 +80,7 @@ int VletSpel::Binnen::bolder_bij() {
 /// Te voet op het dek: de landvast bij deze bolder los of vast.
 void VletSpel::Binnen::wissel_bolder() {
 	const int i = bolder_bij();
-	if (i < 0) meters.bericht = slepen->wissel(static_cast<int>(schip() - motorboten.data()), false);
+	if (i < 0) meters.bericht = slepen->wissel(static_cast<int>(schip() - motorboten.data()));
 	else if (const int nr = static_cast<int>(schip() - motorboten.data()); samen->neem_lijnen(nr)) meters.bericht = schip()->wacht()->wissel_lijn(i, ligging(*schip()));
 	else samen->vraag_tros({schip()->wacht()->trossen.lijnen[static_cast<size_t>(i)].vast ? net::Tros::LOS : net::Tros::THUIS, 0, nr, i});      // wie stuurt, rekent het schip uit
 }

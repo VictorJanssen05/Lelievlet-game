@@ -231,7 +231,7 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	boten::Motorboot& b = *motorboten[aan_stuur].boot;
 	meters.turbo = motor_in.turbo && motorboten[aan_stuur].sleutel == "rib";
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
-	else if (in.vastmaken) meters.bericht = slepen->wissel(aan_stuur, false);
+	else if (in.vastmaken) meters.bericht = slepen->wissel(aan_stuur);
 	if (in.scouts) mee->wissel();
 	if (in.roeien) wissel_riemen(motorboten[aan_stuur]);
 	if (in.hijs_groot) wissel_zeilen(motorboten[aan_stuur]);

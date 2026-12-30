@@ -1,5 +1,5 @@
 // Lijnen horen bij de boten: overstappen, uitstappen en het menu gooien niets los, een boot die vaart vaart door, en losgooien gaat nooit per ongeluk.
-//   test_slepen_over <map van het spel> [motor|zeilboot|knop|trekkers]
+//   test_slepen_over <map van het spel> [motor|zeilboot|knop|trekkers|geven]
 #include "test_slepen.h"
 
 namespace {
@@ -164,6 +164,73 @@ void trekkers(const std::string& map) {
 	p.stap(3);
 	kijk(s.meters().sleep_wie.find("Avontuur") != std::string::npos, "de Thor los, de Baldur nog vast");
 }
+
+/// Een tik geeft je sleep nooit aan een lichter schip, neemt geen lege motorboot mee, en doet vlak na het overgeven niets.
+void geven(const std::string& map) {
+	Proef p(map);
+	VletSpel& s = p.s;
+	s.zet_start(0.0, 0.0, 90.0);
+	rij(p);      // de Avontuur met de Thor en de Baldur
+	const Punt a = plek(s, AVONTUUR);
+	s.leg_motorboot(RIB, a.x - 4.0, a.z + 5.5, 90.0);
+	s.stap_over(AVONTUUR);
+	p.tijd(0.3);
+	kijk(s.meters().geef_wie.empty(), "een lege RIB ernaast: geen aanbod om de sleep te geven");
+	p.knop(&Invoer::vastmaken);
+	kijk(s.meters().sleep_wie == "de Thor en de Baldur" && s.meters().gesleept.empty(), "een tik neemt de RIB niet mee: " + s.meters().bericht);
+	s.zet_start(0.0, 0.0, 90.0);
+	Proef q(map);      // de Baldur brengt een RIB naar de Avontuur
+	VletSpel& t = q.s;
+	t.zet_start(0.0, 0.0, 90.0);
+	t.leg_motorboot(AVONTUUR, 0.0, 60.0, 90.0);
+	t.leg_motorboot(RIB, -48.0, 64.5, 90.0);
+	t.leg_motorboot(BALDUR, -40.0, 64.5, 90.0);
+	q.tijd(0.2);
+	q.druk([](Invoer& i) { i.sleep = 1; });
+	kijk(t.meters().sleep_wie == "de RIB", "de Baldur sleept " + t.meters().sleep_wie);
+	q.in.gas = 0.3;
+	for (int i = 0; i < 4000 && t.meters().geef_wie.empty(); i++) q.stap();
+	q.in.gas = 0.0;
+	kijk(t.meters().geef_wie == "de Avontuur", "en kan hem geven aan " + t.meters().geef_wie);
+	q.knop(&Invoer::vastmaken);
+	q.in.gas = -0.4;      // remmen
+	for (int i = 0; i < 1200 && !t.meters().sleep_wie.empty(); i++) q.stap();
+	q.in.gas = 0.0;
+	kijk(t.meters().sleep_wie.empty(), "een tik: " + t.meters().bericht);
+	for (int k = 0; k < 4; k++) {
+		q.tijd(0.3);
+		kijk(!t.meters().kan_haken && t.meters().haak_zin.empty() && !t.meters().tik_langs, "daarna geen nieuw aanbod: " + t.meters().haak_zin);
+		q.knop(&Invoer::vastmaken);
+	}
+	kijk(t.meters().sleep_wie.empty() && t.meters().gesleept.empty() && t.meters().langszij.empty(), "nog vier tikken veranderen niets: " + t.meters().bericht);
+	q.tijd(6.0);
+	kijk(t.meters().haak_zin.empty(), "ook later biedt hij niet aan om achter de sleep te hangen " + t.meters().haak_zin);
+	t.stap_over(AVONTUUR);
+	q.tijd(0.3);
+	kijk(t.meters().sleep_wie == "de RIB" && t.meters().geef_wie.empty(), "de Avontuur sleept " + t.meters().sleep_wie + " en biedt niet aan die terug te geven");
+	q.knop(&Invoer::vastmaken);
+	q.tijd(0.5);
+	kijk(t.meters().sleep_wie == "de RIB" && t.meters().gesleept.empty(), "een tik daar ook niet: " + t.meters().bericht);
+}
+
+/// Naast een sleepboot die al trekt: een tik maakt je aan het schip vast en niet aan die sleepboot.
+void naast(const std::string& map) {
+	Proef p(map);
+	VletSpel& s = p.s;
+	s.zet_start(0.0, 0.0, 90.0);
+	s.leg_motorboot(AVONTUUR, 0.0, 60.0, 90.0);
+	p.tijd(0.2);
+	s.leg_motorboot(THOR, 18.5, 59.0, 90.0);
+	p.tijd(0.2);
+	p.knop(&Invoer::vastmaken);
+	kijk(s.meters().sleep_wie.find("Avontuur") != std::string::npos, "de Thor trekt " + s.meters().sleep_wie);
+	s.leg_motorboot(BALDUR, 18.5, 61.9, 90.0);
+	p.tijd(0.2);
+	kijk(!s.meters().kan_langs.empty(), "de Baldur ligt vlak naast " + s.meters().kan_langs);
+	kijk(s.meters().haak_zin == "Ook de Avontuur trekken", "de tip: " + s.meters().haak_zin);
+	p.knop(&Invoer::vastmaken);
+	kijk(s.meters().sleep_wie.find("Avontuur") != std::string::npos && s.meters().langszij.empty(), "een tik: " + s.meters().bericht);
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -173,6 +240,8 @@ int main(int argc, char** argv) {
 	if (deel.empty() || deel == "zeilboot") zeilboot(argv[1]);
 	if (deel.empty() || deel == "knop") knop(argv[1]);
 	if (deel.empty() || deel == "trekkers") trekkers(argv[1]);
+	if (deel.empty() || deel == "geven") geven(argv[1]);
+	if (deel.empty() || deel == "naast") naast(argv[1]);
 	std::printf("%s\n", mis == 0 ? "ALLES GOED" : "MIS");
 	return mis == 0 ? 0 : 1;
 }

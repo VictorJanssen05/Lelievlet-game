@@ -9,6 +9,7 @@ namespace vletspel {
 namespace {
 constexpr double TIK_S = 0.35, LOS_S = 1.0;      // s: korter is een tik, en zo lang houd je de knop in om los te gooien
 constexpr double GEEF_S = 10.0, GEEF_V = 3.0;      // s dat de lijn na een tik klaarligt om over te geven, en m/s verschil waarbij dat lukt
+constexpr double RUST_S = 5.0;      // s na het overgeven waarin een tweede tik niets doet
 }
 
 int VletSpel::Binnen::Slepen::ik() const {
@@ -90,7 +91,7 @@ void VletSpel::Binnen::Slepen::vergeet_eigen() {
 	std::erase_if(b.langszij->paren, [](const auto& q) { return q.first == EIGEN || q.second.id == EIGEN; });
 }
 
-int VletSpel::Binnen::Slepen::zoek_overnemer(int id) const {
+int VletSpel::Binnen::Slepen::zoek_overnemer(int id, bool ook_licht) const {
 	if (leeg(id) || achter_wie(id) >= 0 || b.bezig()) return -1;
 	boten::Sleepling s;
 	Vector3 v;
@@ -104,15 +105,25 @@ int VletSpel::Binnen::Slepen::zoek_overnemer(int id) const {
 		if (m.weg || achter_wie(schip) >= 0 || in_sleep(id, schip) || in_sleep(id, eind) || stuurt(static_cast<int>(i))) continue;
 		if (leeg(schip) && !m.hut && !b.samen->iemand_in(schip)) continue;      // een lege motorboot aan de kant is geen sleper
 		if (telt(schip) + telt(erachter(id)) > KETEN) continue;
+		if (!ook_licht && id >= MOTOR && id < VRIJ) {      // met een tik gaat een sleep nooit naar een lichter schip: anders is de Avontuur haar rij kwijt aan wie hem net bracht
+			const double ik_kg = b.langszij->massa_van(id).langs, zijn = b.langszij->massa_van(schip).langs;
+			if (zijn < 0.95 * ik_kg || (zijn < 1.05 * ik_kg && telt(schip) < telt(id))) continue;
+		}
 		if (const double d = af(eind, oog); d < ver) ver = d, beste = eind;
 	}
 	return beste;
 }
 
 void VletSpel::Binnen::Slepen::geef_straks() {
+	gaf_t = maxf(gaf_t - STAP, 0.0);
+	if (gaf_aan >= 0 && gaf_t <= 0.0) {
+		boten::Sleepling s;
+		Vector3 v;
+		if (!haal(gaf_wie, s, v) || af(staart(gaf_aan), s.stand * s.boeg + s.plek) > 1e8) gaf_aan = -1;
+	}
 	if (geef_t <= 0.0) return;
 	geef_t -= STAP;
-	const int id = ik(), daar = id >= 0 ? zoek_overnemer(id) : -1;
+	const int id = ik(), daar = id >= 0 ? zoek_overnemer(id, geef_licht) : -1;
 	if (daar < 0) return;
 	const double nog = geef_t;
 	const std::string zin = geef_over(id, daar);
@@ -141,6 +152,7 @@ std::string VletSpel::Binnen::Slepen::geef_over(int id, int achterste) {
 		b.samen->vraag_lijn(id, na % ACHTER, na >= ACHTER, lang);
 		return zin;
 	}
+	gaf_t = RUST_S, gaf_wie = id, gaf_aan = kop(achterste);
 	std::string wie = naam(na);
 	wie[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(wie[0])));
 	return wie + " hangt nu achter " + naam(achterste);

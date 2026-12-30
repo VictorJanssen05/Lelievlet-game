@@ -100,8 +100,8 @@ WielBlad uitleg(const Meters& m) {
 void slepen(const Meters& m, WielBlad& b) {
 	const bool sleept = !m.sleep_wie.empty(), meer = m.sleep_wie.find(" en ") != std::string::npos;
 	auto& k = b.knoppen;
-	if (!m.geef_wie.empty()) k.push_back(knop("sleep_vast", "Sleep overgeven", stap(&Invoer::sleep, 1), "achter " + m.geef_wie));
-	else if (!m.hang_wie.empty()) k.push_back(knop("sleep_vast", "Laat je slepen", stap(&Invoer::sleep, 1), "achter de " + m.hang_wie));
+	if (!m.geef_wiel.empty()) k.push_back(knop("sleep_vast", "Sleep overgeven", stap(&Invoer::sleep, 6), "achter " + m.geef_wiel));
+	if (!m.hang_wie.empty()) k.push_back(knop("sleep_vast", "Laat je slepen", stap(&Invoer::sleep, 1), "achter de " + m.hang_wie));
 	else if (!m.haak_wie.empty() || !sleept) k.push_back(knop("sleep_vast", sleept ? "Nog een boot erbij" : "Boot slepen", stap(&Invoer::sleep, 1), m.haak_wie.empty() ? "vaar voor of achter een boot" : m.haak_wie));
 	if (!m.gesleept.empty()) k.push_back(knop("sleep_los", "Lijn losgooien", stap(&Invoer::sleep, 5), "van de " + m.gesleept, true));
 	if (sleept && meer) k.push_back(knop("sleep_los", "Laatste boot los", stap(&Invoer::sleep, 2), "de rest blijft hangen"));

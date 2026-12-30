@@ -188,13 +188,16 @@ std::string VletSpel::Binnen::Slepen::los_van(int id) {
 	return "Los van " + wie;
 }
 
-std::string VletSpel::Binnen::Slepen::wissel(int motor, bool ook_liggers) {
+std::string VletSpel::Binnen::Slepen::wissel(int motor) {
 	const int ik = MOTOR + motor;
 	const Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
-	if (b.langszij->vast(ik) || (leeg(ik) && achter_wie(ik) < 0)) if (const std::string zin = b.langszij->wissel(motor); !zin.empty()) return zin;
-	if (const int daar = zoek_overnemer(ik); daar >= 0) return geef_over(ik, daar);
-	if (const Keus k = kies(ik, ook_liggers); k.id >= 0) return m.boot->vast && motor == b.aan_stuur ? "Vaar eerst weg" : haak(k.voor, k.id);
-	if (const Keus k = kies(ik, true); k.id >= 0) return m.boot->vast ? "Vaar eerst weg" : haak(k.voor, k.id);
+	if (b.langszij->vast(ik)) if (const std::string zin = b.langszij->wissel(motor); !zin.empty()) return zin;
+	if (rust(ik)) return "Je sleep is overgegeven";
+	const Tik t = tik(ik);
+	geef_licht = false;
+	if (t.doet == Tik::GEEF) return geef_over(ik, t.k.voor);
+	if (t.doet == Tik::LANGS) return b.langszij->wissel(motor);
+	if (t.doet == Tik::HAAK) return m.boot->vast && (motor == b.aan_stuur || t.stil) ? "Vaar eerst weg" : haak(t.k.voor, t.k.id);
 	return leeg(ik) && achter_wie(ik) < 0 ? NIETS : HOUD;
 }
 

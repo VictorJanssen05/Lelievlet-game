@@ -35,14 +35,18 @@ struct VletSpel::Binnen::Slepen {
 	std::string kant(int id) const;        // en bij de Avontuur aan welke kant de lijn zit of komt
 	std::string sleept(int id) const;      // namen van alles wat erachter hangt; leeg = niets
 	/// De boot die aan het eind van de sleep van deze boot kan, of -1. ook_liggers: ook boten die op hun eigen plek vastliggen.
-	int zoek(int id, bool ook_liggers) const;
+	int zoek(int id, bool ook_liggers, bool tik = false) const;
 	/// De achterste boot van een sleep vlakbij waar deze boot achter kan gaan hangen, of -1.
 	int zoek_sleper(int id, bool ook_liggers) const;
 	/// Wat er vanuit deze boot vastgemaakt kan worden: een boot achter zijn sleep, of hijzelf achter een ander. Wat het dichtst bij ligt; -1 = niets.
 	struct Keus { int voor = -1, id = -1; };
-	Keus kies(int id, bool ook_liggers) const;
+	Keus kies(int id, bool ook_liggers, bool tik = false) const;      // tik: alleen wat je met een tik ook echt bedoelt
+	/// Wat een tik op vastmaken in deze motorboot doet; de tip in beeld komt hier ook vandaan. stil: het kan, maar we bieden het niet aan.
+	struct Tik { enum Doet { NIETS, LANGS, GEEF, HAAK } doet = NIETS; Keus k; bool mee = false, stil = false; };      // mee: naast een andere sleepboot aan hetzelfde schip
+	Tik tik(int id) const;
+	bool rust(int id) const { return gaf_t > 0.0 && id == gaf_wie; }      // net een sleep overgegeven
 	/// Wat de speler doet; geven terug wat er gebeurde.
-	std::string wissel(int motor, bool ook_liggers);      // vast wat er kan; gooit nooit een sleep los
+	std::string wissel(int motor);      // vast wat er kan; gooit nooit een sleep los
 	std::string haak(int voor, int id, double hoogstens = 1.5);    // achter de laatste van de sleep van voor
 	std::string los(int id);               // de lijn achter deze boot; de sleep zelf blijft aan elkaar
 	std::string los_achterste(int id);
@@ -55,7 +59,7 @@ struct VletSpel::Binnen::Slepen {
 	void eigen_weg();                      // jouw zeilboot komt ergens anders te liggen
 	void vergeet_eigen();                  // idem, maar de server weet het al
 	/// De sleep achter deze boot kan aan het eind van een andere sleep: die van een motorboot vlakbij. -1 = nee.
-	int zoek_overnemer(int id) const;
+	int zoek_overnemer(int id, bool ook_licht = false) const;      // ook_licht: ook aan een lichter schip, alleen uit het keuzewiel
 	std::string geef_over(int id, int achterste);
 	void geef_straks();                    // voer je nog te hard, dan gaat de lijn over zodra het kan
 	/// Losgooien gaat alleen door de knop in te houden. Ja: het was een gewone tik.
@@ -118,6 +122,9 @@ private:
 	bool aan_achter(int id) const;         // alle lijnen naar voren zitten aan zijn achterkant
 	std::map<int, double> weg_t;           // per lijn, s dat het eind veel te ver weg is
 	double geef_t = 0.0;     // s dat de lijn nog klaarligt om over te geven
+	bool geef_licht = false;      // en dat mag ook aan een lichter schip
+	double gaf_t = 0.0;      // s na het overgeven waarin een tik niets doet
+	int gaf_wie = -1, gaf_aan = -1;      // de boot die overgaf, en het schip dat de sleep kreeg: daar biedt een tik niets aan tot je er weg bent
 	double houd_t = -1.0;    // s dat de knop om los te gooien al ingedrukt is
 	std::map<int, Zwerver> zwervers;       // nummer in Ligplaatsen
 	struct Schaduw { Vector2 p, v, f; };      // waar het oog van zijn lijn zou zijn, m/s, en N in de lijn; ook deze per boot die trekt

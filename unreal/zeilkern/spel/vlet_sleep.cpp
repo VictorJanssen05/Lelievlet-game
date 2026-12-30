@@ -110,9 +110,9 @@ void VletSpel::Binnen::Slepen::teken_zelf(int id, const Stand3& st, double t, st
 }
 
 void VletSpel::Binnen::meters_sleep() {
-	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = meters.mee_wie = meters.geef_wie = "";
+	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = meters.mee_wie = meters.geef_wie = meters.geef_wiel = meters.haak_zin = "";
 	meters.sleep_n = 0.0;
-	meters.kan_haken = meters.kan_mee = false;
+	meters.kan_haken = meters.kan_mee = meters.tik_langs = false;
 	langszij->vul(meters);
 	meters.hulp = slepen->hulp_tip();
 	meters.hulp_er = slepen->hulp.doet == Slepen::Hulp::KOMT || slepen->hulp.doet == Slepen::Hulp::SLEEPT;
@@ -122,9 +122,13 @@ void VletSpel::Binnen::meters_sleep() {
 		const Motorplek& m = motorboten[op];
 		const int ik = Slepen::MOTOR + op, voor = slepen->achter_wie(ik);
 		const bool leeg = slepen->leeg(ik);
-		const Slepen::Keus hier = voor < 0 ? slepen->kies(ik, false) : Slepen::Keus(), nog = slepen->kies(ik, true);
+		const Slepen::Tik tik = slepen->tik(ik);
+		const Slepen::Keus hier = voor < 0 && tik.doet == Slepen::Tik::HAAK && !tik.stil ? tik.k : Slepen::Keus(), nog = slepen->kies(ik, true);
 		for (const int q : slepen->slepers(ik)) meters.gesleept += (meters.gesleept.empty() ? "" : " en de ") + slepen->kale_naam(q);
-		if (const int daar = slepen->zoek_overnemer(ik); daar >= 0) meters.geef_wie = slepen->naam(daar);
+		if (tik.doet == Slepen::Tik::GEEF) meters.geef_wie = slepen->naam(tik.k.voor);
+		if (const int daar = slepen->zoek_overnemer(ik, true); daar >= 0) meters.geef_wiel = slepen->naam(daar);
+		if (hier.id >= 0) meters.haak_zin = tik.mee ? "Ook " + slepen->naam(hier.id) + " trekken" : hier.voor == ik ? "Boot slepen" : "Achter de " + slepen->kale_naam(hier.voor);
+		meters.tik_langs = tik.doet == Slepen::Tik::LANGS;
 		meters.sleep_wie = slepen->sleept(ik);
 		if (nog.id >= 0) (nog.voor == ik ? meters.haak_wie : meters.hang_wie) = nog.voor == ik ? slepen->kant(nog.id) : slepen->kale_naam(nog.voor);
 		if (!leeg) meters.sleper = m.naam, meters.sleep_n = slepen->lijn(ik).links[0].f;      // ook te voet aan dek

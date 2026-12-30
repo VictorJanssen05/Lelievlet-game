@@ -14,7 +14,7 @@ void VletSpel::Binnen::Slepen::bedien() {
 	const int id = ik();
 	std::string& zeg = b.meters.bericht;
 	if (id < 0) zeg = "Slepen begint in een boot";
-	else if (id != EIGEN) wiel(1);
+	else if (id != EIGEN) wiel(zoek_overnemer(id) >= 0 ? 6 : 1);
 	else if (hulp.doet == Hulp::SLEEPT || hulp.doet == Hulp::KOMT) zeg = roep_hulp();
 	else if (const Keus k = achter_wie(EIGEN) >= 0 ? Keus() : kies(EIGEN, false); k.id >= 0) zeg = haak(k.voor, k.id);
 	else if (!leeg(EIGEN) || achter_wie(EIGEN) >= 0) wiel(1);
@@ -22,7 +22,7 @@ void VletSpel::Binnen::Slepen::bedien() {
 }
 
 /// Uit het keuzewiel. 1: wat er het dichtst bij ligt aan een lijn, ook als het vastligt; 2: de laatste boot van de sleep los; 3: langszij vast of los;
-/// 4: de sleep los; 5: los van wie jou sleept.
+/// 4: de sleep los; 5: los van wie jou sleept; 6: de sleep overgeven.
 void VletSpel::Binnen::Slepen::wiel(int wat) {
 	std::string& zeg = b.meters.bericht;
 	const int id = ik();
@@ -34,7 +34,11 @@ void VletSpel::Binnen::Slepen::wiel(int wat) {
 	if (wat == 2) zeg = los_achterste(id);
 	else if (wat == 4) zeg = los(id);
 	else if (wat == 5) zeg = achter_wie(id) >= 0 ? los_van(id) : NIETS;
-	else if (const int daar = zoek_overnemer(id); daar >= 0) zeg = geef_over(id, daar);
+	else if (wat == 6) {
+		const int daar = zoek_overnemer(id, true);
+		geef_licht = true;
+		zeg = daar >= 0 ? geef_over(id, daar) : "Geen schip dichtbij om je sleep aan te geven";
+	}
 	else {
 		const Keus k = kies(id, true);
 		zeg = k.id >= 0 ? haak(k.voor, k.id) : NIETS;
