@@ -49,8 +49,8 @@ void uitdrijven() {
 	s(ANNA).leg_motorboot(THOR, 0.0, 60.0, 90.0);
 	in(ANNA).gas = 1.0;
 	w.loop(10.0);
-	in(ANNA).gas = 0.0;      // het gas eraf, anders vaart hij door
-	w.loop(0.5);
+	w.tot(5.0, [] { return in(ANNA).gas = s(ANNA).meters().gas > 0.02 ? -1.0 : 0.0, s(ANNA).meters().gas <= 0.02; });      // de hendel in neutraal, anders vaart hij door
+	in(ANNA).gas = 0.0;
 	s(ANNA).neem_motorboot(BALDUR);
 	w.loop(0.5);
 	const Punt was = plek(CASPER, THOR);

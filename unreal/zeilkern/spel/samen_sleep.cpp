@@ -8,7 +8,7 @@
 
 namespace vletspel {
 
-constexpr double ANTWOORD = 1.0;      // s: zo lang geldt een lijn die we zelf vast- of losmaakten, ook als de server iets anders zegt
+constexpr double ANTWOORD = 2.0;      // s: zo lang geldt een lijn die we zelf vast- of losmaakten, ook als de server iets anders zegt
 
 BootStand boot_stand(const net::MotorStaat& s) {
 	const Vector3 x(s.ax[0], s.ax[1], s.ax[2]), y(s.ay[0], s.ay[1], s.ay[2]);
@@ -252,13 +252,15 @@ void VletSpel::Binnen::Ligplaatsen::volg_server() {
 		const int slot = net::MOTORBOTEN + i;
 		const auto& spelers = b.samen->klant.spelers;
 		if (i == wil || b.samen->van_mij(slot) || std::any_of(spelers.begin(), spelers.end(), [&](const net::Speler& s) { return s.boot == i; })) continue;
-		if (net::MotorStaat s; b.samen->stand_van(slot, s)) {
+		if (net::MotorStaat s; b.samen->van_ander(slot)) {
+			if (!b.samen->vaart_daar(slot, s)) continue;      // bij het overgeven zegt even niemand waar hij is: dan blijft hij daar, want de plek die de server eerder noemde is oud
 			const BootStand daar = boot_stand(s);
-			if (b.samen->van_ander(slot)) {
-				drijf(i, daar);
-				vaart[k] = Vector2(s.vx, s.vz);
-				toon(i, daar);
-			} else if (const Ligt l = van_server(i, daar, s.vast); los[k] || !elders[k] || ligt[k].vast != l.vast || ligt[k].p.distance_to(l.p) > 0.02) {      // daar bleef hij liggen
+			drijf(i, daar);
+			vaart[k] = Vector2(s.vx, s.vz);
+			toon(i, daar);
+		} else if (b.samen->stand_van(slot, s)) {
+			const BootStand daar = boot_stand(s);
+			if (const Ligt l = van_server(i, daar, s.vast); los[k] || !elders[k] || ligt[k].vast != l.vast || ligt[k].p.distance_to(l.p) > 0.02) {      // daar bleef hij liggen
 				leg_neer(i, l);
 				elders[k] = true;
 				lig_stil(i);

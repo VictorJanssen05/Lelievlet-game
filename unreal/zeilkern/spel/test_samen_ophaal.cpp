@@ -9,7 +9,7 @@ using namespace velen;
 
 namespace {
 constexpr double GRADEN = 57.29577951308232;
-bool slecht = false;
+bool slecht = false, spoor = false;      // spoor: zeg steeds waar de Baldur is
 
 const Houding& schip(int bij, int boot) { return s(bij).motorboten()[static_cast<size_t>(boot)].boot; }
 constexpr int VAN_CASPER = 100;      // geen boot van de steiger, maar die waar Casper in zit
@@ -37,6 +37,7 @@ template <class F> bool vaar(const std::function<Punt()>& doel, double gas, doub
 		const double fout = std::remainder(std::atan2(d.z - h.plek.z, d.x - h.plek.x) - std::atan2(h.x.z, h.x.x), 6.283185307179586);
 		in(BRAM).roer = std::fmax(-1.0, std::fmin(1.0, fout * 2.0));
 		in(BRAM).gas = gas;
+		if (static int n = 0; spoor && n++ % 120 == 0) std::printf("  . %.0f,%.0f naar %.0f,%.0f, %.1f m/s, Casper %.0f,%.0f\n", h.plek.x, h.plek.z, d.x, d.z, s(BRAM).meters().vaart_ms, s(CASPER).boot().plek.x, s(CASPER).boot().plek.z);
 		return klaar() || ver(h.plek, d) < 3.0;
 	});
 	in(BRAM).gas = in(BRAM).roer = 0.0;
@@ -46,6 +47,20 @@ template <class F> bool vaar(const std::function<Punt()>& doel, double gas, doub
 /// Bram haalt een vlet van de steiger en hangt hem achter wat er al achter de Avontuur hangt.
 void haal(int nr, size_t hoeveel) {
 	const bool vrij = nr == VAN_CASPER;
+	const auto bij = [&](double x, double z) {      // in de assen van de Avontuur, vanaf de achterste
+		const Houding& a = schip(BRAM, AVONTUUR);
+		const std::vector<int> r = rij(AVONTUUR);
+		const Punt e = r.empty() ? Punt{a.plek.x - a.x.x * 12.6, 0.0, a.plek.z - a.x.z * 12.6} : lig(BRAM, r.back());
+		return Punt{e.x + a.x.x * x - a.x.z * z, 0.0, e.z + a.x.z * x + a.x.x * z};
+	};
+	if (vrij) {      // hij komt achter de sleep liggen en strijkt zijn zeilen
+		const Punt q = bij(-32.0, 7.0);
+		s(CASPER).zet_start(q.x, q.z, koers(schip(BRAM, AVONTUUR)));
+		w.loop(0.3);
+		if (s(CASPER).meters().grootzeil_op) in(CASPER).hijs_groot = true;
+		if (s(CASPER).meters().fok_op) in(CASPER).hijs_fok = true;
+		w.loop(12.0);
+	}
 	const Houding h = vrij ? s(CASPER).boot() : s(BRAM).ligplaats_boot(nr).boot;
 	const double opzij = vrij ? 0.0 : 4.5;
 	s(BRAM).leg_motorboot(BALDUR, h.plek.x + h.x.x * 8.0 - h.x.z * opzij, h.plek.z + h.x.z * 8.0 + h.x.x * opzij, koers(h) + (vrij ? 0.0 : 90.0));
@@ -53,24 +68,22 @@ void haal(int nr, size_t hoeveel) {
 	tik(BRAM, &Invoer::slepen);
 	std::printf("       haalt %s\n", s(BRAM).meters().sleep_wie.c_str());
 	w.kijk(!s(BRAM).meters().sleep_wie.empty(), "Bram heeft een vlet aan de Baldur");
-	const auto bij = [&](double x, double z) {      // in de assen van de Avontuur, vanaf de achterste
-		const Houding& a = schip(BRAM, AVONTUUR);
-		const std::vector<int> r = rij(AVONTUUR);
-		const Punt e = r.empty() ? Punt{a.plek.x - a.x.x * 12.6, 0.0, a.plek.z - a.x.z * 12.6} : lig(BRAM, r.back());
-		return Punt{e.x + a.x.x * x - a.x.z * z, 0.0, e.z + a.x.z * x + a.x.x * z};
-	};
 	const auto kan = [&] { return !s(BRAM).meters().geef_wie.empty(); };
 	const auto ooit = [] { return false; };
 	if (!vrij) for (const Punt& q : {Punt{-536.0, 0.0, -57.0}, Punt{-523.0, 0.0, -53.0}, Punt{-516.0, 0.0, -20.0}}) vaar([&] { return q; }, 0.5, 60.0, ooit);      // langs de steiger en de haven uit
-	vaar([&] { return bij(-30.0, 6.0); }, 0.6, 150.0, ooit);
-	vaar([&] { return bij(-12.0, 5.0); }, 0.35, 60.0, kan);
-	vaar([&] { return bij(14.0, 5.0); }, 0.25, 60.0, kan);
+	for (int poging = 0; poging < 3 && !kan(); poging++) {      // mist hij, dan vaart hij nog een rondje
+		if (poging > 0) vaar([&] { return bij(0.0, 40.0); }, 0.6, 60.0, ooit);
+		vaar([&] { return bij(-30.0, poging > 0 ? 20.0 : 6.0); }, 0.6, 150.0, ooit);
+		vaar([&] { return bij(-12.0, 5.0); }, 0.35, 60.0, kan);
+		if (!kan()) vaar([&] { return bij(14.0, 4.5); }, 0.25, 60.0, kan);
+	}
 	w.kijk(kan(), "Bram is erlangs: sleep achter " + s(BRAM).meters().geef_wie);
-	tik(BRAM, &Invoer::vastmaken, 0.1);      // een tik is genoeg
+	w.loop(0.3);
 	std::string zin;
+	in(BRAM).vastmaken = true;      // een tik is genoeg
 	in(BRAM).gas = -0.4;      // remmen
 	w.tot(8.0, [&] {
-		if (!s(BRAM).meters().bericht.empty()) zin = s(BRAM).meters().bericht;
+		if (!s(BRAM).meters().bericht.empty()) zin += (zin.empty() ? "" : " > ") + s(BRAM).meters().bericht;
 		if (s(BRAM).meters().vaart_ms < 0.5) in(BRAM).gas = 0.0;
 		return s(BRAM).meters().sleep_wie.empty();
 	});
@@ -92,18 +105,14 @@ void op_een_rij(int bij, const char* wie) {
 }
 
 void ophaal() {
-	const std::vector<int> los{8, 7, 6, VAN_CASPER};      // van buiten naar binnen, en als laatste de boot van Casper, die op de plas drijft
-	s(CASPER).zet_start(-540.0, 45.0, 90.0);
-	w.loop(0.3);
-	if (s(CASPER).meters().grootzeil_op) in(CASPER).hijs_groot = true;
-	if (s(CASPER).meters().fok_op) in(CASPER).hijs_fok = true;
+	const std::vector<int> los{8, 7, 6, VAN_CASPER};      // van buiten naar binnen, en als laatste de boot van Casper, die achter de sleep komt liggen
 	s(ANNA).leg_motorboot(AVONTUUR, -480.0, 25.0, 45.0);      // op de plas, buiten de haven
 	w.loop(1.0);
 	if (s(ANNA).meters().motor_vast) tik(ANNA, &Invoer::vastmaken);
 	std::printf("       %zu vletten, de Avontuur op %.1f, %.1f\n", los.size(), schip(ANNA, AVONTUUR).plek.x, schip(ANNA, AVONTUUR).plek.z);
 	for (size_t k = 0; k < los.size(); k++) haal(los[k], k + 1);
 	in(ANNA).gas = 0.5;
-	w.loop(25.0);
+	w.loop(45.0);
 	op_een_rij(CASPER, "Casper");
 	// Anna gaat van het stuur, Bram neemt het over: het schip vaart door en de rij blijft
 	in(ANNA).gas = 0.0;
@@ -154,7 +163,8 @@ int main(int argc, char** argv) {
 	if (argc < 2) return 1;
 	w.map = argv[1];
 	const std::string deel = argc > 2 ? argv[2] : "ophaal";
-	slecht = argc > 3;
+	slecht = argc > 3 && std::string(argv[3]) == "wifi";
+	spoor = argc > 4;
 	w.kijk(w.open(48970, false), "de server is open");
 	for (int i = 0; i < 3; i++) w.erbij(NAMEN[i]), s(i).vul_haven(deel == "ophaal");
 	for (int i = 0; i < 3; i++) {
