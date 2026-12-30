@@ -3,7 +3,6 @@
 // Het verslag komt in Beelden/<kwaliteit>/fpsproef/fpsproef.txt, met een foto per instelling. Daarna schrijft Unreal zijn eigen lijst met kosten in het logboek.
 #include "VletPawn.h"
 
-#include "ChartCreation.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -20,11 +19,14 @@
 #include "VletGroei.h"
 #include "VletHulp.h"
 #include "VletMeters.h"
+#include "VletTeller.h"
 #include "VletVlaggen.h"
 #include "VletZwanen.h"
 
 namespace
 {
+	using vletteller::FStand;
+	using vletteller::FTeller;
 	constexpr double BEGIN = 25.0, PER = 6.0, WENNEN = 2.5;      // s
 	constexpr int32 OM_DE = 4;                                    // na zoveel proeven weer een keer gewoon: de pc wordt warmer, en dan verschuift alles
 
@@ -48,6 +50,11 @@ namespace
 		{ TEXT("schaduw_grof_zonder_los"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0"), nullptr },
 		{ TEXT("kleine_schaduw_weg"), TEXT("r.Shadow.RadiusThreshold 0.05"), nullptr },
 		{ TEXT("nanite_1_5"), TEXT("r.Nanite.MaxPixelsPerEdge 1.5"), nullptr },
+		// alleen op laag (-kwaliteit=laag): wat Snel zou kosten met dit erbij of eruit
+		{ TEXT("snel_tsr"), TEXT("r.AntiAliasingMethod 4"), nullptr },
+		{ TEXT("snel_zonder_nanite"), TEXT("r.Nanite 0"), nullptr },
+		{ TEXT("snel_zonder_schaduw"), TEXT("r.ShadowQuality 0"), nullptr },
+		{ TEXT("snel_wolken_96"), TEXT("r.VolumetricCloud.ViewRaySampleMaxCount 96"), nullptr },
 		{ TEXT("wolken_15_km"), TEXT("r.VolumetricCloud.DistanceToSampleMaxCount 15"), nullptr },
 		// wat kost een onderdeel? Weglaten is hier alleen om te meten
 		{ TEXT("zonder_wolken"), nullptr, TEXT("wolken") },
@@ -67,36 +74,6 @@ namespace
 	const TCHAR* const STANDEN[] = { TEXT("sg.ResolutionQuality"), TEXT("sg.ViewDistanceQuality"), TEXT("sg.AntiAliasingQuality"), TEXT("sg.ShadowQuality"), TEXT("sg.GlobalIlluminationQuality"),
 		TEXT("sg.ReflectionQuality"), TEXT("sg.PostProcessQuality"), TEXT("sg.TextureQuality"), TEXT("sg.EffectsQuality"), TEXT("sg.FoliageQuality"), TEXT("sg.ShadingQuality"),
 		TEXT("r.ScreenPercentage"), TEXT("r.ScreenPercentage.Default.Desktop.Mode"), TEXT("r.VSync"), TEXT("t.MaxFPS") };
-
-	struct FStand { double Tijd = 0.0, Spel = 0.0, Teken = 0.0, Rhi = 0.0, Kaart = 0.0; int32 Beelden = 0, RemSpel = 0, RemTeken = 0, RemRhi = 0, RemKaart = 0; TArray<double> Alle; };
-
-	/// Krijgt van Unreal bij elk beeld hoe lang elke draad en de videokaart bezig waren.
-	class FTeller : public IPerformanceDataConsumer
-	{
-	public:
-		FStand Stand;
-		bool bTelt = false;
-		virtual void StartCharting() override {}
-		virtual void StopCharting() override {}
-		virtual void ProcessFrame(const FFrameData& B) override
-		{
-			if (!bTelt) return;
-			FStand& S = Stand;
-			S.Tijd += B.TrueDeltaSeconds;
-			S.Spel += B.GameThreadTimeSeconds;
-			S.Teken += B.RenderThreadTimeSeconds;
-			S.Rhi += B.RHIThreadTimeSeconds;
-			S.Kaart += B.GPUTimeSeconds;
-			// de langste bepaalt het tempo; de vlaggen van Unreal zelf (bGameThreadBound en verder) gaan alleen aan bij een doel dat niet gehaald is
-			const double Langst = FMath::Max(FMath::Max(B.GameThreadTimeSeconds, B.RenderThreadTimeSeconds), FMath::Max(B.RHIThreadTimeSeconds, B.GPUTimeSeconds));
-			S.RemSpel += B.GameThreadTimeSeconds == Langst;
-			S.RemTeken += B.RenderThreadTimeSeconds == Langst;
-			S.RemRhi += B.RHIThreadTimeSeconds == Langst;
-			S.RemKaart += B.GPUTimeSeconds == Langst;
-			S.Alle.Add(B.TrueDeltaSeconds);
-			S.Beelden++;
-		}
-	};
 
 	struct FUitslag { FString Naam; FStand S; bool bGewoon = false; };
 	struct FBezig
@@ -191,6 +168,7 @@ void AVletPawn::FpsProef(float DeltaSeconds)
 		int32 Sinds = 0;
 		for (int32 I = 0; I < UE_ARRAY_COUNT(Proeven); I++)
 		{
+			if (FString(Proeven[I].Naam).StartsWith(TEXT("snel_")) && Kwaliteit != TEXT("laag")) continue;
 			if (!Alleen.IsEmpty() && !FString(Proeven[I].Naam).Contains(Alleen)) continue;
 			B.Volgorde.Add(I);
 			if (++Sinds % OM_DE == 0) B.Volgorde.Add(-1);

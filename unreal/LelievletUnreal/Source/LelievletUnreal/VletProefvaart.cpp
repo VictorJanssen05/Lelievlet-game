@@ -11,6 +11,7 @@
 #include "RHI.h"
 #include "UnrealClient.h"
 #include "VletHulp.h"
+#include "VletTeller.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #endif
@@ -18,6 +19,7 @@
 namespace
 {
 	constexpr double METEN_VANAF = 3.0, NA_FOTO = 1.0;      // s
+	TSharedPtr<vletteller::FTeller> Teller;                  // wat de rem is
 	TArray<double> FotoTijden;                               // s in de proefvaart
 
 	double TraagsteFps(TArray<float> Beelden)
@@ -78,6 +80,12 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	}
 	ProefTijd += DeltaSeconds;
 	if (ProefTijd > METEN_VANAF) ProefBeelden.Add(DeltaSeconds);
+	if (!Teller && GEngine)
+	{
+		Teller = MakeShared<vletteller::FTeller>();
+		GEngine->AddPerformanceDataConsumer(Teller);
+	}
+	if (Teller) Teller->bTelt = ProefTijd > METEN_VANAF;
 
 	struct FMoment { double Tijd; ECamera Camera; double Richting, Hoogte, Afstand; const TCHAR* Naam; };
 	// Richting: graden vanaf de boeg, tegen de klok in
@@ -116,10 +124,9 @@ void AVletPawn::Proefvaart(float DeltaSeconds, vletspel::Invoer& In)
 	for (const float D : ProefBeelden) Som += D;
 	const int32 N = ProefBeelden.Num();
 	const vletspel::Meters& M = Spel->meters();
-	const FIntPoint Maat = GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint::ZeroValue;
-	const FString Verslag = FString::Printf(TEXT("%s, %s, %d x %d\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
-		*FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Maat.X, Maat.Y, Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
-		Som > 0.0 ? N / Som : 0.0, TraagsteFps(ProefBeelden), N, M.vaart_kn, M.koers, M.helling, M.water_kg) + TraagLijst(ProefBeelden) + SchaduwLijst(GetWorld());
+	const FString Verslag = FString::Printf(TEXT("%s\nkwaliteit %s\ngemiddeld %.1f fps, traagste 1%%: %.1f fps, %d beelden\nvaart %.1f knopen, koers %.0f, helling %.0f, water in de boot %.0f kg\n"),
+		*vletteller::Computer(), Kwaliteit.IsEmpty() ? TEXT("standaard") : *Kwaliteit,
+		Som > 0.0 ? N / Som : 0.0, TraagsteFps(ProefBeelden), N, M.vaart_kn, M.koers, M.helling, M.water_kg) + (Teller ? vletteller::Regel(Teller->Stand) + TEXT("\n") : FString()) + TraagLijst(ProefBeelden) + SchaduwLijst(GetWorld());
 	FFileHelper::SaveStringToFile(Verslag, *(FPaths::ProjectDir() / TEXT("Beelden") / Kwaliteit / ProefMap / (Gebied > 0 ? TEXT("harderhaven") : TEXT("")) / (bHaven ? TEXT("haven.txt") : TEXT("proefvaart.txt"))));
 	UE_LOG(LogVlet, Display, TEXT("Proefvaart klaar: %s"), *Verslag);
 	bProefvaart = false;

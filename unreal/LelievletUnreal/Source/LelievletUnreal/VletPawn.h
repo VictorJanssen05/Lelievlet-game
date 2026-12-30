@@ -142,7 +142,7 @@ private:
 	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M); void TekenStukjes(TObjectPtr<UInstancedStaticMeshComponent>& Deel, TArray<FTransform>& Was, const std::vector<vletspel::Houding>& Stukjes, const TCHAR* Model, USceneComponent* Aan);
 	void TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan); void TekenDoeken(FMotorboot& Boot, const vletspel::MotorBeeld& M);      // VletZeeschouw.cpp
 	void AvontuurFotos(float DeltaSeconds);
-	void MaakWater();
+	void MaakWater(); void ZetWaterStof();
 	void LegOever();
 	void MaakSluis(); void MaakHelling(); void TekenHelling(); void HellingFotos(float DeltaSeconds);      // VletHelling.cpp
 	void TekenWol(); void KleurZeilen(); void TekenSchoten(); void TekenRif(FRifDoek& F, const vletspel::RifRol* Rol, UStaticMeshComponent* Giek, UStaticMeshComponent* Lijn, const UProceduralMeshComponent* Zeil); void TekenFokpak(FFokpak& F, const vletspel::Houding& H, bool bSchouw, USceneComponent* Boot, const UProceduralMeshComponent* Zeil);

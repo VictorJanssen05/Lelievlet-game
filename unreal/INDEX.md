@@ -37,7 +37,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Wat je in het startmenu kiest, onthouden, pauze | `Source/VletKeuzes.cpp` | `MaakKeuzes`, `ZetKeuze`, `OpenMenu` |
 | Tekst naast Zeillessen en Parkoersen ("Begin hier", hoeveel er gehaald is) | `spel/oefenweg.cpp`, in beeld `Source/VletMenu.cpp` | `lessen_stand`, `banen_stand`, `Stand` |
 | Hoe het startmenu eruitziet en bedient | `Source/VletMenu.cpp` | `Construct`, `OnKeyDown` |
-| Beeldkwaliteit laag, midden, hoog | `Source/VletKeuzes.cpp` | `ZetBeeld` |
+| Beeldkwaliteit Snel, Gewoon, Mooi en de eerste keuze bij de eerste start | `Source/VletBeeldstand.cpp` | `ZetBeeld`, `PassendBeeld` |
+| Snelheid tijdens gewoon spelen bijhouden (`Saved/snelheid.txt`) | `Source/VletSnelheid.cpp`, `Source/VletTeller.h` | `VolgSnelheid`, `FTeller` |
 | Meters in beeld | `spel/meterbeeld.cpp`, `spel/windroos.cpp` | `meterbeeld`, `snelheid`, `windroos`, `streken` |
 | Meters en lessen in beeld zetten, letters | `Source/VletMeters.cpp`, `Laadscherm/VletLetter.cpp` | `OnPaint`, `VletLetter` |
 | Waar giek, roer, lijnen en bemanning staan | `spel/vlet_beeld.cpp` | `maak`, `maak_lijn` |
@@ -93,6 +94,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Bewegingen van de schipper te voet | `wal/lijf.cpp` | `volg`, `gang`, `vorm` |
 | Schipper aan wal tekenen, looptoetsen, foto's | `Source/VletLoper.cpp`, `Source/VletHuid.h` | `TekenLoper`, `LeesLopen`, `WalFotos` |
 | Kleur, golven en spiegeling van het water | `Python/plas/water.py` | `water`, `water_code` |
+| Licht water voor de stand Snel (`M_Water_Snel`) | `Python/plas/water_snel.py`, rimpels uit `gereedschap/water/rimpelkaart.py`, kiezen in `Source/VletWater.cpp` | `normaal_snel`, `ZetWaterStof` |
 | Hoe hoog de golven zijn bij harde wind, en hoe hard het hooguit waait | `spel/plas.cpp`, `net/afspraken.h` | `golfwind`, `reken_golven`; `HARDSTE_WIND` |
 | Het water bekijken zonder Unreal | `gereedschap/water/proefwater.py`, getallen uit `gereedschap/water/watergetallen.cpp` | `water_code`, `lees_water`, `glsl` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |

@@ -4,8 +4,10 @@
 #include "Async/ParallelFor.h"
 #include <atomic>
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RHITypes.h"
@@ -45,13 +47,25 @@ void AVletPawn::MaakWater()
 	Water->SetUsingAbsoluteScale(true);
 	Water->SetRelativeTransform(FTransform::Identity);
 	Water->UpdateComponentToWorld();      // anders blijft het liggen waar de speler begint, 2 m boven de plas: Unreal ziet geen verschil en doet niets
-	WaterMateriaal = Water->CreateDynamicMaterialInstance(0);
 	GolfPlaatje = MaakPlaatje(vletspel::Golfplaatjes::GOLF_B, vletspel::Golfplaatjes::GOLF_H);
 	TabelPlaatje = MaakPlaatje(vletspel::Golfplaatjes::TAB_B, vletspel::Golfplaatjes::TAB_H);
 	HekPlaatje = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N, PF_FloatRGBA);
 	Effecten.HekPlaatje2 = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N, PF_FloatRGBA);
 	Effecten.Rompen = MaakPlaatje(vletspel::Rompen::MAX, vletspel::Rompen::RIJEN);
 	VeldPlaatje = MaakPlaatje(vletspel::Golfplaatjes::VELD, vletspel::Golfplaatjes::VELD);
+	ZetWaterStof();
+}
+
+/// Het materiaal dat bij de beeldstand hoort: op Snel het lichte water (plas/water_snel.py), anders M_Water. De plaatjes met golven zijn voor allebei dezelfde.
+void AVletPawn::ZetWaterStof()
+{
+	if (!Water || !VeldPlaatje || !Water->GetStaticMesh()) return;      // de beeldstand wordt al gekozen voor het water er is
+	UMaterialInterface* Stof = BeeldNr == 0 ? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Plas/materialen/M_Water_Snel.M_Water_Snel"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	if (BeeldNr == 0 && !Stof) UE_LOG(LogVlet, Warning, TEXT("M_Water_Snel ontbreekt, bouw het onderdeel water; tot dan het gewone water"));
+	if (!Stof) Stof = Water->GetStaticMesh()->GetMaterial(0);
+	if (!Stof || (WaterMateriaal && WaterMateriaal->Parent == Stof)) return;
+	WaterMateriaal = UMaterialInstanceDynamic::Create(Stof, this);
+	Water->SetMaterial(0, WaterMateriaal);
 	if (WaterMateriaal)
 	{
 		WaterMateriaal->SetTextureParameterValue(TEXT("Golven"), GolfPlaatje);
@@ -60,6 +74,7 @@ void AVletPawn::MaakWater()
 		WaterMateriaal->SetTextureParameterValue(TEXT("Hekgolf"), HekPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Hekgolf2"), Effecten.HekPlaatje2);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Rompen"), Effecten.Rompen);
+		if (Effecten.Schroef) WaterMateriaal->SetTextureParameterValue(TEXT("Schroef"), Effecten.Schroef);
 		WaterMateriaal->SetVectorParameterValue(TEXT("Droog"), FLinearColor(Gebied > 0 ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f));
 		LegOever();
 		float Lichter = 1.0f;
@@ -80,7 +95,7 @@ void AVletPawn::LegOever()
 {
 	const vletspel::OeverPlaat O = Spel->oeverplaat();
 	if (O.punten.empty()) return;
-	OeverPlaatje = UTexture2D::CreateTransient(O.breed, O.hoog, PF_G8, NAME_None, TConstArrayView64<uint8>(O.punten.data(), O.punten.size()));
+	if (!OeverPlaatje) OeverPlaatje = UTexture2D::CreateTransient(O.breed, O.hoog, PF_G8, NAME_None, TConstArrayView64<uint8>(O.punten.data(), O.punten.size()));
 	OeverPlaatje->SRGB = false;
 	OeverPlaatje->Filter = TF_Bilinear;
 	OeverPlaatje->AddressX = TA_Clamp;

@@ -180,6 +180,7 @@ void AVletPawn::Tick(float DeltaSeconds)
 		UitlegFotos(DeltaSeconds);
 		In = WalIn;
 	}
+	if (!MetFotos()) VolgSnelheid(Keuzes()[4].Standen[BeeldNr], bVaart && !Pauze(), DeltaSeconds);
 	Spel->verder(Pauze() ? 0.0 : DeltaSeconds, In);
 	if (!Spel->meters().bericht.empty())
 	{

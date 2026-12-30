@@ -163,8 +163,8 @@ def stap(n, s, assen):
     elif n == "straat":
         straat(s["gebied"], assen)
     elif n == "water":
-        m = mesh("water")
-        nanite(m, False)
+        m = mesh("water"); nanite(m, False)
+        probeer("licht water", water, assen, True)      # voor de stand Snel; VletWater.cpp kiest
         m.set_material(0, water(assen))
         bewaar_als(m, "water")
     elif n == "geluid":

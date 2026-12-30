@@ -14,7 +14,6 @@
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
-#include "Scalability.h"
 #include "VletHulp.h"
 #include "VletMenu.h"
 #include "VletMeters.h"
@@ -102,17 +101,6 @@ void AVletPawn::KiesBoot(int32 Nr)
 	if (!PlekElders()) BeginPlek();
 }
 
-void AVletPawn::ZetBeeld(int32 Nr)
-{
-	// hoog is de stand waarin de plas gemaakt is
-	BeeldNr = Nr;
-	Scalability::FQualityLevels Niveau;
-	Niveau.SetFromSingleQualityLevel(Nr == 0 ? 0 : Nr == 1 ? 1 : 3);
-	if (Nr == 2) Niveau.ResolutionQuality = 0.0f;      // 0 = de scherpte die Unreal zelf bij het scherm kiest; vol uitgerekend kost een derde van de fps
-	if (Nr == 2) Niveau.GlobalIlluminationQuality = 2;      // de hoogste stand van het weerkaatste licht is bedoeld voor 30 beelden per seconde
-	Scalability::SetQualityLevels(Niveau);
-}
-
 void AVletPawn::LeesKeuzes()
 {
 	MaakKeuzes();
@@ -121,8 +109,9 @@ void AVletPawn::LeesKeuzes()
 	const bool bOnthouden = !MetFotos();
 	const auto Lees = [&](int32 Nr, int32& Waarde)
 	{
-		if (bOnthouden) GConfig->GetInt(VAK, KeuzeSleutel(Nr), Waarde, GGameUserSettingsIni);
+		const bool bStond = bOnthouden && GConfig->GetInt(VAK, KeuzeSleutel(Nr), Waarde, GGameUserSettingsIni);
 		Waarde = FMath::Clamp(Waarde, 0, Keuzes()[Nr].Standen.Num() - 1);
+		return bStond;
 	};
 	Lees(BOOT, BootNr);
 	if (FParse::Value(FCommandLine::Get(), TEXT("-boot="), BootNr)) BootNr = FMath::Clamp(BootNr - 1, 0, Keuzes()[BOOT].Standen.Num() - 1);      // -boot=7 is de eerste schouw
@@ -141,7 +130,7 @@ void AVletPawn::LeesKeuzes()
 	if (!bOnthouden) BeginWind = 2;      // op de foto's al sinds het begin windkracht 4, dan blijven ze te vergelijken
 	Lees(WIND, BeginWind);
 	Lees(TIJD, DagKeuze);
-	Lees(BEELD, BeeldNr);
+	const bool bBeeldGekozen = Lees(BEELD, BeeldNr);
 	if (FParse::Param(FCommandLine::Get(), TEXT("haven")) || (bWalFoto && !bFpsProef && !bMotorFoto && !bRouteFoto && Gebied == 0 && !PlekElders())) PlekNr = vletspel::PLEK_MAASGROEP;
 	bHaven = PlekNr == vletspel::PLEK_MAASGROEP;
 	// -kwaliteit=laag, midden of hoog
@@ -149,6 +138,12 @@ void AVletPawn::LeesKeuzes()
 	{
 		Kwaliteit = Kwaliteit.ToLower();
 		BeeldNr = Kwaliteit == TEXT("laag") ? 0 : Kwaliteit == TEXT("midden") ? 1 : 2;
+	}
+	else if (bOnthouden && !bBeeldGekozen)
+	{
+		BeeldNr = PassendBeeld();
+		GConfig->SetInt(VAK, KeuzeSleutel(BEELD), BeeldNr, GGameUserSettingsIni);      // een keer meten is genoeg
+		GConfig->Flush(false, GGameUserSettingsIni);
 	}
 	if (!bProefvaart || !Kwaliteit.IsEmpty()) ZetBeeld(BeeldNr);
 }

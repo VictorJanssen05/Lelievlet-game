@@ -38,6 +38,10 @@ void ZetAlsTeZien(USceneComponent* Deel, const FTransform& Nu, const FVector& Oo
 FString SchaduwLijst(const UWorld* Wereld);
 FString SchuifLijst(const UWorld* Wereld);
 
+// VletBeeldstand.cpp en VletSnelheid.cpp
+int32 PassendBeeld();
+void VolgSnelheid(const FString& Beeld, bool bVaart, float DeltaSeconds);
+
 // VletModellen.cpp
 TArray<FProcMeshTangent> Draadrichting(const TArray<FVector>& Punten, const TArray<FVector>& Normalen, const std::vector<float>& U, const std::vector<int32_t>& D);
 

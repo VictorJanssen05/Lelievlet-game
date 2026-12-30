@@ -9,6 +9,7 @@ from .basis import MP, PROJECT, eal, mel, zeg
 from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, kleur, knoop, naar_lokaal, nieuw_materiaal, vast
 from .schroef import HELLING, LEES, SCHUIM, bellen_code, kleur_code
+from .water_snel import beeldplaatje, normaal_snel
 from .water_route import INVOER, gebied_code, masker_code
 
 
@@ -72,11 +73,12 @@ def hek_code(plaat, hoek, deel):
 """ % dict(plaat=plaat, hoek=hoek, deel=deel)
 
 
-def water_code(assen):
+def water_code(assen, snel=False):
     """Dezelfde golven als in de berekening: shaders/plasgolven.gdshaderinc, met alle getallen uit VletSpel::golven.
 
     P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het midden van het net.
     Veldplek = hoek van het plaatje Veld ten opzichte van het net. Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel, hoe steil een top moet zijn om wit te worden).
+    snel: de normaal met minder rekenwerk, voor de stand Snel (water_snel.py).
     """
     golven = """float2 w = clamp((p.xz - Veldplek.xy) / 18.75, 0.0, 126.999);
 int2 w0 = int2(w);
@@ -169,7 +171,7 @@ n = normalize(normalize(kaats) + oog);
 return float4(%s, schuim);""" % (assen.hlsl_naar_spel("C"), assen.hlsl_naar_unreal("n", False))
     masker = "float3 q = %s;\n" % assen.hlsl_naar_spel("Q") + romp_code()
     masker += masker_code() + droog_code() + "return 1.0;"
-    return schuif, normaal, masker
+    return schuif, normaal_snel(normaal, RUIS, assen.hlsl_naar_spel("C")) if snel else normaal, masker
 
 
 def romp_code():
@@ -218,8 +220,8 @@ def rompatlas():
     return t
 
 
-def water(assen):
-    m = nieuw_materiaal("M_Water")
+def water(assen, snel=False):
+    m = nieuw_materiaal("M_Water_Snel" if snel else "M_Water")
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     m.set_editor_property("tangent_space_normal", False)
@@ -255,12 +257,14 @@ def water(assen):
     boot = [("Q", q, ""), ("Plek", golf[5][1], ""), ("Droog", drie("Droog", (0.0, 0.0, 0.0), 1700), ""),
             ("Route", golf[9][1], ""), ("Oever", beeld("Oever", 1650), ""), ("OeverMaat", drie("OeverMaat", (0.0, 0.0, 0.0), 1750), "")]
     boot += [("Rompen", beeld("Rompen", 800), ""), ("RompAtlas", beeld("RompAtlas", 900), "")]
-    schuif, normaal, masker = water_code(assen)
+    schuif, normaal, masker = water_code(assen, snel)
     float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
     vast(met_net(unreal.MaterialExpressionAdd, hlsl(m, schuif, golf, float3, 0), 0), "", MP.MP_WORLD_POSITION_OFFSET)
     schroef = [("P", p, ""), ("C", c, ""), ("Plek", golf[5][1], ""), ("T", knoop(m, unreal.MaterialExpressionTime, -900, 1800), ""),
                ("Schroef", beeld("Schroef", 1850), ""), ("SchroefMaat", drie("SchroefMaat", (0.0, 0.0, 1.0, 0.0), 1900), "RGBA")]
-    vlak = hlsl(m, normaal, golf + schroef[3:], unreal.CustomMaterialOutputType.CMOT_FLOAT4, 300)
+    extra = [(naam, knoop(m, unreal.MaterialExpressionTextureObjectParameter, -900, 2000 + 50 * i, parameter_name=naam, texture=beeldplaatje(bron)), "")
+             for i, (naam, bron) in enumerate({"Korrel": "wolken/korrel", "Rimpel": "water/rimpel"}.items())] if snel else []
+    vlak = hlsl(m, normaal, golf + schroef[3:] + extra, unreal.CustomMaterialOutputType.CMOT_FLOAT4, 300)
 
     def kanaal(y, **welke):
         k = knoop(m, unreal.MaterialExpressionComponentMask, -350, y, **{**dict(r=False, g=False, b=False, a=False), **welke})

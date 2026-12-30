@@ -1,11 +1,13 @@
 """Tekent het water met de code uit plas/water.py in een browser zonder venster (WebGL), om het te bekijken zonder Unreal. De lucht, het zeil en de spiegeling
 zijn een benadering; golven, rimpels, vlagen en schuim komen uit het echte materiaal en de echte berekening.
 
-    python3 unreal/gereedschap/water/proefwater.py <getallen.json> <uit.jpg> [water=<andere water.py>] [breed=1280] [ruw=0.1] [hoog=2.6] [ver=11] [kijk=90] [neer=8] [zon=25]
+    python3 unreal/gereedschap/water/proefwater.py <getallen.json> <uit.jpg> [water=<andere water.py>] [breed=1280] [ruw=0.1] [hoog=2.6] [ver=11] [kijk=90] [neer=8] [zon=25] [snel=1]
+snel=1 tekent het lichte water van de stand Snel (plas/water_snel.py).
 De getallen komen uit watergetallen.cpp: bouw dat met de objecten van spel/test.sh, zonder die van de tests:
     g++ -std=c++20 -O2 unreal/gereedschap/water/watergetallen.cpp $(ls /tmp/zeilkern/spel/*.o | grep -v /test_) -o /tmp/watergetallen
     /tmp/watergetallen . /tmp/bft4.json 4
 """
+import base64
 import importlib.util
 import json
 import os
@@ -21,7 +23,7 @@ PROJECT = os.path.join(HIER, "../../LelievletUnreal/")
 
 KOP = """#version 300 es
 precision highp float; precision highp sampler2D; precision highp int;
-uniform sampler2D Golven, Tabel, Veld, Hekgolf, Hekgolf2;
+uniform sampler2D Golven, Tabel, Veld, Hekgolf, Hekgolf2, Rimpel;
 uniform vec3 Plek, Tp, Hek, Hek2, Veldplek, oogpunt, voor, zon, zeilplek, zeilas;
 uniform vec4 Waterkleur, Slikt; uniform vec2 maat; uniform float ruw, T, bedekt;
 const vec3 Route = vec3(0.0); const vec4 Peilen = vec4(0.0);
@@ -81,6 +83,8 @@ const s=(t,q)=>{const x=l.createShader(t);l.shaderSource(x,q);l.compileShader(x)
 l.attachShader(P,s(l.VERTEX_SHADER,'#version 300 es\\nvoid main(){vec2 p=vec2(gl_VertexID%2*4-1,gl_VertexID/2*4-1);gl_Position=vec4(p,0,1);}'));l.attachShader(P,s(l.FRAGMENT_SHADER,frag));l.linkProgram(P);l.useProgram(P);
 const U=n=>l.getUniformLocation(P,n);let i=0;for(const [n,b_] of [['Golven',48],['Tabel',5],['Veld',128],['Hekgolf',288]]){l.activeTexture(l.TEXTURE0+i);l.bindTexture(l.TEXTURE_2D,l.createTexture());
 l.texImage2D(l.TEXTURE_2D,0,l.RGBA32F,b_,g[n].length/4/b_,0,l.RGBA,l.FLOAT,new Float32Array(g[n]));l.texParameteri(l.TEXTURE_2D,l.TEXTURE_MIN_FILTER,l.NEAREST);l.texParameteri(l.TEXTURE_2D,l.TEXTURE_MAG_FILTER,l.NEAREST);l.uniform1i(U(n),i++);}
+l.activeTexture(l.TEXTURE0+i);l.bindTexture(l.TEXTURE_2D,l.createTexture());const im=new Image();im.src=w.rimpel;await im.decode();l.pixelStorei(l.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+l.texImage2D(l.TEXTURE_2D,0,l.RGBA8,l.RGBA,l.UNSIGNED_BYTE,await createImageBitmap(im,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));l.generateMipmap(l.TEXTURE_2D);l.uniform1i(U('Rimpel'),i);
 for(const [n,v] of Object.entries(w.uniform))l['uniform'+v.length+'fv'](U(n),v);l.uniform2f(U('maat'),B,H);l.enable(l.SCISSOR_TEST);
 for(let y=0;y<H;y+=20){l.scissor(0,y,B,20);l.drawArrays(l.TRIANGLES,0,3);l.finish();}
 const k=document.createElement('canvas');k.width=B/2;k.height=H/2;const x=k.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,B/2,H/2);return k.toDataURL('image/jpeg',0.93)},JSON.parse(fs.readFileSync(process.argv[2])));
@@ -111,9 +115,10 @@ def lees_water(bestand):
     return m
 
 
-def glsl(m):
-    schuif, normaal, _ = m.water_code(Assen())
-    normaal = normaal.replace(m.RUIS, "")
+def glsl(m, snel=False):
+    schuif, normaal, _ = m.water_code(Assen(), True) if snel else m.water_code(Assen())
+    normaal = normaal.replace(sys.modules["plas.water_snel"].RUIS if snel else m.RUIS, "").replace("Korrel, KorrelSampler, ", "")
+    normaal = normaal.replace("Rimpel.SampleLevel(RimpelSampler, ", "textureLod(Rimpel, ")
     code = "vec3 schuif(vec3 P, vec3 C) {\n" + schuif + "}\nvec4 normaal(vec3 P, vec3 C) {\n" + normaal + "\n}\n"
     code = re.sub(r"^#define SW_.*\n", "", code, flags=re.M)
     code = re.sub(r"SW_LEES\(p\.xz(?: \+ float2\([^)]*\))?\)", "float3(0.0, 0.0, 0.0)", code)      # hier vaart geen schroef
@@ -142,7 +147,7 @@ def glsl(m):
 
 def main():
     import math
-    w = dict(breed=1280, ruw=0.0, hoog=2.6, ver=11.0, kijk=90.0, neer=8.0, zon=25.0, zonkant=40.0, bedekt=0.45, water="")
+    w = dict(breed=1280, ruw=0.0, hoog=2.6, ver=11.0, kijk=90.0, neer=8.0, zon=25.0, zonkant=40.0, bedekt=0.45, snel=0.0, water="")
     w.update({a.split("=")[0]: a.split("=")[1] if a.startswith("water=") else float(a.split("=")[1]) for a in sys.argv[3:]})
     with open(sys.argv[1], encoding="utf-8") as f:
         g = json.load(f)
@@ -157,9 +162,11 @@ def main():
                         voor=[-math.cos(a) * math.cos(n), -math.sin(n), -math.sin(a) * math.cos(n)], zon=[math.cos(z) * math.cos(h), math.sin(h), math.sin(z) * math.cos(h)],
                         zeilplek=[0, 0, 0], zeilas=[g["boeg"][0], 0, g["boeg"][1]], Waterkleur=water + [0], Slikt=slikt + [0], ruw=[ruw], T=[g["tijd"]], bedekt=[w["bedekt"]])
     w["breed"] = int(w["breed"])
+    with open(PROJECT + "Bron/water/rimpel.png", "rb") as f:
+        w["rimpel"] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
     with tempfile.TemporaryDirectory() as d:
         with open(d + "/in.json", "w") as f:
-            json.dump([w, g, glsl(m)], f)
+            json.dump([w, g, glsl(m, w["snel"] > 0)], f)
         with open(d + "/t.js", "w") as f:
             f.write(JS)
         subprocess.run(["node", d + "/t.js", d + "/in.json", os.path.abspath(sys.argv[2])], check=True, timeout=600)
