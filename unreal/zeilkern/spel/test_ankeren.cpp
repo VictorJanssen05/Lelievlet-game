@@ -86,14 +86,19 @@ int test_ankeren(VletSpel& s) {
 	tik(niets, 60 * 30);
 	const Punt daar = schip().boot.plek;
 	uit = 0.0;
-	tik(niets, 60 * 240);
+	tik(niets, 60 * 120);
+	double hoek = 0.0;      // gemiddeld over twee minuten, want hij giert heen en weer
+	for (int i = 0; i < 120; i++) {
+		tik(niets, 60);
+		const Houding& h = schip().boot;
+		const double wind = s.meters().wind_uit * 3.14159265 / 180.0;
+		hoek += std::acos(std::fmin(1.0, h.x.x * std::sin(wind) - h.x.z * std::cos(wind))) * 57.3 / 120.0;
+	}
 	const Punt p = schip().boot.plek;
-	const Houding& h = schip().boot;
-	const double wind = s.meters().wind_uit * 3.14159265 / 180.0, hoek = std::acos(std::fmin(1.0, h.x.x * std::sin(wind) - h.x.z * std::cos(wind))) * 57.3;
 	const int n = keten(gat);
 	meld(s.meters().anker == 2 && s.meters().ketting >= 12.0 && !deel("anker").zichtbaar, "voor anker (m ketting)", s.meters().ketting);
 	meld(n > 20 && gat < 0.045, "de ketting is een geheel (schakels buitenboord, grootste stap in m)", n, gat);
-	meld(std::hypot(p.x - daar.x, p.z - daar.z) < 45.0 && hoek < 35.0, "hij blijft liggen met de neus in de wind (m, graden)", std::hypot(p.x - daar.x, p.z - daar.z), hoek);
+	meld(std::hypot(p.x - daar.x, p.z - daar.z) < 45.0 && hoek < 35.0, "hij blijft liggen met de neus in de wind (m, graden gemiddeld)", std::hypot(p.x - daar.x, p.z - daar.z), hoek);
 	meld(uit < 0.35 && !s.meters().krabt, "en het is weer stil (sterkte)", uit);
 	const double was = s.meters().ketting;
 	tik(ketting);
