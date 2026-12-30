@@ -48,6 +48,7 @@ int test_wachtschip(VletSpel& s) {
 		return mis;
 	}
 	s.neem_motorboot(NR);
+	tik(terug);      // wie hem eerder losgooide liet hem ergens op de plas liggen, en daar blijft hij
 	tik(niets, 30);
 	const Punt box = schip().boot.plek;
 	const size_t touw = schip().touwen.size();
