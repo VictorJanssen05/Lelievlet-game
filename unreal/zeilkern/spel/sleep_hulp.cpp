@@ -25,7 +25,7 @@ double kompas(const Vector2& van, const Vector2& naar) { return std::atan2(naar.
 int VletSpel::Binnen::Slepen::vrije_hulp() const {
 	for (const char* wie : LIEFST) for (size_t i = 0; i < b.motorboten.size(); i++) {
 		const Motorplek& m = b.motorboten[i];
-		if (m.sleutel == wie && !m.volgt && !m.door && !m.boot->iemand && static_cast<int>(i) != b.aan_stuur && m.sleep.links.empty() && achter_wie(MOTOR + static_cast<int>(i)) < 0 && !b.langszij->vast(MOTOR + static_cast<int>(i))) return static_cast<int>(i);
+		if (m.sleutel == wie && !m.volgt && !m.door && !m.boot->iemand && !(m.wacht() && m.wacht()->anker.uit()) && static_cast<int>(i) != b.aan_stuur && m.sleep.links.empty() && achter_wie(MOTOR + static_cast<int>(i)) < 0 && !b.langszij->vast(MOTOR + static_cast<int>(i))) return static_cast<int>(i);
 	}
 	return -1;
 }

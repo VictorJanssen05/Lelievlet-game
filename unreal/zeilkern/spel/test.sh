@@ -93,6 +93,9 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_zeiltuig" "$spel"
 "$map/test_zeilbeeld" "$spel"
 "$map/test_anker" "$spel"
+"$map/test_anker_vast" "$spel" gas
+"$map/test_anker_vast" "$spel" over
+"$map/test_anker_vast" "$spel" sleep
 "$map/test_eigen" "$spel" "$map"
 "$map/test_schade" "$spel" "$map"
 "$map/test_klus" "$spel"

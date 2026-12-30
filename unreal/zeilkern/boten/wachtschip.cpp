@@ -5,6 +5,7 @@ namespace boten {
 
 static constexpr double HENDEL = 1.0 / 3.0;      // per s: van stil naar vol gas in 3 s, en even rustig terug (Victor, 2026-12-29)
 static constexpr double UIT = Vaarwater::ROER_SNEL / Vaarwater::ROER_MAX;      // per s: het wiel draait nooit sneller dan het roer kan volgen
+static constexpr double PLAS_DIEP = 2.0;      // m: zo diep is de Kralingse Plas ongeveer overal (Victor, 2026-12-30); hier raakt het anker de grond
 static constexpr double NAAR = WachtschipPhysics::RUDDER_MAX / Vaarwater::ROER_MAX;      // wie zelf rekent stuurt met hooguit 35 graden
 static constexpr double HUT_TIJD = 8.0;                 // s om de stuurhut te strijken of op te zetten
 
@@ -113,7 +114,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	if (vast && absf(hendel) > WachtschipPhysics::NEUTRAL) boot.lever = 0.0;
 	boot.last_impact = 0.0;
 	water.werk(boot, plas, env, STAP);
-	if (plas) onder_boeg = water.diepte;
+	if (plas) onder_boeg = plas->op_route(boot.pos.x) ? water.diepte : minf(water.diepte, PLAS_DIEP);
 	boot.lijn_kracht += anker.stap(boot, onder_boeg, STAP);
 	boot.step(env, plas, STAP);
 	boot.lever = hendel;

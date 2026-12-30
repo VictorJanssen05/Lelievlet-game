@@ -39,7 +39,8 @@ int main(int argc, char** argv) {
 	if (argc < 2) return 1;
 	w.map = argv[1];
 	w.kijk(w.open(48976, false), "de server is open");
-	for (int i = 0; i < 3; i++) w.doe_mee((w.erbij(NAMEN[i]), w.p.back()));
+	for (int i = 0; i < 4; i++) w.erbij(NAMEN[i]);
+	for (int i = 0; i < 3; i++) w.doe_mee(w.p[static_cast<size_t>(i)]);
 	w.kijk(w.tot(12.0, [] { for (int i = 0; i < 3; i++) if (!s(i).samen() || s(i).anderen().size() < 2) return false; return true; }), "drie spelers doen mee");
 	w.loop(1.0);
 	s(BRAM).neem_motorboot(AVONTUUR);
@@ -80,6 +81,14 @@ int main(int argc, char** argv) {
 	w.kijk(server().schipper == 0 && server().rekent != 0 && server().staat.anker.fase == 2, "Casper stapt over op de Baldur, het schip blijft voor anker en wordt nog uitgerekend");
 	w.loop(20.0);
 	w.kijk(mis() < 0.5, "iedereen ziet het nog op dezelfde plek, " + getal(mis()) + " m mis");
+	s(CASPER).neem_motorboot(AVONTUUR);
+	w.loop(2.0);
+	w.kijk(s(CASPER).aan_stuur() == AVONTUUR && s(CASPER).meters().anker == 2 && schakels(ANNA) > dek + 10, "Casper stapt terug: het anker ligt er nog");
+	s(CASPER).neem_motorboot(0);
+	w.loop(2.0);
+	w.doe_mee(w.p[DAAN]);
+	w.loop(5.0);
+	w.kijk(s(DAAN).samen() && schakels(DAAN) > dek + 10 && ver(schip(DAAN).boot.plek, schip(CASPER).boot.plek) < 0.5, "Casper pakt de RIB, en Daan komt later binnen en ziet het schip voor anker, " + std::to_string(schakels(DAAN)) + " schakels");
 	daar = schip(ANNA).boot.plek;
 	s(CASPER).sluit_samen();
 	w.loop(5.0);
@@ -88,7 +97,7 @@ int main(int argc, char** argv) {
 	in(BRAM).gebruiken = true;
 	w.loop(1.0);
 	w.kijk(server().staat.anker.fase == 3, "en Bram haalt het anker op zonder iemand aan het stuur");
-	w.kijk(w.tot(200.0, [] { return server().staat.anker.fase == 0; }) && server().rekent != 0, "daarna drijft het met Bram op het dek");
+	w.kijk(w.tot(200.0, [] { return server().staat.anker.fase == 0; }), "tot het in de kluis zit");
 	s(BRAM).neem_motorboot(0);
 	w.kijk(w.tot(60.0, [] { return server().rekent == 0; }), "hij stapt over op de RIB: het schip ligt stil en is weer van niemand");
 	w.p.clear();

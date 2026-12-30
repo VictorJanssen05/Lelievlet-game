@@ -118,7 +118,7 @@ Een eigen module, omdat Unreal hem al inlaadt voordat er een venster is. In `IND
 - `sluisgast.h`, `sluisgast.cpp`: de vlet die met je mee de sluis in gaat; `test_sluisgast.cpp`
 - `test_sluisram.cpp`: met vol gas tegen dichte sluisdeuren en kades, geen boot komt erdoor
 - `sluisschipper.h`, `sluisschipper.cpp`: de rustige schipper die de Avontuur door de sluis vaart, voor de test en voor -avontuursluisfoto
-- `vlet_anker.cpp`: het anker van de Avontuur in het spel; `test_ankeren.cpp` en `test_samen_anker.cpp` (samen zeilen) proberen het uit
+- `vlet_anker.cpp`: het anker van de Avontuur in het spel; `test_anker_vast.cpp` (vol gas, en overstappen in een andere boot), `test_ankeren.cpp` en `test_samen_anker.cpp` (samen zeilen) proberen het uit
 - `test_avontuursluis.cpp`: een rustige schipper vaart de Avontuur door het Kralingseverlaat, heen en terug, en met harde wind eruit
 - `sluisramen.cpp`: welke ramen bij het Kralingseverlaat 's avonds verlicht zijn; maten uit `gereedschap/sluis/huis.py`
 - `sluiswacht.h`, `sluiswacht.cpp`: de sluiswachter bij elke sluis; `test_sluis.cpp` kijkt of hij bij de deuren staat

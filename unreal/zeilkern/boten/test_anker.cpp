@@ -1,5 +1,5 @@
-// De Avontuur voor anker: de kettinglijn klopt, hij zwaait met zijn boeg in de wind, houdt bij harde wind, krabt aan te korte ketting of met de
-// motor vol achteruit, en komt met de lier weer los.   test_anker <map van het spel>
+// De Avontuur voor anker: de kettinglijn klopt, hij zwaait met zijn boeg in de wind, houdt bij harde wind en met de motor vol
+// aan, krabt aan te korte ketting, en komt met de lier weer los.   test_anker <map van het spel>
 #include <cstdio>
 #include <fstream>
 #include <functional>
@@ -131,9 +131,26 @@ int main(int argc, char** argv) {
 		p.w.anker.wissel();
 		p.vaar(60.0);
 		p.in.gas = -1.0;
+		p.vaar(120.0);
+		eis("vol achteruit: het anker graaft zich in en houdt", p.schuift, "m", 0.0, 1.5);
+		eis("harde trek", p.trekt, "N", 10000.0, 30000.0);
+		eis("en het schip komt niet weg", p.tot_anker(), "m", 0.0, 35.0);
+		p.in.gas = 1.0;
+		p.vaar(120.0);
+		eis("vol vooruit: het ligt er nog", p.schuift, "m", 0.0, 0.5);
+	}
+	{
+		Proef p(m, 4.5);
+		p.in.gas = 1.0;
 		p.vaar(60.0);
-		eis("vol achteruit: het anker krabt", p.schuift, "m", 5.0, 100.0);
-		eis("harde trek", p.trekt, "N", 3000.0, 9000.0);
+		const double v = p.w.vaart();
+		p.w.anker.wissel();
+		p.vaar(4.0);
+		eis("op volle vaart laten vallen, vaart", v, "m/s", 2.3, 3.2);
+		eis("het ligt op 2 m", p.w.anker.bodem, "m", 2.0, 2.0);
+		p.vaar(20.0);
+		eis("het grijpt binnen", p.schuift, "m", 0.0, 1.5);
+		eis("en het schip is bijna stil", p.w.vaart(), "m/s", 0.0, 1.2);
 	}
 	{
 		Proef p(m, 12.3);      // te weinig ketting
