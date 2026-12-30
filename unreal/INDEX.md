@@ -97,6 +97,8 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Het water bekijken zonder Unreal | `gereedschap/water/proefwater.py`, getallen uit `gereedschap/water/watergetallen.cpp` | `water_code`, `lees_water`, `glsl` |
 | Getallen voor het water per beeld | `Source/VletWater.cpp`, `spel/vlet_water.cpp` | `TekenWater`, `golven`, `zet_wind` |
 | Golf en glad spoor achter de boot | `spel/hekgolf.cpp` | `begin`, `blok`, `spoor` |
+| Die golven vloeiend in beeld, ook in een bocht en van een tegenligger | `spel/hekbeeld.cpp`, `Source/VletWater.cpp` | `verder`, `af`, `plaat`, `deel`; `TekenHekgolf` |
+| Het net van het water dat met de boot meeglijdt | `Python/plas/water.py`, `Source/VletWater.cpp`, `gereedschap/export/water.gd` | `MAAS`, `met_net`; `TekenWater` |
 | Golven van andere boten in beeld, en de vlet en motorboten die erop deinen | `spel/golfburen.cpp`, `boten/motorboten.cpp` | `volg`, `til`, `golf_onder`, `kantel_mee` |
 | Geen water in de boten: welke rompen, en het plaatje met hun breedte | `spel/rompen.cpp`, `Python/plas/water.py`, `gereedschap/rompatlas.py`, `gereedschap/rompmeten.py` | `erbij`, `klaar`, `romp_code`, `verhoog` |
 | Geen water op de weg van het aquaduct | `Python/plas/water.py` | `droog_code` |

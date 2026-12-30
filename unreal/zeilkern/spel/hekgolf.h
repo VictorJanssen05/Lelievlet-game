@@ -27,9 +27,9 @@ public:
 	/// De boten in de buurt, na hun volg(): hun golven komen ook op dit vierkant. Hooguit BUREN, de rest telt niet mee.
 	void zet_buren(const std::vector<const Hekgolf*>& boten);
 	static constexpr size_t BUREN = 4;
-	/// Legt het vierkant om de boot en zijn hekgolf. Ja: reken daarna elk blok een keer uit. Nee: het vorige veld is nog goed;
-	/// 30 keer per seconde is genoeg, want ertussen schuift het beeld mee met de boot (schuif).
-	bool begin();
+	/// Legt het vierkant om de boot en zijn hekgolf, over zoveel seconden: tot dan varen alle boten door zoals nu. Reken daarna elk blok een keer uit.
+	/// Nee: er is nog geen boot gevolgd. Wanneer er een nieuw veld nodig is, weet Hekbeeld.
+	bool begin(double straks = 0.0);
 	/// Rekent met de stand van het laatste begin(), dus het mag op de achtergrond terwijl volg() doorgaat. Na alle blokken: klaar(), en dan pas weer begin().
 	void blok(int nr);
 	void klaar();
@@ -39,10 +39,10 @@ public:
 	double hoek_x() const { return uit_x; }       // plek van het eerste punt
 	double hoek_z() const { return uit_z; }
 	struct Plek2 { double x = 0.0, z = 0.0; };
-	Plek2 veld_boot() const { return {uit_px, uit_pz}; }      // waar de boot was toen dit veld begon; lees dit en de hoek niet terwijl er blokken lopen
-	/// Hoe ver de boot sindsdien voer, m. De golf vaart met de boot mee, dus schuif het veld elk beeld zo ver op: blijft het liggen, dan schokt de
-	/// golf ten opzichte van de romp. Nul als de boot ergens anders is neergezet. Mag terwijl er blokken lopen.
-	Plek2 schuif(const Plek2& toen) const { return weg || std::hypot(px - toen.x, pz - toen.z) > SPRONG ? Plek2{} : Plek2{px - toen.x, pz - toen.z}; }
+	Plek2 veld_boot() const { return {uit_px, uit_pz}; }      // waar de boot is op de tijd van dit veld; lees dit en de hoek niet terwijl er blokken lopen
+	Plek2 plek() const { return {px, pz}; }       // van de boot, nu
+	int reis() const { return weg ? -1 : reis_nr; }      // gaat omhoog als de boot ergens anders is neergezet
+	int veld_reis() const { return uit_reis; }
 
 private:
 	struct Punt2 { double x, z, rx, rz, v, t; };
@@ -67,13 +67,15 @@ private:
 	static constexpr int PUNTEN = 99;
 	static constexpr double SPRONG = 8.0;         // m in een keer: dan is de boot verplaatst
 	bool weg = true;
-	double t_veld = -1.0, px = 0.0, pz = 0.0, rx = 1.0, rz = 0.0, v = 0.0, uit_x = 0.0, uit_z = 0.0, uit_px = 0.0, uit_pz = 0.0;      // uit_px, uit_pz: waar de boot was bij het veld in uit
+	int reis_nr = 0, werk_reis = -1, uit_reis = -1;
+	double px = 0.0, pz = 0.0, ux = 0.0, uz = 0.0, rx = 1.0, rz = 0.0, v = 0.0, uit_x = 0.0, uit_z = 0.0, uit_px = 0.0, uit_pz = 0.0;      // ux, uz: hoe hard hij vaart (m/s); uit_px, uit_pz: waar hij is bij het veld in uit
 	std::vector<Punt2> punten;                    // nieuwste eerst
 	Moment nu;
 	std::vector<const Hekgolf*> buren;
 	std::vector<Moment> werk;                     // waar de blokken nu mee rekenen: deze boot, en dan de buren
 	std::vector<float> uit, werk_uit;
 
+	Moment later(double s) const;                 // alles zoals het over s seconden is
 	static double spoor(const Moment& m, const int* welke, int n, double x, double z);
 	static int zoek(const Moment& m, double x, double z, double straal, int* welke);
 	/// De stukken baan in de buurt van een punt, per getal achter elkaar: begin, richting, 1 / lengte in het kwadraat, en welk stuk het is.
