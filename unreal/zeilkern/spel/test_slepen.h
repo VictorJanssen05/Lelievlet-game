@@ -27,6 +27,14 @@ struct Proef : Speler {
 	}
 	void tijd(double t) { stap(static_cast<int>(t * 60.0)); }
 	void knop(bool Invoer::*welke) { druk([&](Invoer& i) { i.*welke = true; }); }
+	/// Losgooien: de knop een dikke tel ingedrukt houden.
+	void houd(bool Invoer::*welke = &Invoer::vastmaken) {
+		in.vast_houd = true;
+		knop(welke);
+		tijd(1.3);
+		in.vast_houd = false;
+		tijd(0.1);
+	}
 	/// Leg motorboot voor vlak voor motorboot achter, met de achterkant naar hem toe, en stap in de voorste.
 	void op_een_rij(int voor, int achter, double afstand) {
 		s.leg_motorboot(achter, 0.0, 60.0, 90.0);

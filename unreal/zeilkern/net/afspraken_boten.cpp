@@ -3,11 +3,14 @@
 
 namespace net {
 
+namespace { constexpr double LANG = 8.0; }      // stapjes in een meter lijn
+
 Bytes pak_vaartuigen(const std::vector<Vaartuig>& lijst) {
 	Schrijver s;
 	s.u8(VAARTUIGEN).u8(static_cast<int>(lijst.size()));
 	for (const Vaartuig& v : lijst) {
-		s.u8(v.schipper).u8(v.rekent).u8(v.achter + 1).u8(int(v.bekend) | v.andersom << 1).u8(v.langs + 1);
+		s.u8(v.schipper).u8(v.rekent).u8(v.na + 1).u8(int(v.bekend) | v.na_om << 1).u8(v.langs + 1);
+		if (v.na >= 0) s.u8(static_cast<int>(std::lround(std::clamp(v.na_lang * LANG, 0.0, 255.0))));
 		if (v.bekend) pak(s, v.staat);
 	}
 	return s.b;
@@ -20,13 +23,14 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& lijst) {
 	for (Vaartuig& v : lijst) {
 		v.schipper = l.u8();
 		v.rekent = l.u8();
-		v.achter = l.u8() - 1;
-		if (v.achter >= BOTEN) l.goed = false;
+		v.na = l.u8() - 1;
+		if (v.na >= BOTEN) l.goed = false;
 		const int vlag = l.u8();
 		v.bekend = vlag & 1;
-		v.andersom = vlag & 2;
+		v.na_om = vlag & 2;
 		v.langs = l.u8() - 1;
 		if (v.langs >= MOTORBOTEN) l.goed = false;
+		v.na_lang = v.na >= 0 ? l.u8() / LANG : 0.0;
 		if (v.bekend) lees(l, v.staat);
 	}
 	return l.goed && l.op() && lijst.size() <= BOTEN;

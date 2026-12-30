@@ -78,7 +78,7 @@ void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std:
 	const int ik = MOTOR + motor, id = erachter(ik);
 	boten::Sleepling s, mij;
 	Vector3 v;
-	if (id < 0 || !haal(id, s, v) || !haal(ik, mij, v)) return;
+	if (id < 0 || !haal(kind(ik), s, v, true) || !haal(ik, mij, v)) return;
 	const Basis terug = st.basis.inverse();
 	const boten::Sleep::Link& l = lijn(ik).links[0];
 	const Stand3 daar = stand_op(id, t);
@@ -89,25 +89,26 @@ void VletSpel::Binnen::Slepen::teken(int motor, const Stand3& st, double t, std:
 	};
 	if (!aan_achter(ik)) poot(ik, st, mij.hek);
 	if (id == EIGEN || id >= SPELER) return;      // die van een boot met een speler erin hoort bij die boot
-	if (id < VRIJ && aan_achter(id)) poot(id, daar, terug * (oog - st.plek));
+	if (id < VRIJ && omgekeerd.count(ik) > 0) poot(id, daar, terug * (oog - st.plek));
 	b.span_lijn(uit, st, mij.hek, oog, l.lang, l.f, &l.om);
 }
 
 void VletSpel::Binnen::Slepen::teken_zelf(int id, const Stand3& st, double t, std::vector<Houding>& uit) const {
-	const int voor = achter_wie(id);
-	boten::Sleepling s;
-	Vector3 v;
-	if (voor < 0 || (voor >= MOTOR && voor < VRIJ && id < SPELER) || !haal(id, s, v)) return;
-	const boten::Sleep::Link& l = lijn(voor).links[0];
-	if (id >= MOTOR && id < VRIJ && aan_achter(id)) {
-		const Vector3& h = b.motorboten[static_cast<size_t>(id - MOTOR)].hanepoot;
-		for (const double kant : {-1.0, 1.0}) maak_lijn(uit, Vector3(h.x, h.y, h.z * kant), s.boeg, STRAAL);
+	for (const int voor : slepers(id)) {
+		boten::Sleepling s;
+		Vector3 v;
+		if ((voor >= MOTOR && voor < VRIJ && id < SPELER) || !haal(kind(voor), s, v, true)) continue;
+		const boten::Sleep::Link& l = lijn(voor).links[0];
+		if (id >= MOTOR && id < VRIJ && omgekeerd.count(voor) > 0) {
+			const Vector3& h = b.motorboten[static_cast<size_t>(id - MOTOR)].hanepoot;
+			for (const double kant : {-1.0, 1.0}) maak_lijn(uit, Vector3(h.x, h.y, h.z * kant), s.boeg, STRAAL);
+		}
+		b.span_lijn(uit, st, s.boeg, haakpunt(voor, minf(t, 0.999)), l.lang, l.f, &l.om, true);
 	}
-	b.span_lijn(uit, st, s.boeg, haakpunt(voor, minf(t, 0.999)), l.lang, l.f, &l.om, true);
 }
 
 void VletSpel::Binnen::meters_sleep() {
-	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = meters.mee_wie = "";
+	meters.sleper = meters.sleep_wie = meters.haak_wie = meters.dek_sleep = meters.gesleept = meters.hang_wie = meters.mee_wie = meters.geef_wie = "";
 	meters.sleep_n = 0.0;
 	meters.kan_haken = meters.kan_mee = false;
 	langszij->vul(meters);
@@ -119,15 +120,16 @@ void VletSpel::Binnen::meters_sleep() {
 		const Motorplek& m = motorboten[op];
 		const int ik = Slepen::MOTOR + op, voor = slepen->achter_wie(ik);
 		const bool leeg = slepen->leeg(ik);
-		const Slepen::Keus hier = leeg && voor < 0 ? slepen->kies(ik, false) : Slepen::Keus(), nog = slepen->kies(ik, true);
-		if (voor >= 0) meters.gesleept = slepen->kale_naam(voor);
+		const Slepen::Keus hier = voor < 0 ? slepen->kies(ik, false) : Slepen::Keus(), nog = slepen->kies(ik, true);
+		for (const int q : slepen->slepers(ik)) meters.gesleept += (meters.gesleept.empty() ? "" : " en de ") + slepen->kale_naam(q);
+		if (const int daar = slepen->zoek_overnemer(ik); daar >= 0) meters.geef_wie = slepen->naam(daar);
 		meters.sleep_wie = slepen->sleept(ik);
 		if (nog.id >= 0) (nog.voor == ik ? meters.haak_wie : meters.hang_wie) = nog.voor == ik ? slepen->kant(nog.id) : slepen->kale_naam(nog.voor);
-		if (!leeg) meters.sleper = m.naam, meters.sleep_n = m.sleep.links[0].f;      // ook te voet aan dek
+		if (!leeg) meters.sleper = m.naam, meters.sleep_n = slepen->lijn(ik).links[0].f;      // ook te voet aan dek
 		if (aan_stuur >= 0) {
 			meters.kan_haken = hier.id >= 0 && !m.boot->vast;
 			if (const boten::Wachtschip* w = m.boot->wachtschip(); w && (w->trossen.aantal_vast() > 0 || ligging(m).kant != 0.0)) meters.kan_haken = false;      // langs de kant gaan de landvasten voor
-		} else meters.dek_sleep = !leeg ? "Sleep losgooien" : voor >= 0 ? "Lijn losgooien" : hier.id < 0 ? "" : hier.voor == ik ? "Sleep vastmaken" : "Achter de " + slepen->kale_naam(hier.voor) + " hangen";
+		} else meters.dek_sleep = !meters.geef_wie.empty() ? "Sleep achter " + meters.geef_wie + " hangen" : !leeg ? "Vasthouden: sleep los" : voor >= 0 ? "Vasthouden: lijn los" : hier.id < 0 ? "" : hier.voor == ik ? "Sleep vastmaken" : "Achter de " + slepen->kale_naam(hier.voor) + " hangen";
 		return;
 	}
 	if (!te_voet) {      // in je zeilboot

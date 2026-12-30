@@ -170,6 +170,7 @@ void Pad::motorboot(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit
 	in.motortrim += (nu.knop[PAD_RB] && !hendel ? 1.0 : 0.0) - (nu.knop[PAD_LB] ? 1.0 : 0.0);
 	in.afduwen = in.afduwen || nu.knop[PAD_NEER];
 	if (tik(nu, PAD_B)) in.vastmaken = true;      // de sleeplijn
+	in.vast_houd = in.vast_houd || nu.knop[PAD_B];
 	if (nu.knop[PAD_A]) uit.hoorn = true;
 	if (tik(nu, PAD_X)) in.in_uit = true;
 }
@@ -185,6 +186,7 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 	if (open) return;      // de andere knoppen zijn nu voor het wiel; doorlopen kan gewoon
 	in.lopen.springen = in.lopen.springen || tik(nu, PAD_A);
 	if (tik(nu, PAD_LB)) in.vastmaken = true;      // een landvast bij een bolder
+	in.vast_houd = in.vast_houd || nu.knop[PAD_LB];
 	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw, de botenkar of de frituurpan
 	in.gebruiken_houd = in.gebruiken_houd || nu.knop[PAD_RB];
 	if (tik(nu, PAD_X)) in.in_uit = true;

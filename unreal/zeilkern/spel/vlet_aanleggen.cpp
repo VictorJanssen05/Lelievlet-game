@@ -106,7 +106,7 @@ int VletSpel::Binnen::kan_vast() {
 
 void VletSpel::Binnen::wissel_vast() {
 	if (sleper >= 0) {
-		meters.bericht = slepen->los_van(Slepen::EIGEN);
+		meters.bericht = "Houd de knop even vast om los te gooien";
 		return;
 	}
 	if (langszij->in_boot() >= 0) {
@@ -130,9 +130,8 @@ void VletSpel::Binnen::wissel_vast() {
 		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER, 0.0, Vector3()}};
 		return ponton.roep("Anker zakt");
 	}
-	if (soort == 0 && !slepen->leeg(Slepen::EIGEN)) meters.bericht = slepen->los(Slepen::EIGEN);
-	else if (const auto k = soort == 0 ? slepen->kies(Slepen::EIGEN, false) : Slepen::Keus(); k.id >= 0) meters.bericht = slepen->haak(k.voor, k.id);
-	else if (soort == 0) meters.bericht = "Hier kun je niet vastmaken";
+	if (const auto k = soort == 0 ? slepen->kies(Slepen::EIGEN, false) : Slepen::Keus(); k.id >= 0) meters.bericht = slepen->haak(k.voor, k.id);
+	else if (soort == 0) meters.bericht = slepen->leeg(Slepen::EIGEN) ? "Hier kun je niet vastmaken" : "Houd de knop even vast om los te gooien";
 	else if (v > (soort == 2 ? PAAL_V : steiger_v(l))) meters.bericht = "Te snel om vast te maken";
 	else {
 		vast = soort;

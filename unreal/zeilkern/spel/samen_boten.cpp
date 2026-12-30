@@ -39,6 +39,7 @@ VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::van_server(in
 /// Een ander nam de boot die jij achterliet. Jij hebt nu die van hem, waar die ligt.
 void VletSpel::Binnen::Ligplaatsen::krijg(int nr) {
 	if (!b.te_voet && b.aan_stuur < 0) b.spring_af(-1);      // je stapte er net weer in
+	b.slepen->vergeet_eigen();      // wat er aan de andere boot vastzit, legt volg_lijnen zo vast
 	b.neem_tuig(nr);
 	net::MotorStaat s;
 	if (b.samen->ligt_op(net::MOTORBOTEN + nr, s)) zet_neer(van_server(nr, boot_stand(s), s.vast));

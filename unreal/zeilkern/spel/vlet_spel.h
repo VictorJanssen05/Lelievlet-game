@@ -51,7 +51,7 @@ struct Invoer {
 	double bemanning_voor = 0.0, uitzitten = 0.0;      // -1..1
 	double piekeval = 0.0, onderlijk = 0.0, leioog = 0.0;
 	bool fok_over = false, zwaard = false, hijs_groot = false, hijs_fok = false, stootwillen = false, wrikken = false, roeien = false, rif = false, stormfok = false, hozen = false;
-	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false;      // vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
+	bool vanzelf_uitzitten = false, opnieuw = false, vastmaken = false, vast_houd = false;      // vast_houd: die knop is ingedrukt, want een sleep gooi je pas na een tel los; vastmaken: of losgooien; in een motorboot: je eigen boot aan de sleeplijn
 	int rif_stap = 0;            // een rif erbij of eraf; rif zelf gaat na het laatste rif weer naar geen
 	bool in_uit = false;         // uitstappen, of weer aan boord
 	bool gebruiken = false, gebruiken_houd = false;      // te voet: een deur, het touw, de kar of de frituurpan; houd: die knop is ingedrukt
@@ -116,7 +116,7 @@ struct Meters {      // voor het scherm
 	bool stuurhut_laag = false, krabt = false, ketting_op = false; int anker = 0; double ketting = 0.0; std::string lier;      // anker: boten::Anker::Fase, met zoveel m ketting buiten; op: meer is er niet; lier: wat je op het voordek met het anker kunt doen
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
-	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie, mee_wie, langszij, kan_langs; bool kan_mee = false;      // langszij: wat er met drie lijnen naast je vastligt, kan_langs: wat dat kan; mee_wie: wat er in je zeilboot aan een lijn kan, en kan_mee: vastmaken doet dat nu; gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
+	std::string sleep_wie, haak_wie, dek_sleep, gesleept, hang_wie, mee_wie, geef_wie, langszij, kan_langs; bool kan_mee = false;      // geef_wie: waar vastmaken jouw sleep nu achter hangt; langszij: wat er met drie lijnen naast je vastligt, kan_langs: wat dat kan; mee_wie: wat er in je zeilboot aan een lijn kan, en kan_mee: vastmaken doet dat nu; gesleept: de motorboot waar die van jou achter hangt, en hang_wie: waar hij achter kan; wat er achter jouw motorboot hangt, en wat er nog aan kan; op het dek: wat vastmaken met de sleep doet
 	std::string hulp; bool hulp_er = false;          // een zin over de sleepboot van de computer; hij is er
 	double sleep_n = 0.0; bool oefent = false;      // N in de sleeplijn; bij een ponton van de zeilschool
 	std::string ponton;          // naam van het ponton waar je nu een oefening kunt kiezen; leeg = geen

@@ -42,6 +42,7 @@ void AVletPawn::LeesLopen(vletspel::Invoer& In) const
 	In.gebruiken_houd = Houdt(GEBRUIKEN) > 0.0;
 	In.in_uit = Drukt(IN_UIT);
 	In.vastmaken = Drukt(VASTMAKEN);
+	In.vast_houd = Houdt(VASTMAKEN) > 0.0;
 	In.slepen = Drukt(SLEPEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
 	LeesKlus(In);

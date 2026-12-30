@@ -179,9 +179,9 @@ std::string Server::vrije_naam(const std::string& basis, int behalve) const {
 
 /// De boot die hij wil als niemand anders daarin vaart, en anders de eerste vrije.
 int Server::vrije_boot(int wens, int behalve) const {
-	for (int i = 0; i < inst.boten; i++) {
+	for (int i = 0; i < 2 * inst.boten; i++) {      // een boot die in een sleep hangt alleen als er geen andere meer is
 		const int nr = (std::clamp(wens, 0, inst.boten - 1) + i) % inst.boten;
-		bool bezet = false;
+		bool bezet = i < inst.boten && nr < CLUBBOTEN && heeft_lijn(MOTORBOTEN + nr);
 		for (const Speler& s : spelers) bezet = bezet || (s.id != behalve && s.boot == nr);
 		if (!bezet) return nr;
 	}
@@ -239,6 +239,7 @@ void Server::hallo(int van, const Bytes& b, double nu) {
 
 void Server::weg(int van) {
 	const int id = id_van(van);
+	const bool blijft = laat_in_sleep(id);
 	klanten.erase(van);
 	if (id == 0) return;
 	const Speler* wie = zoek(id);
@@ -248,7 +249,7 @@ void Server::weg(int van) {
 	verbinding_van.erase(id);
 	std::erase_if(spelers, [&](const Speler& s) { return s.id == id; });
 	passen.erase(id);
-	if (wie_boot >= 0) in_gebruik(wie_boot);      // die ligt weer in zijn box
+	if (wie_boot >= 0 && !blijft) in_gebruik(wie_boot);      // die ligt weer in zijn box
 	zonder(id);
 	neem_kar(id, {Wens::KAR, 0, Kar().d});
 	if (inst.race) leider.weg(id);

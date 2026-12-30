@@ -9,12 +9,8 @@ namespace vletspel {
 
 namespace {
 const char* const NIETS = "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
+const char* const HOUD = "Houd de knop even vast om los te gooien";
 constexpr double ROEP_S = 40.0;                       // zo lang wacht een vlet met gestreken zeilen op je
-constexpr double NET_RUK = 4.0, NET_WEG = 25.0;      // m/s2, harder rukt die lijn niet; en m rek voor we denken dat de boot is teruggezet: hapert de wifi, dan blijft zijn plek even achter
-constexpr double NET_DEMP = 0.9;                      // van kritisch
-constexpr double NET_VEER = 3.0;                      // (rad/s)2: een lichte boot die een ander uitrekent hangt aan een rekbaarder lijn, anders gaat hij door de vertraging slingeren
-constexpr double UITGEDREVEN = 0.15;                  // m/s: dan is een losgegooide boot uitgedreven
-constexpr double ZEIL_EA = 6.0e4, ZEIL_SLIP = 900.0;      // N: de lijn achter een zeilboot, en de voorste houdt niet meer dan de slag om de klamp; een aanname
 }
 
 // ------------------------------------------------------------------ de ketting
@@ -26,11 +22,29 @@ boten::Sleep& VletSpel::Binnen::Slepen::lijn(int id) const {
 	return s;
 }
 
-int VletSpel::Binnen::Slepen::achter_wie(int id) const {
+std::vector<int> VletSpel::Binnen::Slepen::slepers(int id) const {
 	id %= ACHTER;
-	for (size_t i = 0; i < b.motorboten.size(); i++) if (b.motorboten[i].sleep.plek(id) >= 0) return MOTOR + static_cast<int>(i);
-	for (const auto& [voor, s] : zeilers) if (s.plek(id) >= 0) return voor;
-	return -1;
+	std::vector<int> uit;
+	for (size_t i = 0; i < b.motorboten.size(); i++) if (b.motorboten[i].sleep.plek(id) >= 0) uit.push_back(MOTOR + static_cast<int>(i));
+	for (const auto& [voor, s] : zeilers) if (s.plek(id) >= 0) uit.push_back(voor);
+	return uit;
+}
+
+int VletSpel::Binnen::Slepen::achter_wie(int id) const {
+	const std::vector<int> voor = slepers(id);
+	return voor.empty() ? -1 : voor[0];
+}
+
+bool VletSpel::Binnen::Slepen::aan_achter(int id) const {
+	if (id >= ACHTER) return true;
+	if (id < MOTOR || id >= VRIJ) return false;
+	const std::vector<int> voor = slepers(id);
+	return !voor.empty() && std::all_of(voor.begin(), voor.end(), [&](int q) { return omgekeerd.count(q) > 0; });
+}
+
+bool VletSpel::Binnen::Slepen::in_sleep(int id, int wie) const {
+	for (int n = 0; id >= 0 && n < 100; n++, id = erachter(id)) if (id == wie) return true;
+	return false;
 }
 
 int VletSpel::Binnen::Slepen::erachter(int id) const {
@@ -60,26 +74,33 @@ int VletSpel::Binnen::Slepen::telt(int id) const {
 
 void VletSpel::Binnen::Slepen::koppel(int voor, int id, bool andersom_, double afstand) {
 	lijn(voor).haak(id, afstand);
-	if (id >= MOTOR && id < VRIJ) andersom = (andersom & ~(1u << id)) | (andersom_ ? 1u << id : 0u);
+	if (andersom_) omgekeerd.insert(voor);
+	else omgekeerd.erase(voor);
 	if (id == EIGEN) b.sleper = voor;
 }
 
-void VletSpel::Binnen::Slepen::ontkoppel(int id) {
-	const int voor = achter_wie(id);
-	if (voor < 0) return;
-	lijn(voor).los(id);
-	schaduw.erase(id);
-	klem.erase(id);
+void VletSpel::Binnen::Slepen::ontkoppel(int voor) {
+	const int id = erachter(voor);
+	if (id < 0) return;
+	lijn(voor).links.clear();
+	schaduw.erase(voor);
+	klem.erase(voor);
+	weg_t.erase(voor);
+	omgekeerd.erase(voor);
 	if (id != EIGEN) return;
 	b.sleper = -1;
 	b.vlet.trek = Variant::lijst({});
 	b.invoer["free_helm"] = false;
 }
 
+void VletSpel::Binnen::Slepen::los_lijn(int voor) {
+	if (leeg(voor)) return;
+	ontkoppel(voor);
+	b.samen->vraag_lijn(voor, -1, false, 0.0);
+}
+
 void VletSpel::Binnen::Slepen::laat_los(int id) {
-	if (achter_wie(id) < 0) return;
-	ontkoppel(id);
-	b.samen->vraag_lijn(id, -1, false);
+	for (const int voor : slepers(id)) los_lijn(voor);
 }
 
 // ------------------------------------------------------------------ vast en los
@@ -101,6 +122,9 @@ void VletSpel::Binnen::Slepen::maak_los(int id) {
 		if (const Variant& maten = b.ligplaatsen->tuig_van(nr).maten; maten.has("massa")) z.boot.romp_kg = getal(maten["massa"]["casco_kg"]) + getal(maten["massa"]["tuigage_kg"]);
 		z.boot.leg(s.plek.x, s.plek.y, GD_PI * 0.5 - s.yaw);
 		z.boot.hoogte = s.hoogte;
+		boten::Lichaam vaart;      // hij voer al: jij stapte er net uit, of een ander rekende hem uit
+		vaart.d_vaart = b.ligplaatsen->vaart_van(nr);
+		z.boot.stoot(vaart);
 		z.vorig = z.nieuw = s;
 		zwervers.emplace(nr, z);
 		b.ligplaatsen->drijf(nr, s);
@@ -113,11 +137,11 @@ void VletSpel::Binnen::Slepen::maak_los(int id) {
 	}
 }
 
-std::string VletSpel::Binnen::Slepen::haak(int voor, int id) {
+std::string VletSpel::Binnen::Slepen::haak(int voor, int id, double hoogstens) {
 	const int achterste = staart(voor);
 	boten::Sleepling s, trekker;
 	Vector3 v, was;
-	const bool om = id >= ACHTER, er = haal(id, s, v) && haal(achterste, trekker, was);
+	const bool om = id >= ACHTER, er = haal(id, s, v, true) && haal(achterste, trekker, was);
 	id %= ACHTER;
 	std::string wie = naam(id);
 	wie[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(wie[0])));
@@ -127,27 +151,27 @@ std::string VletSpel::Binnen::Slepen::haak(int voor, int id) {
 	Vector3 dv = was - v;
 	dv.y = 0.0;
 	const bool dichtbij = af(achterste, oog) < 1e8;
-	if (!dichtbij || !boten::Sleep::kan(oog, oog, dv)) {
+	if (!dichtbij || !boten::Sleep::kan(oog, oog, dv, hoogstens)) {
 		if (id < VRIJ || id >= LIGGER) return dichtbij ? "Vaar eerst langzamer" : wie + " ligt te ver weg. Vaar er vlak voor";
 		b.vrij->boten[static_cast<size_t>(id - VRIJ)].strijkt = ROEP_S;
 		return wie + " strijkt de zeilen. Vaar er langzaam vlak voor";
 	}
 	maak_los(id);
+	if (id >= MOTOR && id < VRIJ && id != ik()) b.motorboten[static_cast<size_t>(id - MOTOR)].door = false;      // een leeg schip dat we meenemen: motor uit
 	koppel(achterste, id, om, haakpunt(achterste, 1.0).distance_to(oog));
-	b.samen->vraag_lijn(id, achterste, om);
+	b.samen->vraag_lijn(achterste, id, om, lijn(achterste).links[0].lang);
 	const std::string achter_ = achterste == voor ? "" : " achter " + naam(achterste);
 	if (id == MOTOR + b.aan_stuur || (id == EIGEN && !b.te_voet && b.aan_stuur < 0)) return "Je hangt achter " + naam(achterste);
 	return wie + (om ? " hangt met de achterkant aan de lijn" : achter_.empty() ? " hangt aan de lijn" : " hangt" + achter_) + (voor == EIGEN ? ". Vaar rustig weg" : ". Geef rustig gas");
 }
 
 std::string VletSpel::Binnen::Slepen::los(int id) {
-	for (int n = 0, na = erachter(id); na >= 0 && n < KETEN; n++) {
-		const int verder = erachter(na);
-		laat_los(na);
-		if (b.samen->iemand_in(na)) break;      // wat daarachter hangt is zijn sleep
-		na = verder;
-	}
-	return "Sleep losgegooid";
+	const int na = erachter(id);
+	if (na < 0) return NIETS;
+	const std::string wie = naam(na);
+	const bool meer = !leeg(na);
+	los_lijn(id);
+	return meer ? "Sleep los. De boten blijven aan elkaar vast" : "Je gooide " + wie + " los";
 }
 
 std::string VletSpel::Binnen::Slepen::los_achterste(int id) {
@@ -168,22 +192,21 @@ std::string VletSpel::Binnen::Slepen::wissel(int motor, bool ook_liggers) {
 	const int ik = MOTOR + motor;
 	const Motorplek& m = b.motorboten[static_cast<size_t>(motor)];
 	if (b.langszij->vast(ik) || (leeg(ik) && achter_wie(ik) < 0)) if (const std::string zin = b.langszij->wissel(motor); !zin.empty()) return zin;
-	if (!leeg(ik)) return los(ik);
-	if (achter_wie(ik) >= 0) return los_van(ik);
+	if (const int daar = zoek_overnemer(ik); daar >= 0) return geef_over(ik, daar);
 	if (const Keus k = kies(ik, ook_liggers); k.id >= 0) return m.boot->vast && motor == b.aan_stuur ? "Vaar eerst weg" : haak(k.voor, k.id);
 	if (const Keus k = kies(ik, true); k.id >= 0) return m.boot->vast ? "Vaar eerst weg" : haak(k.voor, k.id);
-	return NIETS;
+	return leeg(ik) && achter_wie(ik) < 0 ? NIETS : HOUD;
 }
 
 void VletSpel::Binnen::Slepen::alles_los() {
 	for (size_t i = 0; i < b.motorboten.size(); i++) {
-		if (b.samen->reken_ik(MOTOR + static_cast<int>(i))) los(MOTOR + static_cast<int>(i));
+		if (b.samen->reken_ik(MOTOR + static_cast<int>(i))) los_lijn(MOTOR + static_cast<int>(i));
 		b.motorboten[i].boot->sleeplijn = Variant::lijst({});
 		b.motorboten[i].boot->sleept = false;
 	}
 	std::vector<int> wie;
 	for (const auto& [voor, s] : zeilers) if (b.samen->reken_ik(voor)) wie.push_back(voor);
-	for (const int id : wie) los(id);
+	for (const int id : wie) los_lijn(id);
 	laat_los(EIGEN);
 	b.langszij->vergeet(), stop_hulp();
 }
@@ -192,100 +215,6 @@ void VletSpel::Binnen::Slepen::vergeet() {
 	alles_los();
 	for (const auto& [nr, z] : zwervers) b.ligplaatsen->lig_stil(nr);
 	zwervers.clear();
-}
-
-// ------------------------------------------------------------------ natuurkunde
-
-double VletSpel::Binnen::Slepen::kg(int id) const {
-	constexpr double ZEILBOOT = 900.0;      // een vlet met tuig en bemanning
-	double som = 0.0;
-	for (int n = 0; id >= 0 && n < KETEN; n++, id = erachter(id)) som += id >= MOTOR && id < VRIJ ? b.motorboten[static_cast<size_t>(id - MOTOR)].kg : ZEILBOOT;
-	return som;
-}
-
-void VletSpel::Binnen::Slepen::duw(int id, const Vector3& oog, const Vector3& f) {
-	if (id == EIGEN) b.vlet.trek.append(Variant::lijst({oog, f}));
-	else if (id < VRIJ) b.motorboten[static_cast<size_t>(id - MOTOR)].boot->sleeplijn.append(Variant::lijst({oog, f}));
-	else if (id < LIGGER) b.vrij->boten[static_cast<size_t>(id - VRIJ)].schipper.boot.duw(Vector2(f.x, f.z), oog.x);
-	else if (const auto z = zwervers.find(id - LIGGER); id < SPELER && z != zwervers.end()) z->second.boot.duw(Vector2(f.x, f.z), oog.x);
-}
-
-/// Een rekenstap van de lijn achter deze boot. Wie de voorste boot uitrekent, rekent de lijn uit; vaart een ander de achterste, dan stuurt hij hem
-/// hoe hard het trekt. Rekent niemand de voorste uit (die ligt stil), dan doet de achterste het.
-void VletSpel::Binnen::Slepen::trek_lijn(int voor) {
-	const int id = erachter(voor);
-	if (id < 0) return;
-	boten::Sleep& sleep = lijn(voor);
-	const bool hij = b.samen->reken_ik(id), ik = b.samen->reken_ik(voor) || (hij && b.samen->van_niemand(voor));
-	if (hij && id >= LIGGER && zwervers.count(id - LIGGER) == 0 && b.ligplaatsen->te_zien(id - LIGGER)) maak_los(id);      // overgenomen van een ander
-	boten::Sleep::Link& l = sleep.links[0];
-	boten::Sleepling a, s;
-	Vector3 va, v;
-	if (!ik && !hij) {
-		l.f = 0.0;
-		if (haal(voor, a, va) && haal(id, s, v)) l.om.volg(sleep.palen, a.stand * a.hek + a.plek, s.stand * s.boeg + s.plek);      // voor het beeld
-		return;
-	}
-	if (!haal(voor, a, va)) return ik ? laat_los(id) : void();
-	if (!haal(id, s, v)) return hij ? laat_los(id) : void();
-	if (!ik) {
-		const Vector3 f = b.samen->trekt_aan(id);
-		l.f = f.length();
-		l.d = l.om.volg(sleep.palen, a.stand * a.hek + a.plek, s.stand * s.boeg + s.plek).lang;
-		l.lang = maxf(l.lang, l.d);
-		return duw(id, s.boeg, f);
-	}
-	if (!hij) zet_schaduw(id, s, v);
-	boten::Sleep nu = sleep;
-	const bool motor = voor >= MOTOR && voor < VRIJ;
-	if (!motor) nu.ea = ZEIL_EA, nu.slip = ZEIL_SLIP;
-	if (!motor || aan_achter(voor)) nu.hek_x = a.hek.x;      // de lijn zit aan het uiteinde zelf
-	if (achter_wie(voor) >= 0) nu.slip = 0.0;      // midden in een sleep ligt hij belegd
-	if (!hij) {
-		const double m = kg(id);
-		nu.ea = minf(nu.ea, m * sleep.links[0].lang * NET_VEER);
-		nu.demp = maxf(nu.demp, 2.0 * NET_DEMP * m * std::sqrt(NET_VEER));
-		nu.ver = 1.0 + NET_WEG / sleep.links[0].lang;
-	}
-	nu.beting = a.hek;
-	if (achter_wie(voor) >= 0) til_over(id, v, nu);
-	std::vector<boten::Sleep::Kracht> k;
-	Vector3 f = nu.stap(a.stand, a.plek, {s}, k, STAP);
-	if (nu.links.empty()) return laat_los(id);      // teruggezet
-	if (const double meest = kg(id) * NET_RUK; !hij && nu.links[0].f > meest) {
-		f *= meest / nu.links[0].f;
-		k[0].boeg *= meest / nu.links[0].f;
-		nu.links[0].f = meest;
-	}
-	sleep.links = nu.links;
-	duw(voor, a.hek, f);
-	if (hij) duw(id, s.boeg, k[0].boeg);
-	else duw_schaduw(id, k[0].boeg);
-}
-
-void VletSpel::Binnen::Slepen::trek() {
-	if (b.sleper >= 0 && b.vast != 0) laat_los(EIGEN);      // hij is aan de kant vastgemaakt
-	std::erase_if(schaduw, [&](const auto& q) { return b.samen->reken_ik(q.first) || achter_wie(q.first) < 0; });
-	for (Motorplek& m : b.motorboten) m.boot->sleeplijn = Variant::lijst({});
-	for (size_t i = 0; i < b.motorboten.size(); i++) trek_lijn(MOTOR + static_cast<int>(i));
-	std::vector<int> wie;
-	for (const auto& [voor, s] : zeilers) wie.push_back(voor);
-	for (const int voor : wie) trek_lijn(voor);
-	if (b.sleper >= 0) b.invoer["free_helm"] = b.aan_stuur >= 0 || b.te_voet;      // niemand aan het roer: hij kan gaan slingeren
-	for (size_t i = 0; i < b.motorboten.size(); i++) {
-		boten::Motorboot& m = *b.motorboten[i].boot;
-		b.motorboten[i].geduwd += STAP;
-		const int id = MOTOR + static_cast<int>(i);
-		if (b.motorboten[i].volgt || !b.samen->reken_ik(id)) {
-			m.drijft = false;
-			continue;
-		}
-		m.sleept = !leeg(id) && !m.vast;
-		if (achter_wie(id) >= 0) {
-			if (m.vast) maak_los(id);
-			m.drijft = true;
-		} else if (m.drijft && m.vaart() < UITGEDREVEN && b.motorboten[i].geduwd > DUW_NA) m.drijft = false;
-	}
 }
 
 }  // namespace vletspel

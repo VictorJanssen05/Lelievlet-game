@@ -35,7 +35,7 @@ public:
 	/// Zijn deel van motorboten.json: {beting, hek_x, ea, slip, hoogstens}.
 	void lees(const Variant& d);
 	/// Ligt de boeg dicht genoeg bij het haakpunt, en varen ze ongeveer even hard?
-	static bool kan(const Vector3& haakpunt, const Vector3& boeg, const Vector3& verschil);
+	static bool kan(const Vector3& haakpunt, const Vector3& boeg, const Vector3& verschil, double hoogstens = 1.5);
 	void haak(int id, double afstand);
 	/// Maakt deze boot los, en alles wat erachter hing.
 	void los(int id);

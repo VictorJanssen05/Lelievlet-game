@@ -48,11 +48,11 @@ void steiger(const std::string& map) {
 		vorig = q;
 	}
 	kijk(dichtst > 6.0 && verst < 15.0, "ze liggen achter elkaar, elk vlak achter de vorige (m, dichtst en verst)", dichtst, verst);
-	p.knop(&Invoer::slepen);
+	p.druk([](Invoer& i) { i.sleep = 2; });
 	const std::string na = s.meters().sleep_wie;
 	kijk(na.find(naam_van(rij[0])) == 0 && s.meters().bericht.find("los") != std::string::npos, "de laatste los, de rest blijft: " + na);
-	p.knop(&Invoer::vastmaken);
-	kijk(s.meters().sleep_wie.empty(), "alles los: " + s.meters().bericht);
+	p.houd();
+	kijk(s.meters().sleep_wie.empty(), "los van de Thor: " + s.meters().bericht);
 }
 
 /// De Avontuur met de Thor, de Baldur, de RIB en als laatste je eigen vlet; ook een bocht door.
@@ -102,7 +102,7 @@ void gemengd(const std::string& map) {
 	s.stap_over(BALDUR);      // midden in de sleep: los naar voren, de rest blijft aan jou hangen
 	p.stap(3);
 	kijk(s.meters().gesleept == "Thor", "in de Baldur: je hangt achter de " + s.meters().gesleept);
-	p.knop(&Invoer::slepen);
+	p.houd();
 	kijk(s.meters().gesleept.empty() && s.meters().sleep_wie == "de RIB en je eigen boot", s.meters().bericht + ", en achter je hangt nog " + s.meters().sleep_wie);
 	s.stap_over(AVONTUUR);
 	p.stap(3);

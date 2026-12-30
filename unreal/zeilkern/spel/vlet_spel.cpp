@@ -1,4 +1,6 @@
 // VletSpel naar buiten toe: verder rekenen in vaste stappen, en de getallen voor het scherm.
+#include <utility>
+
 #include "botser.h"
 #include "eigen.h"
 #include "golfburen.h"
@@ -161,6 +163,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (oefent) b->ponton.voor();
 		if (in.opnieuw && b->aan_stuur >= 0) b->leg_motorboot(b->motorboten[b->aan_stuur]);
 		else if (in.opnieuw) samen.aan() ? samen.ligplek() : b->begin();
+		in.vastmaken = b->slepen->knop(dt, in.vastmaken, in.vast_houd);
 		if (b->aan_stuur >= 0) b->vaar_motorboot(in);
 		else if (b->te_voet) b->loop(dt, in);
 		else b->bestuur(dt, in);
@@ -170,6 +173,7 @@ void VletSpel::verder(double dt, const Invoer& speler) {
 		if (in.roep_motorboot) b->roep_motorboot();
 		if (in.slepen) b->slepen->bedien();
 		if (in.sleep != 0) b->slepen->wiel(in.sleep);
+		if (!b->slepen->zegt.empty()) b->meters.bericht = std::exchange(b->slepen->zegt, "");
 		b->kies_wind(in);
 	}
 	if (in.opnieuw && dt > 0.0 && !(baan && b->baan.tegen())) b->meters.bericht = "Opnieuw";

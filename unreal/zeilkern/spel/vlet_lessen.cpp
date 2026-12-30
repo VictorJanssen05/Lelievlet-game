@@ -13,7 +13,8 @@ namespace vletspel {
 void VletSpel::Binnen::op_nieuwe_plek() {
 	hek.vergeet();
 	vast = 0;
-	slepen->alles_los();
+	if (bezig()) slepen->alles_los();
+	else slepen->eigen_weg();      // de lijnen tussen de andere boten blijven
 	landvasten.clear();
 	vlet.trek = Variant::lijst({});
 	schoot = SchootLoop();

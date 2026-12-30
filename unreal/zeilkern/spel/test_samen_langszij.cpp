@@ -93,7 +93,8 @@ void bemand() {
 	vaar(20.0, [](int i) { return motor(i, AVONTUUR); }, "Bram neemt de Baldur mee", 4.4);
 	in(BRAM).gas = 0.0;
 	w.kijk(!s(ANNA).meters().langszij.empty() && s(BRAM).meters().vaart_ms > 1.0, "en vaart " + getal(s(BRAM).meters().vaart_ms) + " m/s");
-	tik(BRAM, &Invoer::vastmaken);
+	in(BRAM).sleep = 3;      // uit het keuzewiel: vastmaken gooit op het schip nooit iets los
+	w.loop(1.0);
 	w.kijk(server(AVONTUUR).langs < 0 && s(ANNA).meters().langszij.empty(), "Bram gooit zelf los: " + s(BRAM).meters().bericht);
 }
 

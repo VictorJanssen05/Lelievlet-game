@@ -46,7 +46,7 @@ WielBlad zeilen(const Meters& m) {
 	WielBlad b{"Zeilen", {}};
 	auto& k = b.knoppen;
 	if (!m.in_les) {
-		if (!m.sleper.empty()) k.push_back(knop("sleep_los", "Sleep losgooien", tik(&Invoer::vastmaken), "achter de " + m.sleper));
+		if (!m.sleper.empty()) k.push_back(knop("sleep_los", "Lijn losgooien", stap(&Invoer::sleep, 5), "achter de " + m.sleper));
 		else if (m.vast == 3 || m.kan_vast == 3) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Anker ophalen" : "Anker laten zakken", tik(&Invoer::vastmaken), m.vast ? "ligt voor anker" : ""));
 		else if (m.vast == 2 || (m.vast == 0 && m.kan_vast == 2)) k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Los van de paal" : "Lijn om de paal", tik(&Invoer::vastmaken), m.vast ? "neus aan de paal" : "neus bij de paal"));
 		else k.push_back(knop(m.vast ? "los" : "vast", m.vast ? "Losgooien" : "Vastmaken", tik(&Invoer::vastmaken), m.vast ? "ligt vast" : "vaart los"));
@@ -96,13 +96,16 @@ WielBlad uitleg(const Meters& m) {
 	return b;
 }
 
-/// Slepen kan met elke motorboot: alles los, en een boot erbij zolang er een dichtbij ligt.
+/// Een boot erbij, of jouw sleep aan een ander schip. Losgooien staat er apart bij: de laatste boot, of de hele sleep.
 void slepen(const Meters& m, WielBlad& b) {
-	const bool sleept = !m.sleep_wie.empty();
-	if (!m.gesleept.empty()) return b.knoppen.push_back(knop("sleep_los", "Lijn losgooien", tik(&Invoer::slepen), "van de " + m.gesleept, true));
-	if (sleept) b.knoppen.push_back(knop("sleep_los", "Sleep losgooien", tik(m.haak_wie.empty() && m.hang_wie.empty() ? &Invoer::slepen : &Invoer::vastmaken), m.sleep_wie, true));
-	if (!m.hang_wie.empty()) return b.knoppen.push_back(knop("sleep_vast", "Laat je slepen", tik(&Invoer::slepen), "achter de " + m.hang_wie));
-	if (!m.haak_wie.empty() || !sleept) b.knoppen.push_back(knop("sleep_vast", sleept ? "Nog een boot erbij" : "Boot slepen", tik(&Invoer::slepen), m.haak_wie.empty() ? "vaar voor of achter een boot" : m.haak_wie));
+	const bool sleept = !m.sleep_wie.empty(), meer = m.sleep_wie.find(" en ") != std::string::npos;
+	auto& k = b.knoppen;
+	if (!m.geef_wie.empty()) k.push_back(knop("sleep_vast", "Sleep overgeven", stap(&Invoer::sleep, 1), "achter " + m.geef_wie));
+	else if (!m.hang_wie.empty()) k.push_back(knop("sleep_vast", "Laat je slepen", stap(&Invoer::sleep, 1), "achter de " + m.hang_wie));
+	else if (!m.haak_wie.empty() || !sleept) k.push_back(knop("sleep_vast", sleept ? "Nog een boot erbij" : "Boot slepen", stap(&Invoer::sleep, 1), m.haak_wie.empty() ? "vaar voor of achter een boot" : m.haak_wie));
+	if (!m.gesleept.empty()) k.push_back(knop("sleep_los", "Lijn losgooien", stap(&Invoer::sleep, 5), "van de " + m.gesleept, true));
+	if (sleept && meer) k.push_back(knop("sleep_los", "Laatste boot los", stap(&Invoer::sleep, 2), "de rest blijft hangen"));
+	if (sleept) k.push_back(knop("sleep_los", meer ? "Hele sleep losgooien" : "Sleep losgooien", stap(&Invoer::sleep, 4), m.sleep_wie, true));
 }
 
 /// Wie er meevaart: elke druk een scout erbij, en na vol weer alleen jij.

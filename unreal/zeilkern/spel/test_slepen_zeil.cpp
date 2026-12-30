@@ -51,7 +51,7 @@ void motorboten(const std::string& map) {
 		for (const Houding& t : m.touwen) stukjes += t.zichtbaar ? 1 : 0;
 		const std::string wat = std::string("de ") + NAAM[k] + " komt mee";
 		kijk(ver(s.boot().plek, was) > 3.0 && ver(s.boot().plek, m.boot.plek) < 2.7 + BOEG[k] + 10.0 && stukjes >= 10, wat + " (m gevaren, m ertussen)", ver(s.boot().plek, was), ver(s.boot().plek, m.boot.plek));
-		p.knop(&Invoer::vastmaken);
+		p.houd();
 		kijk(s.meters().sleep_wie.empty(), wat + ": weer los, " + s.meters().bericht);
 	}
 	std::printf("m/s na een minuut: RIB %.2f, Baldur %.2f, Thor %.2f, Avontuur %.2f, alleen %.2f\n", vaart[0], vaart[1], vaart[2], vaart[3], vaart[4]);

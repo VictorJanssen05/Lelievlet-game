@@ -8,7 +8,7 @@ namespace boten {
 
 namespace {
 constexpr double TUSSEN = 4.0;                       // m water tussen twee boten
-constexpr double HAAK_AF = 9.0, HAAK_V = 1.5;        // m: zo ver gooi je een lijn, en m/s verschil waarbij dat nog lukt
+constexpr double HAAK_AF = 9.0;        // m: zo ver gooi je een lijn
 constexpr double HAAL_V = 0.6, HAAL_F = 400.0;       // m/s waarmee je de lijn inhaalt, en N die je daarbij trekt
 constexpr double SLIP_VER = 5.0;                     // m lijn die om de beting naar buiten kan slippen
 }
@@ -24,8 +24,8 @@ void Sleep::lees(const Variant& d) {
 double Sleep::rust(size_t nr) const { return TUSSEN + (nr == 0 ? beting.x - hek_x : 0.0); }
 bool Sleep::kan_slippen(double lang) const { return slip > 0.0 && lang < rust(0) + SLIP_VER; }
 
-bool Sleep::kan(const Vector3& haakpunt, const Vector3& boeg, const Vector3& verschil) {
-	return std::hypot(haakpunt.x - boeg.x, haakpunt.z - boeg.z) < HAAK_AF && verschil.length() < HAAK_V;
+bool Sleep::kan(const Vector3& haakpunt, const Vector3& boeg, const Vector3& verschil, double hoogstens) {
+	return std::hypot(haakpunt.x - boeg.x, haakpunt.z - boeg.z) < HAAK_AF && verschil.length() < hoogstens;
 }
 
 int Sleep::plek(int id) const {

@@ -201,7 +201,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void zet_vlaggen(double dt);
 	void zet_zwanen(const Punt& oog, double dt);
 	int kan_motorboot() const;
-	void in_motorboot_stappen(int nr);
+	void in_motorboot_stappen(int nr); void laat_varen();
 	bool uit_motorboot(double& x, double& z, double hoogstens = 1.0, int nr = -1) const;
 	void uit_motorboot_stappen();
 	void vaar_motorboot(const Invoer& in); double wal_kant(const Motorplek& m) const;

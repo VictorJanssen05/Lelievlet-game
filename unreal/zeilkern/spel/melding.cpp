@@ -57,7 +57,7 @@ Melding Kiezer::tip() const {
 }
 
 Melding Kiezer::vast() const {
-	if (!m.sleper.empty()) return m.hulp.empty() ? een(VASTMAKEN, "L3", "Sleep los") : Melding{m.hulp, {}};
+	if (!m.sleper.empty()) return m.hulp.empty() ? een(VASTMAKEN, "L3", v.controller ? "Sleep los" : "Vasthouden: sleep los") : Melding{m.hulp, {}};
 	if (!m.langszij.empty()) return een(VASTMAKEN, "L3", "Langszij los");
 	if (m.vast == 0) return {};
 	Melding w = een(VASTMAKEN, m.vast == 2 ? "X" : "L3", m.vast == 3 ? "Anker ophalen" : "Losgooien");
@@ -111,7 +111,7 @@ Melding Kiezer::vlet() const {
 	if (!m.hulp.empty()) return {m.hulp, {}};
 	if (vrij && m.kan_haken) return een(VASTMAKEN, "L3", "Achter de " + m.haak_wie + " hangen");
 	if (vrij && m.kan_mee) return een(VASTMAKEN, "L3", "Boot slepen");
-	if (vrij && m.vast == 0 && !m.sleep_wie.empty()) return een(VASTMAKEN, "L3", "Sleep los");
+	if (vrij && m.vast == 0 && !m.sleep_wie.empty()) return een(VASTMAKEN, "L3", v.controller ? "Sleep los" : "Vasthouden: sleep los");
 	if (m.fok_bak) return een(FOK_OVER, "A", "Fok over");
 	if (!vrij) return {};
 	if (!m.ponton.empty()) w.knopjes.push_back(knop(OEFENEN, "L3", "Oefenen"));
@@ -142,8 +142,9 @@ Melding Kiezer::motorboot() const {
 		return w;
 	}
 	if (!m.langszij.empty() && !ligt) return een(VASTMAKEN, "B", "Langszij los");
-	if (!m.sleper.empty() && !ligt) return een(VASTMAKEN, "B", "Sleep los");
-	if (!m.gesleept.empty() && !ligt) return een(VASTMAKEN, "B", "Lijn losgooien");
+	if (!m.geef_wie.empty() && !ligt) return een(VASTMAKEN, "B", "Sleep achter " + m.geef_wie + " hangen");
+	if (!m.sleper.empty() && !ligt) return m.kan_haken ? een(VASTMAKEN, "B", "Nog een boot erbij") : een(VASTMAKEN, "B", "Vasthouden: sleep los");
+	if (!m.gesleept.empty() && !ligt) return een(VASTMAKEN, "B", "Vasthouden: lijn los");
 	if (m.krabt) return m.ketting_op ? Melding{"Het anker krabt", {}} : een(KETTING_TOETS, "L3", "Anker krabt: meer ketting");
 	Melding w;
 	if (!ligt && m.anker == 2) w.knopjes.push_back(knop(ANKER_TOETS, "L3", "Anker ophalen"));      // boten::Anker::LIGT

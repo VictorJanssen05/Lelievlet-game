@@ -81,6 +81,7 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	In.roer = Houdt(STUUR_SB) - Houdt(STUUR_BB);
 	In.motortrim = Houdt(MOTOR_UIT) - Houdt(MOTOR_IN);
 	In.vastmaken = Drukt(VASTMAKEN);      // de sleeplijn, of alle landvasten van de Avontuur
+	In.vast_houd = Houdt(VASTMAKEN) > 0.0;
 	In.slepen = Drukt(SLEPEN);
 	In.stuurhut = Drukt(STUURHUT_TOETS);
 	In.anker = Drukt(ANKER_TOETS) ? 1 : Drukt(KETTING_TOETS) ? 2 : 0;

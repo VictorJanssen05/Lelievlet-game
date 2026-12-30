@@ -39,6 +39,8 @@ struct VletSpel::Binnen::Ligplaatsen {
 	const AndereBoot& boot(int nr) const { return beeld[static_cast<size_t>(nr)]; }
 	int bij_boot() const;                  // de boot waar je nu in kunt stappen, of -1
 	void stap_in(int nr);
+	bool stapt_over() const { return wil >= 0; }
+	Vector2 vaart_van(int nr) const { return vaart[static_cast<size_t>(nr)]; }
 	/// Aan de ene kant van de steiger liggen de vletten, aan de andere de Avontuur: wie je aankijkt gaat voor. ver: m tot de hartlijn van de zeilboot op p.
 	bool liever_motor(int motor, double ver, const Vector2& p) const;
 	std::string naam(int nr) const;
@@ -71,7 +73,7 @@ private:
 	std::array<Vector2, AANTAL> vaart{};   // m/s
 	Deining deining;
 	bool gelegd = false, oud = true;       // oud: deining kent de plekken nog niet
-	int wil = -1;                          // samen zeilen: naar deze boot stap je over zodra de server het goed vindt
+	int wil = -1, wil_oud = -1;            // samen zeilen: naar deze boot stap je over zodra de server het goed vindt; en uit deze
 	double wil_t = 0.0;
 	Ligt wil_ligt;                         // en daar ligt hij
 	bool is_schouw(int nr) const { return !is_eigen(nr) && (*b.vloot)[nr].schouw; }
@@ -90,6 +92,7 @@ private:
 	void teken(int nr);
 	void lijnen(int nr);
 	void neem(int nr);
+	void laat(int nr, const Ligt& waar);   // je stapte eruit: daar ligt hij nu, of vaart hij nog door
 	void zet_neer(const Ligt& daar);
 	Ligt van_server(int nr, const BootStand& s, bool vast_) const;
 	void leg_neer(int nr, const Ligt& waar);

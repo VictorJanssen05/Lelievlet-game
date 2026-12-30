@@ -127,7 +127,11 @@ private:
 	int zeilboot(int id) const;
 	void zeiler_erbij(int id);
 	bool zeilt(const Speler& s, int nr) const;
+	bool hangt(int nr, int behalve = -1) const;
+	bool heeft_lijn(int nr) const;
 	void lijn_los(int nr);
+	void lijnen_los(int nr);
+	void ruil(int a, int b);
 	void zet_thuis(int nr);
 	void neem_motor(Speler& s, const Wens& w);
 	void van_boord(Vaartuig& v);
@@ -144,6 +148,7 @@ private:
 	// server_vloot.cpp
 	bool boot_vrij(const Speler& s) const;
 	void laat_boot(const Speler& s, bool blijft);
+	bool laat_in_sleep(int id);
 	void neem_boot(Speler& s, const Wens& w);
 	void landvast(const Speler& s, int van);
 	// server_spullen.cpp

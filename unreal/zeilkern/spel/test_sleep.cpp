@@ -51,7 +51,11 @@ int test_sleep(VletSpel& s) {
 		meld(te_zien == 10, naam + " de lijn is te zien (stukjes)", static_cast<double>(te_zien), 0.0);
 		vaar(8.0, 0.0, 0.6);
 		meld(!s.meters().sleper.empty() && ver() < 18.0, naam + " bocht (m tussen de boten, N)", ver(), s.meters().sleep_n);
-		s.verder(1.0 / 60.0, lijn);
+		Invoer houd = lijn;      // losgooien: een dikke tel vasthouden
+		houd.vast_houd = true;
+		s.verder(1.0 / 60.0, houd);
+		houd.vastmaken = false;
+		for (int i = 0; i < 75; i++) s.verder(1.0 / 60.0, houd);
 		const double eerst = ver();
 		vaar(10.0, 0.6, 0.0);
 		meld(s.meters().sleper.empty() && ver() > eerst + 4.0, naam + " losgegooid en weggevaren (m tussen de boten, eerst)", ver(), eerst);

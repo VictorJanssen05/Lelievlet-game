@@ -160,7 +160,11 @@ void vrij() {
 	double mis_lijn = 1e9;
 	if (stukjes == 10 && a.lijnen().size() >= 10) mis_lijn = ver(b.anderen()[0].sleeplijn[9].plek, a.lijnen().back().plek);
 	kijk(!a.meters().sleper.empty() && stukjes == 10 && mis_lijn < 0.5, "Bram ziet de sleeplijn van Anna, " + std::to_string(stukjes) + " stukjes, het eind " + std::to_string(mis_lijn) + " m mis");
+	Invoer houd;      // losgooien: een dikke tel vasthouden
+	houd.vast_houd = true;
+	haak.vast_houd = true;
 	a.verder(1.0 / 60.0, haak);
+	loop(1.3, houd);
 	loop(1.0);
 	kijk(a.meters().sleper.empty() && b.anderen()[0].sleeplijn.empty(), "losgegooid: de lijn is ook bij Bram weg");
 	a.neem_motorboot(1);

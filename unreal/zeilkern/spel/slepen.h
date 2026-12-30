@@ -2,6 +2,7 @@
 // De krachten staan in boten/sleep.cpp; daardoor telt van elke boot zijn echte gewicht.
 #pragma once
 #include <map>
+#include <set>
 
 #include "race_spel.h"
 #include "vlet_binnen.h"
@@ -18,9 +19,12 @@ struct VletSpel::Binnen::Slepen {
 	enum { EIGEN = 0, MOTOR = 1, VRIJ = 100, LIGGER = 200, SPELER = 300, ACHTER = 1000 };      // ACHTER erbij: aan zijn achterkant, voor een schip dat lang genoeg is om te kiezen (de Avontuur)
 	static constexpr int KETEN = 13;       // zoveel boten hooguit in een sleep, de voorste meegeteld
 
-	/// Een sleep is een ketting: elke boot hangt met een lijn aan de boot er direct voor, en heeft er zelf hooguit een achter zich.
+	/// Een sleep is een ketting: elke boot heeft hooguit een lijn achter zich, met de volgende eraan. Een motorboot mag aan meer lijnen tegelijk
+	/// hangen: dan trekken er een paar sleepboten aan. De lijnen horen bij de boten en niet bij wie erin zit: overstappen verandert er niets aan.
 	boten::Sleep& lijn(int id) const;      // die achter deze boot
-	int achter_wie(int id) const;          // de boot er direct voor, of -1
+	std::vector<int> slepers(int id) const;      // alle boten er direct voor
+	int achter_wie(int id) const;          // de eerste daarvan, of -1
+	bool in_sleep(int id, int wie) const;  // is wie deze boot, of hangt hij erachter?
 	int erachter(int id) const;            // de boot er direct achter, of -1
 	int kop(int id) const;                 // de voorste van zijn sleep, en
 	int staart(int id) const;              // de achterste; zelf als er niets aan hangt
@@ -38,12 +42,25 @@ struct VletSpel::Binnen::Slepen {
 	struct Keus { int voor = -1, id = -1; };
 	Keus kies(int id, bool ook_liggers) const;
 	/// Wat de speler doet; geven terug wat er gebeurde.
-	std::string wissel(int motor, bool ook_liggers);      // los, of anders vast
-	std::string haak(int voor, int id);    // achter de laatste van de sleep van voor
-	std::string los(int id);               // alles wat erachter hangt; waar een ander in vaart houdt zijn eigen sleep
+	std::string wissel(int motor, bool ook_liggers);      // vast wat er kan; gooit nooit een sleep los
+	std::string haak(int voor, int id, double hoogstens = 1.5);    // achter de laatste van de sleep van voor
+	std::string los(int id);               // de lijn achter deze boot; de sleep zelf blijft aan elkaar
 	std::string los_achterste(int id);
 	std::string los_van(int id);           // van de boot die hem sleept
-	void laat_los(int id);                 // zijn lijn naar voren; wat achter hem hangt blijft aan hem vast
+	void laat_los(int id);                 // zijn lijnen naar voren; wat achter hem hangt blijft aan hem vast
+	void los_lijn(int voor);               // de lijn achter deze boot
+	/// Boten krijgen een ander nummer omdat er iemand in of uit stapte: van, naar. De lijnen gaan mee.
+	void verhuis(const std::map<int, int>& om);
+	enum { TUSSEN = 299 };                 // een nummer voor even, tijdens het overstappen
+	void eigen_weg();                      // jouw zeilboot komt ergens anders te liggen
+	void vergeet_eigen();                  // idem, maar de server weet het al
+	/// De sleep achter deze boot kan aan het eind van een andere sleep: die van een motorboot vlakbij. -1 = nee.
+	int zoek_overnemer(int id) const;
+	std::string geef_over(int id, int achterste);
+	void geef_straks();                    // voer je nog te hard, dan gaat de lijn over zodra het kan
+	/// Losgooien gaat alleen door de knop in te houden. Ja: het was een gewone tik.
+	bool knop(double dt, bool druk, bool houdt);
+	int ik() const;                        // de boot die je nu bedient, of -1
 	bool drijft(int ligger) const { return zwervers.count(ligger) > 0; }      // een boot van de steiger
 	void alles_los();
 	void vergeet();                        // opnieuw beginnen: ook de boten die nog ronddrijven
@@ -87,6 +104,7 @@ struct VletSpel::Binnen::Slepen {
 	const boten::MotorInvoer* stuurt(int motor) const { return hulp.doet != Hulp::WEG && hulp.motor == motor ? &hulp.in : nullptr; }
 	std::string hulp_tip() const;
 
+	std::string zegt;                      // van de knop, na het besturen in beeld
 private:
 	Binnen& b;
 	mutable std::map<int, boten::Sleep> zeilers;      // de lijn achter een zeilboot; die van een motorboot staat in Motorplek
@@ -95,21 +113,26 @@ private:
 		BootStand vorig, nieuw;
 		double roer = 0.0, geduwd = 0.0;      // geduwd: zoals Motorplek
 	};
-	unsigned andersom = 0;                 // een bit per motorboot: hangt met zijn achterkant aan de lijn
-	bool aan_achter(int id) const { return id >= ACHTER || (id >= MOTOR && id < VRIJ && (andersom >> id & 1u) != 0 && achter_wie(id) >= 0); }
+	std::set<int> omgekeerd;               // achter deze boten zit de lijn aan de achterkant van het schip
+	int kind(int voor) const { return erachter(voor) + (omgekeerd.count(voor) > 0 ? static_cast<int>(ACHTER) : 0); }
+	bool aan_achter(int id) const;         // alle lijnen naar voren zitten aan zijn achterkant
+	std::map<int, double> weg_t;           // per lijn, s dat het eind veel te ver weg is
+	double geef_t = 0.0;     // s dat de lijn nog klaarligt om over te geven
+	double houd_t = -1.0;    // s dat de knop om los te gooien al ingedrukt is
 	std::map<int, Zwerver> zwervers;       // nummer in Ligplaatsen
-	struct Schaduw { Vector2 p, v, f; };      // waar het oog van zijn lijn zou zijn, m/s, en N in de lijn
+	struct Schaduw { Vector2 p, v, f; };      // waar het oog van zijn lijn zou zijn, m/s, en N in de lijn; ook deze per boot die trekt
 	std::map<int, Schaduw> schaduw;
 	std::map<int, double> klem;                       // s dat een boot midden in een sleep vastzit achter een paal; onder nul hangt zijn lijn er even overheen
-	void til_over(int id, const Vector3& v, boten::Sleep& nu);
-	void zet_schaduw(int id, boten::Sleepling& s, const Vector3& v);
-	void duw_schaduw(int id, const Vector3& f);
+	void til_over(int voor, const Vector3& v, boten::Sleep& nu);
+	void zet_schaduw(int voor, boten::Sleepling& s, const Vector3& v);
+	void duw_schaduw(int voor, const Vector3& f);
 	void trek_lijn(int voor);
 	void duw(int id, const Vector3& oog, const Vector3& f);      // N op de kaart, in dit punt van de boot
-	void ontkoppel(int id);                // alleen hier; laat_los zegt het ook de server
+	void ontkoppel(int voor);              // alleen hier; los_lijn zegt het ook de server
 	void koppel(int voor, int id, bool andersom_, double afstand);
 	double kg(int id) const;               // van deze boot, met wat erachter hangt
-	bool haal(int id, boten::Sleepling& s, Vector3& vaart) const;
+	/// kant: de kant die in id zelf staat, en niet waar zijn lijnen nu zitten.
+	bool haal(int id, boten::Sleepling& s, Vector3& vaart, bool kant = false) const;
 	Stand3 stand_op(int id, double t) const;
 	int telt(int id) const;                // boten in zijn sleep, vanaf hemzelf
 	bool mag(int voor, int id) const;

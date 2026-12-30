@@ -54,8 +54,8 @@ std::vector<Regel> motor(const Meters& m) {
 	std::vector<Regel> r;
 	const Regel sturen{samen({STUUR_BB, STUUR_SB}), "stick", "sturen"};
 	const std::string gas = samen({GAS_VOORUIT, GAS_ACHTERUIT});
-	if (hendel) r = {{gas, "RT  LT", "vooruit, achteruit"}, {toets_naam(MOTOR_IN), "LB", "gas in het midden"}, sturen, {toets_naam(VASTMAKEN), "B", avontuur ? "landvasten of sleep los, vast" : "boot slepen, los"}, {toets_naam(SLEPEN), "L3", "nog een boot slepen"}};
-	else r = {{gas, "RT  LT", "gas, achteruit"}, sturen, {samen({MOTOR_IN, MOTOR_UIT}), "LB  RB", "motor schuin zetten"}, {toets_naam(VASTMAKEN), "B", "boot slepen, los"}, {toets_naam(IN_UIT), "X", "uitstappen"}};
+	if (hendel) r = {{gas, "RT  LT", "vooruit, achteruit"}, {toets_naam(MOTOR_IN), "LB", "gas in het midden"}, sturen, {toets_naam(VASTMAKEN), "B", avontuur ? "landvasten; sleep los: houd in" : "boot slepen; los: houd in"}, {toets_naam(SLEPEN), "L3", "nog een boot slepen"}};
+	else r = {{gas, "RT  LT", "gas, achteruit"}, sturen, {samen({MOTOR_IN, MOTOR_UIT}), "LB  RB", "motor schuin zetten"}, {toets_naam(VASTMAKEN), "B", "boot slepen; los: houd in"}, {toets_naam(IN_UIT), "X", "uitstappen"}};
 	if (avontuur) {
 		r.push_back({samen({LANDVAST_1, LANDVAST_2, LANDVAST_3, LANDVAST_4}, " "), "L3", "een landvast los, vast"});
 		r.push_back({toets_naam(STUURHUT_TOETS), "L3", "stuurhut omlaag, omhoog"});

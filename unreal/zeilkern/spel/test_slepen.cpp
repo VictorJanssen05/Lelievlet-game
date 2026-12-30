@@ -17,7 +17,7 @@ double paar(const std::string& map, int voor, int achter) {
 	const double vaart = p.sleep(30.0);
 	const Houding h = s.motorboten()[static_cast<size_t>(achter)].boot, v = s.vaartuig();
 	kijk(!s.meters().sleep_wie.empty() && ver(h.plek, v.plek) < af + 8.0 && h.y.y > 0.8 && v.y.y > 0.8, wat + " (m/s na 30 s, m ertussen)", vaart, ver(h.plek, v.plek));
-	p.knop(&Invoer::vastmaken);
+	p.houd();
 	kijk(s.meters().sleep_wie.empty(), wat + ": weer los");
 	return vaart;
 }
@@ -69,7 +69,7 @@ void kanten(const std::string& map, int voor) {
 		int stukjes = 0;
 		for (const Houding& t : s.motorboten()[static_cast<size_t>(voor)].touwen) stukjes += t.zichtbaar ? 1 : 0;
 		kijk(stukjes >= 10, wat + ": de lijn is te zien (stukjes)", stukjes);
-		p.knop(&Invoer::vastmaken);
+		p.houd();
 		kijk(s.meters().sleep_wie.empty(), wat + ": weer los");
 	}
 }
@@ -91,8 +91,8 @@ void trein(const std::string& map) {
 	p.sleep(15.0);
 	p.tijd(30.0);
 	kijk(!s.meters().sleep_wie.empty() && ver(s.boot().plek, s.vaartuig().plek) > 13.0, "uitdrijven: de vlet blijft achter de Avontuur (m)", ver(s.boot().plek, s.vaartuig().plek));
-	p.knop(&Invoer::slepen);
-	kijk(s.meters().sleep_wie.empty(), "nog een keer: de laatste gaat los, " + s.meters().bericht);
+	p.druk([](Invoer& i) { i.sleep = 2; });
+	kijk(s.meters().sleep_wie.empty(), "uit het keuzewiel: de laatste gaat los, " + s.meters().bericht);
 	p.knop(&Invoer::in_uit);
 	p.tijd(1.0);
 	kijk(s.te_voet() && s.meters().op_dek, "je loopt op het dek van de Avontuur");
@@ -125,7 +125,7 @@ void steiger(const std::string& map) {
 	p.sleep(20.0);
 	const Punt nu = s.ligplaats_boot(nr).boot.plek;
 	kijk(ver(nu, was) > 15.0 && ver(nu, s.vaartuig().plek) < 18.0, wie + " gaat mee (m gevaren, m achter de Thor)", ver(nu, was), ver(nu, s.vaartuig().plek));
-	p.knop(&Invoer::slepen);
+	p.houd();
 	p.tijd(60.0);
 	const Punt a = s.ligplaats_boot(nr).boot.plek;
 	p.tijd(5.0);
@@ -164,7 +164,7 @@ void rondvaarder(const std::string& map) {
 	p.tijd(25.0);
 	const Houding a = s.anderen()[0].boot;
 	kijk(ver(a.plek, was) > 15.0 && ver(a.plek, s.vaartuig().plek) < 14.0 && s.anderen()[0].hijs[0] < 0.01, "hij komt mee (m gevaren, m achter de Baldur)", ver(a.plek, was), ver(a.plek, s.vaartuig().plek));
-	p.knop(&Invoer::vastmaken);
+	p.houd();
 	p.tijd(25.0);
 	const Punt los = s.anderen()[0].boot.plek;
 	p.tijd(10.0);

@@ -81,12 +81,12 @@ void trein() {
 	const AndereBoot* be = w.boot(EVA, "Daan");
 	w.kijk(be && stukjes(be->sleeplijn) >= 10, "Eva komt er later bij en ziet dezelfde sleep");
 	in(BRAM).gas = 0.0;
-	tik(CASPER, &Invoer::vastmaken);
+	houd(CASPER);
 	w.kijk(s(CASPER).meters().sleper.empty() && s(BRAM).meters().sleep_wie.empty() && s(DAAN).meters().sleper == "boot van Casper" && s(CASPER).meters().sleep_wie == "de boot van Daan", "Casper gooit los en houdt Daan achter zich: " + s(CASPER).meters().bericht);
-	tik(DAAN, &Invoer::vastmaken);
+	houd(DAAN);
 	w.kijk(s(DAAN).meters().sleper.empty() && s(CASPER).meters().sleep_wie.empty(), "Daan ook los");
 	bool los = true;
-	for (const net::Vaartuig& v : server()) los = los && v.achter < 0;
+	for (const net::Vaartuig& v : server()) los = los && v.na < 0;
 	w.kijk(los, "en de server weet het");
 }
 
@@ -113,7 +113,7 @@ void boeg() {
 	w.loop(15.0);
 	w.kijk(ver(schip(BRAM, AVONTUUR).plek, tussen) > 8.0 && !s(ANNA).meters().sleep_wie.empty(), "Bram geeft gas bij, " + getal(ver(schip(BRAM, AVONTUUR).plek, tussen)) + " m");
 	in(ANNA).gas = in(BRAM).gas = 0.0;
-	tik(BRAM, &Invoer::slepen);
+	houd(BRAM);
 	w.kijk(s(BRAM).meters().gesleept.empty() && s(ANNA).meters().sleep_wie.empty() && s(BRAM).meters().sleep_wie == "de boot van Casper", "Bram gooit de Baldur los en houdt Casper: " + s(BRAM).meters().sleep_wie);
 	const Houding d = s(DAAN).boot();
 	if (!s(DAAN).meters().grootzeil_op) tik(DAAN, &Invoer::hijs_groot, 15.0);
@@ -126,7 +126,7 @@ void boeg() {
 	s(BRAM).sluit_samen();
 	w.loop(3.0);
 	w.kijk(server()[AVONTUUR].schipper == 0 && !s(CASPER).meters().sleper.empty() && s(CASPER).meters().sleper == "Avontuur", "Bram gaat weg: Casper ligt nog achter de " + s(CASPER).meters().sleper);
-	tik(CASPER, &Invoer::vastmaken);
+	houd(CASPER);
 	w.kijk(s(CASPER).meters().sleper.empty(), "en kan gewoon los");
 }
 
@@ -144,7 +144,7 @@ void haven() {
 	in(ANNA).gas = 1.0;
 	w.loop(20.0);
 	std::vector<int> rij;
-	for (int voor = THOR, n = 0; n < 5; n++) for (int i = net::MOTORBOTEN; i < net::ZEILERS; i++) if (server()[static_cast<size_t>(i)].achter == voor) { rij.push_back(i - net::MOTORBOTEN), voor = i; break; }
+	for (int i = server()[THOR].na; i >= net::MOTORBOTEN && rij.size() < 5; i = server()[static_cast<size_t>(i)].na) rij.push_back(i - net::MOTORBOTEN);
 	w.kijk(rij.size() == 3, "drie lege vletten achter elkaar: " + s(ANNA).meters().sleep_wie);
 	const auto goed = [&](int bij, const char* wie) {
 		Punt vorig = schip(bij, THOR).plek;
@@ -170,10 +170,10 @@ void haven() {
 	w.kijk(server()[THOR].schipper != 0 && !s(BRAM).meters().sleep_wie.empty() && ver(lig(CASPER, rij[2]), was) > 20.0, "Bram neemt de Thor over met de sleep, " + getal(ver(lig(CASPER, rij[2]), was)) + " m");
 	goed(CASPER, "Casper");
 	in(BRAM).gas = 0.0;
-	tik(BRAM, &Invoer::vastmaken);
-	bool los = true;
-	for (const net::Vaartuig& v : server()) los = los && v.achter < 0;
-	w.kijk(los && s(BRAM).meters().sleep_wie.empty(), "alles los");
+	houd(BRAM);
+	int aan = 0;
+	for (const net::Vaartuig& v : server()) aan += v.na >= 0 ? 1 : 0;
+	w.kijk(aan == 2 && s(BRAM).meters().sleep_wie.empty(), "los van de Thor, en de drie vletten blijven aan elkaar");
 }
 }  // namespace
 

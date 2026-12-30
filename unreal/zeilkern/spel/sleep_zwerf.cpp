@@ -46,9 +46,8 @@ void VletSpel::Binnen::Slepen::stap_zwervers() {
 		const int nr = it->first;
 		Zwerver& z = it->second;
 		const int id = LIGGER + nr;
-		if (!b.ligplaatsen->te_zien(nr)) {      // jij stapte erin, of hij is er even niet
-			laat_los(id);
-			if (const int na = erachter(id); na >= 0) laat_los(na);
+		if (!b.ligplaatsen->te_zien(nr)) {      // hij is er niet meer; bij samen zeilen zegt de server waar zijn lijnen heen gaan
+			if (!b.samen->aan()) laat_los(id), los_lijn(id);
 			b.ligplaatsen->lig_stil(nr);
 			it = zwervers.erase(it);
 			continue;
@@ -78,6 +77,7 @@ void VletSpel::Binnen::Slepen::toon(double t) {
 }
 
 void VletSpel::Binnen::Slepen::stap() {
+	geef_straks();
 	stap_zwervers();
 	stap_hulp();
 }
@@ -95,7 +95,7 @@ void VletSpel::Binnen::Ligplaatsen::drijf(int nr, const BootStand& s) {
 	const size_t k = static_cast<size_t>(nr);
 	los[k] = elders[k] = true;
 	vaart[k] = (s.plek - ligt[k].p) / STAP;
-	ligt[k] = {s.plek, s.yaw, ligt[k].diep, {}};
+	ligt[k] = {s.plek, s.yaw, ligt[k].diep, {}, 0};
 }
 
 /// Hij is ergens tegenaan gekomen.

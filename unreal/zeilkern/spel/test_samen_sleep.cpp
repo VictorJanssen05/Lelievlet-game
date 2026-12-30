@@ -59,8 +59,8 @@ void leeg() {
 	w.kijk(s(BRAM).te_voet() && s(BRAM).meters().op_dek, "Bram vaart mee aan dek");
 	w.kijk(touwen(CASPER, THOR) >= 10 && touwen(BRAM, THOR) >= 10, "allebei zien ze de lijn");
 	in(ANNA).gas = 0.0;
-	tik(ANNA, &Invoer::vastmaken);
-	w.kijk(s(ANNA).meters().sleep_wie.empty() && w.huis.spellen[0]->motorboten()[AVONTUUR].achter < 0 && touwen(CASPER, THOR) < 10, "losgegooid, ook bij de anderen");
+	houd(ANNA);
+	w.kijk(s(ANNA).meters().sleep_wie.empty() && w.huis.spellen[0]->motorboten()[THOR].na < 0 && touwen(CASPER, THOR) < 10, "losgegooid, ook bij de anderen");
 	const Punt los = plek(CASPER, AVONTUUR);
 	w.loop(20.0);
 	const double naast = std::fmax(mis(5.0, AVONTUUR, ANNA, CASPER), mis(1.0, AVONTUUR, ANNA, BRAM));
@@ -90,7 +90,7 @@ void bemand() {
 	w.kijk(snok < 12.0, "zonder schokken, hooguit " + getal(snok) + " m/s2");
 	const double af = ver(plek(CASPER, AVONTUUR), plek(CASPER, THOR));
 	w.kijk(af < 26.0 && touwen(CASPER, THOR) >= 10, "Casper ziet ze achter elkaar met de lijn, " + getal(af) + " m van midden tot midden");
-	tik(BRAM, &Invoer::slepen);
+	houd(BRAM);
 	w.kijk(s(BRAM).meters().gesleept.empty() && s(ANNA).meters().sleep_wie.empty() && touwen(CASPER, THOR) < 10, "Bram gooit zelf los: " + s(BRAM).meters().bericht);
 }
 
@@ -116,7 +116,7 @@ void zelf() {
 	w.kijk(s(ANNA).meters().hang_wie == "Avontuur", "Anna kan achter de " + s(ANNA).meters().hang_wie);
 	tik(ANNA, &Invoer::vastmaken);
 	trekt("met Bram erin");
-	tik(ANNA, &Invoer::vastmaken);
+	houd(ANNA);
 	w.kijk(s(ANNA).meters().gesleept.empty() && s(BRAM).meters().sleep_wie.empty(), "Anna gooit zelf los: " + s(ANNA).meters().bericht);
 	w.loop(5.0);
 	tik(BRAM, &Invoer::in_uit, 0.7);
@@ -148,7 +148,7 @@ void vlet() {
 	in(ANNA).gas = 0.6;
 	w.loop(20.0);
 	w.kijk(ver(s(CASPER).boot().plek, h.plek) > 25.0 && ver(s(CASPER).boot().plek, s(ANNA).vaartuig().plek) < 16.0, "hij gaat mee, " + getal(ver(s(CASPER).boot().plek, h.plek)) + " m");
-	tik(ANNA, &Invoer::vastmaken);
+	houd(ANNA);
 	w.kijk(s(CASPER).meters().sleper.empty() && s(ANNA).meters().sleep_wie.empty(), "Anna gooit hem los");
 }
 
@@ -197,11 +197,11 @@ void onder_zeil() {
 	const Punt was = plek(CASPER, 0);
 	vaar(25.0);
 	w.kijk(ver(plek(CASPER, 0), was) > 3.0 && ver(plek(BRAM, 0), s(ANNA).boot().plek) < 13.0 && touwen(CASPER, 0) >= 10, "Bram gaat mee, " + getal(ver(plek(CASPER, 0), was)) + " m");
-	tik(BRAM, &Invoer::slepen);
+	houd(BRAM);
 	w.kijk(s(BRAM).meters().gesleept.empty() && s(ANNA).meters().sleep_wie.empty(), "Bram gooit los");
 	s(BRAM).leg_motorboot(0, -120.0, 20.0, 0.0);      // uit de buurt, anders hangt Casper straks achter hem
 	vaar(15.0, 1.0, 45.0);
-	s(CASPER).neem_motorboot(BALDUR);      // terug naar zijn ligplaats: uitgedreven ligt hij soms zo dichtbij dat Anna hem eerst aanhaakt
+	s(CASPER).leg_motorboot(BALDUR, -100.0, 0.0, 0.0);      // uit de buurt: uitgedreven ligt hij soms zo dichtbij dat Anna hem eerst aanhaakt
 	w.loop(0.5);
 	q = achter(8.5);
 	s(CASPER).stap_over(-1);
@@ -239,7 +239,7 @@ void steiger() {
 	w.loop(18.0);
 	w.kijk(ver(lig(BRAM, nr), was) > 15.0 && ver(lig(BRAM, nr), lig(ANNA, nr)) < (slecht ? 2.5 : 1.2), "Bram ziet hem meegaan, " + getal(ver(lig(BRAM, nr), was)) + " m, " + getal(ver(lig(BRAM, nr), lig(ANNA, nr))) + " m naast waar Anna hem heeft");
 	in(ANNA).gas = 0.0;
-	tik(ANNA, &Invoer::vastmaken);
+	houd(ANNA);
 	w.kijk(w.tot(90.0, [&] { return w.huis.spellen[0]->motorboten()[static_cast<size_t>(net::MOTORBOTEN + nr)].rekent == 0; }), "los, en hij komt tot stilstand");
 	w.doe_mee(w.p[DAAN]);
 	w.loop(4.0);

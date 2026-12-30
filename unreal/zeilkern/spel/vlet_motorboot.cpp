@@ -72,6 +72,7 @@ void VletSpel::Binnen::in_motorboot_stappen(int nr) {
 	}
 	if (!mee->zit() && mee->stap_in(nr)) return;
 	if (!samen->vraag_motor(nr)) return;
+	if (aan_stuur >= 0 && aan_stuur != nr) laat_varen();
 	const bool vanaf_wal = te_voet && !mee->zit() && motorboten[nr].tot(loper.x, loper.z) < INSTAP;
 	te_voet = false;
 	mee->los();
@@ -113,6 +114,14 @@ void VletSpel::Binnen::laat_draaien(Motorplek& m) const {
 	m.door = !m.boot->vast && absf(hand ? motor_in.gas : m.boot->gas()) > DRAAIT;
 }
 
+/// Meteen over in een andere boot: deze vaart door zoals hij voer.
+void VletSpel::Binnen::laat_varen() {
+	Motorplek& m = motorboten[aan_stuur];
+	laat_draaien(m);
+	m.drijft = !m.boot->vast;
+	aan_stuur = -1;
+}
+
 void VletSpel::Binnen::uit_motorboot_stappen() {
 	Motorplek& m = motorboten[aan_stuur];
 	laat_draaien(m);
@@ -142,17 +151,21 @@ void VletSpel::neem_motorboot(int nr) {
 	if (nr < 0 || nr >= static_cast<int>(b->motorboten.size())) return;
 	const int id = Binnen::Slepen::MOTOR + nr;
 	const bool bij_ander = b->langszij->vast(id) && !b->samen->reken_ik(id);      // een ander heeft hem langszij: je stapt daar in
-	if (!b->samen->schipper(nr) && !bij_ander) b->leg_motorboot(b->motorboten[nr]);      // vaart er iemand in, dan blijft hij waar hij is, met zijn sleep
+	const Binnen::Motorplek& m = b->motorboten[nr];
+	const bool in_gebruik = !b->slepen->leeg(id) || b->slepen->achter_wie(id) >= 0 || b->langszij->vast(id) || (nr != b->aan_stuur && (m.door || m.boot->vaart() > UITGEVAREN));
+	if (!b->samen->schipper(nr) && !bij_ander && !in_gebruik) b->leg_motorboot(b->motorboten[nr]);      // vaart hij, of zit er een lijn aan, dan stap je in waar hij is
 	b->in_motorboot_stappen(nr);
 }
 
 void VletSpel::stap_over(int nr) {
 	if (nr >= 0) return b->in_motorboot_stappen(nr);
-	b->aan_stuur = -1;
+	if (b->aan_stuur >= 0) b->laat_varen();
 	b->te_voet = false;
 }
 
 void VletSpel::leg_motorboot(int nr, double x, double z, double koers) {
+	if (nr < 0 || nr >= static_cast<int>(b->motorboten.size())) return;
+	if (!b->samen->schipper(nr)) b->leg_motorboot(b->motorboten[nr]);
 	neem_motorboot(nr);
 	if (b->aan_stuur != nr) return;
 	Binnen::Motorplek& m = b->motorboten[nr];
@@ -173,8 +186,11 @@ void VletSpel::neem_sleper(int nr) {
 /// Vanaf elke plek: een RIB komt naast je op open water liggen en je zit er meteen in. Nog een keer: weer in de vlet.
 void VletSpel::Binnen::roep_motorboot() {
 	if (aan_stuur >= 0) {
-		leg_motorboot(motorboten[aan_stuur]);
-		aan_stuur = -1;
+		const int id = Slepen::MOTOR + aan_stuur;
+		if (motorboten[aan_stuur].sleutel == "rib" && slepen->leeg(id) && slepen->achter_wie(id) < 0) {      // die ruim je op; een andere boot blijft waar hij is, met zijn lijnen
+			leg_motorboot(motorboten[aan_stuur]);
+			aan_stuur = -1;
+		} else laat_varen();
 		meters.bericht = "Weer in de vlet";
 		return;
 	}
@@ -248,12 +264,12 @@ void VletSpel::Binnen::stap_motorboten() {
 		const bool bemand = i == aan_stuur || m.volgt || mee;
 		// bij samen zeilen reken jij hem alleen uit zolang je te voet bent en nog geen andere motorboot nam; vaart er een speler mee, dan gaat de motor uit en krijgt die het stuur
 		const bool mee_ander = samen->aan() && std::any_of(samen->anderen.begin(), samen->anderen.end(), [&](const Samen::Ander& a) { return Samen::vaart_mee(a) == i; });
-		if (mee_ander || bemand || m.boot->vast || bezig() || samen->race() || slepen->achter_wie(Slepen::MOTOR + i) >= 0 || (samen->aan() && (!te_voet || !samen->van_mij(i)))) m.door = false;
+		if (mee_ander || bemand || m.boot->vast || bezig() || samen->race() || (samen->aan() && !samen->van_mij(i))) m.door = false;
 		boten::MotorInvoer alleen;
 		alleen.gas = m.door_gas;
 		alleen.turbo = motor_in.turbo;
-		if (m.drijft) m.boot->iemand = m.drijft = !bemand && te_voet && !m.boot->vast && (m.door || m.boot->vaart() > UITGEVAREN);
-		if (!bemand && !te_voet && !bezig() && !m.boot->vast && !m.boot->iemand && m.boot->vaart() > UITGEVAREN) m.boot->drijft = true;      // je stapte varend over in een andere boot: hij drijft uit (Slepen::trek)
+		if (m.drijft) m.boot->iemand = m.drijft = !bemand && !m.boot->vast && (m.door || m.boot->vaart() > UITGEVAREN);
+		if (!bemand && !bezig() && !m.boot->vast && !m.boot->iemand && m.boot->vaart() > UITGEVAREN) m.boot->drijft = true;      // je stapte varend over in een andere boot: hij drijft uit (Slepen::trek)
 		m.boot->lading = m.volgt ? Variant::lijst({}) : this->mee->lading(i);
 		m.boot->stap(mee ? *mee : m.door ? alleen : motor_in, bemand || m.door, bemand && !m.volgt && m.boot->vast ? wal_kant(m) : 0.0, env, &plas);
 		if (boten::Wachtschip* s = m.boot->wachtschip(); s && s->vast && s->trossen.aantal_vast() == 0) s->lijnen_aan(ligging(m));      // de bemanning maakte hem vast

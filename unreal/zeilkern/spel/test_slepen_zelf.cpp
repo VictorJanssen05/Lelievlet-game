@@ -31,7 +31,7 @@ void zelf(const std::string& map) {
 		s.stap_over(ik);
 		p.tijd(0.5);
 		const bool nog = s.meters().gesleept == NAAM[voor];
-		p.knop(&Invoer::vastmaken);
+		p.houd();
 		kijk(nog && s.meters().gesleept.empty(), wat + ": weer los, " + s.meters().bericht);
 	}
 	Proef p(map);

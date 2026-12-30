@@ -3,6 +3,7 @@
 #include "helling.h"
 #include "ligplaatsen.h"
 #include "samen.h"
+#include "slepen.h"
 
 namespace vletspel {
 
@@ -22,6 +23,7 @@ VletSpel::Binnen::Ligplaatsen::Ligt VletSpel::Binnen::Ligplaatsen::leg_klaar() {
 		b.als_club = club;
 	}
 	if (b.loods->tweede.nr != boten::RESERVE) b.loods->herstel();
+	if (!b.samen->doet_mee()) b.slepen->vergeet();      // alles ligt weer op zijn plek
 	gelegd = true;
 	elders.fill(false);
 	opzij.fill(false);
@@ -76,32 +78,51 @@ bool VletSpel::Binnen::Ligplaatsen::liever_motor(int motor, double ver, const Ve
 
 void VletSpel::Binnen::Ligplaatsen::stap_in(int nr) {
 	if (!b.samen->doet_mee()) return neem(nr);
+	wil_oud = b.boot_nr;
 	wil = nr;      // de server moet het goed vinden: misschien stapt een ander er net in
 	wil_t = WACHT;
 	leeg(nr, wil_ligt);
 	b.samen->kies_boot(nr, true);
 }
 
+void VletSpel::Binnen::Ligplaatsen::laat(int nr, const Ligt& waar) {
+	const size_t k = static_cast<size_t>(nr);
+	leg_neer(nr, waar);
+	teken(nr);
+	elders[k] = was[k] = ziet[k] = true;      // meteen: er kan een lijn aan vastzitten
+	opzij[k] = false;
+	vaart[k] = waar.vaart;
+	if (waar.vast == 0 && b.samen->reken_ik(Slepen::LIGGER + nr)) b.slepen->maak_los(Slepen::LIGGER + nr);
+}
+
 /// Jij zit nu in deze boot, en wat je achterlaat blijft liggen waar het lag, vast of los. Stond het op de kar of in de loods, dan leggen de scouts het
 /// terug in zijn box.
 void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
-	const Ligt daar = b.samen->doet_mee() ? wil_ligt : ligt[static_cast<size_t>(nr)];
-	const auto laat = [&](int oude, const Ligt& waar) {
-		if (oude < 0) return;
-		leg_neer(oude, waar);
-		elders[static_cast<size_t>(oude)] = true;
-	};
+	const bool samen = b.samen->doet_mee();
+	Ligt daar = samen ? wil_ligt : ligt[static_cast<size_t>(nr)];
+	if (!samen && b.slepen->drijft(nr)) daar.vast = 0, daar.vaart = vaart[static_cast<size_t>(nr)];
 	BoatPhysics& v = b.vlet;
 	const Helling& h = *b.helling;
 	const bool op_kant = h.kar.vast || h.droog() || h.erf.plek >= 0;
 	b.helling->los();
 	const Vector2 p(v.pos.x, v.pos.z);
-	if (!b.samen->doet_mee()) {
-		if (const int oude = mijn(); oude >= 0) laat(oude, op_kant ? box(oude) : Ligt{p, v.yaw, v.pos.y - b.plas.water_y(b.env, p.x, p.y, b.env.sim_time), b.landvasten, b.vast});
-		else {      // de reservevlet gaat terug naar de loods
+	const Vector3 snel = v.get_world_velocity();
+	const Ligt hier{p, v.yaw, v.pos.y - b.plas.water_y(b.env, p.x, p.y, b.env.sim_time), b.landvasten, b.vast, Vector2(snel.x, snel.z)};
+	int oude = -1;
+	if (samen) {
+		net::MotorStaat s;
+		if (wil_oud >= 0 && wil_oud < aantal() && wil_oud != nr && !op_kant && b.samen->ligt_op(net::MOTORBOTEN + wil_oud, s)) oude = wil_oud;
+		b.slepen->vergeet_eigen();      // volg_lijnen legt ze straks aan de goede boot
+	} else {
+		if (oude = mijn(); oude >= 0) {
+			if (op_kant) b.slepen->eigen_weg();
+			b.slepen->verhuis({{Slepen::EIGEN, Slepen::LIGGER + oude}, {Slepen::LIGGER + nr, Slepen::TUSSEN}});
+		} else {      // de reservevlet gaat terug naar de loods
 			const Loods::Tweede& t = b.loods->tweede;
-			if (t.plek < 0) laat(tweede(), {t.p, t.yaw, t.diep, t.lijnen, t.vast});
+			if (const int terug = tweede(); t.plek < 0 && terug >= 0) leg_neer(terug, {t.p, t.yaw, t.diep, t.lijnen, t.vast}), elders[static_cast<size_t>(terug)] = true;
 			b.loods->herstel();
+			b.slepen->eigen_weg();
+			b.slepen->verhuis({{Slepen::LIGGER + nr, Slepen::TUSSEN}});
 		}
 		const int vloot = is_eigen(nr) ? b.eigen->p.vlet.plek : nr;
 		b.neem_tuig(vloot);
@@ -109,6 +130,10 @@ void VletSpel::Binnen::Ligplaatsen::neem(int nr) {
 		b.als_club = plas() && nr != EIGEN && b.loods->is_eigen(vloot);
 	}
 	zet_neer(daar);
+	ziet[static_cast<size_t>(nr)] = false;
+	if (oude >= 0) laat(oude, op_kant ? box(oude) : hier);
+	b.slepen->verhuis({{Slepen::TUSSEN, Slepen::EIGEN}});
+	if (b.sleper >= 0) b.vast = 0, b.landvasten.clear();
 	b.te_voet = false;
 	b.invoer["sheet"] = 0.55;
 	b.invoer["jib_sheet"] = 0.5;

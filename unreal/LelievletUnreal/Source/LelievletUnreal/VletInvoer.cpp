@@ -51,6 +51,7 @@ void AVletPawn::LeesZeilen(vletspel::Invoer& In) const
 	In.roeien = Drukt(ROEIEN_OM);
 	In.vanzelf_uitzitten = Drukt(UITZIT_AUTO);
 	In.vastmaken = Drukt(VASTMAKEN);
+	In.vast_houd = Houdt(VASTMAKEN) > 0.0;
 	In.slepen = Drukt(SLEPEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
 	In.scouts = Drukt(SCOUTS_OM);

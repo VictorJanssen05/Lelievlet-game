@@ -26,19 +26,36 @@ bool Server::boot_vrij(const Speler& s) const {
 	return !inst.race && !eigen_vlet(s.id) && v && v->boot.nr == s.boot && v->boot.onbemand && !v->droog && v->loods < 0;
 }
 
-/// Deze speler gaat uit zijn zeilboot. blijft: die ligt nu voor iedereen waar hij hem achterliet; anders gaat hij terug naar zijn box.
+/// Deze speler gaat uit zijn zeilboot. blijft: die ligt nu voor iedereen waar hij hem achterliet, met alle lijnen die eraan vastzitten; anders gaat hij
+/// terug naar zijn box. Een eigen vlet blijft alleen als hij in een sleep hangt, dan als de boot van de club met dat nummer.
 void Server::laat_boot(const Speler& s, bool blijft) {
 	const int nr = MOTORBOTEN + s.boot;
 	if (s.boot >= CLUBBOTEN) return;
-	if (const int zeil = zeilboot(s.id); zeil >= 0) {      // de sleep hoort bij de boot waar hij uit gaat
-		lijn_los(erachter(zeil));
-		lijn_los(zeil);
-	}
+	const int zeil = zeilboot(s.id);
+	const bool lijn_ = zeil >= 0 && heeft_lijn(zeil);
 	zet_thuis(nr);
 	const Staat* v = staat_van(s.id);
-	if (!blijft || inst.race || eigen_vlet(s.id) || !v || v->boot.nr != s.boot || v->droog || v->loods >= 0) return;
-	vaartuigen[static_cast<size_t>(nr)].bekend = true;
-	vaartuigen[static_cast<size_t>(nr)].staat = leeg(v->boot);
+	if (!blijft || inst.race || (eigen_vlet(s.id) && !lijn_) || !v || v->boot.nr != s.boot || v->droog || v->loods >= 0) {
+		if (zeil >= 0) lijnen_los(zeil);
+		return;
+	}
+	Vaartuig& daar = vaartuigen[static_cast<size_t>(nr)];
+	daar.bekend = true;
+	daar.staat = leeg(v->boot);
+	if (zeil < 0) return;
+	ruil(zeil, nr);
+	int wie = v->boot.vast && !lijn_ ? 0 : s.id;      // hij drijft of vaart nog even door
+	for (int i = 0; i < BOTEN; i++) if (vaartuigen[static_cast<size_t>(i)].na == nr && baas(i) != 0) wie = baas(i);
+	if (wie != 0) geef(nr, wie);
+}
+
+/// Deze speler gaat weg. Hangt zijn zeilboot in een sleep, dan blijft die daar, leeg; ja als dat zo is.
+bool Server::laat_in_sleep(int id) {
+	const Speler* wie = zoek(id);
+	const int zeil = id == 0 ? -1 : zeilboot(id);
+	if (!wie || zeil < 0 || !heeft_lijn(zeil) || wie->boot >= CLUBBOTEN) return false;
+	laat_boot(*wie, true);
+	return heeft_lijn(MOTORBOTEN + wie->boot);
 }
 
 void Server::neem_boot(Speler& s, const Wens& w) {
@@ -56,10 +73,17 @@ void Server::neem_boot(Speler& s, const Wens& w) {
 	if (nr == s.boot) return allen(pak_spelers(spelers));
 	const int oud = s.boot;
 	laat_boot(s, w.b > 0.5);
-	if (van) {
-		laat_boot(*van, false);
+	const int zeil = zeilboot(s.id);
+	if (van) {      // hij krijgt mijn oude boot, met wat daaraan vastzit; ik die van hem
+		const int hij = zeilboot(van->id);
+		if (zeil >= 0 && hij >= 0) ruil(zeil, hij);
+		if (oud < CLUBBOTEN && hij >= 0) ruil(hij, MOTORBOTEN + oud);
 		van->boot = oud;
-	} else if (nr < CLUBBOTEN) zet_thuis(MOTORBOTEN + nr);
+	} else if (nr < CLUBBOTEN) {
+		if (zeil >= 0) ruil(zeil, MOTORBOTEN + nr);
+		zet_thuis(MOTORBOTEN + nr);
+	}
+	if (zeil >= 0) geef(zeil, s.id);
 	s.boot = nr;
 	allen(pak_vaartuigen(vaartuigen));      // eerst: daar leest wie zijn boot kwijt is waar zijn nieuwe ligt
 	allen(pak_spelers(spelers));

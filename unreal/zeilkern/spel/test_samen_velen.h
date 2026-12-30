@@ -105,6 +105,13 @@ constexpr int ALLEN = 8;
 constexpr int BALDUR = 1, THOR = 2, AVONTUUR = 3;
 inline VletSpel& s(int i) { return *w.p[static_cast<size_t>(i)].s; }
 inline Invoer& in(int i) { return w.p[static_cast<size_t>(i)].in; }
+/// Losgooien: de knop een dikke tel ingedrukt houden.
+inline void houd(int wie, double na = 1.0) {
+	in(wie).vastmaken = in(wie).vast_houd = true;
+	w.loop(1.3);
+	in(wie).vast_houd = false;
+	w.loop(na);
+}
 inline std::string getal(double g) { char b[32]; std::snprintf(b, sizeof(b), "%.2f", g); return b; }
 
 }  // namespace velen
