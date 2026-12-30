@@ -1119,6 +1119,477 @@
 				1.8987691001697793
 			],
 			"maat_scan": 1
+		},
+		{
+			"delen": [
+				{
+					"deel": "romp",
+					"ouder": "",
+					"plek": [
+						0,
+						0,
+						0
+					],
+					"draai": []
+				},
+				{
+					"deel": "motor",
+					"ouder": "romp",
+					"plek": [
+						-1.330934,
+						0.314447,
+						0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								1.0
+							],
+							"maal": -1.15,
+							"wat": "trim"
+						},
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": 1.0,
+							"wat": "roer"
+						}
+					],
+					"schuif": [
+						{
+							"langs": [
+								-0.010657,
+								0.123555,
+								0.0
+							],
+							"wat": "trim"
+						}
+					]
+				},
+				{
+					"deel": "schroef",
+					"ouder": "motor",
+					"plek": [
+						-0.115,
+						-0.535,
+						0.0
+					],
+					"draai": [
+						{
+							"as": [
+								1.0,
+								0.0,
+								0.0
+							],
+							"maal": 1.0,
+							"wat": "schroef"
+						}
+					]
+				},
+				{
+					"deel": "riem_bb",
+					"ouder": "romp",
+					"plek": [
+						-0.091363,
+						0.39359,
+						-0.673327
+					],
+					"schuif": [
+						{
+							"langs": [
+								-0.091429,
+								-0.128,
+								1.116294
+							],
+							"wat": "riem_weg"
+						}
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": -1.5707963267948966,
+							"wat": "riem_weg"
+						},
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": -1.0,
+							"wat": "riem_hoek"
+						},
+						{
+							"as": [
+								1.0,
+								0.0,
+								0.0
+							],
+							"maal": -1.0,
+							"wat": "riem_bb"
+						}
+					]
+				},
+				{
+					"deel": "riem_sb",
+					"ouder": "romp",
+					"plek": [
+						-0.091363,
+						0.39359,
+						0.673327
+					],
+					"schuif": [
+						{
+							"langs": [
+								-0.091429,
+								-0.128,
+								-0.139027
+							],
+							"wat": "riem_weg"
+						}
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": 1.5707963267948966,
+							"wat": "riem_weg"
+						},
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": 1.0,
+							"wat": "riem_hoek"
+						},
+						{
+							"as": [
+								1.0,
+								0.0,
+								0.0
+							],
+							"maal": 1.0,
+							"wat": "riem_sb"
+						}
+					]
+				},
+				{
+					"deel": "man",
+					"ouder": "romp",
+					"plek": [
+						0,
+						0,
+						0
+					],
+					"draai": [
+						{
+							"as": [
+								1.0,
+								0.0,
+								0.0
+							],
+							"maal": 1.6,
+							"wat": "hang"
+						}
+					]
+				}
+			],
+			"kijk": 7.0,
+			"ligplaats": [
+				-576.215249,
+				-40.91716,
+				1.99676661990394
+			],
+			"naam": "Jeugdbestuur",
+			"oog": [
+				-0.484505,
+				0.980304,
+				-0.29
+			],
+			"sleutel": "jeugd",
+			"vorm": [
+				-0.5218,
+				1.5661,
+				0.685
+			]
+		},
+		{
+			"sleutel": "aphrodite",
+			"naam": "Aphrodite",
+			"delen": [
+				{
+					"deel": "romp",
+					"ouder": "",
+					"plek": [
+						0,
+						0,
+						0
+					],
+					"draai": []
+				},
+				{
+					"ouder": "romp",
+					"draai": [
+						{
+							"as": [
+								1.0,
+								0.0,
+								0.0
+							],
+							"maal": 1.0,
+							"wat": "schroef"
+						}
+					],
+					"deel": "schroef",
+					"plek": [
+						-3.0105,
+						-0.4411,
+						0.0
+					]
+				},
+				{
+					"ouder": "romp",
+					"draai": [
+						{
+							"as": [
+								-0.391697,
+								0.920094,
+								-0.0
+							],
+							"maal": 1.0,
+							"wat": "roer"
+						}
+					],
+					"deel": "roer",
+					"plek": [
+						-3.3131,
+						-0.7129,
+						-0.0
+					]
+				},
+				{
+					"ouder": "romp",
+					"draai": [
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": 0.45,
+							"wat": "roer"
+						}
+					],
+					"deel": "man",
+					"plek": [
+						-2.2542,
+						0.181,
+						-0.16
+					],
+					"schuif": [
+						{
+							"langs": [
+								0.0,
+								0.0,
+								-0.65
+							],
+							"wat": "roer"
+						},
+						{
+							"langs": [
+								-0.55,
+								0.0,
+								0.0
+							],
+							"wat": "roer2"
+						}
+					]
+				},
+				{
+					"deel": "giek",
+					"ouder": "romp",
+					"plek": [
+						1.1905,
+						1.7683,
+						-0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								1.0,
+								0.0
+							],
+							"maal": 1.0,
+							"wat": "giek"
+						}
+					]
+				},
+				{
+					"deel": "groot_doek",
+					"ouder": "giek",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "groot_op"
+				},
+				{
+					"deel": "gaffel",
+					"ouder": "giek",
+					"plek": [
+						-0.0892,
+						0.144,
+						0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								-1.0
+							],
+							"maal": 1.0,
+							"wat": "gaffel"
+						}
+					],
+					"schuif": [
+						{
+							"langs": [
+								0.0,
+								5.2773,
+								0.0
+							],
+							"wat": "gaffel_op"
+						}
+					]
+				},
+				{
+					"deel": "spriet",
+					"ouder": "romp",
+					"plek": [
+						3.8672,
+						1.4115,
+						-0.0
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.0,
+								-1.0
+							],
+							"maal": 1.15,
+							"wat": "spriet_neer"
+						}
+					]
+				},
+				{
+					"deel": "spriet_doek",
+					"ouder": "spriet",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "kluiver_op"
+				},
+				{
+					"deel": "fok_doek",
+					"ouder": "romp",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "fok_op"
+				},
+				{
+					"deel": "stagen",
+					"ouder": "romp",
+					"plek": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"draai": [],
+					"weg": "spriet_op"
+				},
+				{
+					"deel": "zwaard_bb",
+					"ouder": "romp",
+					"plek": [
+						1.7004,
+						0.8421,
+						-1.4658
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								0.226514,
+								-0.974008
+							],
+							"maal": -0.92,
+							"wat": "zwaard_bb"
+						}
+					]
+				},
+				{
+					"deel": "zwaard_sb",
+					"ouder": "romp",
+					"plek": [
+						1.7004,
+						0.8421,
+						1.4658
+					],
+					"draai": [
+						{
+							"as": [
+								0.0,
+								-0.226514,
+								-0.974008
+							],
+							"maal": -0.92,
+							"wat": "zwaard_sb"
+						}
+					]
+				}
+			],
+			"oog": [
+				-2.1742,
+				1.801,
+				-0.16
+			],
+			"kijk": 14.0,
+			"vorm": [
+				-2.3654,
+				2.8346,
+				1.5
+			],
+			"ligplaats": [
+				-567.5165,
+				-61.5399,
+				0.426
+			]
 		}
 	],
 	"langs": [

@@ -24,4 +24,7 @@ constexpr int ZITJES_MEEST = 5;
 /// Hoe iemand daar zit; zo: iemand die in de vlet op een bank zit met zijn handen op zijn benen.
 AanBoord::Stand zit_op(Lijf& lijf, const AanBoord::Stand& zo, const Zitje& z);
 
+/// De schipper van de Aphrodite: hij staat voor het eind van de helmstok, met zijn rechterhand erop en zijn linker los. zo: iemand die staat (Thor).
+AanBoord::Stand aan_helmstok(Lijf& lijf, const AanBoord::Stand& zo);
+
 }  // namespace vletspel

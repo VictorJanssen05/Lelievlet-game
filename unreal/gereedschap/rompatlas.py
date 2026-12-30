@@ -15,7 +15,7 @@ from PIL import Image
 HIER = os.path.dirname(os.path.abspath(__file__))
 BRON = os.path.join(HIER, "..", "LelievletUnreal", "Bron")
 # waar de spiegel staat (m, in de assen van de boot). Daarachter steken alleen drijvers, een motorsteun of een zwemplateau uit en ligt gewoon water
-SPIEGEL = {"whaly": -1.02, "animal": -1.165, "thor": -3.28}
+SPIEGEL = {"whaly": -1.02, "animal": -1.165, "thor": -3.28, "jeugd": -1.12}
 
 
 def lees(naam):
@@ -56,9 +56,8 @@ def tot_de_spiegel(vak, romp, spiegel):
 def hoogtes():
     """Hoe hoog het plaatje van elke soort boot is, in m."""
     uit = {naam: romp["h"] for naam, romp in motorrompen().items()}
-    for naam in ("aphrodite", "sloep"):
-        with open(os.path.join(BRON, naam + ".json"), encoding="utf-8") as f:
-            uit[naam] = json.load(f)["romp"]["h"]
+    with open(os.path.join(BRON, "sloep.json"), encoding="utf-8") as f:
+        uit["sloep"] = json.load(f)["romp"]["h"]
     for naam, bestand in (("vlet", "vlet.json"), ("schouw", "schouw.json")):
         with open(os.path.join(BRON, bestand), encoding="utf-8") as f:
             r = json.load(f)["romp"]

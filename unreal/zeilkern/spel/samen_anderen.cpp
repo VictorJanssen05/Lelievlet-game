@@ -8,6 +8,7 @@
 #include "voordek.h"
 
 #include "../boten/volgboot.h"
+#include "../boten/zeeschouw.h"
 
 namespace vletspel {
 
@@ -204,6 +205,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			const double koers = m.boot->koers();
 			const bool vast = m.boot->vast;
 			const Vector3 vaart = m.boot->snelheid();
+			const boten::Motorboot::Stand stond = m.boot->stand(1.0);
 			const std::vector<boten::Trossen::Lijn> lijnen = m.wacht() ? m.wacht()->trossen.lijnen : std::vector<boten::Trossen::Lijn>();
 			m.boot = std::move(m.echt);
 			m.volgt = false;
@@ -215,6 +217,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 				m.boot->vast = false;
 				m.boot->drijft = i != mijn_motor && anker.fase == 0;
 				m.boot->neem_vaart(vaart);
+				if (boten::Zeeschouw* z = m.boot->zeeschouw()) z->neem_tuig(stond.w[boten::W_TRIM], stond.w[boten::W_DEUR]);
 			}
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();

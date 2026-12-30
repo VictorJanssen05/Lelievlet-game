@@ -1,6 +1,8 @@
 // De soorten motorboten: hoe hendel en stuur naar de natuurkunde gaan, en hoe hij vastligt.
 #include "motorboten.h"
+#include "roeiboot.h"
 #include "wachtschip.h"
+#include "zeeschouw.h"
 
 namespace boten {
 
@@ -276,11 +278,13 @@ std::unique_ptr<Motorboot> maak_motorboot(const std::string& soort, const Instee
 	if (soort == "rib") return std::make_unique<RibBoot>(water, motorboten["rib"]);
 	if (!motorboten.has(soort.c_str())) return nullptr;
 	if (soort == "thor") return std::make_unique<Sleepboot>(motorboten[soort.c_str()]);
+	if (soort == "aphrodite") return std::make_unique<Zeeschouw>(motorboten[soort.c_str()]);
 	if (soort == "avontuur") {
 		auto schip = std::make_unique<Wachtschip>(motorboten[soort.c_str()]);
 		schip->stroef = 0.0;      // glad staal
 		return schip;
 	}
+	if (motorboten[soort.c_str()].has("dol")) return std::make_unique<Roeiboot>(water, motorboten[soort.c_str()]);
 	return std::make_unique<OpenBoot>(water, motorboten[soort.c_str()]);
 }
 
