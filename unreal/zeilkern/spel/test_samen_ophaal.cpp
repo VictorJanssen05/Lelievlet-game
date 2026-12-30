@@ -70,7 +70,7 @@ void haal(int nr, size_t hoeveel) {
 	s(BRAM).leg_motorboot(BALDUR, h.plek.x + h.x.x * 8.0 - h.x.z * opzij, h.plek.z + h.x.z * 8.0 + h.x.x * opzij, koers(h) + (vrij ? 0.0 : 90.0));
 	w.loop(0.5);
 	tik(BRAM, &Invoer::slepen);
-	std::printf("       haalt %s\n", s(BRAM).meters().sleep_wie.c_str());
+	std::printf("       haalt %s, de Avontuur ligt op %.0f, %.0f\n", s(BRAM).meters().sleep_wie.c_str(), schip(BRAM, AVONTUUR).plek.x, schip(BRAM, AVONTUUR).plek.z);
 	w.kijk(!s(BRAM).meters().sleep_wie.empty(), "Bram heeft een vlet aan de Baldur");
 	const auto kan = [&] { return !s(BRAM).meters().geef_wie.empty(); };
 	const auto ooit = [] { return false; };
@@ -119,10 +119,16 @@ void op_een_rij(int bij, const char* wie) {
 void ophaal() {
 	std::vector<int> los{8, 7, 6, VAN_CASPER};      // van buiten naar binnen, en als laatste de boot van Casper, die achter de sleep komt liggen
 	if (varend) los.pop_back();
-	s(ANNA).leg_motorboot(AVONTUUR, -480.0, 25.0, 45.0);      // op de plas, buiten de haven
+	if (varend) s(ANNA).leg_motorboot(AVONTUUR, -480.0, 25.0, 45.0);      // op de plas, buiten de haven
+	else s(ANNA).leg_motorboot(AVONTUUR, -430.0, 110.0, 225.0);      // verder weg: met de kop in de wind ligt haar sleep naar het noorden, en daar steekt een landtong uit
 	w.loop(1.0);
 	if (s(ANNA).meters().motor_vast) tik(ANNA, &Invoer::vastmaken);
 	std::printf("       %zu vletten, de Avontuur op %.1f, %.1f\n", los.size(), schip(ANNA, AVONTUUR).plek.x, schip(ANNA, AVONTUUR).plek.z);
+	if (!varend) {      // voor anker: anders drijft ze in die tien minuten weg, en ligt de landtong naast de haven tussen haar en de Baldur
+		in(ANNA).anker = 1;
+		w.loop(20.0);
+		w.kijk(s(ANNA).meters().anker == 2, "de Avontuur ligt voor anker");
+	}
 	if (varend) in(ANNA).gas = 0.5, w.loop(2.0), in(ANNA).gas = 0.0, in(ANNA).roer_naar = 0.6;      // de hendel blijft staan
 	for (size_t k = 0; k < los.size(); k++) haal(los[k], k + 1);
 	if (varend) {      // eerst draaien tot ze naar het midden van de plas wijst, anders ligt de kant in de weg
@@ -133,6 +139,10 @@ void ophaal() {
 			return (x * a.x.x + z * a.x.z) / std::hypot(x, z) > 0.95;
 		}), "de Avontuur wijst naar het midden van de plas");
 		in(ANNA).roer_naar = 0.0;
+	}
+	if (!varend) {
+		in(ANNA).anker = 1;
+		w.kijk(w.tot(200.0, [] { return s(ANNA).meters().anker == 0; }), "het anker is op");
 	}
 	in(ANNA).gas = 0.5;
 	w.loop(45.0);
