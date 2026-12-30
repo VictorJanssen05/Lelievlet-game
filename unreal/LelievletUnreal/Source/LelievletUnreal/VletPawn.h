@@ -217,7 +217,7 @@ private:
 	UPROPERTY() FVletKlappen Klappen; UPROPERTY() FVletKlanken Klanken;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> KeusPijlen;      // klein, boven de andere palen die je kunt kiezen
 	UPROPERTY() TArray<FMotorboot> Motorboten; UPROPERTY() TArray<FMotorboot> Sloepen;                        // zelfde volgorde als Spel->motorboten()
 	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als je alleen vaart
 	UPROPERTY() TArray<FAndereVlet> Tweede; UPROPERTY() TArray<FAndereVlet> AanSteiger;      // de boot die je liet staan, hooguit een (VletLoods.cpp); de boten aan de steiger (VletSteiger.cpp)

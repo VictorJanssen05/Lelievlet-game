@@ -120,7 +120,7 @@ void Wachtschip::reken(const MotorInvoer& in, bool bemand, EnvState& env, LakeDa
 	meters();
 	// alle lijnen vast en ingehaald: hij ligt weer stil op zijn plek
 	const double scheef = wrapf(boot.yaw - thuis_yaw, -GD_PI, GD_PI), om = absf(scheef) > GD_PI * 0.5 ? GD_PI : 0.0;      // hij mag ook andersom liggen
-	if (!vast && trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(0.25) && absf(absf(scheef) - om) < 0.03 && boot.speed < 0.1) maak_vast(thuis, GD_PI * 0.5 - thuis_yaw - om);
+	if (!vast && !trossen.zelf_gezet() && trossen.alles_vast() && trossen.aan_huis() && op_zijn_plek(0.25) && absf(absf(scheef) - om) < 0.03 && boot.speed < 0.1) maak_vast(thuis, GD_PI * 0.5 - thuis_yaw - om);
 }
 
 void Wachtschip::houd_vast(const Vector3& p, double k) {
@@ -162,7 +162,7 @@ std::string Wachtschip::wissel_alles(const Ligging& waar) {
 		return "Alle landvasten los, je vaart vrij";
 	}
 	if (boot.speed > 0.4) return "Eerst stilliggen, dan vastmaken";
-	if (waar.kant == 0.0) return "Te ver van de kant om vast te maken";
+	if (waar.kant == 0.0) return "Hier is geen paal of bolder dichtbij genoeg";
 	if (waar.thuis) {
 		int n = 0;
 		trossen.richt_los(waar);
@@ -197,7 +197,7 @@ std::string Wachtschip::wissel_lijn(int i, const Ligging& waar) {
 	}
 	if (vast) return "Hij ligt hier al vast";      // en hier kan deze lijn nergens heen
 	trossen.richt_los(waar);
-	if (waar.kant == 0.0 || !waar.er[i]) return naam + ": te ver van de kant";
+	if (waar.kant == 0.0 || !waar.er[i]) return naam + ": geen paal of bolder dichtbij genoeg";
 	return trossen.zet(i, true, boot) ? naam + " vast" : naam + ": te ver weg, of nog te veel vaart";
 }
 
@@ -210,7 +210,13 @@ std::string Wachtschip::leg_om(int i, const Vector3& wal, double straal, bool sl
 std::string Wachtschip::zin_om(int i, bool sluis) const {
 	std::string naam = trossen.lijnen[static_cast<size_t>(i)].naam;
 	naam[0] = static_cast<char>(naam[0] - 'a' + 'A');
-	return naam + (sluis ? " om de bolder" : " om de paal");
+	return naam + (sluis || trossen.lijnen[static_cast<size_t>(i)].straal < 0.09 ? " om de bolder" : " om de paal");
+}
+
+bool Wachtschip::verstel(int i, double hoe, double s) {
+	if (!trossen.verstel(i, hoe, s)) return false;
+	vast = false;      // hij ligt niet meer stil vastgezet, maar echt aan zijn lijnen
+	return true;
 }
 
 std::string Wachtschip::wissel_hut() {

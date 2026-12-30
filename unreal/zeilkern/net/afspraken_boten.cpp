@@ -49,7 +49,7 @@ void pak_lijnen(Schrijver& s, const MotorStaat& v) {
 	s.u8(er);
 	for (const LijnStaat& q : v.lijnen) {
 		if (!q.vast) continue;
-		s.u8(int(q.bakboord) | q.recht << 1 | q.hand << 2 | q.sluis << 3 | q.om_paal << 4 | q.elders << 5);
+		s.u8(int(q.bakboord) | q.recht << 1 | q.hand << 2 | q.sluis << 3 | q.om_paal << 4 | q.elders << 5 | q.zelf << 6);
 		plek(s, q.wal);
 		if (q.sluis) plek(s, q.om);
 		s.u8(rond(q.straal * 100.0, 255.0)).u16(rond(q.lengte * 200.0, 65535.0)).u16(rond(q.spanning * 0.5, 65535.0)).u8(rond(q.worp * 255.0, 255.0));
@@ -70,6 +70,7 @@ void lees_lijnen(Lezer& l, MotorStaat& v) {
 		q.sluis = vlag & 8;
 		q.om_paal = vlag & 16;
 		q.elders = vlag & 32;
+		q.zelf = vlag & 64;
 		plek(l, q.wal);
 		if (q.sluis) plek(l, q.om);
 		q.straal = l.u8() / 100.0;
@@ -97,7 +98,7 @@ bool lees_tros(const Bytes& b, Tros& t) {
 	plek(l, t.wal);
 	plek(l, t.om);
 	t.straal = l.u8() / 100.0;
-	if (soort > Tros::THUIS || t.motor >= MOTORBOTEN || t.lijn >= TROSSEN) return false;
+	if (soort > Tros::LOSSER || t.motor >= MOTORBOTEN || t.lijn >= TROSSEN) return false;
 	t.soort = static_cast<Tros::Soort>(soort);
 	return l.goed && l.op();
 }

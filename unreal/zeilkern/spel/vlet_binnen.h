@@ -212,7 +212,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void laat_stuur_los();
 	void meters_dek();
 	const boten::Ligging& ligging(const Motorplek& m) const;      // meerlijnen.cpp, tot en met lus
-	bool wal_langs(const Motorplek& m, const Vector2& van, const Vector2& r, double kijk, Vector3& uit, double& ver) const; bool wal_opzij(const Motorplek& m, double x, double kant, double kijk, Vector3& uit, double& ver) const; bool paal_bij(const Motorplek& m, Vector3& wal, double& straal) const;
+	bool wal_langs(const Motorplek& m, const Vector2& van, const Vector2& r, double kijk, Vector3& uit, double& ver) const; bool wal_opzij(const Motorplek& m, double x, double kant, double kijk, Vector3& uit, double& ver) const; bool paal_bij(const Motorplek& m, Vector3& wal, double& straal) const; void zoek_punten(const Motorplek& m, boten::Ligging& uit) const; bool oever_bij(const Vector2& p, double reik, Vector3& uit) const;
 	void maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
 	static void touw(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double hang, double r, int n); static void lus(std::vector<Houding>& uit, const Vector3& p, double straal, double r);
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);

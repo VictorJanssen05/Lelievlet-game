@@ -164,6 +164,7 @@ Melding Kiezer::wal() const {
 		Melding w = een(VASTMAKEN, "LB", m.tros);
 		if (!m.tros_anders.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.tros_anders));
 		else if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
+		if (m.tros_kies) w.knopjes.push_back(knop(KIES_VOLGENDE, "pijltje rechts", "andere paal"));
 		return w;
 	}
 	if (m.bij_wiel) return een(IN_UIT, "X", "Stuur pakken");
@@ -178,7 +179,10 @@ Melding Kiezer::wal() const {
 	if (!m.bolder.empty() || !m.lier.empty()) {
 		Melding w;
 		if (!m.bolder.empty()) w.knopjes.push_back(knop(VASTMAKEN, "LB", m.bolder));
-		if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
+		if (m.lijn_m > 0.0) {
+			w.knopjes.push_back(knop(LIJN_STRAK, "pijltje omhoog", "strakker"));
+			w.knopjes.push_back(knop(LIJN_LOS, "pijltje omlaag", "losser: " + std::to_string(static_cast<int>(std::lround(m.lijn_m))) + " m"));
+		} else if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
 		return w;
 	}
 	if (!m.dek_sleep.empty()) return een(VASTMAKEN, "LB", m.dek_sleep);

@@ -152,6 +152,10 @@ WielBlad landvasten(const Meters& m) {
 		const bool vast = m.landvast_vast[i];
 		b.knoppen.push_back(knop(vast ? "los" : "vast", std::string(NAAM[i]) + (vast ? " losgooien" : " vastmaken"), [i](Invoer& in, PadUit&) { in.landvast = i + 1; }, "", vast));
 	}
+	if (!m.landvasten.empty()) {
+		b.knoppen.push_back(knop("vast", "Lijnen strakker", [](Invoer& in, PadUit&) { in.strak = 1.0; }, "een halve meter"));
+		b.knoppen.push_back(knop("los", "Lijnen losser", [](Invoer& in, PadUit&) { in.strak = -1.0; }, "een meter"));
+	}
 	return b;
 }
 

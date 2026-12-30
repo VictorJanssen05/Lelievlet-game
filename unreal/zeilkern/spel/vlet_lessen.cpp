@@ -132,10 +132,17 @@ const std::vector<Voorwerp>& VletSpel::voorwerpen(int& versie) const {
 	versie = b->les.spullen_versie + b->baan.spullen_versie + b->ponton.spullen_versie;      // elk van de drie gaat alleen omhoog
 	return b->baan.bezig() ? b->baan.spullen : oefent() ? b->ponton.spullen : b->les.spullen;
 }
+std::vector<Punt> VletSpel::keuzes() const {
+	std::vector<Punt> uit;
+	const Vector3 nu = b->voordek->paal().plek();
+	if (b->voordek->heeft()) for (const Vastpunt& v : b->voordek->keus()) if (const Vector3& p = v.plek(); p.distance_to(nu) > 0.01) uit.push_back({p.x, p.y, p.z});
+	return uit;
+}
 bool VletSpel::doel(Punt& waar) const {
 	Vector2 p;
 	if (b->voordek->heeft()) {      // de paal waar de tros omheen gaat
-		waar = {b->voordek->paal().wal.x, b->voordek->paal().wal.y, b->voordek->paal().wal.z};
+		const Vector3 p = b->voordek->paal().plek();
+		waar = {p.x, p.y, p.z};
 		return b->voordek->paal().er;
 	}
 	if (b->baan.doel(p)) {

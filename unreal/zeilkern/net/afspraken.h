@@ -69,7 +69,7 @@ constexpr int HELPERS_MEEST = 12, LOODSPLEKKEN = 3, SPUL_BAMI = 13;      // SPUL
 /// Een landvast van de Avontuur die vastzit, zoals boten::Trossen::Lijn. Plekken op de kaart.
 struct LijnStaat {
 	bool vast = false, bakboord = false, recht = false;      // recht: van de bolder aan die kant meteen over het boord
-	bool hand = false, sluis = false, om_paal = false, elders = false;
+	bool hand = false, sluis = false, om_paal = false, elders = false, zelf = false;      // zelf: de lengte is met de hand gezet
 	double wal[3] = {}, om[3] = {};      // om: de bolder op de kade, alleen in een sluis
 	double straal = 0.0, lengte = 0.0, spanning = 0.0, worp = 1.0;      // m, m, N
 };
@@ -173,7 +173,7 @@ struct Wens {
 
 /// Iemand op het dek van een motorboot die een ander uitrekent: leg deze landvast, of gooi hem los.
 struct Tros {
-	enum Soort { LOS, PAAL, SLUIS, THUIS } soort = LOS;      // THUIS: aan de bolder van zijn eigen steiger
+	enum Soort { LOS, PAAL, SLUIS, THUIS, STRAKKER, LOSSER } soort = LOS;      // THUIS: aan de bolder van zijn eigen steiger; STRAKKER en LOSSER: even aan een vaste lijn trekken
 	int wie = 0, motor = 0, lijn = 0;      // wie: de server vult het in
 	double wal[3] = {}, om[3] = {}, straal = 0.0;
 };

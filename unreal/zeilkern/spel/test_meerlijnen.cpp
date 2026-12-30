@@ -104,7 +104,7 @@ void avontuur(const std::string& spel) {
 		tik(s, Invoer(), 3);
 		const Uitkomst u = meet(m, 1.95, 9.0);
 		kijk(u.buiten[p.kant] > 0.4 && u.buiten[1 - p.kant] < 0.05 && u.door == 0.0, naam + ": alle lijnen aan de kant van de wal (m buiten boord aan bakboord, stuurboord) " + zei, u.buiten[0], u.buiten[1]);
-		kijk(s.meters().landvast_vast[0] && s.meters().landvast_vast[3] && u.op_wal > 20.0, naam + ": koplijn en achterlandvast vast (stukjes op de wal)", u.op_wal, u.stukjes);
+		kijk(s.meters().landvast_vast[0] && s.meters().landvast_vast[3] && (std::string(p.naam).find("buiten") == 0 ? u.op_wal > 0.0 && u.stukjes > 80 : u.op_wal > 20.0), naam + ": koplijn en achterlandvast vast (stukjes op de wal)", u.op_wal, u.stukjes);
 		teken(naam, m, 1.95, 11.5, -11.5);
 		const Punt hier = m.boot.plek;
 		tik(s, Invoer(), 60 * 30);

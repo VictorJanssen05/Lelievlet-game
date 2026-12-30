@@ -62,7 +62,7 @@ struct Invoer {
 	int klus_kies = -1, klus_volgende = 0, klus_radio = 0;  // welk gereedschap (Spul), of een verder of terug; radio 1 aan of uit, 2 volgend nummer
 	LoopInvoer lopen;            // alleen als hij te voet is
 	double gas = 0.0, motortrim = 0.0, motortrim_naar = -1.0;      // alleen in een motorboot: -1 achteruit .. 1 vooruit, motor -1 naar binnen of neutraal .. 1 naar buiten; motortrim_naar: de RIB meteen op deze stand, 0..1, -1 = laten staan
-	int landvast = 0, anker = 0; bool stuurhut = false, afduwen = false;      // op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog; anker: 1 laten zakken of ophalen, 2 meer ketting; afduwen: in een motorboot, zolang je hem vasthoudt
+	int landvast = 0, anker = 0; bool stuurhut = false, afduwen = false; int kies = 0; double strak = 0.0;      // kies: op het dek met een tros in de hand de volgende (1) of vorige (-1) paal; strak: de lijn waar je bij staat strakker (1) of losser (-1), aan het stuurwiel een tik en dan allemaal; op de Avontuur: deze los of vast, 1 tot 4 (vastmaken doet ze allemaal), en de stuurhut omlaag of omhoog; anker: 1 laten zakken of ophalen, 2 meer ketting; afduwen: in een motorboot, zolang je hem vasthoudt
 	int windkracht = 0;          // erbij of eraf, Bft
 	int wind_draai = 0;          // keer 45 graden met de klok mee
 	uint32_t toon = 0;           // welke uitleg aan of uit gaat (Toon in uitleg.h)
@@ -112,7 +112,7 @@ struct Meters {      // voor het scherm
 	bool neutraal = false; double motor_roer = 0.0;     // -1 vol bakboord .. 1 vol stuurboord: waar het roer of de motor van je motorboot echt staat; neutraal: de schroef staat uit
 	std::string landvasten;      // welke er vastzitten: "koplijn, voorspring"
 	bool landvast_vast[4] = {};
-	std::string bolder, tros, tros_anders, ole;      // wat je bij deze bolder kunt doen: "koplijn losgooien"; met een tros op het dek: wat vastmaken doet, en gebruiken; leeg = geen; ole: aan het stuurwiel, wat vastmaken Ole laat doen
+	std::string bolder, tros, tros_anders, ole; bool tros_kies = false; double lijn_m = 0.0;      // tros_kies: er is meer dan een paal om te kiezen; lijn_m: zo lang is de lijn waar je bij staat, 0 = geen; wat je bij deze bolder kunt doen: "koplijn losgooien"; met een tros op het dek: wat vastmaken doet, en gebruiken; leeg = geen; ole: aan het stuurwiel, wat vastmaken Ole laat doen
 	bool stuurhut_laag = false, krabt = false, ketting_op = false; int anker = 0; double ketting = 0.0; std::string lier;      // anker: boten::Anker::Fase, met zoveel m ketting buiten; op: meer is er niet; lier: wat je op het voordek met het anker kunt doen
 	bool kan_haken = false;      // vastmaken neemt nu een boot aan de lijn, of hangt jouw zeilboot achter een motorboot
 	std::string sleper;          // naam van de motorboot die sleept: die jij vaart, of waar je zeilboot achter hangt; leeg = geen (vlet_sleep.cpp)
@@ -241,7 +241,7 @@ public:
 	void laat_voordoen();                       // de stuurautomaat vaart je les, baan of wedstrijd verder (voor tests en foto's)
 	void pauzeer_les();
 	/// Waar de gele pijl boven het water hoort, of nee.
-	bool doel(Punt& waar) const;
+	bool doel(Punt& waar) const; std::vector<Punt> keuzes() const;      // keuzes: de palen en bolders die je met een tros in de hand ook kunt kiezen
 	const std::vector<Voorwerp>& voorwerpen(int& versie) const;
 	std::string voortgang() const;              // sterren en diploma's als een regel tekst
 	void zet_voortgang(const std::string& regel);

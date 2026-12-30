@@ -80,7 +80,7 @@ void langs(const Vector2& open, bool voor) {
 	const int kaal = touw(CASPER);
 	w.kijk(s(ANNA).meters().tros == "tros pakken" && s(BRAM).aan_stuur() == AVONTUUR, eind + ": Bram stuurt, Anna kan een tros pakken (" + s(ANNA).meters().tros + ")");
 	druk(ANNA, &Invoer::vastmaken);
-	const bool er = w.tot(8.0, [&] { kijk_naar(ANNA, p); return b(ANNA).voordek->paal().er && b(ANNA).voordek->heeft(); });
+	const bool er = w.tot(8.0, [&] { kijk_naar(ANNA, p); return b(ANNA).voordek->paal().er && b(ANNA).voordek->heeft() && s(ANNA).meters().tros.find("zodra") == std::string::npos; });
 	w.loop(0.1);
 	w.kijk(er && touw(BRAM) > 40 && touw(CASPER) > kaal + 40, eind + ": de anderen zien de tros in haar handen (" + std::to_string(touw(BRAM)) + " en " + std::to_string(touw(CASPER)) + " stukjes)");
 	double scheef = 9.0;      // eindigt het touw bij haar hand, ook bij wie haar van een tel geleden ziet?
@@ -128,6 +128,20 @@ void langs(const Vector2& open, bool voor) {
 	bij_bolder(ANNA, nr);
 	w.loop(0.3);
 	const std::string knop = s(ANNA).meters().bolder;
+	const double lang = lijn(BRAM, nr).lengte;
+	in(ANNA).strak = -1.0;      // Bram rekent het schip uit, Anna viert
+	w.loop(3.0);
+	in(ANNA).strak = 0.0;
+	w.loop(1.5);
+	const double na = lijn(BRAM, nr).lengte;
+	bool zo = true;
+	for (int i = 0; i < DRIE; i++) zo = zo && lijn(i, nr).zelf && std::fabs(lijn(i, nr).lengte - na) < 0.1;
+	w.kijk(na - lang > 1.8 && na - lang < 3.2 && zo && s(ANNA).meters().lijn_m > 0.0, eind + ": Anna viert de lijn, bij alle drie " + getal(na - lang) + " m langer");
+	in(ANNA).strak = 1.0;
+	w.loop(3.0);
+	in(ANNA).strak = 0.0;
+	w.loop(1.0);
+	w.kijk(lijn(BRAM, nr).lengte < na - 0.8 && std::fabs(lijn(CASPER, nr).lengte - lijn(BRAM, nr).lengte) < 0.2, eind + ": en weer strakker, " + getal(na - lijn(BRAM, nr).lengte) + " m korter");
 	druk(ANNA, &Invoer::vastmaken);
 	w.kijk(knop.find("losgooien") != std::string::npos && w.tot(1.5, [&] { return overal(nr, false); }), eind + ": Anna gooit los en bij iedereen is hij los (" + knop + ")");
 	for (int i = 0; i < DRIE; i++) b(i).vormen.pop_back();

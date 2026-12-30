@@ -173,7 +173,7 @@ void Server::geef_tros(const Speler& s, Tros t) {
 	const Staat* ik = staat_van(s.id);
 	const Vaartuig& v = vaartuigen[static_cast<size_t>(t.motor)];
 	if (inst.race || !ik || !ik->te_voet || ik->loper.dek != t.motor || v.rekent == 0 || v.rekent == s.id) return;
-	if (t.soort != Tros::LOS && t.soort != Tros::THUIS && std::hypot(t.wal[0] - v.staat.x, t.wal[2] - v.staat.z) > TROS_REIK) return;
+	if ((t.soort == Tros::PAAL || t.soort == Tros::SLUIS) && std::hypot(t.wal[0] - v.staat.x, t.wal[2] - v.staat.z) > TROS_REIK) return;
 	t.wie = s.id;
 	if (const auto naar = verbinding_van.find(v.rekent); naar != verbinding_van.end()) lijn.stuur(naar->second, pak_tros(TROS_VAN, t), true);
 }
