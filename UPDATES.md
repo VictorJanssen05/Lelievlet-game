@@ -56,6 +56,18 @@
 
 ## 3. Recente Updates (nieuwste bovenaan)
 
+### 2026-12-30 — De readme gaat nu alleen over de Unreal-versie (Victor, met Claude)
+- **Door:** Victor (met Claude)
+- **Werkpakket:** Onderhoud
+- **Wat is er veranderd:**
+  - De downloadlink van de Unreal-versie staat groot bovenaan de readme, met een korte uitleg voor spelers.
+  - De tekst over het Godot-spel is uit de readme gehaald, op verzoek van Victor.
+- **Gewijzigde / nieuwe bestanden:** `README.md`, `UPDATES.md`
+- **Getest:** alleen tekst, geen speltests gedraaid.
+- **Let op voor teamgenoten:** de code en de downloads van het Godot-spel staan er nog gewoon. De oude tekst (natuurkunde, toetsen, mappen, tests) vind je terug met `git show e8bb2e7:README.md`.
+
+---
+
 ### 2026-12-29 — De versie in Unreal Engine (62) staat nu ook op `main` (Victor, met Claude)
 - **Door:** Victor (met Claude)
 - **Werkpakket:** overstap naar Unreal Engine (buiten de WP's)
