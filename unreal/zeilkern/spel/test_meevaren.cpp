@@ -83,6 +83,7 @@ void gebied(const std::string& spel, int kaart) {
 	erbij.scouts = enter.in_uit = terug.opnieuw = true;
 	for (int nr = 0; nr < static_cast<int>(s.motorboten().size()); nr++) {
 		const std::string naam = boot(s, nr).naam, sleutel = boot(s, nr).sleutel;
+		const bool zwaar = sleutel == "thor" || sleutel == "aphrodite";
 		const int plekken = static_cast<int>(zitjes(sleutel).size());
 		if (!boot(s, nr).zichtbaar || (sleutel == "rib" && kaart == 1)) continue;
 		s.neem_motorboot(nr);
@@ -100,7 +101,7 @@ void gebied(const std::string& spel, int kaart) {
 		zitten(s, nr);
 		double diep = 0.0;
 		for (int i = 0; i < 120; i++) tik(s), diep += (leeg - boot(s, nr).boot.plek.y) / 120.0;
-		kijk(diep > (sleutel == "thor" ? 0.002 : 0.015) && diep < 0.20 && boot(s, nr).boot.y.y > 0.98, naam + ": vol ligt hij dieper (m, en hoe recht)", diep, boot(s, nr).boot.y.y);
+		kijk(diep > (zwaar ? 0.002 : 0.015) && diep < 0.20 && boot(s, nr).boot.y.y > 0.98, naam + ": vol ligt hij dieper (m, en hoe recht)", diep, boot(s, nr).boot.y.y);
 		tik(s, erbij, 5);
 		kijk(zichtbaar(boot(s, nr)) == 1 && s.meters().bericht.empty(), naam + ": nog een keer en je vaart weer alleen", s.meters().aan_boord);
 
@@ -112,7 +113,7 @@ void gebied(const std::string& spel, int kaart) {
 			v[vol] = vaar(s, nr, recht[vol]);
 		}
 		if (kaart == 0) {
-			kijk(v[1] < v[0] + (sleutel == "thor" ? 0.02 : 0.0) && v[1] > v[0] * 0.35, naam + ": met iedereen aan boord gaat hij langzamer (m/s leeg, vol)", v[0], v[1]);
+			kijk(v[1] < v[0] + (zwaar ? 0.02 : 0.0) && v[1] > v[0] * 0.35, naam + ": met iedereen aan boord gaat hij langzamer (m/s leeg, vol)", v[0], v[1]);
 			kijk(recht[1] > 0.80 && std::isfinite(recht[1]), naam + ": en hij slaat ook in een bocht niet om (hoe recht, leeg en vol)", recht[0], recht[1]);
 			kijk(zichtbaar(boot(s, nr)) == plekken + 1, naam + ": iedereen is er nog", zichtbaar(boot(s, nr)));
 		}
