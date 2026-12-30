@@ -59,9 +59,8 @@ void Hekgolf::volg(double x, double z, double vx, double vz, double t) {
 	if (weg || dt < 0.0 || std::hypot(x - px, z - pz) > SPRONG) {
 		// alsof hij al een tijd zo voer, anders moet de hekgolf eerst nog groeien
 		weg = false;
-		t_veld = -1.0;
-		v = snel;
-		if (v > 0.05) { rx = vx / v; rz = vz / v; }
+		reis_nr++;
+		if (v = snel; v > 0.05) rx = vx / v, rz = vz / v;
 		punten.clear();
 		const int n = v > 0.3 ? PUNTEN : 1;
 		for (int i = 0; i < n; i++) punten.push_back({x - rx * STAP_M * i, z - rz * STAP_M * i, rx, rz, v, t - STAP_M * i / std::max(v, 0.3)});
@@ -69,10 +68,9 @@ void Hekgolf::volg(double x, double z, double vx, double vz, double t) {
 		v = meng(v, snel, 1.0 - std::exp(-dt / 0.5));
 		if (snel > 0.3) {
 			const double ex = vx / snel, ez = vz / snel, f = rx * vx + rz * vz > 0.0 ? 1.0 - std::exp(-dt / 0.2) : 1.0;
-			rx = meng(rx, ex, f);
-			rz = meng(rz, ez, f);
+			rx = meng(rx, ex, f), rz = meng(rz, ez, f);
 			const double l = std::hypot(rx, rz);
-			rx /= l; rz /= l;
+			rx /= l, rz /= l;
 		}
 		if (std::hypot(punten[0].x - x, punten[0].z - z) >= STAP_M) {
 			punten.insert(punten.begin(), {x, z, rx, rz, v, t});
@@ -80,12 +78,11 @@ void Hekgolf::volg(double x, double z, double vx, double vz, double t) {
 			if (punten.size() > PUNTEN) punten.pop_back();
 		}
 	}
-	px = x; pz = z; nu.tijd = t;
+	px = x; pz = z; ux = vx; uz = vz; nu.tijd = t;
 	nu.baan.assign(1, {px, pz, rx, rz, v, nu.tijd});
 	nu.baan.insert(nu.baan.end(), punten.begin(), punten.end());
 	nu.stuk.resize(nu.baan.size() - 1);
-	const double v0 = nu.patroon ? nu.patroon->v0 : 1.0, lr = nu.patroon ? nu.patroon->lr : 1.0;
-	const int lagen = nu.patroon ? nu.patroon->lagen : 2;
+	const double v0 = nu.patroon ? nu.patroon->v0 : 1.0, lr = nu.patroon ? nu.patroon->lr : 1.0, lagen = nu.patroon ? nu.patroon->lagen : 2;
 	for (size_t i = 0; i + 1 < nu.baan.size(); i++) {
 		const auto laag = [&](double w) { return w > 0.0 ? std::clamp(std::log(w / v0) / lr, 0.0, lagen - 1.001) : 0.0; };
 		const auto sterk = [&](double w) { return glad(0.65 * v0, 1.1 * v0, w); };
@@ -112,8 +109,7 @@ double Hekgolf::Patroon::hoogte(double sterk, double laag, double vaart, double 
 static double afstand(double x, double z, double ax, double az, double bx, double bz, double& f) {
 	const double ex = bx - ax, ez = bz - az, qx = x - ax, qz = z - az;
 	f = std::clamp((qx * ex + qz * ez) / std::max(ex * ex + ez * ez, 1e-6), 0.0, 1.0);
-	const double dx = qx - ex * f, dz = qz - ez * f;
-	return std::sqrt(dx * dx + dz * dz);
+	return std::sqrt((qx - ex * f) * (qx - ex * f) + (qz - ez * f) * (qz - ez * f));
 }
 
 int Hekgolf::zoek(const Moment& m, double x, double z, double straal, int* welke) {
@@ -135,8 +131,7 @@ void Hekgolf::leg_klaar(const Moment& m, const int* welke, int n, Dichtbij& k) {
 	k.n = n;
 	for (int j = 0; j < n; j++) {
 		const Punt2 &a = m.baan[welke[j]], &b = m.baan[welke[j] + 1];
-		k.ax[j] = a.x; k.az[j] = a.z;
-		k.ex[j] = b.x - a.x; k.ez[j] = b.z - a.z;
+		k.ax[j] = a.x; k.az[j] = a.z; k.ex[j] = b.x - a.x; k.ez[j] = b.z - a.z;
 		k.per[j] = 1.0 / std::max(k.ex[j] * k.ex[j] + k.ez[j] * k.ez[j], 1e-6);
 		k.welke[j] = welke[j];
 	}
@@ -145,6 +140,7 @@ void Hekgolf::leg_klaar(const Moment& m, const int* welke, int n, Dichtbij& k) {
 /// Hoe ver het punt van elk stuk baan ligt; geeft de kleinste afstand. Zonder keuzes in de lus: dan rekent de processor er meer tegelijk.
 double Hekgolf::meet(const Dichtbij& k, double x, double z, double* d, double* f) {
 	const int n = k.n;
+	double dicht = 1e12;
 	for (int j = 0; j < n; j++) {
 		const double qx = x - k.ax[j], qz = z - k.az[j];
 		double g = (qx * k.ex[j] + qz * k.ez[j]) * k.per[j];
@@ -154,7 +150,6 @@ double Hekgolf::meet(const Dichtbij& k, double x, double z, double* d, double* f
 		f[j] = g;
 		d[j] = std::sqrt(dx * dx + dz * dz);
 	}
-	double dicht = 1e12;
 	for (int j = 0; j < n; j++) dicht = d[j] < dicht ? d[j] : dicht;
 	return dicht;
 }
@@ -176,9 +171,8 @@ void Hekgolf::kies(const Moment& m, const Dichtbij& k, double x, double z, doubl
 	for (int i = 0; i < n; i++) {
 		const int j = goed[i], w = k.welke[j];
 		if (w > 0 && (m.nummer - w) % om != 0) continue;
-		uit_.ax[uit_.n] = k.ax[j]; uit_.az[uit_.n] = k.az[j];
+		uit_.ax[uit_.n] = k.ax[j]; uit_.az[uit_.n] = k.az[j]; uit_.per[uit_.n] = k.per[j];
 		uit_.ex[uit_.n] = k.ex[j]; uit_.ez[uit_.n] = k.ez[j];
-		uit_.per[uit_.n] = k.per[j];
 		uit_.welke[uit_.n++] = w;
 	}
 }
@@ -210,9 +204,8 @@ double Hekgolf::spoor(const Moment& m, const int* welke, int n, double x, double
 	double beste = 0.0, f = 0.0;
 	for (int j = 0; j < n; j++) {
 		const Punt2 &a = m.baan[welke[j]], &b = m.baan[welke[j] + 1];
-		const double d = afstand(x, z, a.x, a.z, b.x, b.z, f), oud = std::max(0.0, m.tijd - meng(a.t, b.t, f));
+		const double d = afstand(x, z, a.x, a.z, b.x, b.z, f), oud = std::max(0.0, m.tijd - meng(a.t, b.t, f)), half_ = 0.5 + 0.23 * std::sqrt(oud);
 		if (oud > 15.0) continue;
-		const double half_ = 0.5 + 0.23 * std::sqrt(oud);
 		const double g = glad(0.3, 1.2, meng(a.v, b.v, f)) * std::exp(-0.13 * oud) * (1.0 - glad(10.5, 15.0, oud)) * (1.0 - glad(0.3, 1.2, d / half_));
 		beste = std::max(beste, g);
 	}
@@ -220,31 +213,38 @@ double Hekgolf::spoor(const Moment& m, const int* welke, int n, double x, double
 }
 
 double Hekgolf::hoogte(double x, double z) const {
-	int welke[PUNTEN + 1];
-	Dichtbij k;
+	int welke[PUNTEN + 1]; Dichtbij k;
 	leg_klaar(nu, welke, zoek(nu, x, z, 0.0, welke), k);
 	return som(nu, k, x, z);
 }
 
-bool Hekgolf::begin() {
-	if (t_veld >= 0.0 && nu.tijd >= t_veld && nu.tijd - t_veld < 1.0 / 30.0 - 0.002) return false;
-	t_veld = nu.tijd;
-	// de boot vooraan, het water erachter in beeld
+Hekgolf::Moment Hekgolf::later(double s) const {
+	Moment m = nu;
+	m.tijd += s;
+	Punt2& boot = m.baan[0];
+	boot.x += ux * s; boot.z += uz * s; boot.t = m.tijd;
+	m.stuk[0].lang = std::hypot(m.baan[1].x - boot.x, m.baan[1].z - boot.z) + 1e-4;
+	return m;
+}
+
+bool Hekgolf::begin(double straks) {
+	if (weg) return false;
+	werk.assign(1, later(straks));
+	for (const Hekgolf* h : buren) if (!h->weg) werk.push_back(h->later(straks));
+	// de boot vooraan, het water erachter in beeld; de punten liggen vast aan de boot, anders rimpelt zijn golf als hij eroverheen schuift
 	const double half_ = 0.5 * N * TEXEL, terug = std::min(14.0, 6.0 * v);
-	nu.ox = std::round((px - rx * terug - half_) / TEXEL) * TEXEL;
-	nu.oz = std::round((pz - rz * terug - half_) / TEXEL) * TEXEL;
-	werk.assign(1, nu);
-	for (const Hekgolf* h : buren) if (!h->weg) werk.push_back(h->nu);
+	Moment& m = werk[0];
+	m.ox = m.baan[0].x - std::round((rx * terug + half_) / TEXEL) * TEXEL;
+	m.oz = m.baan[0].z - std::round((rz * terug + half_) / TEXEL) * TEXEL;
+	werk_reis = reis_nr;
 	werk_uit.resize(uit.size());
 	return true;
 }
 
 void Hekgolf::klaar() {
 	uit.swap(werk_uit);
-	uit_x = werk[0].ox;
-	uit_z = werk[0].oz;
-	uit_px = werk[0].baan[0].x;
-	uit_pz = werk[0].baan[0].z;
+	const Moment& m = werk[0];
+	uit_x = m.ox; uit_z = m.oz; uit_px = m.baan[0].x; uit_pz = m.baan[0].z; uit_reis = werk_reis;
 }
 
 void Hekgolf::blok(int nr) {
