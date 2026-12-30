@@ -22,17 +22,15 @@ constexpr double DRAAI = 6.5, TREDE = 2.0;                    // rad/s; m/s omho
 constexpr double NIEUW = 0.4, VERZET = 1.0;                   // s en m: pas dan zoekt hij een andere plek
 constexpr double BIJ_JOU = 1.5, BEREIK = 2.5;                 // m: zo dicht komt hij als je loopt; is het boord van je boot zo dichtbij, dan houdt hij af
 constexpr double VOORUIT = 8.0, MIK = 1.5, VAART = 0.4, HARDST = 10.0;      // s: zo ver kijkt hij vooruit of je zijn haven in vaart, en waar hij heen rent; m/s: langzamer drijf je maar wat, en harder telt niet mee
-constexpr double RUST = 5.0, MOPPERT = 22.0;                  // s dat hij op zijn ronde stilstaat, en tussen twee keer mopperen
+constexpr double RUST = 5.0;                                  // s dat hij op zijn ronde stilstaat
 constexpr double KALM = 4.0;                                  // s nadat je weg bent gaat hij terug
-constexpr double ZEGT = 3.2, STIL = 5.0, OOG = 1.6;           // s, s, m
+constexpr double ZEGT = 3.2, STIL = 9.0, OOG = 1.6;           // s, s, m
 constexpr double TAU = 6.283185307179586;
 
-const char* const VAART_Z[] = {"Kijk uit je doppen, sukkel!", "Donder op met die schuit!", "Afhouden, stelletje prutsers!", "Ben je helemaal besodemieterd?", "Rot op met die drijvende badkuip!",
-	"Een zak aardappels stuurt nog beter!", "Verdorie, moet je mij weer hebben?", "Heb je dat diploma bij de snackbar gehaald?", "Wegwezen, klungels!"};
-const char* const LOOPT[] = {"Oprotten van mijn steiger!", "Heb je stront in je oren? Wegwezen!", "Moet ik je het water in flikkeren?", "Wat moet je hier, pannenkoek?", "Donder op naar je eigen steiger!", "Weg jij, voor ik deze stootwil gooi!"};
-const char* const KLAP[] = {"Mijn boot, stomme kluns!", "Dat ga je betalen, sukkel!", "Een kras! Idioot die je bent!", "Verdomme! Kun je niet kijken?"};
-const char* const WEG[] = {"En blijf weg, stelletje prutsers!", "Opgeruimd staat netjes!", "Altijd gedonder met die vletten.", "Rot maar lekker op!"};
-const char* const MOPPER[] = {"Laat ze maar komen, die prutsers.", "Vandaag blijft iedereen van mijn boten af.", "Pff. Weer van die padvinders.", "Als ik er een te pakken krijg..."};
+const char* const VAART_Z[] = {"Hé! Kijk uit voor mijn boot!", "Afhouden! Afhouden!", "Wegwezen hier!", "Dit is Aeolus, geen botsbaan!", "Kan dat niet ergens anders?", "Ik zie je wel, hoor!"};
+const char* const LOOPT[] = {"Hé! Van mijn steiger af!", "Dit is Aeolus, hoor!", "Ga naar je eigen steiger!", "Wat moet jij hier?", "Wegwezen!"};
+const char* const KLAP[] = {"Zie je wel! Een kras!", "Dat ga jij betalen!", "Mijn boot! Mijn mooie boot!"};
+const char* const WEG[] = {"En waag het niet nog eens!", "Hmpf. Altijd die vletten.", "Ik hou je in de gaten!"};
 /// Het punt op je boot dat het dichtst bij q ligt.
 Plek op_boot(const Buurman::Ziet& z, const Plek& q) {
 	const double a = z.voor.a - z.achter.a, d = z.voor.d - z.achter.d, l = a * a + d * d;
@@ -178,7 +176,7 @@ void Buurman::stap(double dt, const Terrein& t, const Ziet& z) {
 				doet = RENT;
 			}
 		}
-		if (klap) roep(KLAP, static_cast<int>(std::size(KLAP)), STIL);
+		if (klap && stil_t < 0.5 * STIL) roep(KLAP, static_cast<int>(std::size(KLAP)), STIL);
 		else if (stil_t <= 0.0) z.te_voet ? roep(LOOPT, static_cast<int>(std::size(LOOPT)), STIL) : roep(VAART_Z, static_cast<int>(std::size(VAART_Z)), STIL);
 	} else if (bezig && weg_t > KALM) {
 		doet = TERUG;
@@ -192,7 +190,6 @@ void Buurman::stap(double dt, const Terrein& t, const Ziet& z) {
 		punt = (punt + 1) % static_cast<int>(std::size(RONDE));
 		rust = RUST;
 		ga(RONDE[punt].p);
-		if (stil_t <= 0.0) roep(MOPPER, static_cast<int>(std::size(MOPPER)), MOPPERT);
 	}
 	const bool liep = !pad.empty();
 	loop(dt, doet == TERUG || doet == WACHT ? LOOP : REN);
