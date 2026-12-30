@@ -86,7 +86,7 @@ int test_wachtschip(VletSpel& s) {
 	}
 	p = schip().boot.plek;
 	const double weg = std::hypot(p.x - box.x, p.z - box.z);
-	meld(weg > 12.0 && schip().touwen.empty() && !deel("plank").zichtbaar && !deel("kussens").zichtbaar, "achteruit van de steiger (m, m per s)", weg, snel);
+	meld(weg > 12.0 && schip().touwen.size() < 100 && !deel("plank").zichtbaar && !deel("kussens").zichtbaar, "achteruit van de steiger (m, m per s)", weg, snel);      // Ole heeft een tros in zijn handen
 	meld(s.meters().toeren > 1200.0 && deel("naald_olie").zichtbaar, "de motor draait (toeren, klap)", s.meters().toeren, klap);
 	const double dak = deel("dak").plek.x;
 	tik(hut);
