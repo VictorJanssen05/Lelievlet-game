@@ -37,7 +37,7 @@ double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
 /// Terug op zijn ligplaats.
 void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 	const int nr = static_cast<int>(&m - motorboten.data());
-	langszij->los(Slepen::MOTOR + nr);
+	langszij->maak_vrij(Slepen::MOTOR + nr);
 	slepen->los(Slepen::MOTOR + nr);
 	slepen->laat_los(Slepen::MOTOR + nr);
 	if (slepen->stuurt(nr)) slepen->hulp.doet = Slepen::Hulp::WEG;
@@ -141,8 +141,8 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 void VletSpel::neem_motorboot(int nr) {
 	if (nr < 0 || nr >= static_cast<int>(b->motorboten.size())) return;
 	const int id = Binnen::Slepen::MOTOR + nr;
-	const bool bij_ander = b->langszij->vast(id) && !b->samen->reken_ik(id);      // een ander heeft hem langszij: je stapt daar in
-	if (!b->samen->schipper(nr) && !bij_ander) b->leg_motorboot(b->motorboten[nr]);      // vaart er iemand in, dan blijft hij waar hij is, met zijn sleep
+	const bool ligt_aan = b->langszij->vast(id);      // langszij iets: je stapt daar in, en de lijnen blijven vast
+	if (!b->samen->schipper(nr) && !ligt_aan) b->leg_motorboot(b->motorboten[nr]);      // vaart er iemand in, dan blijft hij waar hij is, met zijn sleep
 	b->in_motorboot_stappen(nr);
 }
 

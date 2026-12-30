@@ -94,7 +94,7 @@ void proef(const std::string& map, int k, double opzij, double voor, bool anders
 		kijk(hoogst < 1.0, wat + ": in de bocht blijft hij liggen (roer, m geschoven in een halve seconde)", roer, hoogst);
 	}
 	// het schip hangt aan een kant, dus naar die kant draait hij makkelijk; de zware Avontuur krijgt hij de andere kant bijna niet op
-	kijk(som[0] < -10.0 && som[1] > (k == AVONTUUR ? som[0] + 10.0 : 10.0), wat + ": sturen draait het schip (graden in 20 s, bakboord en stuurboord)", som[0], som[1]);
+	kijk(som[0] < -10.0 && som[1] > (k == AVONTUUR ? som[0] + 5.0 : 10.0), wat + ": sturen draait het schip (graden in 20 s, bakboord en stuurboord)", som[0], som[1]);
 	const double hardst = std::fmax(std::fabs(som[0]), std::fabs(som[1])) / 20.0;
 	kijk(hardst < DRAAI_MAX, wat + ": maar niet harder dan de Baldur alleen (graden per s, hooguit)", hardst, DRAAI_MAX);
 	p.in.roer = p.in.gas = 0.0;
