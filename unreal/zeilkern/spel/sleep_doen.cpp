@@ -32,7 +32,7 @@ void VletSpel::Binnen::Slepen::wiel(int wat) {
 	std::string& zeg = b.meters.bericht;
 	if (wat == 3) {      // langszij vast of los
 		const int ik = b.aan_stuur >= 0 ? MOTOR + b.aan_stuur : EIGEN;
-		if (!b.te_voet) zeg = b.langszij->vast(ik) || ik == EIGEN ? b.langszij->los(ik) : b.langszij->maak_vast(b.aan_stuur, b.langszij->zoek(b.aan_stuur));
+		if (!b.te_voet) zeg = b.langszij->wiel(ik);
 		return;
 	}
 	if (b.te_voet || b.aan_stuur >= 0) return;

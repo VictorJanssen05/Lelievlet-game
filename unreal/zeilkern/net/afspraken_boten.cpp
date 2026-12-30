@@ -26,7 +26,7 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& lijst) {
 		v.bekend = vlag & 1;
 		v.andersom = vlag & 2;
 		v.langs = l.u8() - 1;
-		if (v.langs >= MOTORBOTEN) l.goed = false;
+		if (v.langs >= BOTEN) l.goed = false;
 		if (v.bekend) lees(l, v.staat);
 	}
 	return l.goed && l.op() && lijst.size() <= BOTEN;

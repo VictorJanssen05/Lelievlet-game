@@ -8,7 +8,7 @@ constexpr double EA = 2.0e4;                 // N, rekstijfheid: hetzelfde touw 
 constexpr double DEMP = 1500.0;              // N per m/s, nooit meer dan de veerkracht zelf
 constexpr double KORT = 0.5;                 // m touw dat er altijd staat
 constexpr double HAAL_V = 0.25, HAAL_F = 200.0;      // m/s waarmee je een lijn inhaalt, en N die je er met de hand op krijgt
-constexpr double STRAK = 0.5, HOOGSTENS = 20.0;      // s alle drie strak, of zo lang ingehaald: dan worden ze belegd
+constexpr double STRAK = 0.5, HOOGSTENS = 20.0;      // s allemaal strak, of zo lang ingehaald: dan worden ze belegd
 constexpr double WEG = 3.0;                  // m te ver: teruggezet; breken doen ze niet
 }
 
@@ -21,7 +21,8 @@ void Zijlijnen::leg(const Ligt2& a, const Ligt2& b) {
 	belegd = false;
 	strak_t = haal_t = 0.0;
 	Vector2 vlak;
-	for (Lijn& l : lijn) {
+	for (int i = 0; i < aantal; i++) {
+		Lijn& l = lijn[i];
 		l.d = tussen(l, a, b, vlak);
 		l.lang = maxf(KORT, l.d);
 		l.f = 0.0;
@@ -31,7 +32,8 @@ void Zijlijnen::leg(const Ligt2& a, const Ligt2& b) {
 
 bool Zijlijnen::stap(const Ligt2& a, const Ligt2& b, double dt) {
 	bool strak = true;
-	for (Lijn& l : lijn) {
+	for (int i = 0; i < aantal; i++) {
+		Lijn& l = lijn[i];
 		Vector2 vlak;
 		const double d = tussen(l, a, b, vlak);
 		if (d > l.lang + WEG) return false;

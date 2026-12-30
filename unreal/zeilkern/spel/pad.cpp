@@ -158,7 +158,7 @@ void Pad::varen(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit) {
 	// één knop voor de kant: eerst vast, dan uitstappen; aan een paal kun je niet uitstappen en gooit hij weer los
 	if (m.in_race) return;      // in een wedstrijd kun je niet terug naar het begin
 	if (m.vol || m.in_les) in.opnieuw = true;
-	else if (m.vast != 0 ? !m.kan_uit : m.kan_vast != 0) in.vastmaken = true;
+	else if (m.vast != 0 ? !m.kan_uit : (m.kan_vast != 0 || !m.kan_langs.empty())) in.vastmaken = true;
 	else in.in_uit = true;
 }
 

@@ -134,7 +134,7 @@ bool VletSpel::Binnen::Slepen::zeilt(int id) const {
 /// Mag deze boot achter het eind van deze sleep? Nooit in een kring, en een boot hangt maar aan een lijn.
 bool VletSpel::Binnen::Slepen::mag(int voor, int id) const {
 	if (voor < 0 || !leeg(voor) || achter_wie(id) >= 0 || kop(voor) == id || telt(kop(voor)) + telt(id) > KETEN) return false;
-	if (b.langszij->maat(id) >= 0 && kop(b.langszij->maat(id)) == kop(voor)) return false;      // wie langszij ligt gaat er niet ook achter
+	if (b.langszij->in_sleep(id, kop(voor))) return false;      // wie langszij ligt gaat er niet ook achter
 	if (id == EIGEN) return !b.helling->droog();
 	return id >= VRIJ || !stuurt(id - MOTOR);
 }

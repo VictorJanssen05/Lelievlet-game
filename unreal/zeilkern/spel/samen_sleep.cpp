@@ -194,6 +194,7 @@ void VletSpel::Binnen::Slepen::alleen_eigen() {
 	b.samen->lijn_open.clear();
 	b.langszij->paren.clear();
 	b.langszij->open.clear();
+	b.langszij->schimmen.clear();
 	if (was < 0 || (was >= MOTOR && was < VRIJ)) return;
 	b.sleper = -1;
 	b.invoer["free_helm"] = false;

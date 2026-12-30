@@ -103,7 +103,7 @@ void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, co
 void VletSpel::Binnen::Samen::hinder(Botser& bij) const {
 	if (!aan()) return;
 	for (const Ander& a : anderen) {
-		if (!a.er || a.nu.droog) continue;
+		if (!a.er || a.nu.droog || b.langszij->sla_over(Slepen::SPELER + a.id)) continue;
 		const net::BootStaat& q = a.nu.boot;
 		boten::Lichaam l;
 		l.rand = &bij.zeilromp(q.nr < b.vloot->aantal && (*b.vloot)[vloot_nr(q)].schouw);

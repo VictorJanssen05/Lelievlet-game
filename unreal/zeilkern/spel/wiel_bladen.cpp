@@ -36,7 +36,7 @@ std::string kant(double w, const char* min_naam, const char* plus_naam) {
 /// Uit de boot: aan de kant stap je op de wal, daarbuiten spring je in het water.
 WielKnop eruit(bool kant) { return knop("uitstappen", "Uitstappen", tik(&Invoer::in_uit), kant ? "op de kant" : "in het water"); }
 
-/// De Baldur maakt met drie lijnen langszij een ander schip vast; allebei kunnen ze losgooien.
+/// Langszij een ander schip aanleggen; allebei kunnen ze losgooien.
 void langszij(const Meters& m, WielBlad& b) {
 	if (!m.langszij.empty()) b.knoppen.push_back(knop("los", "Langszij losgooien", stap(&Invoer::sleep, 3), "van " + m.langszij, true));
 	else if (!m.kan_langs.empty()) b.knoppen.push_back(knop("vast", "Langszij vastmaken", stap(&Invoer::sleep, 3), "aan " + m.kan_langs));
