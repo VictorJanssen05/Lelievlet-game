@@ -39,7 +39,7 @@ void vaart(Speler& p, const std::string& naam, const Startplek& plek) {
 	if (!motor) p.in.automaat = true, p.in.koers_doel = plek.koers;
 	tik(360);
 	if (motor) p.in.gas = 0.4;
-	tik(!motor ? 900 : naam.ends_with("Avontuur") ? 1500 : 480);      // die weegt 45 ton
+	tik(!motor ? 900 : naam.ends_with("Avontuur") ? 1500 : naam.ends_with("Aphrodite") ? 720 : 480);      // die wegen 45 en 6 ton
 	p.in = {};
 	kijk(klap < 0.3 && !grond && ver(s.vaartuig().plek, hier.x, hier.z) > 8.0, naam + " raakt niets en komt vooruit (m, m/s klap)", ver(s.vaartuig().plek, hier.x, hier.z), klap);
 }
@@ -66,12 +66,12 @@ int main(int argc, char** argv) {
 		s.vul_haven(true);
 		p.stap(5);
 		int n = 0;
-		for (const MotorBeeld& m : s.motorboten()) n += n < 4 && m.naam == GEBIEDEN[g].motorboten[n] ? 1 : 0;
-		kijk(n == 4, "de motorboten in het menu heten zoals in het spel", n);
+		for (const MotorBeeld& m : s.motorboten()) n += n < aantal_motorboten(GEBIEDEN[g]) && m.naam == GEBIEDEN[g].motorboten[n] ? 1 : 0;
+		kijk(n == aantal_motorboten(GEBIEDEN[g]), "de motorboten in het menu heten zoals in het spel", n);
 		for (int nr = 0; nr < static_cast<int>(std::size(STARTPLEKKEN)); nr++) {
 			const Startplek& plek = STARTPLEKKEN[nr];
 			if (plek.gebied != g) continue;
-			for (int motor = -1; motor < 4; motor++) {
+			for (int motor = -1; motor < aantal_motorboten(GEBIEDEN[g]); motor++) {
 				const std::string naam = std::string(plek.naam) + ", " + (motor < 0 ? "zeilboot" : GEBIEDEN[g].motorboten[motor]);
 				s.begin_op(nr, motor);
 				p.stap(2);

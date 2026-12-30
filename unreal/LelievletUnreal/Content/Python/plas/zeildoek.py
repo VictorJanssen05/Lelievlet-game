@@ -10,7 +10,7 @@ from .inlezen import plaatje
 from .materialen import bewaar, getal, hlsl, knoop, nieuw_materiaal, vast
 from .ondergrond import instellen
 
-MAAT = {"zeil_groot": 4.580, "zeil_fok": 4.081, "schouw_zeil_groot": 5.436, "schouw_zeil_fok": 4.505}      # m, zoals in gereedschap/zeildoek.py
+MAAT = {"zeil_groot": 4.580, "zeil_fok": 4.081, "schouw_zeil_groot": 5.436, "schouw_zeil_fok": 4.505, "zeil_aphrodite": 5.0}      # m, zoals in gereedschap/zeildoek.py; de laatste is een voor haar drie zeilen (aphrodite/tuigdelen.py)
 WEEFSEL = 0.266                 # m: zo groot is de foto van het weefsel
 SCHUIF = 7.0                    # cm: zo ver schuift het doek in de schaduwkaart van de zon af
 DOOR = (0.36, 0.29, 0.24)       # hoeveel licht er door een enkele laag komt

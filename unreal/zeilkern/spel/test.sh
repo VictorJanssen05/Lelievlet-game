@@ -86,8 +86,12 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" duwen
 "$map/test_rib" "$spel"
 "$map/test_motorboten" "$spel"
+"$map/test_roeiboot" "$spel"
 "$map/test_avontuur" "$spel"
 "$map/test_vaargedrag" "$spel"
+"$map/test_zeeschouw" "$spel"
+"$map/test_zeiltuig" "$spel"
+"$map/test_zeilbeeld" "$spel"
 "$map/test_anker" "$spel"
 "$map/test_eigen" "$spel" "$map"
 "$map/test_schade" "$spel" "$map"
@@ -98,6 +102,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_reserve" "$spel"
 "$map/test_ligplaatsen" "$spel"
 "$map/test_meevaren" "$spel"
+"$map/test_riemen" "$spel"
 "$map/test_slepen" "$spel" gewicht0
 "$map/test_slepen" "$spel" gewicht1
 "$map/test_slepen" "$spel" gewicht2

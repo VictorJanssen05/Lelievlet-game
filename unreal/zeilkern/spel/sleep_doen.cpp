@@ -1,10 +1,11 @@
-// Wat de speler met de sleeplijn doet: de knop en het keuzewiel (slepen.h).
+// Wat de speler met de sleeplijn doet: de knop en het keuzewiel, en een lijn die achter een paal klem zit (slepen.h).
 #include "langszij.h"
 #include "slepen.h"
 
 namespace vletspel {
 
 namespace {
+constexpr double KLEM_S = 4.0, KLEM_N = 500.0, KLEM_V = 0.3, OVERHEEN_S = 3.0;      // s, N en m/s: zo zit een boot klem achter een paal, en s dat zijn lijn eroverheen hangt
 const char* const NIETS = "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
 }
 
@@ -40,6 +41,19 @@ void VletSpel::Binnen::Slepen::wiel(int wat) {
 		const Keus k = kies(EIGEN, true);
 		zeg = k.id >= 0 ? haak(k.voor, k.id) : NIETS;
 	} else zeg = los_achterste(EIGEN);
+}
+
+/// Midden in een sleep kan niemand een lijn vrij sturen die achter een paal haakt. Zit de boot zo een paar tellen klem, dan tilt de bemanning de lijn
+/// over de paal heen. De voorste lijn blijft haken: daar stuurt de sleper zelf omheen.
+void VletSpel::Binnen::Slepen::til_over(int id, const Vector3& v, boten::Sleep& nu) {
+	boten::Sleep::Link& l = nu.links[0];
+	double& t = klem[id];
+	if (t >= 0.0) t = l.om.haakt() > 0 && l.f > KLEM_N && std::hypot(v.x, v.z) < KLEM_V ? t + STAP : 0.0;
+	else t = minf(t + STAP, 0.0);
+	if (t > KLEM_S) t = -OVERHEEN_S;
+	if (t >= 0.0) return;
+	l.om.vergeet();
+	nu.palen = nullptr;
 }
 
 }  // namespace vletspel

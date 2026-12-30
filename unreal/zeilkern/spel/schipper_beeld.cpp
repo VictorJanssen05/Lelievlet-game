@@ -22,7 +22,7 @@ void VletSpel::Binnen::zet_schipper(MotorBeeld& uit, int nr, double dt, const st
 		for (size_t k = 0; k < m.delen.size(); k++) if (m.delen[k].naam == naam) return static_cast<int>(k);
 		return -1;
 	};
-	const int man = zoek("man"), wiel = zoek("wiel"), motor = zoek("motor"), stuur = wiel >= 0 ? wiel : motor;
+	const int man = zoek("man"), wiel = zoek("wiel"), motor = zoek(uit.sleutel == "aphrodite" ? "roer" : "motor"), stuur = wiel >= 0 ? wiel : motor;
 	if (man < 0) return;
 	const auto recht = [&](int k) {      // met alles in het midden
 		Vector3 p;
@@ -55,7 +55,15 @@ void VletSpel::Binnen::zet_schipper(MotorBeeld& uit, int nr, double dt, const st
 	Gevoel g = uit.mensen->voel(dt, h.x.x, h.x.y, h.x.z, h.z.y);
 	w.helling = g.helling;
 	zoek_buur(g, h);
-	uit.mensen->stuur_motor(dt, stand->second, lijf, g, nr, w);
+	const std::vector<float>* zo = &stand->second;
+	if (uit.riemen && uit.riemen->weg < 1.0 && zoek("riem_bb") >= 0) {      // aan de riemen
+		const auto& maat = houdingen.boot[0].maat[0];
+		const std::vector<float>* const dicht[2] = {&maat[1], &maat[0]};      // zoals in roei_beeld.cpp
+		const Stand3 riem[2] = {van_man * delen[static_cast<size_t>(zoek("riem_bb"))], van_man * delen[static_cast<size_t>(zoek("riem_sb"))]};
+		zo = &uit.riemen->zit(lijf, stand->second, riem, dicht);
+		w = Stuurwerk();
+	}
+	uit.mensen->stuur_motor(dt, *zo, lijf, g, nr, w);
 	mee->teken(nr, dt, *uit.mensen, van_man, g);
 	if (!uit.bemand) uit.mensen->verberg(0);
 	if (nr == aan_stuur) return uit.mensen->kleed(eigen->p.zeiler);

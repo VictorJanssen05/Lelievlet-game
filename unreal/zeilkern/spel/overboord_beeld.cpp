@@ -1,4 +1,4 @@
-// Wanneer je zichtbaar in of uit een open boot stapt (overboord.h): na Enter, bij je eigen boot en bij de RIB, Baldur, Whaly en Animal.
+// Wanneer je zichtbaar in of uit een open boot stapt (overboord.h): na Enter, bij je eigen boot en bij de RIB, Baldur, Whaly, Animal, het jeugdbestuursbootje en Aphrodite.
 #include "eigen.h"
 #include "helling.h"
 #include "meevaren.h"
@@ -9,7 +9,7 @@ namespace vletspel {
 
 namespace {
 struct Boord { const char* boot; double hoog; };      // m boven het nulpunt van de boot, gemeten aan de romp waar de stuurman zit
-constexpr Boord BOORD[] = {{"rib", 0.26}, {"baldur", 0.42}, {"whaly", 0.46}, {"animal", 0.35}};
+constexpr Boord BOORD[] = {{"rib", 0.26}, {"baldur", 0.42}, {"whaly", 0.46}, {"animal", 0.35}, {"jeugd", 0.40}, {"aphrodite", 0.80}};
 constexpr double VLET = 0.52, SCHOUW = 0.63;
 }
 

@@ -35,6 +35,8 @@ int test_buurman(VletSpel& s) {
 	};
 	double stap = 0.0, draai = 0.0, wilstap = 0.0, laagst = 9.0, hoogst = 0.0, hard = 0.0, traag = 0.0;
 	std::set<std::string> zinnen;
+	std::string zei;
+	double tijd = 0.0, begon = -99.0, kortst = 99.0;      // s tussen het begin van twee zinnen
 	const auto tik = [&](const Invoer& in) {
 		s.verder(1.0 / 60.0, in);
 		const AndereLoper* l = jos();
@@ -49,7 +51,13 @@ int test_buurman(VletSpel& s) {
 		was = {l->plek, l->hand.plek, l->koers, true};
 		laagst = std::fmin(laagst, l->plek.y);
 		hoogst = std::fmax(hoogst, l->plek.y);
+		tijd += 1.0 / 60.0;
 		if (!l->naam.empty()) zinnen.insert(l->naam);
+		if (!l->naam.empty() && l->naam != zei) {
+			kortst = std::fmin(kortst, tijd - begon);
+			begon = tijd;
+		}
+		zei = l->naam;
 	};
 	const auto plek = [&] { const AndereLoper* l = jos(); return l ? t.naar_terrein(l->plek.x, l->plek.z) : helling::Plek{-999.0, 0.0}; };
 	const auto jij = [&] { const Punt p = s.te_voet() ? Punt{s.loper().x, s.loper().y, s.loper().z} : s.boot().plek; return t.naar_terrein(p.x, p.z); };
@@ -67,7 +75,7 @@ int test_buurman(VletSpel& s) {
 		opzij = std::fmax(opzij, std::fabs(plek().a - 36.1));
 	}
 	meld(d0 < 10.0 && d1 > 45.0 && opzij < 0.6, "vaar je bij Maasgroep 18, dan loopt hij heen en weer over zijn steiger (d van, tot)", d0, d1);
-	meld(hard < 1.5, "en hij rent dan niet (m/s)", hard);
+	meld(hard < 1.5 && zinnen.empty(), "en hij rent dan niet en zegt niets (m/s)", hard);
 	begin(23.3, 3.1, -1.0, 0.0);
 	for (int i = 0; i < 60 * 4; i++) tik(niets);
 	meld(hard < 1.5, "ook niet als je op de ligplaats van de Baldur ligt (m/s)", hard);
@@ -138,6 +146,7 @@ int test_buurman(VletSpel& s) {
 	}
 	meld(helling::afstand(plek(), jij()) < 3.0 && jij().d > 40.0, "ren je door, dan rent hij mee (m, d)", helling::afstand(plek(), jij()), jij().d);
 
+	meld(zinnen.size() <= 17, "alleen zinnen van de eerste versie (zinnen, kortste tijd ertussen)", static_cast<double>(zinnen.size()), kortst);
 	meld(laagst > 0.0 && hoogst < 0.8, "hij blijft op de steiger en de kade (laagst, hoogst, m)", laagst, hoogst);
 	meld(stap < 0.12 && draai < 0.12 && wilstap < 0.35, "hij springt en tolt niet (m, rad per beeld)", stap, draai);
 	meld(hard > 5.5 && hard < 6.4, "hij rent echt (m/s, grootste stap van zijn stootwil)", hard, wilstap);

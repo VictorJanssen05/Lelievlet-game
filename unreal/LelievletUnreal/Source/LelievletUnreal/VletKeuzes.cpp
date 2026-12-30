@@ -76,7 +76,7 @@ void AVletPawn::ZetKeuze(int32 Nr, int32 Waarde)
 int32 AVletPawn::MotorNu() const
 {
 	if (!bGeladen || !bOnderweg || bNieuweTocht) return MotorKeuze;
-	return Spel->aan_stuur() < static_cast<int32>(UE_ARRAY_COUNT(vletspel::GEBIEDEN[Gebied].motorboten)) ? Spel->aan_stuur() : 0;
+	return Spel->aan_stuur() < vletspel::aantal_motorboten(vletspel::GEBIEDEN[Gebied]) ? Spel->aan_stuur() : 0;
 }
 
 /// Eerst de zeilboten, dan de motorboten. Van of naar een motorboot is een nieuwe tocht vanaf de gekozen plek.

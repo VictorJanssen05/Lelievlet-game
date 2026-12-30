@@ -34,6 +34,7 @@
 #include "tuig.h"
 #include "vlet_spel.h"
 #include "hozer.h"
+#include "riemen.h"
 #include "roeier.h"
 #include "wrikker.h"
 #include "wolken.h"
