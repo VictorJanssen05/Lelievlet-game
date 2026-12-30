@@ -3,6 +3,6 @@
 #include "svg.h"
 
 int main() {
-	schrijf_svg(stdout, vletspel::spraakwolken({{"Zoek eerst maar je eigen dweil.", 620.0, 640.0}, {"Zo hard? Ik had hem al drie keer omgelegd en een koprol gemaakt.", 700.0, 560.0}, {"Rotterdam: help!", 1900.0, 700.0}}, 1920.0));
+	schrijf_svg(stdout, vletspel::spraakwolken({{"Mijn oma roeit harder. Tegenstroom.", 620.0, 640.0}, {"Zo hard? Ik had hem al drie keer omgelegd en een koprol gemaakt.", 700.0, 560.0}, {"Rotterdam: help!", 1900.0, 700.0}}, 1920.0));
 	return 0;
 }

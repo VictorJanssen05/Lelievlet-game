@@ -7,8 +7,8 @@
 namespace vletspel {
 
 namespace {
-constexpr double ZICHT[] = {120.0, 65.0, 55.0};      // m per Prater::Groep: van verder weg zie je ze niet, of er staat een gebouw voor
-constexpr double HOORT[] = {85.0, 24.0, 14.0};       // en hun spraakwolk
+constexpr double ZICHT[] = {120.0, 65.0};      // m per Prater::Groep: van verder weg zie je ze niet, of er staat een gebouw voor
+constexpr double HOORT[] = {85.0, 24.0};       // en hun spraakwolk
 constexpr int VLET = 1, MOTOR = 100;                 // helling::Ziet::id (scouts_aan_wal.cpp)
 }
 

@@ -1,5 +1,5 @@
-// Mensen op de wal die van alles zeggen: het groepje op het balkon van Maasgroep 18 dat alles beter weet, de mannen met sterke verhalen bij het hek van Aeolus,
-// en wie het welpenlokaal bewaakt. Dit is wat ze doen en zeggen; waar jij bent en hoe je vaart komt uit vlet_praters.cpp. De zinnen staan in praters_zinnen.cpp.
+// Mensen op de wal die van alles zeggen: het groepje op het balkon van Maasgroep 18 dat alles beter weet, en de mannen met sterke verhalen bij het hek van Aeolus.
+// Dit is wat ze doen en zeggen; waar jij bent en hoe je vaart komt uit vlet_praters.cpp. De zinnen staan in praters_zinnen.cpp.
 #pragma once
 #include <map>
 #include <memory>
@@ -19,16 +19,15 @@ struct Verhaal { struct Regel { int wie; const char* zin; }; std::vector<Regel> 
 struct BalkonZinnen { Zinnen klap, nat, te_snel, veel_gas, te_langzaam, roeien, scheef, bak, grond, aangelegd, vertrekt, gewoon, avontuur_binnen, avontuur_weg, anderen, te_voet, op_balkon, bami, onder_elkaar, antwoord; };
 extern const BalkonZinnen BALKON_Z;
 extern const std::vector<Verhaal> VERHALEN;
-extern const Zinnen WACHT_Z, WACHT_NOG, WACHT_WEG;
 
 struct Prater {
-	enum Groep { BALKON, AEOLUS, WELPEN } groep = BALKON;
+	enum Groep { BALKON, AEOLUS } groep = BALKON;
 	helling::Plek start, naar;                       // waar hij staat, en waar hij uit zichzelf heen kijkt
 	int huid = 1, haar = 1, jas = 0, broek = 6;                      // eigen::HUID, HAAR en STOF
 	helling::Plek p;
 	double kijk = 0.0;                               // rad op het terrein, 0 = langs +a
 	double kop = 0.0, kop_v = 0.0, op = 0.0, op_v = 0.0, vaart = 0.0;
-	double zegt_t = 0.0, let_t = 0.0, zwaai_t = 0.0, armen = 0.0;      // armen: 0..1, zo ver houdt hij je tegen
+	double zegt_t = 0.0, let_t = 0.0, zwaai_t = 0.0;
 	int let_op = -1;                                 // naar wie van zijn groep hij kijkt; -1 naar buiten
 	std::string zegt;
 	std::unique_ptr<Lijf> lijf;
@@ -89,11 +88,6 @@ private:
 	int verhaal = -1;
 	size_t regel = 0;
 	double volgende = 2.0;
-
-	// welpenlokaal
-	void wacht(double dt, const Ziet& z);
-	size_t zin = 0;
-	double wacht_t = 0.0, weg_t = 99.0;
 };
 
 }  // namespace vletspel

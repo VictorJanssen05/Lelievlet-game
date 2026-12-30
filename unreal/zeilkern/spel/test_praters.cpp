@@ -80,7 +80,7 @@ int test_praters(VletSpel& s) {
 	meld(kijk(z, 0.0, -2.0, 25.0).empty(), "in een les of wedstrijd zeggen ze niets");
 	std::set<const char*> dubbel;
 	size_t langst = 0, zinnen = 0;
-	for (const Zinnen* q : {&B.klap, &B.nat, &B.te_snel, &B.veel_gas, &B.te_langzaam, &B.roeien, &B.scheef, &B.bak, &B.grond, &B.aangelegd, &B.vertrekt, &B.gewoon, &B.avontuur_binnen, &B.avontuur_weg, &B.anderen, &B.te_voet, &B.op_balkon, &B.bami, &B.onder_elkaar, &B.antwoord, &WACHT_Z, &WACHT_NOG, &WACHT_WEG})
+	for (const Zinnen* q : {&B.klap, &B.nat, &B.te_snel, &B.veel_gas, &B.te_langzaam, &B.roeien, &B.scheef, &B.bak, &B.grond, &B.aangelegd, &B.vertrekt, &B.gewoon, &B.avontuur_binnen, &B.avontuur_weg, &B.anderen, &B.te_voet, &B.op_balkon, &B.bami, &B.onder_elkaar, &B.antwoord})
 		for (const char* t : *q) langst = std::max(langst, std::string(t).size()), zinnen++;
 	meld(langst < 75, "de zinnen zijn kort genoeg voor een wolkje (langste, aantal)", static_cast<double>(langst), static_cast<double>(zinnen));
 
@@ -172,16 +172,12 @@ int test_praters(VletSpel& s) {
 	// naar het welpenlokaal en dan naar Aeolus
 	const bool er = loop_naar({16.0, -0.8}, 40.0) && loop_naar({16.0, -22.0}, 15.0) && loop_naar({14.0, -28.0}, 15.0) && loop_naar({16.6, -39.3}, 15.0) && loop_naar({11.5, -39.3}, 15.0);
 	meld(er, "je kunt naar het welpenlokaal lopen (a, d)", jij().a, jij().d);
-	zei.clear();
-	double wijd = 0.0;
-	for (int i = 0; i < 60 * 22; i++) {
+	bool bij_deur = false;
+	for (int i = 0; i < 60 * 5; i++) {
 		tik(niets);
-		for (const AndereLoper& l : s.klussers()) if (helling::afstand(t.naar_terrein(l.plek.x, l.plek.z), {9.45, -37.55}) < 1.0) wijd = std::fmax(wijd, l.lijf->hand()[2]);
+		for (const AndereLoper& l : s.klussers()) bij_deur = bij_deur || helling::afstand(t.naar_terrein(l.plek.x, l.plek.z), {8.7, -37.55}) < 2.0;
 	}
-	int gezegd = 0;
-	for (const char* q : WACHT_Z) gezegd += static_cast<int>(zei.count(q));
-	meld(gezegd == static_cast<int>(WACHT_Z.size()), "daar moet je een dweil zoeken en mag je niet poepen (zinnen)", gezegd);
-	meld(wijd > 0.4, "hij staat met zijn armen wijd voor de deur (m opzij)", wijd);
+	meld(!bij_deur, "daar staat niemand voor de deur");
 	const bool buiten = loop_naar({16.6, -39.3}, 10.0) && loop_naar({19.8, -44.0}, 15.0) && loop_naar({20.0, -49.0}, 15.0) && loop_naar({34.5, -49.0}, 20.0) && loop_naar({34.4, -45.0}, 15.0);
 	meld(buiten, "je kunt bij Aeolus naar binnen lopen (a, d)", jij().a, jij().d);
 	zei.clear();

@@ -40,9 +40,4 @@ const std::vector<Verhaal> VERHALEN{
 	{{{2, "Ik won vroeger alle wedstrijden."}, {3, "Waarom ben je gestopt?"}, {2, "De anderen kwamen ook opdagen."}, {0, "Flauw van ze."}}},
 	{{{3, "Eén keer blies ik zelf in het zeil. Ging als een speer."}, {1, "Vooruit?"}, {3, "Dat heb ik niet gezegd."}, {0, "Ik had een ventilator mee. Met een heel lang snoer."}}}};
 
-const Zinnen WACHT_Z{"Halt! Dit fort wordt verdedigd.", "Zoek eerst maar je eigen dweil.", "En nee, je mag hier niet komen poepen.", "Zonder dweil kom je er niet in. Met dweil ook niet."};
-const Zinnen WACHT_NOG{"Die dweil daar is van mij. Zoek je eigen dweil.", "Ik heb net gedweild. Kijk niet zo naar mijn vloer.", "Poepen doe je maar thuis.", "Wat is het wachtwoord? Fout.", "Ook niet heel even. Ook niet op je sokken.", "Langs mij komt niemand. Zelfs de welpen niet.",
-	"Heb je al een dweil? Nee? Nou dan.", "Dit is de schoonste wc van Rotterdam. Dat blijft zo."};
-const Zinnen WACHT_WEG{"Goed zo. Het fort is veilig.", "En kom niet terug zonder dweil!", "Weer een aanval afgeslagen."};
-
 }  // namespace vletspel

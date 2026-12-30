@@ -1,4 +1,4 @@
-// Waar de praters staan en kijken, de sterke verhalen bij Aeolus en de bewaker van het welpenlokaal. Alles in meters op het terrein (helling/terrein.h).
+// Waar de praters staan en kijken, en de sterke verhalen bij Aeolus. Alles in meters op het terrein (helling/terrein.h).
 #include "praters.h"
 
 #include <algorithm>
@@ -15,9 +15,6 @@ constexpr double VEER = 4.0;                                       // 1/s: hoe v
 constexpr double NEK = 1.15, OMDRAAI = 0.8, DRAAI = 1.8, STAPJE = 0.4;      // rad, rad, rad/s, en m/s voor zijn benen als hij zich omdraait
 constexpr double OOG = 1.6;
 constexpr double HOORT = 34.0;                                     // m: verder weg vertellen ze door zonder jou, en wachten ze met het volgende verhaal
-constexpr Plek DEUR{8.7, -37.55};                                  // van het welpenlokaal, boven aan het paadje
-constexpr double KOMT = 7.0, HALT = 3.0;                           // m van de deur: dan begint hij, en dan gaan zijn armen omhoog
-constexpr double VOOR_DEUR = 0.75, UITSTAP = 0.55, LOOPT = 1.3;    // m, m opzij, m/s
 
 /// Lang genoeg om te lezen, ook als je net leert lezen.
 double duur(const char* zin) { return 1.7 + 0.055 * static_cast<double>(std::strlen(zin)); }
@@ -30,7 +27,7 @@ void veer(double& x, double& v, double doel, double dt) {
 
 Praters::Praters() {
 	gril.zet_seed(6318);
-	wie.reserve(9);
+	wie.reserve(8);
 	const auto erbij = [&](Prater::Groep g, const Plek& p, const Plek& naar, int huid, int haar, int jas, int broek) {
 		Prater q;
 		q.groep = g, q.start = q.p = p, q.naar = naar;
@@ -46,7 +43,6 @@ Praters::Praters() {
 	constexpr Plek KRING{31.7, -44.8};      // binnen het hek van Aeolus, naast de ingang
 	const struct { double hoek; int huid, haar, jas, broek; } MANNEN[] = {{0.5, 1, 5, 6, 6}, {2.1, 0, 1, 2, 6}, {3.6, 2, 0, 9, 1}, {5.2, 1, 2, 1, 6}};
 	for (const auto& m : MANNEN) erbij(Prater::AEOLUS, {KRING.a + 0.85 * std::cos(m.hoek), KRING.d + 0.85 * std::sin(m.hoek)}, KRING, m.huid, m.haar, m.jas, m.broek);
-	erbij(Prater::WELPEN, {DEUR.a + VOOR_DEUR, DEUR.d}, {14.0, -36.0}, 1, 2, 2, 6);
 }
 
 const char* Praters::pak(const Zinnen& uit) {
@@ -79,7 +75,6 @@ void Praters::let_op(double dt, const Ziet& z) {
 	for (size_t i = 0; i < wie.size(); i++) {
 		Prater& q = wie[i];
 		q.vaart = 0.0;
-		if (q.groep == Prater::WELPEN) continue;
 		if ((q.let_t -= dt) <= 0.0) {
 			q.let_t = 0.8 + 2.6 * gril.randf();
 			q.let_op = -1;
@@ -118,35 +113,6 @@ void Praters::verhalen(double dt, const Ziet& z) {
 	}
 }
 
-/// Hij blijft tussen jou en de deur staan.
-void Praters::wacht(double dt, const Ziet& z) {
-	Prater& q = wie.back();
-	const double ver = afstand(z.jij, DEUR);
-	const bool hier = z.telt && z.te_voet && !z.zwemt && ver < KOMT && z.jij.a > DEUR.a - 0.5;
-	Plek heen = q.start;
-	if (hier) heen.d += std::clamp((z.jij.d - DEUR.d) * 0.4, -UITSTAP, UITSTAP);
-	const double af = afstand(heen, q.p), schuif = std::fmin(af, LOOPT * dt);
-	if (af > 0.02) {
-		q.p.a += (heen.a - q.p.a) / af * schuif;
-		q.p.d += (heen.d - q.p.d) / af * schuif;
-		q.vaart = 0.6;
-	}
-	kijk(q, hier ? z.jij : q.naar, hier ? OOG : 1.4, dt);
-	q.armen = std::clamp(q.armen + (hier && ver < HALT ? dt : -dt) * 2.2, 0.0, 1.0);
-	wacht_t -= dt;
-	if (!hier) {
-		if (weg_t < 1.0 && weg_t + dt >= 1.0 && zin > 1 && z.telt && z.te_voet) zeg(q, pak(WACHT_WEG));
-		if ((weg_t += dt) > 25.0) zin = 0;
-		return;
-	}
-	weg_t = 0.0;
-	if (q.praat() || wacht_t > 0.0) return;
-	const char* tekst = zin < WACHT_Z.size() ? WACHT_Z[zin] : pak(WACHT_NOG);      // eerst wat iedereen moet weten, daarna van alles door elkaar
-	zeg(q, tekst);
-	wacht_t = duur(tekst) + (zin < WACHT_Z.size() ? 1.2 : 5.0);
-	zin++;
-}
-
 void Praters::stap(double dt, const Ziet& z) {
 	for (Prater& q : wie) {
 		q.zwaai_t -= dt;
@@ -155,25 +121,12 @@ void Praters::stap(double dt, const Ziet& z) {
 	let_op(dt, z);
 	balkon(dt, z);
 	verhalen(dt, z);
-	wacht(dt, z);
 }
 
 void Praters::beweeg(size_t i, double dt) {
 	Prater& q = wie[i];
 	q.lijf->volg(dt, {q.zwaai_t > 0.0 ? LijfStand::ZWAAI : LijfStand::GANG, q.vaart, 0.0, q.praat()});
 	q.lijf->kijk(q.kop, q.op);
-	if (q.armen <= 0.0) return;
-	const std::vector<float> zo = q.lijf->stand_nu();      // met zijn armen wijd voor de deur
-	const double f = q.armen * q.armen * (3.0 - 2.0 * q.armen);
-	Verzet v;
-	for (int k = 0; k < 2; k++) {
-		const std::array<double, 3> e = q.lijf->enkel_in(zo, k), h = q.lijf->palm_in(zo, k);
-		std::copy(e.begin(), e.end(), v.enkel[k]);
-		const double wijd[3] = {0.30, 1.34, k == 0 ? -0.56 : 0.56};
-		v.hand[k].f = 1.0;
-		for (size_t n = 0; n < 3; n++) v.hand[k].plek[n] = h[n] + (wijd[n] - h[n]) * f;
-	}
-	q.lijf->zet(q.lijf->verzet(zo, v));
 }
 
 }  // namespace vletspel
