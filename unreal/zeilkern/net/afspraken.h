@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "pakje.h"
+#include "sloep_staat.h"
 
 namespace net {
 
@@ -25,9 +26,9 @@ constexpr int MEE_MEEST = 12;                            // zoveel boten zonder 
 
 enum Bericht : uint8_t {
 	// speler naar server
-	HALLO = 1, STAAT, WENS, PAS, TROS, GOOI,
+	HALLO = 1, STAAT, WENS, PAS, TROS, GOOI, SLOEPEN,
 	// server naar speler
-	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, ANKER_VAN, LANDVAST_VAN, TROS_VAN, GOOI_VAN,
+	WELKOM = 20, WEIGER, SPELERS, STANDEN, WIND, WEDLOOP, VAARTUIGEN, MELDING, SLUIZEN, PAS_VAN, KAR, ROEP_VAN, ANKER_VAN, LANDVAST_VAN, TROS_VAN, GOOI_VAN, SLOEPEN_VAN,
 	// heen en terug
 	PEIL = 40,
 };

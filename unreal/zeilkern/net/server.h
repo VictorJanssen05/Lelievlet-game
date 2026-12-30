@@ -148,6 +148,7 @@ private:
 	void landvast(const Speler& s, int van);
 	// server_spullen.cpp
 	void neem_kar(int id, const Wens& w);
+	void neem_sloepen(int id, const Bytes& b, double nu);
 	void laat_motor(int id, bool thuis = false);      // thuis: hij ligt weer op zijn ligplaats
 	std::string ruim_oude(const std::string& zelfde);
 	bool stuur_vrij(int schipper, int motorboot) const;      // hij liet het stuur los en loopt over het dek

@@ -145,6 +145,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	Praters praters; void zet_praters(double dt, std::vector<AndereLoper>& uit);      // wie er op de wal van alles roept (praters.h)
 	SluisKijkers sluiskijkers; Buurman buurman; void zet_buurman(double dt, std::vector<AndereLoper>& uit); Drenkeling drenkeling;     // en de wandelaars die blijven kijken; wie er in een les overboord ligt
 	struct Vrij; std::unique_ptr<Vrij> vrij;      // andere boten bij vrij zeilen, en voorrang (vrij.h)
+	struct Sloepen; std::unique_ptr<Sloepen> sloepen; void sluis_boten(std::vector<Vector2>& boten, std::vector<Vector2>& romp) const;      // sloepen van andere mensen (sloepen.h); wie er in de weg van de sluisdeuren kan liggen
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
 	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen; struct Langszij; std::unique_ptr<Langszij> langszij; struct Voordek; std::unique_ptr<Voordek> voordek; struct Ole; std::unique_ptr<Ole> ole;      // met een tros op het dek van de Avontuur (voordek.h); wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h); de Baldur langszij een ander schip (langszij.h); de voordekker als je alleen vaart (ole.h)
@@ -193,7 +194,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	bool lees_motorboten(const Variant& beeld, const Variant& maten);
 	void leg_motorboot(Motorplek& m);
 	void leg_neer(Motorplek& m, double x, double z, double koers) { m.boot->leg(x, z, koers, plas.peil(x, z, env.sim_time)); }
-	struct Zog { Vector3 was; double vaart = 0.0; bool er = false; } zog[Schroefwater::ZEILERS];
+	struct Zog { Vector3 was; double vaart = 0.0; bool er = false; } zog[Schroefwater::ZEILERS + Schroefwater::SLOEPEN];
 	void volg_schroef(int nr, double dt);
 	void volg_kielzog(int nr, const Houding& boot, double half_lang, double half_breed, double dt);
 	void volg_boeg(int nr, double dt);

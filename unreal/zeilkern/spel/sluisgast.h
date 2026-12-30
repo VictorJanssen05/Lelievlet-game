@@ -19,6 +19,8 @@ struct VletSpel::Binnen::SluisGast {
 	void maak(AndereBoot& uit, double t, double dt) const;
 	/// Waar hij ligt (boeg, midden, hek), voor de sluisdeuren.
 	void punten(std::vector<Vector2>& uit) const;
+	bool gaat_erin(int sluis_nr, int kant) const { return er() && nr == sluis_nr && van == kant && (doet == ERIN || doet == TERUG); }
+	Vector2 snelheid() const { return boeg() * (doet == TERUG ? -vaart : vaart); }
 
 private:
 	enum Doet { WACHT, ERIN, LIGT, ERUIT, TERUG };           // TERUG: achteruit weer naar buiten, want jij ligt voor hem in de kolk

@@ -12,6 +12,14 @@ void Server::neem_kar(int id, const Wens& w) {
 	allen(pak_kar(kar));
 }
 
+/// De sloepen van andere mensen: alleen de eerste speler rekent ze uit (spel/samen_sloepen.cpp), de rest krijgt ze van hem.
+void Server::neem_sloepen(int id, const Bytes& b, double nu) {
+	SloepenStaat v;
+	if (inst.race || spelers.empty() || spelers.front().id != id || !lees_sloepen(b, v) || std::fabs(v.t - tijd(nu)) > 3.0) return;
+	const Bytes uit = pak_sloepen(SLOEPEN_VAN, v);
+	for (const Speler& s : spelers) if (s.id != id) lijn.stuur(verbinding_van[s.id], uit, false);
+}
+
 bool Server::stuur_vrij(int schipper, int motorboot) const {
 	const Staat* v = staat_van(schipper);
 	return v && v->te_voet && v->motor == motorboot;

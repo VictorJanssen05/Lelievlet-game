@@ -14,9 +14,10 @@ constexpr double WIT_SPIEGEL = 0.50, WIT_BOEG = 0.95, WOELT = 0.45, OPZIJ = 0.40
 
 }  // namespace
 
-/// nr 0 is je eigen boot. De vaart volgt uit waar hij was, want van een boot van iemand anders weten we niets anders.
+/// nr 0 is je eigen boot, vanaf ZEILERS zijn het de sloepen. De vaart volgt uit waar hij was, want van een boot van iemand anders weten we niets anders.
 void VletSpel::Binnen::volg_kielzog(int nr, const Houding& boot, double half_lang, double half_breed, double dt) {
 	Zog& q = zog[nr];
+	const int eerste = nr < Schroefwater::ZEILERS ? Schroefwater::MOTOREN + 3 * nr : Schroefwater::SLOEP + 3 * (nr - Schroefwater::ZEILERS);
 	const Vector3 plek = vec(boot.plek), x = vec(boot.x), voor = Vector3(x.x, 0.0, x.z).normalized(), zij(-voor.z, 0.0, voor.x);
 	const Vector3 weg = plek - q.was;
 	if (!q.er || weg.length() > 3.0) q.vaart = 0.0;      // net verschenen of verplaatst
@@ -33,7 +34,7 @@ void VletSpel::Binnen::volg_kielzog(int nr, const Houding& boot, double half_lan
 		w.vz = v.z;
 		w.wit = wit;
 		w.glad = glad;
-		schroef.volg(Schroefwater::MOTOREN + 3 * nr + k, s, w, dt);
+		schroef.volg(eerste + k, s, w, dt);
 	};
 	lint(0, SPIEGEL, 0.35 - half_lang, 0.0, 0.0, WIT_SPIEGEL * hard, WOELT * hard);
 	// aan lij ligt hij dieper en duwt hij meer water weg
