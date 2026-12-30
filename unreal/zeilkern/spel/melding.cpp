@@ -102,6 +102,7 @@ Melding Kiezer::vlet() const {
 		else if (m.kan_uit && !v.controller) w.knopjes.push_back(knop(IN_UIT, "X", "Uitstappen"));
 		return w;
 	}
+	if (vrij && !m.kan_langs.empty() && m.sleep_wie.empty()) return een(VASTMAKEN, "X", "Aanleggen op " + m.kan_langs);
 	if (vrij && m.zeiltip == ZeilTip::KLEM) return tip();
 	if (m.aan_de_grond && m.vast == 0) return vrij && m.zwaard > 0.5 ? een(ZWAARD_OP_NEER, "B", "Aan de grond: zwaard omhoog") : Melding{"Je ligt aan de wal", {}};
 	if (m.water_kg > 25.0 && !m.hoost) return een(HOZEN, "L3", "Hozen");
@@ -141,7 +142,7 @@ Melding Kiezer::motorboot() const {
 		if (ligt && w.knopjes.size() < 2) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
 		return w;
 	}
-	if (!m.langszij.empty() && !ligt) return een(VASTMAKEN, "B", "Langszij los");
+	if (!m.langszij.empty() && !avontuur) return een(VASTMAKEN, "B", "Langszij los");
 	if (!m.sleper.empty() && !ligt) return een(VASTMAKEN, "B", "Sleep los");
 	if (!m.gesleept.empty() && !ligt) return een(VASTMAKEN, "B", "Lijn losgooien");
 	if (m.krabt) return m.ketting_op ? Melding{"Het anker krabt", {}} : een(KETTING_TOETS, "L3", "Anker krabt: meer ketting");
@@ -164,6 +165,7 @@ Melding Kiezer::wal() const {
 		Melding w = een(VASTMAKEN, "LB", m.tros);
 		if (!m.tros_anders.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.tros_anders));
 		else if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
+		if (m.tros_kies) w.knopjes.push_back(knop(KIES_VOLGENDE, "pijltje rechts", "andere paal"));
 		return w;
 	}
 	if (m.bij_wiel) return een(IN_UIT, "X", "Stuur pakken");
@@ -178,7 +180,10 @@ Melding Kiezer::wal() const {
 	if (!m.bolder.empty() || !m.lier.empty()) {
 		Melding w;
 		if (!m.bolder.empty()) w.knopjes.push_back(knop(VASTMAKEN, "LB", m.bolder));
-		if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
+		if (m.lijn_m > 0.0) {
+			w.knopjes.push_back(knop(LIJN_STRAK, "pijltje omhoog", "strakker"));
+			w.knopjes.push_back(knop(LIJN_LOS, "pijltje omlaag", "losser: " + std::to_string(static_cast<int>(std::lround(m.lijn_m))) + " m"));
+		} else if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
 		return w;
 	}
 	if (!m.dek_sleep.empty()) return een(VASTMAKEN, "LB", m.dek_sleep);

@@ -66,7 +66,7 @@ void Pad::volg(double dt, const PadStand& nu, const Meters& m, const std::string
 	const bool dicht = open && (tik(nu, PAD_MENU) || tik(nu, PAD_VIEW) || tik(nu, PAD_B));
 	wiel(dt, nu, m, camera, in, uit, dicht);
 	if (dicht) was[PAD_B] = nu.knop[PAD_B];      // die B deed net het wiel dicht en is niet ook voor de boot
-	if (loopt) lopen(nu, in);
+	if (loopt) lopen(nu, m, in);
 	else if (motor) motorboot(nu, m, in, uit);
 	else varen(nu, m, in, uit);
 	if (!open) {
@@ -158,7 +158,7 @@ void Pad::varen(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit) {
 	// één knop voor de kant: eerst vast, dan uitstappen; aan een paal kun je niet uitstappen en gooit hij weer los
 	if (m.in_race) return;      // in een wedstrijd kun je niet terug naar het begin
 	if (m.vol || m.in_les) in.opnieuw = true;
-	else if (m.vast != 0 ? !m.kan_uit : m.kan_vast != 0) in.vastmaken = true;
+	else if (m.vast != 0 ? !m.kan_uit : (m.kan_vast != 0 || !m.kan_langs.empty())) in.vastmaken = true;
 	else in.in_uit = true;
 }
 
@@ -174,7 +174,7 @@ void Pad::motorboot(const PadStand& nu, const Meters& m, Invoer& in, PadUit& uit
 	if (tik(nu, PAD_X)) in.in_uit = true;
 }
 
-void Pad::lopen(const PadStand& nu, Invoer& in) {
+void Pad::lopen(const PadStand& nu, const Meters& m, Invoer& in) {
 	double x = nu.lx, y = nu.ly;
 	stick(x, y);
 	in.lopen.vooruit += y;
@@ -188,7 +188,10 @@ void Pad::lopen(const PadStand& nu, Invoer& in) {
 	if (tik(nu, PAD_RB)) in.gebruiken = true;      // een deur, het touw, de botenkar of de frituurpan
 	in.gebruiken_houd = in.gebruiken_houd || nu.knop[PAD_RB];
 	if (tik(nu, PAD_X)) in.in_uit = true;
-	if (tik(nu, PAD_OP)) in.roepen = true;
+	if (m.lijn_m > 0.0) in.strak += (nu.knop[PAD_OP] ? 1.0 : 0.0) - (nu.knop[PAD_NEER] ? 1.0 : 0.0);      // je staat op het dek bij een lijn
+	else if (tik(nu, PAD_OP)) in.roepen = true;
+	if (tik(nu, PAD_RECHTS)) in.kies = 1;
+	if (tik(nu, PAD_LINKS)) in.kies = -1;
 }
 
 /// Een klap tegen de kant, of een motorboot die weer op het water neerkomt.

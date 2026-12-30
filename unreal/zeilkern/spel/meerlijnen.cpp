@@ -1,17 +1,19 @@
 // Waar de landvasten van de motorboten heen gaan: naar de wal zoals die er echt ligt, aan welke kant dat ook is. Per boot staat hier alleen waar de
-// lijnen aan boord vastzitten; de rest wordt gezocht op de loopkaart en tussen de palen. Van de Avontuur zijn het echte touwen (boten/trossen.cpp).
-#include "vlet_binnen.h"
+// lijnen aan boord vastzitten; de rest wordt gezocht op de loopkaart en tussen de palen. Van de Avontuur zijn het echte touwen (boten/trossen.cpp), en
+// die gaan alleen om een paal of een bolder (Victor, 2026-12-30); een kleine boot legt zijn lijn overal neer.
+#include "voordek.h"
 
 namespace vletspel {
 
 namespace {
 using boten::Ligging;
-constexpr double STUK = 0.1, KIJK_SCHIP = 4.0, KIJK_BOOT = 2.5;      // m: zo fijn en zo ver vanaf het boord zoeken we de wal
+constexpr double STUK = 0.1, KIJK_SCHIP = 4.0, KIJK_BOOT = 2.5;      // m: zo fijn en zo ver vanaf het boord zoeken we de wal; bij de Avontuur de palen
 constexpr double OP_DE_WAL = 0.2;                         // m vanaf de rand ligt de lus
 constexpr double PAAL_BIJ = 1.3, PAAL_ACHTER = 1.0;       // m van de plek op de wal: een paal zo dichtbij is beter; en zoveel verder van de boot dan de rand mag hij staan
 constexpr double PAAL_LIJN = 1.2, LUS = 0.03;             // m boven het water om een paal, en boven de grond
 constexpr double VERLEGD = 0.3, GEDRAAID = 0.03;          // m en rad: zoveel anders ligt hij voor we opnieuw zoeken
 constexpr double SCHIP_X[4] = {16.5, 1.0, -1.0, -16.5};   // m langs het schip waar koplijn, voorspring, achterspring en achterlandvast het liefst heen gaan
+constexpr double SCHEEF = 9.0, DWARS_TELT = 0.8, WERPT = 12.0;      // m langs het schip mag de paal daar vandaan staan; een meter verder weg telt zo zwaar; m van de bolder aan boord
 constexpr double VOORUIT = 1.3;                           // m langs de wal, zo ver wijst een lijn van een kleine boot naar voren of naar achteren
 constexpr double SPREID = 0.35, SPREID_BOEG = 0.8;        // m opzij: ligt hij met zijn kont of zijn kop naar de wal, dan wijzen de twee lijnen uit elkaar
 constexpr int LANGSZIJ = 4;                               // van de 13 plekken langs een kleine boot: op zoveel moet er wal naast liggen, anders ligt hij er met een eind naartoe
@@ -79,24 +81,45 @@ const boten::Ligging& VletSpel::Binnen::ligging(const Motorplek& m) const {
 	l.koers = k;
 	Ligging& uit = l.waar = Ligging();
 	if (m.wacht() && m.wacht()->trossen.bij_huis(p, GD_PI * 0.5 - k, uit)) return uit;
-	const double kijk = m.hut ? KIJK_SCHIP : KIJK_BOOT;
+	if (m.hut) return zoek_punten(m, uit), uit;
+	const double kijk = KIJK_BOOT;
 	double telt[2] = {}, ver = 0.0;
 	int raak[2] = {};
 	Vector3 plek;
 	for (int zij = 0; zij < 2; zij++) for (int i = 0; i <= 12; i++) if (wal_opzij(m, lerpf(m.achter, m.voor, i / 12.0), zij == 0 ? -1.0 : 1.0, kijk, plek, ver)) telt[zij] += kijk + STUK - ver, raak[zij]++;
 	const int zij = telt[1] >= telt[0] ? 1 : 0;
-	if (raak[zij] < (m.hut ? 1 : LANGSZIJ)) return uit;
+	if (raak[zij] < LANGSZIJ) return uit;
 	uit.kant = zij == 1 ? 1.0 : -1.0;
-	if (!m.hut) return uit;
-	for (int i = 0; i < 4; i++) {
-		// houdt de wal eerder op, dan gaat de lijn korter, hooguit tot recht tegenover zijn eigen bolder
-		const double eigen = m.wacht()->trossen.lijnen[static_cast<size_t>(i)].thuis_uit.x, n = std::ceil(absf(SCHIP_X[i] - eigen) / 0.5);
-		for (int j = 0; j <= static_cast<int>(n) && !uit.er[i]; j++) uit.er[i] = wal_opzij(m, lerpf(SCHIP_X[i], eigen, j / n), uit.kant, kijk, uit.wal[i], ver);
-		if (uit.er[i]) uit.paal[i] = paal_bij(m, uit.wal[i], uit.straal[i]);
-	}
-	for (const bool er : uit.er) if (er) return uit;
-	uit.kant = 0.0;
 	return uit;
+}
+
+/// De Avontuur: elke lijn naar de paal of bolder die daarvoor het beste staat, allemaal aan de kant waar de meeste passen.
+void VletSpel::Binnen::zoek_punten(const Motorplek& m, boten::Ligging& uit) const {
+	std::vector<Vastpunt> bij;
+	voordek->punten(m, m.boot->plek(), m.voor + WERPT, bij);
+	Ligging kan[2];
+	double hoe_goed[2] = {};
+	for (int zij = 0; zij < 2; zij++) {
+		Ligging& l = kan[zij];
+		l.kant = zij == 1 ? 1.0 : -1.0;
+		for (size_t i = 0; i < 4; i++) {
+			const Vector3 bolder = m.wacht()->trossen.lijnen[i].thuis_bolder;
+			double best = SCHEEF;
+			for (const Vastpunt& v : bij) {
+				const Vector3 p = m.dek->naar_schip(v.wal);
+				const double af = p.z * l.kant - m.breed;
+				if (v.sluis || af < v.straal || af > KIJK_SCHIP || std::hypot(p.x - bolder.x, p.z - bolder.z * l.kant) > WERPT) continue;
+				const double hoe = absf(p.x - SCHIP_X[i]) + DWARS_TELT * af;
+				if (hoe >= best) continue;
+				best = hoe;
+				l.er[i] = l.paal[i] = true;
+				l.wal[i] = v.wal;
+				l.straal[i] = v.straal;
+			}
+			if (l.er[i]) hoe_goed[zij] += 1.0 + (SCHEEF - best) / SCHEEF;
+		}
+	}
+	if (hoe_goed[0] > 0.0 || hoe_goed[1] > 0.0) uit = kan[hoe_goed[1] >= hoe_goed[0] ? 1 : 0];
 }
 
 /// De lijnen van een kleine motorboot die vastligt: langszij een van de boeg en een van achter, en anders twee

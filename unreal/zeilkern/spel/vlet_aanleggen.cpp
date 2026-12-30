@@ -7,6 +7,7 @@ namespace vletspel {
 namespace {
 constexpr double STEIGER_HOOG = 0.45, PAAL_HOOG = 1.5;           // m boven het water
 constexpr double BEREIK = 2.2, BEREIK_PAAL = 3.0, BEREIK_KOLK = 6.5;                // m van het oog tot de steiger of de paal: zo ver kun je een lijn leggen
+constexpr double OEVER_STUK = 0.2, OEVER_LUS = 0.05;              // m: zo fijn zoeken we de oever, en zo hoog boven de grond ligt de lus
 constexpr double STEIGER_V = 0.6, PAAL_V = 1.2;                  // m/s: sneller lukt het niet
 constexpr double SLIP = 900.0;                                   // N: in de sluis slipt de lijn dan om de bolder, zo rem je er netjes mee af
 constexpr double SPRING = 1.2;                                   // m langs de steiger naar buiten, anders schuift de boot heen en weer
@@ -18,6 +19,19 @@ constexpr double INHAAL = 0.4, KNAPT = 2.0;                      // m/s waarmee 
 
 /// In de sluis leg je de lijn om een bolder en laat je hem slippen: dat kan ook als je nog wat vaart hebt.
 double steiger_v(const std::vector<Landvast>& l) { return !l.empty() && l[0].vlak > 0.0 ? PAAL_V : STEIGER_V; }
+}
+
+/// De dichtste plek waar je kunt staan: een grasoever, een strandje, een kade. Daar steek je een pen in de grond of pak je wat er staat.
+bool VletSpel::Binnen::oever_bij(const Vector2& p, double reik, Vector3& uit) const {
+	if (plas.land_sdf(p.x, p.y) < -reik - 3.0 && !plas.op_route(p.x)) return false;
+	for (double d = OEVER_STUK; d <= reik; d += OEVER_STUK) for (int i = 0; i < 16; i++) {
+		const double h = GD_TAU * i / 16.0;
+		const Vector2 q(p.x + std::cos(h) * d, p.y + std::sin(h) * d);
+		if (!kaart.droog(q.x, q.y)) continue;
+		uit = Vector3(q.x, kaart.op(q.x, q.y).hoogte + OEVER_LUS, q.y);
+		return true;
+	}
+	return false;
 }
 
 /// Wat hier kan: 0 niets, 1 steiger, 2 paal. Vult lijnen met waar ze naartoe gaan.
@@ -85,6 +99,16 @@ int VletSpel::Binnen::zoek_wal(std::vector<Landvast>& uit) {
 		soort = 2;
 		uit.push_back({boeg, Vector3(paal->a.x, plas.peil(paal->a.x, paal->a.y, env.sim_time) + PAAL_HOOG, paal->a.y), 0.0, 0.0, Vector3()});
 	}
+	if (soort == 0 && nr < 0) {      // een vlet kan overal een landvast kwijt (Victor, 2026-12-30), liefst iets naar voren en naar achteren
+		for (const Vector3& oog : {boeg, hek_oog}) {
+			const Vector3 w = stand * oog + vlet.pos;
+			const Vector2 p(w.x, w.z), verder = p + vooruit * (SPRING * signf(oog.x));
+			Vector3 wal;
+			if (!(oever_bij(verder, BEREIK, wal) && p.distance_to(Vector2(wal.x, wal.z)) < BEREIK + SPRING) && !oever_bij(p, BEREIK, wal)) continue;
+			uit.push_back({oog, wal, 0.0, 0.0, Vector3()});
+		}
+		soort = uit.empty() ? 0 : 1;
+	}
 	for (Landvast& l : uit) l.hand = l.wal.y - (stand * l.oog + vlet.pos).y;
 	for (Landvast& l : uit) l.lang = maxf(soort == 2 ? KORT : 0.4, (stand * l.oog + vlet.pos).distance_to(l.wal) + 0.05);
 	return soort;
@@ -109,7 +133,7 @@ void VletSpel::Binnen::wissel_vast() {
 		meters.bericht = slepen->los_van(Slepen::EIGEN);
 		return;
 	}
-	if (langszij->in_boot() >= 0) {
+	if (langszij->vast(Slepen::EIGEN)) {
 		meters.bericht = langszij->los(Slepen::EIGEN);
 		return;
 	}
@@ -130,7 +154,8 @@ void VletSpel::Binnen::wissel_vast() {
 		landvasten = {{boeg, Vector3(neus.x, DIEP, neus.z), ANKER, 0.0, Vector3()}};
 		return ponton.roep("Anker zakt");
 	}
-	if (soort == 0 && !slepen->leeg(Slepen::EIGEN)) meters.bericht = slepen->los(Slepen::EIGEN);
+	if (const int id = soort == 0 && slepen->leeg(Slepen::EIGEN) ? langszij->zoek(Slepen::EIGEN) : -1; id >= 0) meters.bericht = langszij->maak_vast(Slepen::EIGEN, id);
+	else if (soort == 0 && !slepen->leeg(Slepen::EIGEN)) meters.bericht = slepen->los(Slepen::EIGEN);
 	else if (const auto k = soort == 0 ? slepen->kies(Slepen::EIGEN, false) : Slepen::Keus(); k.id >= 0) meters.bericht = slepen->haak(k.voor, k.id);
 	else if (soort == 0) meters.bericht = "Hier kun je niet vastmaken";
 	else if (v > (soort == 2 ? PAAL_V : steiger_v(l))) meters.bericht = "Te snel om vast te maken";

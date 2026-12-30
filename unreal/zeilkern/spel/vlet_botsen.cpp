@@ -162,7 +162,7 @@ void VletSpel::Binnen::Botser::zeilboot() {
 void VletSpel::Binnen::Botser::motoren() {
 	for (int i = 0; i < static_cast<int>(b.motorboten.size()); i++) {
 		Motorplek& m = b.motorboten[static_cast<size_t>(i)];
-		if (m.weg || b.langszij->sla_over(i)) continue;
+		if (m.weg || b.langszij->sla_over(Slepen::MOTOR + i)) continue;
 		Klaar klaar;
 		bool schim = false;
 		Lichaam l = m.boot->lichaam();

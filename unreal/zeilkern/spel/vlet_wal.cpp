@@ -163,7 +163,8 @@ void VletSpel::Binnen::loop(double dt, const Invoer& in) {
 	helling->t.boven = false;
 	if (m) m->dek->onthoud(loper.x, loper.y, loper.z, loper.zwemt);
 	lijf.volg(dt, loper.stand());
-	voordek->stap(dt, in.lopen.kijk, in.vastmaken);
+	voordek->stap(dt, in.lopen.kijk, in.kies, in.vastmaken);
+	voordek->verstel(in.strak, dt);
 	voordek->handen(dt);
 	const bool sluis = plas.op_route(loper.x);
 	voeten.stap(loper, lijf, kaart, helling->er && helling->t.kade(helling->t.naar_terrein(loper.x, loper.z)));

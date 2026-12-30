@@ -119,8 +119,10 @@ bool Avontuurdek::binnen() const { return aan_boord && in_de_hut(lok.x, lok.z) &
 bool Avontuurdek::bij_wiel() const { return binnen() && std::hypot(lok.x - stuurplek.x, lok.z - stuurplek.z) < WIEL_R; }
 
 int Avontuurdek::bij_bolder(const Vector3* bolder, int aantal) const {
-	for (int i = 0; i < aantal; i++) if (aan_boord && std::hypot(lok.x - bolder[i].x, lok.z - bolder[i].z) < BOLDER_R) return i;
-	return -1;
+	int uit = -1;
+	double best = BOLDER_R;
+	for (int i = 0; i < aantal; i++) if (const double d = std::hypot(lok.x - bolder[i].x, lok.z - bolder[i].z); aan_boord && d < best) best = d, uit = i;
+	return uit;
 }
 
 }  // namespace vletspel

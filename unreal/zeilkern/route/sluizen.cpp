@@ -130,6 +130,17 @@ Vector3 Sluizen::bolder(const Vector2& p) const {
 	return Vector3(b.x, KADE[nr] + BOLDER_HOOG, b.y);
 }
 
+void Sluizen::bolders_bij(const Vector2& p, double reik, std::vector<Vector3>& uit) const {
+	const int nr = kolk(p);
+	if (nr < 0) return;
+	const Sluis& s = lijst[static_cast<size_t>(nr)];
+	const double n = std::round(s.lang / BOLDER_OM), stap = s.lang / (n + 0.44);
+	for (const double kant : {-1.0, 1.0}) for (double i = 0.0; i < n; i += 1.0) {
+		const Vector2 q = s.a + s.r * (stap * (i + 0.72)) + s.q * (kant * (s.half + BOLDER_IN));
+		if (q.distance_to(p) <= reik) uit.push_back(Vector3(q.x, KADE[nr] + BOLDER_HOOG, q.y));
+	}
+}
+
 Vector3 Sluizen::over_rand(const Vector3& bolder) const {
 	const Vector2 p(bolder.x, bolder.z);
 	const int nr = p.distance_to(lijst[0].a) < p.distance_to(lijst[1].a) ? 0 : 1;      // de bolder staat zelf buiten de kolk

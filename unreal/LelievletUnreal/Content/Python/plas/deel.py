@@ -51,6 +51,7 @@ ANDERS = {
     61: ("|waterkant", "|bomen", "|thor_*", "|avontuur_*", "|water"),
     62: ("|water", "|avontuur_romp", "|avontuur_anker", "|avontuur_lier_*", "|avontuur_schakel", "|geluid", "|baldur_romp", "|baldur_motor"),
     63: ("|avontuur_romp", "|water", "|haven_0", "|haven_loods*", "|loods_bami", "|loods_vlek", "|geluid", "|sloepen", "|aphrodite_*", "|jeugd_*", "|zeildoek"),
+    64: ("|water",),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
 HEET = {"zeildoek": ("zeildoek", "haven_aphrodite"),      # de Aphrodite lag tot 62 als los stuk aan de kade; nu vaart ze

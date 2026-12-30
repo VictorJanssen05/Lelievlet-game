@@ -148,7 +148,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	struct Sloepen; std::unique_ptr<Sloepen> sloepen; void sluis_boten(std::vector<Vector2>& boten, std::vector<Vector2>& romp) const;      // sloepen van andere mensen (sloepen.h); wie er in de weg van de sluisdeuren kan liggen
 	struct SluisGast; std::unique_ptr<SluisGast> gast;      // de vlet die met je mee de sluis in gaat (sluisgast.h)
 	struct Golfburen; std::unique_ptr<Golfburen> golfburen;      // de golven van andere boten (golfburen.h)
-	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen; struct Langszij; std::unique_ptr<Langszij> langszij; struct Voordek; std::unique_ptr<Voordek> voordek; struct Ole; std::unique_ptr<Ole> ole;      // met een tros op het dek van de Avontuur (voordek.h); wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h); de Baldur langszij een ander schip (langszij.h); de voordekker als je alleen vaart (ole.h)
+	struct Botser; std::unique_ptr<Botser> botser; struct Meevaren; std::unique_ptr<Meevaren> mee; struct Slepen; std::unique_ptr<Slepen> slepen; struct Langszij; std::unique_ptr<Langszij> langszij; struct Voordek; std::unique_ptr<Voordek> voordek; struct Ole; std::unique_ptr<Ole> ole;      // met een tros op het dek van de Avontuur (voordek.h); wat er botst (botser.h); wie er meevaart (meevaren.h); elke boot achter elke motorboot (slepen.h); een boot langszij een ander schip (langszij.h); de voordekker als je alleen vaart (ole.h)
 	struct Frituur; std::unique_ptr<Frituur> frituur;      // bamischijven op het balkon van Maasgroep 18 (frituur.h)
 	Binnen();
 	~Binnen();
@@ -212,7 +212,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void laat_stuur_los();
 	void meters_dek();
 	const boten::Ligging& ligging(const Motorplek& m) const;      // meerlijnen.cpp, tot en met lus
-	bool wal_langs(const Motorplek& m, const Vector2& van, const Vector2& r, double kijk, Vector3& uit, double& ver) const; bool wal_opzij(const Motorplek& m, double x, double kant, double kijk, Vector3& uit, double& ver) const; bool paal_bij(const Motorplek& m, Vector3& wal, double& straal) const;
+	bool wal_langs(const Motorplek& m, const Vector2& van, const Vector2& r, double kijk, Vector3& uit, double& ver) const; bool wal_opzij(const Motorplek& m, double x, double kant, double kijk, Vector3& uit, double& ver) const; bool paal_bij(const Motorplek& m, Vector3& wal, double& straal) const; void zoek_punten(const Motorplek& m, boten::Ligging& uit) const; bool oever_bij(const Vector2& p, double reik, Vector3& uit) const;
 	const std::vector<Meerlijnen::Lijn>& meerlijnen(const Motorplek& m) const; bool aan_lijnen(const Motorplek& m) const; void volg_riemen(size_t nr, double dt, const Stand3& st, double* w); void wissel_riemen(Motorplek& m); void wissel_zeilen(Motorplek& m); void maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
 	static void touw(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double hang, double r, int n); static void lus(std::vector<Houding>& uit, const Vector3& p, double straal, double r);
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);

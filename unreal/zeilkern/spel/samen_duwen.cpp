@@ -47,7 +47,9 @@ void VletSpel::Binnen::Botser::neem_duw() {
 		for (const net::Staat::Duw& d : a.nu.duw) {
 			const int id = b.samen->id_van(d.nr);
 			if (id < 0 || !b.samen->reken_ik(id) || (id == Slepen::EIGEN && (b.helling->droog() || b.vast != 0))) continue;
-			if (const int naast = b.langszij->van(id); naast >= 0 && !b.samen->reken_ik(Slepen::MOTOR + naast)) continue;
+			bool naast = false;      // dan neemt Langszij::neem_duw alles voor dit schip
+			for (const auto& [wie, p] : b.langszij->paren) naast = naast || (p.id == id && !b.samen->reken_ik(wie));
+			if (naast) continue;
 			const Vector2 f(d.x, d.z);
 			if (id >= Slepen::MOTOR && id < Slepen::VRIJ) {
 				Motorplek& m = b.motorboten[static_cast<size_t>(id - Slepen::MOTOR)];

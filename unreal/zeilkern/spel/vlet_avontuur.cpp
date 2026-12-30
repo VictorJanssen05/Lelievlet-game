@@ -49,10 +49,15 @@ bool VletSpel::Binnen::sluisbolders(const Vector3& p, const Vector3& voor, Vecto
 void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) {
 	Vector3 rand[2], bolder[2];
 	if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && sluisbolders(w.plek(), w.houding().kolom(0), rand, bolder)) meters.bericht = w.vast_in_sluis(rand, bolder);
-	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || langszij->vast(Slepen::MOTOR + aan_stuur) || !slepen->leeg(Slepen::MOTOR + aan_stuur) || slepen->achter_wie(Slepen::MOTOR + aan_stuur) >= 0)) meters.bericht = slepen->wissel(aan_stuur, false);
+	else if (in.vastmaken && !w.vast && w.trossen.aantal_vast() == 0 && (meters.kan_haken || !slepen->leeg(Slepen::MOTOR + aan_stuur) || slepen->achter_wie(Slepen::MOTOR + aan_stuur) >= 0)) meters.bericht = slepen->wissel(aan_stuur, false);
 	else if (in.vastmaken && ole->knop(w)) {}
 	else if (in.vastmaken) meters.bericht = w.wissel_alles(ligging(motorboten[aan_stuur]));
 	if (in.landvast > 0) meters.bericht = w.wissel_lijn(in.landvast - 1, ligging(motorboten[aan_stuur]));
+	if (in.strak != 0.0) {
+		int n = 0;
+		for (int i = 0; i < static_cast<int>(w.trossen.lijnen.size()); i++) n += w.verstel(i, in.strak, in.strak > 0.0 ? 1.0 : 1.2) ? 1 : 0;
+		if (n > 0) meters.bericht = in.strak > 0.0 ? "De lijnen worden strakker gezet" : "De lijnen worden gevierd";
+	}
 	if (in.stuurhut) meters.bericht = w.wissel_hut();
 	doe_anker(w, in.anker);
 }
@@ -65,8 +70,11 @@ int VletSpel::Binnen::bolder_bij() {
 	Vector3 plek[4];
 	const auto& lijnen = m->wacht()->trossen.lijnen;
 	const int n = static_cast<int>(mini(4, static_cast<int64_t>(lijnen.size())));
-	for (int i = 0; i < n; i++) plek[i] = lijnen[static_cast<size_t>(i)].bolder;
-	return m->hut->bij_bolder(plek, n);
+	for (const bool vast : {true, false}) {      // een lijn die vastzit gaat voor: koplijn en voorspring kunnen aan dezelfde kant zitten
+		for (int i = 0; i < n; i++) plek[i] = lijnen[static_cast<size_t>(i)].vast || !vast ? lijnen[static_cast<size_t>(i)].bolder : Vector3(1e6, 0.0, 0.0);
+		if (const int i = m->hut->bij_bolder(plek, n); i >= 0) return i;
+	}
+	return -1;
 }
 
 /// Te voet op het dek: de landvast bij deze bolder los of vast.

@@ -12,7 +12,7 @@ struct Melding {
 		std::string knop, wat;      // de naam van de toets of de knop, en in een paar woorden wat hij doet
 	};
 	std::string zin;                // zonder knop; leeg = alleen knopjes
-	std::vector<Knopje> knopjes;    // hooguit twee, bij de helling meer
+	std::vector<Knopje> knopjes;    // hooguit twee, bij de helling en de landvasten meer
 	bool leeg() const { return zin.empty() && knopjes.empty(); }
 };
 

@@ -21,8 +21,8 @@ PROJECT = os.path.join(HIER, "../../LelievletUnreal/")
 
 KOP = """#version 300 es
 precision highp float; precision highp sampler2D; precision highp int;
-uniform sampler2D Golven, Tabel, Veld, Hekgolf;
-uniform vec3 Plek, Tp, Hek, Veldplek, oogpunt, voor, zon, zeilplek, zeilas;
+uniform sampler2D Golven, Tabel, Veld, Hekgolf, Hekgolf2;
+uniform vec3 Plek, Tp, Hek, Hek2, Veldplek, oogpunt, voor, zon, zeilplek, zeilas;
 uniform vec4 Waterkleur, Slikt; uniform vec2 maat; uniform float ruw, T, bedekt;
 const vec3 Route = vec3(0.0); const vec4 Peilen = vec4(0.0);
 float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -153,7 +153,7 @@ def main():
     slikt = [float(x) for x in re.search(r'"absor": kleur\(m, ([\d.]+), ([\d.]+), ([\d.]+)', bron).groups()]
     b = math.atan2(g["boeg"][1], g["boeg"][0])
     a, z, h, n = b + math.radians(w["kijk"]), b + math.radians(w["kijk"] + 180 + w["zonkant"]), math.radians(w["zon"]), math.radians(w["neer"])
-    w["uniform"] = dict(Plek=g["Plek"], Tp=g["Tp"], Hek=g["Hek"], Veldplek=g["Veldplek"], oogpunt=[w["ver"] * math.cos(a), w["hoog"], w["ver"] * math.sin(a)],
+    w["uniform"] = dict(Plek=g["Plek"], Tp=g["Tp"], Hek=g["Hek"][:2] + [0.0 if "Hek2" in bron else 0.25], Veldplek=g["Veldplek"], oogpunt=[w["ver"] * math.cos(a), w["hoog"], w["ver"] * math.sin(a)],
                         voor=[-math.cos(a) * math.cos(n), -math.sin(n), -math.sin(a) * math.cos(n)], zon=[math.cos(z) * math.cos(h), math.sin(h), math.sin(z) * math.cos(h)],
                         zeilplek=[0, 0, 0], zeilas=[g["boeg"][0], 0, g["boeg"][1]], Waterkleur=water + [0], Slikt=slikt + [0], ruw=[ruw], T=[g["tijd"]], bedekt=[w["bedekt"]])
     w["breed"] = int(w["breed"])

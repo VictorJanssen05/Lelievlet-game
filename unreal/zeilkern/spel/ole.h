@@ -30,6 +30,7 @@ private:
 	Binnen& b;
 	std::unique_ptr<Lijf> lijf;
 	Voordek::Doel doel;
+	Kiezer kiezer;
 	std::vector<Vector2> pad;                 // waar hij nog langs moet
 	int nr = -1;                              // welke motorboot
 	double pakt = 0.0, vrij_t = 0.0, zegt_t = 0.0, uit_t = 0.0;      // uit_t: s dat het gas eraf is; 0..1 hoe ver zijn handen er zijn; s dat het voordek vrij is; s dat hij dit nog zegt

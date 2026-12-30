@@ -34,6 +34,8 @@ public:
 		bool elders = false, om_paal = false;      // niet aan de bolders van zijn eigen steiger; en dan om een paal of met een lus op de wal
 		double straal = 0.0;                  // m, van die paal
 		bool hand = false;                    // een dekknecht legde hem om een paal en houdt het eind vast: hij haalt in, viert en laat slippen
+		bool zelf = false;                    // iemand zette de lengte zelf: dan haalt niemand hem meer vanzelf in
+		double trek = 0.0, trek_t = 0.0;      // 1 strakker, -1 losser, en hoeveel s nog
 		double worp = 1.0;                    // onder de 1 vliegt de lus nog naar de paal
 		Omleiding om_palen;                   // de palen onderweg, tussen uit en wal
 	};
@@ -44,6 +46,9 @@ public:
 	/// Het stuk "lijnen" van motorboten.json; het schip ligt nu op zijn ligplaats.
 	void lees(const Variant& v, const Vector3& plek, double yaw);
 	int aantal_vast() const;
+	/// Lijn i s seconden lang strakker (hoe 1) of losser (-1). Nee: hij ligt niet vast.
+	bool verstel(int i, double hoe, double s);
+	bool zelf_gezet() const;         // van een vaste lijn is de lengte zelf gezet
 	bool alles_vast() const { return !lijnen.empty() && aantal_vast() == static_cast<int>(lijnen.size()); }
 	void los(int i);                 // deze los, zonder meer
 	void zet_alle(bool aan);         // zonder te kijken of dat kan: hij ligt op zijn plek, of juist ergens anders

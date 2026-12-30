@@ -12,6 +12,7 @@ static constexpr double INHAAL = 0.25;             // m/s
 // de tros op is, en hoe snel je hem binnenhaalt zijn aannames.
 static constexpr double EA = 4.8e5, HOUDT = 2.5e4;         // N per deel dat hij rekt; N, daarboven slipt hij om de bolder
 static constexpr double TROS = 25.0, HAALT = 0.5, SPEEL = 0.3;      // m touw; m/s; en m die hij slap laat
+static constexpr double TREKT = 1500.0, VIERT = 0.8, KORTST = 0.6, RUIM_EIND = 23.0;      // N die iemand met slagen om de bolder nog doorhaalt (aanname); m/s; m; en m: het laatste stuk houdt hij vast
 static constexpr double WORP = 0.6, GOOI_SLAP = 0.4;       // s vliegt de lus, en m touw extra
 static constexpr double SLUIS_SLAP = 0.05;         // m: zo strak houdt de bemanning hem in een sluis
 
@@ -53,6 +54,20 @@ int Trossen::aantal_vast() const {
 	return n;
 }
 
+bool Trossen::verstel(int i, double hoe, double s) {
+	if (i < 0 || i >= static_cast<int>(lijnen.size()) || !lijnen[static_cast<size_t>(i)].vast) return false;
+	Lijn& l = lijnen[static_cast<size_t>(i)];
+	l.zelf = true;
+	l.trek = signf(hoe);
+	l.trek_t = s;
+	return true;
+}
+
+bool Trossen::zelf_gezet() const {
+	for (const Lijn& l : lijnen) if (l.vast && l.zelf) return true;
+	return false;
+}
+
 void Trossen::zet_alle(bool aan) {
 	for (Lijn& l : lijnen) {
 		terug(l);
@@ -85,7 +100,8 @@ bool Trossen::zet(int i, bool aan, const WachtschipPhysics& s) {
 
 void Trossen::terug(Lijn& l) {
 	l.wal = l.thuis_wal;
-	l.in_sluis = l.elders = l.om_paal = l.hand = false;
+	l.in_sluis = l.elders = l.om_paal = l.hand = l.zelf = false;
+	l.trek_t = 0.0;
 	l.worp = 1.0;
 }
 
@@ -111,6 +127,8 @@ void Trossen::leg_om(int i, const Vector3& wal, double straal, bool sluis, const
 	l.in_sluis = sluis;
 	l.om_paal = !sluis;
 	l.vast = l.hand = l.elders = true;
+	l.zelf = false;
+	l.trek_t = 0.0;
 	l.worp = l.spanning = 0.0;
 	l.lengte = tot(l, stand(s.yaw, s.pitch, s.roll), s.pos + Vector3(0.0, s.heave, 0.0)) + GOOI_SLAP;
 }
@@ -185,12 +203,13 @@ Vector3 Trossen::kracht(WachtschipPhysics& s, bool inhalen, double dt) {
 	Vector3 uit;
 	for (size_t i = 0; i < lijnen.size(); i++) {
 		Lijn& l = lijnen[i];
+		const double stond = l.spanning;
 		l.spanning = 0.0;
 		if (!l.vast) {
 			l.om_palen.vergeet();
 			continue;
 		}
-		if (inhalen) l.lengte = move_toward(l.lengte, l.thuis, INHAAL * dt);
+		if (inhalen && !l.zelf) l.lengte = move_toward(l.lengte, l.thuis, INHAAL * dt);
 		const Vector3 u = b * l.uit + p;
 		const bool vliegt = l.hand && l.worp < 1.0;
 		if (vliegt) l.om_palen.vergeet();      // de lus gaat over de palen heen
@@ -201,7 +220,11 @@ Vector3 Trossen::kracht(WachtschipPhysics& s, bool inhalen, double dt) {
 			l.lengte += maxf(rek + GOOI_SLAP, 0.0);
 			continue;
 		}
-		if (l.hand && rek < -SPEEL) l.lengte -= minf(HAALT * dt, -SPEEL - rek);
+		if (l.trek_t > 0.0) {
+			l.trek_t -= dt;
+			if (l.trek < 0.0) l.lengte = maxf(l.lengte, minf(l.lengte + VIERT * dt, RUIM_EIND));
+			else if (stond < TREKT) l.lengte = maxf(l.lengte - HAALT * dt, minf(l.lengte, KORTST));
+		} else if (l.hand && !l.zelf && rek < -SPEEL) l.lengte -= minf(HAALT * dt, -SPEEL - rek);
 		if (rek <= 0.0 || d < 1e-3) continue;
 		const double rx = om ? pad.bij_a.x * pad.lang / d : dx / d, rz = om ? pad.bij_a.z * pad.lang / d : dz / d;
 		const Vector3 v = f3 * (s.u - s.r * l.uit.z) + s3 * (s.v + s.r * l.uit.x);

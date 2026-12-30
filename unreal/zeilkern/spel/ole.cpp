@@ -83,7 +83,7 @@ void VletSpel::Binnen::Ole::vul() {
 	const boten::Wachtschip* w = nr >= 0 && b.aan_stuur == nr ? b.motorboten[static_cast<size_t>(nr)].boot->wachtschip() : nullptr;
 	if (!w) return;
 	if (alles_kan(*w)) b.meters.ole = "Alles vastmaken";
-	else if (kan_gooien(*w)) b.meters.ole = std::string("Ole: ") + Voordek::naam(lijn) + (doel.sluis ? " om de bolder" : " om de paal");
+	else if (kan_gooien(*w)) b.meters.ole = std::string("Ole: ") + Voordek::naam(lijn) + doel.om();
 }
 
 /// Naar zijn volgende plek, en met zijn gezicht naar de paal of naar voren.
@@ -147,7 +147,7 @@ void VletSpel::Binnen::Ole::stap(double dt) {
 	} else if (p.distance_to(los_bij) > VERDER) mag = tweede = true;
 	lijn = -1;
 	if (aan_het_werk(m) && (land || spring) && (lagen == 0 || (eigen && tweede))) {
-		b.voordek->vind(m, m.dek->naar_kaart(plek), ZIET, nullptr, doel);
+		b.voordek->vind(m, m.dek->naar_kaart(plek), ZIET, kiezer, doel);
 		if (doel.er) {
 			const int past = b.voordek->past(m, 0, doel.wal), ander = 1 - past;
 			lijn = Voordek::los(m, past) ? past : eigen ? -1 : ander;      // een tweede lijn alleen als die daar ook goed ligt
