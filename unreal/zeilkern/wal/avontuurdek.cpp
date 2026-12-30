@@ -61,6 +61,7 @@ double Avontuurdek::top(double x, double z) const {
 	if (az > rand - 0.10) return vorm(x, RELING);           // de reling: je stapt eroverheen
 	if (in_de_hut(x, z)) return in_hut(x, z);
 	// lange roef en roef achter: te hoog om op te stappen
+	if (hut > 0.99 && x > -4.44 && x < -1.86 && az < 1.17) return 1.92;                     // het dak van de stuurhut op de kajuit, met de zonnepanelen
 	if (x > 0.24 && x < 1.67 && az < 0.515) return 2.045 - 0.34 * az;                     // lichtkap
 	if (x > RAND_X[1] && x < 6.88 && az < langs(ROEF_B, x)) return langs(ROEF_Y, x) + 0.085 * (1.0 - std::pow(az / 1.52, 2.0));
 	if (x > -11.05 && x < RAND_X[0]) {

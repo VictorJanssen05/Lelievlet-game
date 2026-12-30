@@ -10,7 +10,7 @@ namespace vletspel {
 namespace {
 const char* const NIETS = "Geen boot dichtbij. Vaar er vlak voor of vlak achter";
 constexpr double ROEP_S = 40.0;                       // zo lang wacht een vlet met gestreken zeilen op je
-constexpr double KLEM_S = 4.0, KLEM_N = 500.0, KLEM_V = 0.3, OVERHEEN_S = 3.0;      // s, N en m/s: zo zit een boot klem achter een paal, en s dat zijn lijn eroverheen hangt
+constexpr double NET_RUK = 4.0, NET_WEG = 25.0;      // m/s2, harder rukt die lijn niet; en m rek voor we denken dat de boot is teruggezet: hapert de wifi, dan blijft zijn plek even achter
 constexpr double NET_DEMP = 0.9;                      // van kritisch
 constexpr double NET_VEER = 3.0;                      // (rad/s)2: een lichte boot die een ander uitrekent hangt aan een rekbaarder lijn, anders gaat hij door de vertraging slingeren
 constexpr double UITGEDREVEN = 0.15;                  // m/s: dan is een losgegooide boot uitgedreven
@@ -210,19 +210,6 @@ void VletSpel::Binnen::Slepen::duw(int id, const Vector3& oog, const Vector3& f)
 	else if (const auto z = zwervers.find(id - LIGGER); id < SPELER && z != zwervers.end()) z->second.boot.duw(Vector2(f.x, f.z), oog.x);
 }
 
-/// Midden in een sleep kan niemand een lijn vrij sturen die achter een paal haakt. Zit de boot zo een paar tellen klem, dan tilt de bemanning de lijn
-/// over de paal heen. De voorste lijn blijft haken: daar stuurt de sleper zelf omheen.
-void VletSpel::Binnen::Slepen::til_over(int id, const Vector3& v, boten::Sleep& nu) {
-	boten::Sleep::Link& l = nu.links[0];
-	double& t = klem[id];
-	if (t >= 0.0) t = l.om.haakt() > 0 && l.f > KLEM_N && std::hypot(v.x, v.z) < KLEM_V ? t + STAP : 0.0;
-	else t = minf(t + STAP, 0.0);
-	if (t > KLEM_S) t = -OVERHEEN_S;
-	if (t >= 0.0) return;
-	l.om.vergeet();
-	nu.palen = nullptr;
-}
-
 /// Een rekenstap van de lijn achter deze boot. Wie de voorste boot uitrekent, rekent de lijn uit; vaart een ander de achterste, dan stuurt hij hem
 /// hoe hard het trekt. Rekent niemand de voorste uit (die ligt stil), dan doet de achterste het.
 void VletSpel::Binnen::Slepen::trek_lijn(int voor) {
@@ -258,13 +245,18 @@ void VletSpel::Binnen::Slepen::trek_lijn(int voor) {
 		const double m = kg(id);
 		nu.ea = minf(nu.ea, m * sleep.links[0].lang * NET_VEER);
 		nu.demp = maxf(nu.demp, 2.0 * NET_DEMP * m * std::sqrt(NET_VEER));
-		nu.ver = 3.0;      // de rekbare lijn mag ver uitrekken voor we denken dat de boot is teruggezet
+		nu.ver = 1.0 + NET_WEG / sleep.links[0].lang;
 	}
 	nu.beting = a.hek;
 	if (achter_wie(voor) >= 0) til_over(id, v, nu);
 	std::vector<boten::Sleep::Kracht> k;
-	const Vector3 f = nu.stap(a.stand, a.plek, {s}, k, STAP);
+	Vector3 f = nu.stap(a.stand, a.plek, {s}, k, STAP);
 	if (nu.links.empty()) return laat_los(id);      // teruggezet
+	if (const double meest = kg(id) * NET_RUK; !hij && nu.links[0].f > meest) {
+		f *= meest / nu.links[0].f;
+		k[0].boeg *= meest / nu.links[0].f;
+		nu.links[0].f = meest;
+	}
 	sleep.links = nu.links;
 	duw(voor, a.hek, f);
 	if (hij) duw(id, s.boeg, k[0].boeg);

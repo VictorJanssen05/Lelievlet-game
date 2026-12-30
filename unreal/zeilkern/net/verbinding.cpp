@@ -23,6 +23,7 @@ namespace net {
 namespace {
 
 constexpr enet_uint32 GESTOPT = 1;             // de reden die ENet meestuurt bij het ophangen
+constexpr int AFSCHEID = 5;                     // keer dat we zeggen dat we ophangen
 constexpr int KANALEN = 2;      // 0 vast, 1 snel
 constexpr enet_uint32 GEDULD[3] = {32, 10000, 30000};      // ms: zo lang mag een computer stilstaan (een level laden, slechte wifi)
 // ENet laat losse berichten weg zodra de wifi trager wordt dan hij net was, soms allemaal. Onze standen zijn klein: die sturen we altijd (throttle_configure).
@@ -121,7 +122,18 @@ void Verbinding::verbreek(int id) {
 
 void Verbinding::sluit(bool gestopt) {
 	if (!open()) return;
-	for (const auto& [id, p] : b->anderen) enet_peer_disconnect_now(p, gestopt ? GESTOPT : 0);      // stuurt nog wel dat we weg zijn
+	// ENet stuurt ons afscheid maar een keer. Raakt dat ene pakketje zoek, dan denkt de ander tot een halve minuut dat we er nog zijn; dus vaker
+	for (const auto& [id, p] : b->anderen) {
+		for (int i = 1; i < AFSCHEID && p->state == ENET_PEER_STATE_CONNECTED; i++) {
+			ENetProtocol weg = {};
+			weg.header.command = ENET_PROTOCOL_COMMAND_DISCONNECT | ENET_PROTOCOL_COMMAND_FLAG_UNSEQUENCED;
+			weg.header.channelID = 0xFF;
+			weg.disconnect.data = ENET_HOST_TO_NET_32(gestopt ? GESTOPT : 0);
+			enet_peer_queue_outgoing_command(p, &weg, nullptr, 0, 0);
+			enet_host_flush(b->huis);
+		}
+		enet_peer_disconnect_now(p, gestopt ? GESTOPT : 0);
+	}
 	enet_host_flush(b->huis);
 	enet_host_destroy(b->huis);
 	b->huis = nullptr;

@@ -222,7 +222,7 @@ Begin hier. Zoek het onderwerp op en open alleen dat bestand. `sh unreal/control
 | Motorboten: in- en uitstappen, oproepen | `spel/vlet_motorboot.cpp` | `in_motorboot_stappen`, `roep_motorboot`, `stap_motorboten` |
 | Met meer mensen in een motorboot: scouts mee, meevaren met een ander, zitten op de Thor; hun gewicht | `spel/meevaren.cpp`, waar je kunt zitten in `spel/zitjes.cpp`, hoe ze bewegen in `spel/bemanning_mee.cpp` | `bezet`, `wissel`, `stap_in`, `enter`, `lading`, `zit_op`, `mee` |
 | Slepen: aanhaken, losgooien, wat elke lijn trekt | `spel/slepen.cpp` | `haak`, `wissel`, `trek` |
-| Slepen: de knop en het keuzewiel | `spel/sleep_doen.cpp` | `bedien`, `wiel` |
+| Slepen: de knop en het keuzewiel, en een lijn over een paal tillen | `spel/sleep_doen.cpp` | `bedien`, `wiel`, `til_over` |
 | Slepen: welke boot er dichtbij genoeg is, en welke mag | `spel/sleep_wie.cpp` | `zoek`, `zoek_sleper`, `kies`, `mag` |
 | Slepen: de lijnen in beeld, en waar ze op elke motorboot vastzitten | `spel/vlet_sleep.cpp` | `sleepmaten`, `teken`, `span_lijn` |
 | Slepen: vletten van de computer en boten van de steiger aan de lijn | `spel/sleep_zwerf.cpp` | `volg`, `hinder`, `stap_zwervers` |
