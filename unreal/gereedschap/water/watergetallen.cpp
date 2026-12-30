@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
 	rij(f, "Veld", g.veld);
 	rij(f, "Hekgolf", hek.veld());
 	std::fprintf(f, "\"Plek\":[%.6f,%.6f,%.6f],\"Tp\":[%.6f,%.6f,%.6f],\"Hek\":[%.6f,%.6f,%.6f],\"Veldplek\":[%.6f,%.6f,0],\"boeg\":[%.6f,%.6f],\"tijd\":%.3f}\n", boot.x, boot.z, g.rimpel,
-		g.tp_laag, g.tp_hoog, g.kop, hek.hoek_x() - boot.x, hek.hoek_z() - boot.z, Hekgolf::TEXEL, g.veld_x - boot.x, g.veld_z - boot.z, boeg.x, boeg.z, seconden);
+		g.tp_laag, g.tp_hoog, g.kop, hek.hoek_x() - boot.x, hek.hoek_z() - boot.z, 0.0, g.veld_x - boot.x, g.veld_z - boot.z, boeg.x, boeg.z, seconden);
 	std::fclose(f);
 	double hs = 0.0;
 	for (size_t i = 0; i < g.veld.size(); i += 4) hs = std::max(hs, static_cast<double>(g.veld[i]));

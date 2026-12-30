@@ -13,7 +13,7 @@ constexpr double BOORD_R = 0.107, WAL_R = 0.137, TOUW = 0.016;      // m, straal
 constexpr double KOPLIJN = 11.4, SCHUIN = 3.0;           // m van het midden tot waar de koplijn over de boeg gaat, en zoveel wijst hij in een sluis naar achteren
 constexpr double WORP_HOOG = 0.8;                        // m hoger dan een rechte lijn vliegt een gegooide lus
 constexpr int STUKJES = 12;                              // per lijn
-constexpr double DAK_TIL = 0.26, DAK_ZAK = 0.96;         // m dat het dak omhoog komt, en dat het onder zijn oude plek op de platte ramen ligt
+constexpr double DAK_TIL = 0.26, DAK_ZAK = 1.485;        // m dat het dak omhoog komt, en zoveel lager dan zijn oude plek ligt het op de kajuit
 constexpr double MAST_OM = 50.0, MAST_PLAT = 24.0;       // m van het midden van het schip tot een brug: daartussen gaat de mast plat, voor zijn boeg eronder is
 constexpr double BLOK_VER = 75.0, BLOK_BIJ = 55.0;      // m van de sluis: de bemanning haalt de stootblokken op, want ze passen niet mee de kolk in
 double zacht(double a, double b, double x) { return smoothstep(a, b, x); }
@@ -53,6 +53,11 @@ void VletSpel::Binnen::bestuur_avontuur(boten::Wachtschip& w, const Invoer& in) 
 	else if (in.vastmaken && ole->knop(w)) {}
 	else if (in.vastmaken) meters.bericht = w.wissel_alles(ligging(motorboten[aan_stuur]));
 	if (in.landvast > 0) meters.bericht = w.wissel_lijn(in.landvast - 1, ligging(motorboten[aan_stuur]));
+	if (in.strak != 0.0) {
+		int n = 0;
+		for (int i = 0; i < static_cast<int>(w.trossen.lijnen.size()); i++) n += w.verstel(i, in.strak, in.strak > 0.0 ? 1.0 : 1.2) ? 1 : 0;
+		if (n > 0) meters.bericht = in.strak > 0.0 ? "De lijnen worden strakker gezet" : "De lijnen worden gevierd";
+	}
 	if (in.stuurhut) meters.bericht = w.wissel_hut();
 	doe_anker(w, in.anker);
 }
@@ -65,8 +70,11 @@ int VletSpel::Binnen::bolder_bij() {
 	Vector3 plek[4];
 	const auto& lijnen = m->wacht()->trossen.lijnen;
 	const int n = static_cast<int>(mini(4, static_cast<int64_t>(lijnen.size())));
-	for (int i = 0; i < n; i++) plek[i] = lijnen[static_cast<size_t>(i)].bolder;
-	return m->hut->bij_bolder(plek, n);
+	for (const bool vast : {true, false}) {      // een lijn die vastzit gaat voor: koplijn en voorspring kunnen aan dezelfde kant zitten
+		for (int i = 0; i < n; i++) plek[i] = lijnen[static_cast<size_t>(i)].vast || !vast ? lijnen[static_cast<size_t>(i)].bolder : Vector3(1e6, 0.0, 0.0);
+		if (const int i = m->hut->bij_bolder(plek, n); i >= 0) return i;
+	}
+	return -1;
 }
 
 /// Te voet op het dek: de landvast bij deze bolder los of vast.
@@ -83,11 +91,11 @@ void VletSpel::Binnen::stel_hut(Motorplek& m, double hut) const {
 	m.hut->hut = hut;
 }
 
-/// De stuurhut omlaag: de mast gaat plat, het dak komt los en schuift naar voren, de ramen klappen eronder plat en het dak zakt op de kajuit (Victor, 2026-12-29).
+/// De stuurhut omlaag: de mast gaat plat, het dak komt los en schuift naar voren, de ramen klappen plat en het dak zakt op het beige vlak van de kajuit (Victor, 2026-12-30).
 void VletSpel::Binnen::hut_waarden(const Motorplek& m, double hut, double* w) const {
 	const double dak = zacht(0.10, 0.50, hut), zak = zacht(0.65, 1.0, hut);
 	w[B_DAK] = dak;
-	w[B_DAK_OP] = DAK_TIL * zacht(0.0, 0.12, hut) - (DAK_TIL + DAK_ZAK) * zacht(0.76, 1.0, hut);
+	w[B_DAK_OP] = DAK_TIL * zacht(0.0, 0.12, hut) - (DAK_TIL + DAK_ZAK) * zacht(0.55, 1.0, hut);
 	w[B_RAAM] = zacht(0.50, 0.76, hut);
 	w[B_ZAK] = zak;
 	w[B_ZAK_IN] = minf(zak * 6.0, 1.0);

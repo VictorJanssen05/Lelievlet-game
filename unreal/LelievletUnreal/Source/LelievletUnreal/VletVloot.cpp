@@ -141,6 +141,6 @@ TArray<FString> AVletPawn::BootNamen() const
 		if (Mijn.er && Mijn.plek == I) Namen.Add(FString::Printf(TEXT("%s (%s)"), UTF8_TO_TCHAR(Mijn.naam.c_str()), UTF8_TO_TCHAR(Mijn.nummer.c_str())));
 		else Namen.Add(FString::Printf(TEXT("%s (%s)"), UTF8_TO_TCHAR(B.naam), B.schouw ? TEXT("schouw") : UTF8_TO_TCHAR(B.nummer)));
 	}
-	for (const char* Motorboot : vletspel::GEBIEDEN[Gebied].motorboten) Namen.Add(UTF8_TO_TCHAR(Motorboot));
+	for (const char* Motorboot : vletspel::GEBIEDEN[Gebied].motorboten) if (Motorboot) Namen.Add(UTF8_TO_TCHAR(Motorboot));
 	return Namen;
 }

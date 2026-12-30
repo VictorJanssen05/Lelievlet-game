@@ -174,7 +174,7 @@ double VletSpel::Binnen::Ligplaatsen::vrij_zicht(double afstand) const {
 	const double achter = std::atan2(-x.z, x.x) + GD_PI;      // zoals KijkRichting in VletCamera.cpp
 	std::vector<Vorm> schepen;
 	for (const Motorplek& m : b.motorboten) {
-		if (m.weg || !m.boot->vast || !(m.dek || m.sleutel == "thor")) continue;      // over een RIB kijk je heen
+		if (m.weg || !m.boot->vast || !(m.dek || m.sleutel == "thor" || m.sleutel == "aphrodite")) continue;      // over een RIB kijk je heen
 		const Vorm v = m.vorm();
 		if (wedstrijd::afstand_lijnstuk(ik, v.a, v.b) < v.r + ZICHT_RUIM + afstand) schepen.push_back(v);
 	}

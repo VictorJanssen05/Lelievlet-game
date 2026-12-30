@@ -102,6 +102,7 @@ Melding Kiezer::vlet() const {
 		else if (m.kan_uit && !v.controller) w.knopjes.push_back(knop(IN_UIT, "X", "Uitstappen"));
 		return w;
 	}
+	if (vrij && !m.kan_langs.empty() && m.sleep_wie.empty()) return een(VASTMAKEN, "X", "Aanleggen op " + m.kan_langs);
 	if (vrij && m.zeiltip == ZeilTip::KLEM) return tip();
 	if (m.aan_de_grond && m.vast == 0) return vrij && m.zwaard > 0.5 ? een(ZWAARD_OP_NEER, "B", "Aan de grond: zwaard omhoog") : Melding{"Je ligt aan de wal", {}};
 	if (m.water_kg > 25.0 && !m.hoost) return een(HOZEN, "L3", "Hozen");
@@ -141,7 +142,7 @@ Melding Kiezer::motorboot() const {
 		if (ligt && w.knopjes.size() < 2) w.knopjes.push_back(knop(VASTMAKEN, "B", "Losgooien"));
 		return w;
 	}
-	if (!m.langszij.empty() && !ligt) return een(VASTMAKEN, "B", "Langszij los");
+	if (!m.langszij.empty() && !avontuur) return een(VASTMAKEN, "B", "Langszij los");
 	if (!m.geef_wie.empty() && !ligt) return een(VASTMAKEN, "B", "Sleep achter " + m.geef_wie + " hangen");
 	if (!m.sleper.empty() && !ligt) return m.kan_haken ? een(VASTMAKEN, "B", "Nog een boot erbij") : een(VASTMAKEN, "B", "Vasthouden: sleep los");
 	if (!m.gesleept.empty() && !ligt) return een(VASTMAKEN, "B", "Vasthouden: lijn los");
@@ -153,7 +154,7 @@ Melding Kiezer::motorboot() const {
 	else if (!m.kan_langs.empty()) w.knopjes.push_back(knop(VASTMAKEN, "B", "Langszij vastmaken"));
 	else if (m.kan_haken) w.knopjes.push_back(knop(VASTMAKEN, "B", m.hang_wie.empty() ? "Boot slepen" : "Achter de " + m.hang_wie));
 	else if (m.kan_afduwen) w.knopjes.push_back(knop(AFDUWEN, "pijltje omlaag", "Afduwen"));
-	else if (m.gas_hoe) w.knopjes.push_back(knop(GAS_VOORUIT, "RT", "Gas geven"));
+	else if (m.gas_hoe) w.knopjes.push_back(knop(GAS_VOORUIT, "RT", m.roeit ? "Roeien" : "Gas geven"));
 	if (m.kan_uit) w.knopjes.push_back(knop(IN_UIT, "X", m.op_schip ? "Stuur loslaten" : "Uitstappen"));
 	return w.leeg() ? Melding{sprint_tekst(m), {}} : w;
 }
@@ -165,6 +166,7 @@ Melding Kiezer::wal() const {
 		Melding w = een(VASTMAKEN, "LB", m.tros);
 		if (!m.tros_anders.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.tros_anders));
 		else if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
+		if (m.tros_kies) w.knopjes.push_back(knop(KIES_VOLGENDE, "pijltje rechts", "andere paal"));
 		return w;
 	}
 	if (m.bij_wiel) return een(IN_UIT, "X", "Stuur pakken");
@@ -179,7 +181,10 @@ Melding Kiezer::wal() const {
 	if (!m.bolder.empty() || !m.lier.empty()) {
 		Melding w;
 		if (!m.bolder.empty()) w.knopjes.push_back(knop(VASTMAKEN, "LB", m.bolder));
-		if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
+		if (m.lijn_m > 0.0) {
+			w.knopjes.push_back(knop(LIJN_STRAK, "pijltje omhoog", "strakker"));
+			w.knopjes.push_back(knop(LIJN_LOS, "pijltje omlaag", "losser: " + std::to_string(static_cast<int>(std::lround(m.lijn_m))) + " m"));
+		} else if (!m.lier.empty()) w.knopjes.push_back(knop(GEBRUIKEN, "RB", m.lier));
 		return w;
 	}
 	if (!m.dek_sleep.empty()) return een(VASTMAKEN, "LB", m.dek_sleep);

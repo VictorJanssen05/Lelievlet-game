@@ -43,11 +43,13 @@ void AVletPawn::MaakWater()
 	Water->SetUsingAbsoluteLocation(true);
 	Water->SetUsingAbsoluteRotation(true);
 	Water->SetUsingAbsoluteScale(true);
-	Water->SetWorldTransform(FTransform::Identity);
+	Water->SetRelativeTransform(FTransform::Identity);
+	Water->UpdateComponentToWorld();      // anders blijft het liggen waar de speler begint, 2 m boven de plas: Unreal ziet geen verschil en doet niets
 	WaterMateriaal = Water->CreateDynamicMaterialInstance(0);
 	GolfPlaatje = MaakPlaatje(vletspel::Golfplaatjes::GOLF_B, vletspel::Golfplaatjes::GOLF_H);
 	TabelPlaatje = MaakPlaatje(vletspel::Golfplaatjes::TAB_B, vletspel::Golfplaatjes::TAB_H);
 	HekPlaatje = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N, PF_FloatRGBA);
+	Effecten.HekPlaatje2 = MaakPlaatje(vletspel::Hekgolf::N, vletspel::Hekgolf::N, PF_FloatRGBA);
 	Effecten.Rompen = MaakPlaatje(vletspel::Rompen::MAX, vletspel::Rompen::RIJEN);
 	VeldPlaatje = MaakPlaatje(vletspel::Golfplaatjes::VELD, vletspel::Golfplaatjes::VELD);
 	if (WaterMateriaal)
@@ -56,6 +58,7 @@ void AVletPawn::MaakWater()
 		WaterMateriaal->SetTextureParameterValue(TEXT("Tabel"), TabelPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Veld"), VeldPlaatje);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Hekgolf"), HekPlaatje);
+		WaterMateriaal->SetTextureParameterValue(TEXT("Hekgolf2"), Effecten.HekPlaatje2);
 		WaterMateriaal->SetTextureParameterValue(TEXT("Rompen"), Effecten.Rompen);
 		WaterMateriaal->SetVectorParameterValue(TEXT("Droog"), FLinearColor(Gebied > 0 ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f));
 		LegOever();
@@ -89,21 +92,20 @@ void AVletPawn::LegOever()
 	WaterMateriaal->SetVectorParameterValue(TEXT("OeverMaat"), FLinearColor(1.0 / (O.breed * O.cel), 1.0 / (O.hoog * O.cel), 0.0f, 0.0f));
 }
 
-/// De golf achter de boot kost veel rekenwerk: dat gebeurt op de achtergrond, en komt een of twee beelden later op het water. Niet op alle kernen
-/// tegelijk: dan moeten het spel en het tekenen erop wachten. Het plaatje gaat in halve precisie (op een tiende millimeter na gelijk) en zonder kopie
-/// naar de tekendraad.
+/// De golven achter de boten kosten veel rekenwerk: dat gebeurt op de achtergrond, voor een paar honderdste seconde later. Er liggen twee velden op de
+/// videokaart en het beeld loopt van het ene naar het andere (hekbeeld.h). Niet op alle kernen tegelijk: dan moeten het spel en het tekenen erop wachten.
+/// Het plaatje gaat in halve precisie (op een tiende millimeter na gelijk) en zonder kopie naar de tekendraad.
 void AVletPawn::TekenHekgolf(FVletEffecten& E)
 {
+	const double T = Spel->tijd();
+	vletspel::Hekgolf& Hek = Spel->hekgolf();      // elk beeld, zodat hij de boot blijft volgen
 	if (E.HekBezig && E.HekWerk.IsCompleted())
 	{
-		E.HekVellen.Stuur(HekPlaatje, vletspel::Hekgolf::N);
-		E.HekPlek = FVector2D(E.HekBezig->hoek_x(), E.HekBezig->hoek_z());
-		E.HekBoot = FVector2D(E.HekBezig->veld_boot().x, E.HekBezig->veld_boot().z);
-		E.HekVan = E.HekBezig;
+		E.HekBeeld.af(*E.HekBezig, T);
 		E.HekBezig = nullptr;
 	}
-	vletspel::Hekgolf& Hek = Spel->hekgolf();      // elk beeld, zodat hij de boot blijft volgen
-	if (E.HekBezig || Zonder(TEXT("hekgolf")) || !Hek.begin()) return;
+	if (const int Plaat = E.HekBeeld.plaat(T); Plaat >= 0) E.HekVellen.Stuur(Plaat == 0 ? HekPlaatje : E.HekPlaatje2, vletspel::Hekgolf::N);
+	if (Zonder(TEXT("hekgolf")) || !E.HekBeeld.verder(Hek, T)) return;
 	E.HekBezig = &Hek;
 	E.HekWerk = UE::Tasks::Launch(UE_SOURCE_LOCATION, [&Hek, Vel = E.HekVellen.Neem(vletspel::Hekgolf::N * vletspel::Hekgolf::N)]()
 	{
@@ -122,11 +124,19 @@ void AVletPawn::TekenHekgolf(FVletEffecten& E)
 void AVletPawn::TekenWater()
 {
 	if (!WaterMateriaal) return;
-	// het net schuift mee met de boot waar je in zit (of met de schipper als hij aan wal is) in stappen van één vak, zodat de golven stil blijven staan ten opzichte van de oever
-	constexpr double Vak = 0.25;
+	// het net glijdt mee met de boot waar je in zit (of met de schipper als hij aan wal is); de golven blijven stil staan ten opzichte van de oever.
+	// Versprong het met een vak tegelijk, dan versprong ook het water verderop, waar de vakken groter zijn: tot 2,5 cm, tien keer per seconde.
+	// Het model zelf blijft liggen tot de boot ver weg is; het materiaal legt het net op zijn plek (Net, plas/water.py)
 	const Punt Midden = Spel->te_voet() ? Spel->loper() : Spel->vaartuig().plek;
-	const double X = FMath::RoundToDouble(Midden.x / Vak) * Vak, Z = FMath::RoundToDouble(Midden.z / Vak) * Vak;
-	Water->SetWorldLocation(FVector(X, Z, 0.0) * 100.0);
+	const double X = Midden.x, Z = Midden.z;
+	FVector Model = Water->GetComponentLocation() / 100.0;
+	if (FMath::Max(FMath::Abs(X - Model.X), FMath::Abs(Z - Model.Y)) > 500.0 || Model.Z != 0.0)
+	{
+		Model = FVector(FMath::RoundToDouble(X), FMath::RoundToDouble(Z), 0.0);
+		Water->SetWorldLocation(Model * 100.0);
+		Water->UpdateComponentToWorld();
+	}
+	WaterMateriaal->SetVectorParameterValue(TEXT("Net"), FLinearColor((X - Model.X) * 100.0, (Z - Model.Y) * 100.0, 0.0f, 0.0f));
 	const vletspel::Golfplaatjes& G = Spel->golven(X, Z);
 	VulPlaatje(GolfPlaatje, G.golven);
 	if (G.versie != WaterVersie)
@@ -139,9 +149,9 @@ void AVletPawn::TekenWater()
 	// alles hieronder in meters en in de assen van het spel; het materiaal rekent ook zo
 	const auto Drie = [&](const TCHAR* Naam, double A, double C, double E) { WaterMateriaal->SetVectorParameterValue(Naam, FLinearColor(A, C, E, 0.0f)); };
 	Drie(TEXT("Plek"), X, Z, G.rimpel);
-	// de golf vaart mee met de boot, ook in de beelden waarin er geen nieuw plaatje is
-	const vletspel::Hekgolf::Plek2 Mee = Effecten.HekVan ? Effecten.HekVan->schuif({ Effecten.HekBoot.X, Effecten.HekBoot.Y }) : vletspel::Hekgolf::Plek2();
-	Drie(TEXT("Hek"), Effecten.HekPlek.X + Mee.x - X, Effecten.HekPlek.Y + Mee.z - Z, vletspel::Hekgolf::TEXEL);
+	const vletspel::Hekbeeld::Vel Een = Effecten.HekBeeld.vel(0), Twee = Effecten.HekBeeld.vel(1);
+	Drie(TEXT("Hek"), Een.x - X, Een.z - Z, Effecten.HekBeeld.deel(Spel->tijd()));
+	Drie(TEXT("Hek2"), Twee.x - X, Twee.z - Z, 0.0);
 	Drie(TEXT("Veldplek"), G.veld_x - X, G.veld_z - Z, 0.0);
 	double Peil[4];
 	Spel->peilen(Peil);

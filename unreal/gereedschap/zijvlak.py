@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "avo
 from onderwater import BRON, GEEN_WIND, HUT, driehoeken, punten  # noqa: E402
 
 DX, DY = 0.1, 0.03
-SCHEPEN = {"avontuur": True, "thor": True, "baldur": False, "rib": False, "whaly": False, "animal": False}      # False: alleen de wind, zijn romp onder water rekent al per plaat
+SCHEPEN = {"avontuur": True, "thor": True, "baldur": False, "rib": False, "whaly": False, "animal": False, "jeugd": False, "aphrodite": True}      # False: alleen de wind, zijn romp onder water rekent al per plaat
 SMAL = 0.20                                             # m, halve breedte: smaller is een vin (scheg, loefbijter), breder is romp
 STUURMAN = 0.6, 0.9                                     # m2 en m hoog: wie er in een open boot aan het stuur staat of zit
 

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <set>
 
@@ -9,11 +10,37 @@
 #include "../helling/terrein.h"
 #include "praters.h"
 #include "vlet_spel.h"
+#include "../../gereedschap/svg.h"
+#include "meterbeeld.h"
+#include "voorkeuren.h"
 
 using namespace vletspel;
 
 namespace {
 bool heeft(const std::set<std::string>& zei, const Zinnen& uit) { return std::any_of(uit.begin(), uit.end(), [&](const char* z) { return zei.count(z) > 0; }); }
+
+/// Laat overal op het scherm iemand praten; geeft terug hoe vaak een wolk ergens overheen valt of eruit steekt, en hoe vaak er geen plek was.
+std::pair<int, int> wolk_botst(const VletSpel& s, double breed, size_t& vakken) {
+	MeterVraag vraag;
+	vraag.breed = breed, vraag.fps = 60, vraag.uitleg = true, vraag.bericht = "Je kunt hier aanleggen aan de steiger";
+	std::vector<SchermVak> bezet;
+	bezet_door(s.kaartje(breed), breed, bezet);
+	bezet_door(meterbeeld(s.meters(), vraag), breed, bezet);
+	vakken = bezet.size();
+	int mis = 0, weg = 0;
+	for (double x = 0.0; x <= breed; x += 24.0) for (double y = 0.0; y <= 1080.0; y += 24.0) {
+		bool er = false;
+		for (const MeterDing& d : spraakwolken({{"Met die vaart leg je aan in de keuken, en dan mag jij afwassen.", x, y}}, breed, bezet)) {
+			if (d.soort != MeterDing::VAK) continue;
+			er = true;
+			const double l = d.punten[0], t = d.punten[1], r = l + d.punten[2], o = t + d.punten[3];
+			mis += l < 0.0 || t < 0.0 || r > breed || o > 1080.0;
+			for (const SchermVak& q : bezet) mis += l < q.x + q.b && q.x < r && t < q.y + q.h && q.y < o;
+		}
+		weg += !er;
+	}
+	return {mis, weg};
+}
 }
 
 int test_praters(VletSpel& s) {
@@ -110,6 +137,30 @@ int test_praters(VletSpel& s) {
 	begin(9.0, 24.0, 0.0, -1.0);
 	for (int i = 0; i < 60 * 20; i++) tik(niets);
 	meld(hoog.size() == 4, "er staan er vier op het balkon", static_cast<double>(hoog.size()));
+
+	// de wolken blijven van het kaartje, de meters en de melding af
+	const double kaart_was = wil(KAARTJE);
+	for (const double k : {1.0, 2.0}) for (const double breed : {1920.0, 1440.0, 2560.0}) {
+		zet_voorkeur(KAARTJE, k);
+		size_t vakken = 0;
+		const auto [botst, weg] = wolk_botst(s, breed, vakken);
+		meld(vakken >= 4 && botst == 0, k > 1.0 ? "groot kaartje: geen wolk eroverheen (breed, vakken)" : "geen wolk over kaartje, meters of melding (breed, vakken)", breed, static_cast<double>(vakken));
+		meld(weg == 0, "en er is altijd plek voor (breed, keer geen plek)", breed, weg);
+	}
+	zet_voorkeur(KAARTJE, 1.0);
+	if (const char* pad = std::getenv("WOLKEN_SVG")) {
+		MeterVraag vraag;
+		vraag.breed = 1920.0, vraag.fps = 60, vraag.bericht = "Je kunt hier aanleggen aan de steiger";
+		std::vector<MeterDing> al = s.kaartje(1920.0);
+		const std::vector<MeterDing> meters = meterbeeld(s.meters(), vraag);
+		al.insert(al.end(), meters.begin(), meters.end());
+		std::vector<SchermVak> bezet;
+		bezet_door(al, 1920.0, bezet);
+		std::vector<MeterDing> uit = spraakwolken({{"Mijn oma roeit harder. Tegenstroom.", 1790.0, 260.0}, {"Zo, heb je haast of kun je niet remmen?", 1700.0, 960.0}}, 1920.0, bezet);
+		uit.insert(uit.end(), al.begin(), al.end());
+		if (std::FILE* f = std::fopen(pad, "w")) schrijf_svg(f, uit), std::fclose(f);
+	}
+	zet_voorkeur(KAARTJE, kaart_was);
 
 	// aan wal
 	begin(13.95, 2.2, 0.0, 1.0);      // tussen de steiger en de Avontuur

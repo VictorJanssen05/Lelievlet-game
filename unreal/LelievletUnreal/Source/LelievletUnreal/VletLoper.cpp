@@ -43,6 +43,8 @@ void AVletPawn::LeesLopen(vletspel::Invoer& In) const
 	In.in_uit = Drukt(IN_UIT);
 	In.vastmaken = Drukt(VASTMAKEN);
 	In.vast_houd = Houdt(VASTMAKEN) > 0.0;
+	In.kies = (Drukt(KIES_VOLGENDE) ? 1 : 0) - (Drukt(KIES_VORIGE) ? 1 : 0);      // met een tros in de hand een andere paal
+	In.strak = Houdt(LIJN_STRAK) - Houdt(LIJN_LOS);
 	In.slepen = Drukt(SLEPEN);
 	In.opnieuw = Drukt(OPNIEUW_TOETS);
 	LeesKlus(In);

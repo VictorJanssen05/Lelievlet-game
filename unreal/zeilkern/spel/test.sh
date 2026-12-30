@@ -79,15 +79,19 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_spel" "$spel" "$map" loefkant
 "$map/test_route" "$spel"
 [ ! -f "$map/namen_godot.txt" ] || "$map/test_namen" "$spel" "$map"
-{ "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }; "$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }; for m in vrij race ponton; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done; "$map/test_samen_begin" "$spel" > "$map/samen_begin.txt" || { grep FOUT "$map/samen_begin.txt"; exit 1; }; "$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }; "$map/test_samen_overstap" "$spel" > "$map/samen_overstap.txt" || { grep FOUT "$map/samen_overstap.txt"; exit 1; }; "$map/test_samen_roepen" "$spel" > "$map/samen_roepen.txt" || { grep FOUT "$map/samen_roepen.txt"; exit 1; }; "$map/test_samen_loods" "$spel" > "$map/samen_loods.txt" || { grep FOUT "$map/samen_loods.txt"; exit 1; }; for m in leeg bemand zelf zeil vlet steiger over "leeg wifi" "bemand wifi"; do "$map/test_samen_sleep" "$spel" $m > "$map/samen_sleep_${m% *}.txt" || { grep FOUT "$map/samen_sleep_${m% *}.txt"; exit 1; }; done; "$map/test_samen_anker" "$spel" > "$map/samen_anker.txt" || { grep FOUT "$map/samen_anker.txt"; exit 1; }; "$map/test_samen_voordek" "$spel" > "$map/samen_voordek.txt" || { grep FOUT "$map/samen_voordek.txt"; exit 1; }; for m in trein boeg haven "trein wifi" "boeg wifi"; do "$map/test_samen_trein" "$spel" $m > "$map/samen_trein_${m% *}.txt" || { grep FOUT "$map/samen_trein_${m% *}.txt"; exit 1; }; done; "$map/test_samen_frituur" "$spel" > "$map/samen_frituur.txt" || { grep FOUT "$map/samen_frituur.txt"; exit 1; }; for m in varen sluis; do "$map/test_samen_sloepen" "$spel" $m > "$map/samen_sloepen_$m.txt" || { grep FOUT "$map/samen_sloepen_$m.txt"; exit 1; }; done; "$map/test_samen_boten" "$spel" > "$map/samen_boten.txt" || { grep FOUT "$map/samen_boten.txt"; exit 1; }; "$map/test_samen_stoot" "$spel" > "$map/samen_stoot.txt" || { grep FOUT "$map/samen_stoot.txt"; exit 1; }; "$map/test_samen_stoot" "$spel" wifi > "$map/samen_stoot_wifi.txt" || { grep FOUT "$map/samen_stoot_wifi.txt"; exit 1; }; for m in leeg bemand vlet over "leeg wifi" "bemand wifi" "vlet wifi"; do "$map/test_samen_langszij" "$spel" $m > "$map/samen_langszij_${m% *}.txt" || { grep FOUT "$map/samen_langszij_${m% *}.txt"; exit 1; }; done; "$map/test_samen_steiger" "$spel" > "$map/samen_steiger.txt" || { grep FOUT "$map/samen_steiger.txt"; exit 1; }; "$map/test_samen_meevaren" "$spel" > "$map/samen_meevaren.txt" || { grep FOUT "$map/samen_meevaren.txt"; exit 1; }; for m in race ponton; do "$map/test_samen_halfweg" "$spel" $m > "$map/halfweg_$m.txt" || { grep FOUT "$map/halfweg_$m.txt"; exit 1; }; done; for m in vrij race; do "$map/test_samen_velen" "$spel" $m > "$map/velen_$m.txt" || { grep FOUT "$map/velen_$m.txt"; exit 1; }; "$map/test_samen_wifi" "$spel" $m > "$map/wifi_$m.txt" || { grep FOUT "$map/wifi_$m.txt"; exit 1; }; done; sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"; }
+{ "$map/test_net" > "$map/net.txt" || { grep FAIL "$map/net.txt"; exit 1; }; "$map/test_pas" > "$map/pas.txt" || { grep FAIL "$map/pas.txt"; exit 1; }; for m in vrij race ponton; do "$map/test_samen" "$spel" $m > "$map/samen_$m.txt" || { grep FOUT "$map/samen_$m.txt"; exit 1; }; done; "$map/test_samen_begin" "$spel" > "$map/samen_begin.txt" || { grep FOUT "$map/samen_begin.txt"; exit 1; }; "$map/test_samen_eigen" "$spel" > "$map/samen_eigen.txt" || { grep FOUT "$map/samen_eigen.txt"; exit 1; }; "$map/test_samen_overstap" "$spel" > "$map/samen_overstap.txt" || { grep FOUT "$map/samen_overstap.txt"; exit 1; }; "$map/test_samen_roepen" "$spel" > "$map/samen_roepen.txt" || { grep FOUT "$map/samen_roepen.txt"; exit 1; }; "$map/test_samen_loods" "$spel" > "$map/samen_loods.txt" || { grep FOUT "$map/samen_loods.txt"; exit 1; }; for m in leeg bemand zelf zeil vlet steiger over "leeg wifi" "bemand wifi"; do "$map/test_samen_sleep" "$spel" $m > "$map/samen_sleep_${m% *}.txt" || { grep FOUT "$map/samen_sleep_${m% *}.txt"; exit 1; }; done; "$map/test_samen_anker" "$spel" > "$map/samen_anker.txt" || { grep FOUT "$map/samen_anker.txt"; exit 1; }; "$map/test_samen_voordek" "$spel" > "$map/samen_voordek.txt" || { grep FOUT "$map/samen_voordek.txt"; exit 1; }; for m in trein boeg haven "trein wifi" "boeg wifi"; do "$map/test_samen_trein" "$spel" $m > "$map/samen_trein_${m% *}.txt" || { grep FOUT "$map/samen_trein_${m% *}.txt"; exit 1; }; done; for m in ophaal trekkers "ophaal wifi" "trekkers wifi"; do "$map/test_samen_ophaal" "$spel" $m > "$map/samen_ophaal_${m% *}.txt" || { grep FOUT "$map/samen_ophaal_${m% *}.txt"; exit 1; }; done; "$map/test_samen_frituur" "$spel" > "$map/samen_frituur.txt" || { grep FOUT "$map/samen_frituur.txt"; exit 1; }; for m in varen sluis; do "$map/test_samen_sloepen" "$spel" $m > "$map/samen_sloepen_$m.txt" || { grep FOUT "$map/samen_sloepen_$m.txt"; exit 1; }; done; "$map/test_samen_boten" "$spel" > "$map/samen_boten.txt" || { grep FOUT "$map/samen_boten.txt"; exit 1; }; "$map/test_samen_stoot" "$spel" > "$map/samen_stoot.txt" || { grep FOUT "$map/samen_stoot.txt"; exit 1; }; "$map/test_samen_stoot" "$spel" wifi > "$map/samen_stoot_wifi.txt" || { grep FOUT "$map/samen_stoot_wifi.txt"; exit 1; }; for m in zij achter thor vast "zij wifi" "achter wifi" "thor wifi"; do "$map/test_samen_duwen" "$spel" $m > "$map/samen_duwen_${m% *}.txt" || { grep FOUT "$map/samen_duwen_${m% *}.txt"; exit 1; }; done; for m in leeg bemand vlet over avontuur "leeg wifi" "bemand wifi" "vlet wifi" "avontuur wifi"; do "$map/test_samen_langszij" "$spel" $m > "$map/samen_langszij_${m% *}.txt" || { grep FOUT "$map/samen_langszij_${m% *}.txt"; exit 1; }; done; "$map/test_samen_steiger" "$spel" > "$map/samen_steiger.txt" || { grep FOUT "$map/samen_steiger.txt"; exit 1; }; "$map/test_samen_meevaren" "$spel" > "$map/samen_meevaren.txt" || { grep FOUT "$map/samen_meevaren.txt"; exit 1; }; for m in race ponton; do "$map/test_samen_halfweg" "$spel" $m > "$map/halfweg_$m.txt" || { grep FOUT "$map/halfweg_$m.txt"; exit 1; }; done; for m in vrij race; do "$map/test_samen_velen" "$spel" $m > "$map/velen_$m.txt" || { grep FOUT "$map/velen_$m.txt"; exit 1; }; "$map/test_samen_wifi" "$spel" $m > "$map/wifi_$m.txt" || { grep FOUT "$map/wifi_$m.txt"; exit 1; }; done; sh "$spel/unreal/zeilkern/server/test.sh" "$map/server"; }
 "$map/test_botsing"
 "$map/test_spel" "$spel" "$map" botsen
 "$map/test_spel" "$spel" "$map" effect
 "$map/test_spel" "$spel" "$map" duwen
 "$map/test_rib" "$spel"
 "$map/test_motorboten" "$spel"
+"$map/test_roeiboot" "$spel"
 "$map/test_avontuur" "$spel"
 "$map/test_vaargedrag" "$spel"
+"$map/test_zeeschouw" "$spel"
+"$map/test_zeiltuig" "$spel"
+"$map/test_zeilbeeld" "$spel"
 "$map/test_anker" "$spel"
 "$map/test_eigen" "$spel" "$map"
 "$map/test_schade" "$spel" "$map"
@@ -98,6 +102,7 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_reserve" "$spel"
 "$map/test_ligplaatsen" "$spel"
 "$map/test_meevaren" "$spel"
+"$map/test_riemen" "$spel"
 "$map/test_slepen" "$spel" gewicht0
 "$map/test_slepen" "$spel" gewicht1
 "$map/test_slepen" "$spel" gewicht2
@@ -109,11 +114,19 @@ cat > "$map/los.txt" <<'LOS'
 "$map/test_slepen_zeil" "$spel"
 "$map/test_slepen_lang" "$spel" steiger
 "$map/test_slepen_lang" "$spel" gemengd
+"$map/test_slepen_over" "$spel" motor
+"$map/test_slepen_over" "$spel" zeilboot
+"$map/test_slepen_over" "$spel" knop
+"$map/test_slepen_over" "$spel" trekkers
 "$map/test_langszij" "$spel" rib
 "$map/test_langszij" "$spel" thor
 "$map/test_langszij" "$spel" avontuur
 "$map/test_langszij" "$spel" vlet
 "$map/test_langszij" "$spel" haven
+"$map/test_langszij_avontuur" "$spel" boten
+"$map/test_langszij_avontuur" "$spel" plekken
+"$map/test_langszij_avontuur" "$spel" samen
+"$map/test_langszij_avontuur" "$spel" zeil
 "$map/test_slepen" "$spel" trein
 "$map/test_slepen" "$spel" steiger
 "$map/test_slepen" "$spel" rondvaarder

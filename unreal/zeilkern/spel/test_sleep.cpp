@@ -50,7 +50,7 @@ int test_sleep(VletSpel& s) {
 		for (size_t i = s.lijnen().size() - 10; i < s.lijnen().size(); i++) te_zien += s.lijnen()[i].zichtbaar ? 1 : 0;
 		meld(te_zien == 10, naam + " de lijn is te zien (stukjes)", static_cast<double>(te_zien), 0.0);
 		vaar(8.0, 0.0, 0.6);
-		meld(!s.meters().sleper.empty() && ver() < 18.0, naam + " bocht (m tussen de boten, N)", ver(), s.meters().sleep_n);
+		meld(!s.meters().sleper.empty() && ver() < (nr == 3 ? 19.0 : 18.0), naam + " bocht (m tussen de boten, N)", ver(), s.meters().sleep_n);      // de Avontuur: 17,7 tot 18,1 m, naar de wind van dat moment
 		Invoer houd = lijn;      // losgooien: een dikke tel vasthouden
 		houd.vast_houd = true;
 		s.verder(1.0 / 60.0, houd);

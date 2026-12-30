@@ -8,6 +8,7 @@ namespace vletspel {
 namespace {
 constexpr double HOUD = 2.0;       // s
 constexpr double OP = 24.0;        // m: zo ver uitgelopen en dan los, dan was de tros op (TROS in boten/trossen.cpp)
+constexpr double EVEN = 0.35;      // s: zo lang werkt een bericht om te trekken of te vieren door
 constexpr double REIK = 16.0;      // m van de bolder aan boord tot de paal: verder weg kwam het bericht te laat
 Vector3 punt(const double (&p)[3]) { return Vector3(p[0], p[1], p[2]); }
 void punt(const Vector3& p, double (&uit)[3]) {
@@ -29,6 +30,7 @@ void lijnen_naar(const boten::Trossen& t, net::MotorStaat& uit) {
 		q.sluis = l.in_sluis;
 		q.om_paal = l.om_paal;
 		q.elders = l.elders;
+		q.zelf = l.zelf;
 		punt(l.wal, q.wal);
 		punt(l.om, q.om);
 		q.straal = l.straal;
@@ -57,6 +59,7 @@ void VletSpel::Binnen::Samen::lijnen_van(int nr, const net::MotorStaat& s) {
 		l.in_sluis = q.sluis;
 		l.om_paal = q.om_paal;
 		l.elders = q.elders;
+		l.zelf = q.zelf;
 		l.wal = punt(q.wal);
 		l.om = punt(q.om);
 		l.straal = q.straal;
@@ -86,6 +89,10 @@ void VletSpel::Binnen::Samen::volg_trossen() {
 		if (!w || t.lijn >= static_cast<int>(w->trossen.lijnen.size())) continue;
 		const boten::Trossen::Lijn& l = w->trossen.lijnen[static_cast<size_t>(t.lijn)];
 		std::string zin;
+		if (t.soort == net::Tros::STRAKKER || t.soort == net::Tros::LOSSER) {
+			w->verstel(t.lijn, t.soort == net::Tros::STRAKKER ? 1.0 : -1.0, EVEN);
+			continue;
+		}
 		if (t.soort == net::Tros::LOS || t.soort == net::Tros::THUIS) {
 			if (l.vast == (t.soort == net::Tros::LOS)) zin = w->wissel_lijn(t.lijn, b.ligging(m));
 		} else if (!l.vast) {

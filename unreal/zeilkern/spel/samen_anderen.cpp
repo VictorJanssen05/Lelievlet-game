@@ -8,6 +8,7 @@
 #include "voordek.h"
 
 #include "../boten/volgboot.h"
+#include "../boten/zeeschouw.h"
 
 namespace vletspel {
 
@@ -103,7 +104,7 @@ void VletSpel::Binnen::Samen::maak_sleeplijn(AndereBoot& uit, const Ander& a, co
 void VletSpel::Binnen::Samen::hinder(Botser& bij) const {
 	if (!aan()) return;
 	for (const Ander& a : anderen) {
-		if (!a.er || a.nu.droog) continue;
+		if (!a.er || a.nu.droog || b.langszij->sla_over(Slepen::SPELER + a.id)) continue;
 		const net::BootStaat& q = a.nu.boot;
 		boten::Lichaam l;
 		l.rand = &bij.zeilromp(q.nr < b.vloot->aantal && (*b.vloot)[vloot_nr(q)].schouw);
@@ -113,8 +114,9 @@ void VletSpel::Binnen::Samen::hinder(Botser& bij) const {
 		l.koers_van = l.koers = -q.yaw;
 		l.massa = ZEILBOOT;
 		Botser::Klaar klaar;
-		b.langszij->zet_schim(Slepen::SPELER + a.id, l, klaar);
+		const bool schim = b.langszij->zet_schim(Slepen::SPELER + a.id, l, klaar);
 		bij.erbij(std::move(l), std::move(klaar));
+		if (!schim) bij.van_ander(Slepen::SPELER + a.id);
 	}
 }
 
@@ -204,6 +206,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 			const double koers = m.boot->koers();
 			const bool vast = m.boot->vast;
 			const Vector3 vaart = m.boot->snelheid();
+			const boten::Motorboot::Stand stond = m.boot->stand(1.0);
 			const std::vector<boten::Trossen::Lijn> lijnen = m.wacht() ? m.wacht()->trossen.lijnen : std::vector<boten::Trossen::Lijn>();
 			m.boot = std::move(m.echt);
 			m.volgt = false;
@@ -215,6 +218,7 @@ void VletSpel::Binnen::Samen::volg_motorboten() {
 				m.boot->vast = false;
 				m.boot->drijft = i != mijn_motor && anker.fase == 0;
 				m.boot->neem_vaart(vaart);
+				if (boten::Zeeschouw* z = m.boot->zeeschouw()) z->neem_tuig(stond.w[boten::W_TRIM], stond.w[boten::W_DEUR]);
 			}
 			m.vormen_bij = Vector2(1e9, 1e9);
 			m.hek.vergeet();

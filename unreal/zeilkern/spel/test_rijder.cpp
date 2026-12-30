@@ -8,7 +8,9 @@
 #include <sstream>
 
 #include "bemanning.h"
+#include "riemen.h"
 #include "test_rijder.h"
+#include "zitjes.h"
 
 namespace vletspel {
 
@@ -16,6 +18,7 @@ namespace {
 struct Deel { Vector3 plek, as; double maal = 0.0; bool er = false; };
 Vector3 drie(const Variant& v) { return Vector3(getal(v[0]), getal(v[1]), getal(v[2])); }
 Stand3 los(const Vector3& p) { return {Basis(), p}; }
+Stand3 omgekeerd(const Stand3& s) { return {s.basis.transposed(), s.basis.transposed() * (s.plek * -1.0)}; }
 std::string lees(const std::string& pad) {
 	std::ifstream f(pad, std::ios::binary);
 	std::ostringstream t;
@@ -33,16 +36,21 @@ ProefVaart proefvaart(const Variant& boot, double t, double hoogste) {
 	}
 	ProefVaart uit;
 	const bool wiel = delen["wiel"].er;
-	const Deel &s = delen[wiel ? "wiel" : "motor"], &h = delen[delen["hendel"].er ? "hendel" : "handel"];
+	const Deel &s = delen[wiel ? "wiel" : delen["motor"].er ? "motor" : "roer"], &h = delen[delen["hendel"].er ? "hendel" : "handel"];
 	const double x = std::fmod(t, 24.0);      // recht, naar stuurboord, naar bakboord, recht
 	uit.roer = hoogste * (x < 4.0 ? 0.0 : x < 8.0 ? (x - 4.0) / 4.0 : x < 16.0 ? 1.0 - (x - 8.0) / 4.0 : x < 20.0 ? -1.0 + (x - 16.0) / 4.0 : 0.0);
 	uit.gas = clampf(std::sin(t * 0.4) * 3.0, -1.0, 1.0);
 	const Vector3 man = delen["man"].plek;
 	uit.man = man;
+	uit.sta = los(man);
+	for (const Variant& d : boot["delen"]) if (d["deel"].tekst() == "man") {
+		for (const Variant& r : d["draai"]) if (r["wat"].tekst() == "roer") uit.sta.basis = Basis(drie(r["as"]), getal(r["maal"]) * uit.roer);
+		if (d.has("schuif")) for (const Variant& r : d["schuif"]) uit.sta.plek += drie(r["langs"]) * (r["wat"].tekst() == "roer" ? uit.roer : uit.roer * uit.roer);
+	}
 	uit.stuur = {Basis(s.as.normalized(), s.maal * uit.roer), s.plek};
 	uit.w.soort = wiel ? Stuurwerk::WIEL : Stuurwerk::STOK;
 	uit.w.rust = los(s.plek - man);
-	uit.w.nu = wiel ? uit.w.rust : Stand3{uit.stuur.basis, s.plek - man};
+	uit.w.nu = wiel ? uit.w.rust : omgekeerd(uit.sta) * uit.stuur;
 	uit.w.as = s.as;
 	uit.w.hoek = s.maal * uit.roer;
 	uit.w.gas = uit.gas;
@@ -65,6 +73,7 @@ int toets_rijder(const std::string& bron) {
 	Lijf mal;
 	if (!houding.lees(lees(bron + "/aan_boord.json"), lees(bron + "/aan_boord.bin")).empty() || !mal.lees(lees(bron + "/te_voet.json"), lees(bron + "/te_voet.bin")).empty()) return 1;
 	mal.lees_gebaren(lees(bron + "/gebaren.json"), lees(bron + "/gebaren.bin"));
+	zet_jeugd_houding(houding, mal);
 	std::vector<Variant> boten;
 	for (const char* waar : {"/motorboot_beeld.json", "/harderhaven/motorboot_beeld.json"}) {
 		const Variant beeld = Variant::lees_json(lees(bron + waar));
@@ -74,12 +83,13 @@ int toets_rijder(const std::string& bron) {
 		if (!goed) fouten++;
 		std::printf("%s aan het stuur, %s (%.3f, %.3f)\n", goed ? "[GOED]" : "[FOUT]", wat.c_str(), a, b);
 	};
+	houding.motor["aphrodite"] = aan_helmstok(mal, houding.motor["thor"]);
 	constexpr double DT = 1.0 / 60.0;
 	for (const Variant& boot : boten) {
 		const std::string naam = boot["sleutel"].tekst();
 		const auto basis = houding.motor.find(naam);
 		if (basis == houding.motor.end()) continue;
-		const bool stok = naam == "rib" || naam == "whaly" || naam == "animal";
+		const bool stok = naam == "rib" || naam == "whaly" || naam == "animal" || naam == "jeugd" || naam == "aphrodite";
 		Bemanning m;
 		double schok = 0.0, ernaast = 0.0, geen = 0.0, voet = 0.0, zij = 0.0, veer[2] = {9.0, -9.0}, gegrepen = 0.0, laag = 9.0, spagaat = 0.0, erin = -9.0;
 		std::vector<float> was;
@@ -110,7 +120,7 @@ int toets_rijder(const std::string& bron) {
 			int vast = 0;
 			for (int k = stok ? 1 : 0; k < 2; k++) {
 				const auto q = mal.palm_in(s, k);
-				const Vector3 daar = Vector3(q[0], q[1], q[2]) + p.man, op = p.stuur.basis.transposed() * (daar - p.stuur.plek);
+				const Vector3 daar = p.sta * Vector3(q[0], q[1], q[2]), op = p.stuur.basis.transposed() * (daar - p.stuur.plek);
 				const auto r0 = mal.palm_in(basis->second, k);
 				const Vector3 eerst = Vector3(r0[0], r0[1], r0[2]) + p.man - p.stuur.plek, as = p.w.as.normalized();
 				const auto straal = [&](const Vector3& v) { return (v - as * v.dot(as)).length(); };

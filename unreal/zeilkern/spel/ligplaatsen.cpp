@@ -219,6 +219,7 @@ void VletSpel::Binnen::Ligplaatsen::hinder(Botser& bij) {
 		Ligt& l = ligt[static_cast<size_t>(i)];
 		if (samen && los[static_cast<size_t>(i)]) {      // die rekent een ander uit
 			bij.gesleept(l.p, l.yaw, is_schouw(i), vaart[static_cast<size_t>(i)]);
+			bij.van_ander(Slepen::LIGGER + i);
 			continue;
 		}
 		if (elders[static_cast<size_t>(i)] && bij.losse(i, l.p, l.yaw, is_schouw(i))) continue;      // die liet iemand achter op open water

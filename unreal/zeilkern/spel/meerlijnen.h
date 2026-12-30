@@ -8,7 +8,7 @@ namespace vletspel {
 
 struct Meerlijnen {
 	struct Lijn { zeil::Vector3 oog, wal; double straal = 0.0; };      // in de boot, en op de kaart; m, van de paal of de lus
-	bool gezocht = false;
+	bool gezocht = false, oud = true;      // oud: de lijnen passen nog niet bij deze plek
 	zeil::Vector3 plek;            // daar lag hij toen, en zijn koers in rad
 	double koers = 0.0;
 	boten::Ligging waar;

@@ -63,6 +63,7 @@ void AVletPawn::TekenMotorboten()
 			if (M.delen[K].man) TekenBemanning(Motorboten[Nr].Mensen, M.vol && M.mensen ? &M.mensen->wie : nullptr, Motorboten[Nr].Delen[K], false, Stand == ECamera::AanBoord ? M.ik : -1);      // door je eigen ogen zie je alleen de anderen
 		}
 		TekenTrossen(Motorboten[Nr], M);
+		TekenDoeken(Motorboten[Nr], M);
 		TekenLamp(Motorboten[Nr], M, Nr == MotorNr && Stand == ECamera::AanBoord);
 	}
 }
@@ -84,6 +85,8 @@ void AVletPawn::LeesMotorboot(vletspel::Invoer& In)
 	In.vast_houd = Houdt(VASTMAKEN) > 0.0;
 	In.slepen = Drukt(SLEPEN);
 	In.stuurhut = Drukt(STUURHUT_TOETS);
+	In.roeien = Drukt(ROEIEN_OM);      // alleen in een boot met riemen
+	In.hijs_groot = Drukt(HIJS_GROOT);      // alleen op de Aphrodite
 	In.anker = Drukt(ANKER_TOETS) ? 1 : Drukt(KETTING_TOETS) ? 2 : 0;
 	In.scouts = Drukt(SCOUTS_OM);      // nog iemand mee
 	for (int32 Nr = 0; Nr < 4; Nr++) if (Drukt(static_cast<Actie>(LANDVAST_1 + Nr))) In.landvast = Nr + 1;

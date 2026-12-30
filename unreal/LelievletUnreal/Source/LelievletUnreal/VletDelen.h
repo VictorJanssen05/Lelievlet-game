@@ -11,14 +11,14 @@
 #include "VletEigen.h"
 #include "VletSchade.h"
 #include "../../../zeilkern/eigen/eigen_staat.h"
+#include "../../../zeilkern/spel/hekbeeld.h"
 #include "../../../zeilkern/spel/hemel.h"
 
 #include "VletDelen.generated.h"
 
-namespace vletspel { class Hekgolf; class Lijf; }
+namespace vletspel { class Lijf; }
 class AActor;
-class AVletGroei;
-class AVletVlaggen;
+class AVletGroei; class AVletVlaggen;
 class AVletZwanen;
 class UAudioComponent;
 class UCameraComponent;
@@ -30,8 +30,7 @@ class UPointLightComponent;
 class UPoseableMeshComponent;
 class URectLightComponent;
 class UProceduralMeshComponent;
-class USceneComponent;
-class USkeletalMesh;
+class USceneComponent; class USkeletalMesh;
 class USpotLightComponent;
 class USoundAttenuation;
 class UReverbEffect;
@@ -150,7 +149,7 @@ struct FMotorboot
 	GENERATED_BODY()
 	UPROPERTY() TObjectPtr<USceneComponent> Wortel;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Delen;
-	UPROPERTY() TArray<FLoper> Mensen;                               // wie hem vaart
+	UPROPERTY() TArray<FLoper> Mensen; UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Doeken;      // wie hem vaart; de zeilen van de Aphrodite, elk met twee kanten
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Touw; UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Ketting;      // landvasten en de ankerketting, alleen bij de Avontuur (VletAvontuur.cpp)
 	UPROPERTY() TObjectPtr<UPointLightComponent> Lamp;              // zacht licht in de stuurhut als jij daar staat, ook alleen bij de Avontuur
 	TArray<FTransform> TouwWas, KettingWas;
@@ -161,6 +160,7 @@ USTRUCT()
 struct FVletEffecten
 {
 	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<UTexture2D> HekPlaatje2;                  // het tweede veld met golven achter de boten; het eerste is AVletPawn::HekPlaatje
 	UPROPERTY() TObjectPtr<UTexture2D> Schroef;                      // de kaart met schroefwater
 	UPROPERTY() TObjectPtr<UTexture2D> Rompen;                      // de boten waar geen water in hoort
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Spat;           // druppels en windstrepen
@@ -170,8 +170,8 @@ struct FVletEffecten
 	UPROPERTY() TArray<TObjectPtr<AActor>> Liggers;                  // de afgemeerde vletten uit het level
 	UPROPERTY() TArray<TObjectPtr<AActor>> Wieken;                   // van de molens in het level
 	UE::Tasks::FTask HekWerk;                  // rekent de golf achter de boot uit (VletWater.cpp)
-	vletspel::Hekgolf *HekBezig = nullptr, *HekVan = nullptr;      // van welke boot, zolang het werk loopt; en die van het plaatje
-	FVector2D HekPlek = FVector2D::ZeroVector, HekBoot = FVector2D::ZeroVector; // waar het plaatje met de golf ligt, en waar de boot toen was, m
+	vletspel::Hekgolf* HekBezig = nullptr;     // van welke boot, zolang het werk loopt
+	vletspel::Hekbeeld HekBeeld;               // welk plaatje wanneer, en waar het ligt
 	TVletVellen<FFloat16Color> HekVellen;
 	UE::Tasks::FTask SchroefWerk;              // tekent de kaart met schroefwater (VletEffect.cpp)
 	bool bSchroefBezig = false;

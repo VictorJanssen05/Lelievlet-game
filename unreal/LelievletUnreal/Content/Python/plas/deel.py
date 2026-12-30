@@ -49,11 +49,13 @@ ANDERS = {
     59: (),      # 59 en 60: zelfde level als 58
     60: (),
     61: ("|waterkant", "|bomen", "|thor_*", "|avontuur_*", "|water"),
-    62: ("|haven_aphrodite", "|water", "|avontuur_romp", "|avontuur_anker", "|avontuur_lier_*", "|avontuur_schakel", "|geluid", "|baldur_romp", "|baldur_motor"),
-    63: ("|avontuur_romp", "|water", "|haven_0", "|haven_loods*", "|loods_bami", "|loods_vlek", "|geluid", "|sloepen"),
+    62: ("|water", "|avontuur_romp", "|avontuur_anker", "|avontuur_lier_*", "|avontuur_schakel", "|geluid", "|baldur_romp", "|baldur_motor"),
+    63: ("|avontuur_romp", "|water", "|haven_0", "|haven_loods*", "|loods_bami", "|loods_vlek", "|geluid", "|sloepen", "|aphrodite_*", "|jeugd_*", "|zeildoek"),
+    64: ("|water",),
 }
 # hoe de acteurs van een onderdeel in het level heten, als dat niet gewoon de naam van het onderdeel is
-HEET = {"sluisgroen": ("Sluisgroen ",), "bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ", "Auto "), "wieken": ("Wieken ",), "waterkant": ("Waterkant ",), "beschoeiing": ("Beschoeiing ",), "harderhaven/waterkant": ("Oever ",), "harderhaven/beschoeiing": ("Beschoeiing ",), "terreingras": ("Terreingras",), "haventerrein": ("haventerrein", "Haventerrein "), "harderhaven/zeilschool": ("harderhaven/zeilschool", "Zeilschool "),
+HEET = {"zeildoek": ("zeildoek", "haven_aphrodite"),      # de Aphrodite lag tot 62 als los stuk aan de kade; nu vaart ze
+        "sluisgroen": ("Sluisgroen ",), "bomen": ("Bomen ",), "struiken_route": ("Struiken ",), "bos_route": ("Bos ",), "sier": ("Ramen ", "Goten en lijsten"), "start": ("Start",), "haven_vlet_blauw": ("haven_vlet_blauw ",), "licht": ("Zon", "Lucht", "Wolken", "Hemellicht", "Beeld"), "ondergrond": ("ondergrond", "grond"), "straat": ("Straat ", "Auto "), "wieken": ("Wieken ",), "waterkant": ("Waterkant ",), "beschoeiing": ("Beschoeiing ",), "harderhaven/waterkant": ("Oever ",), "harderhaven/beschoeiing": ("Beschoeiing ",), "terreingras": ("Terreingras",), "haventerrein": ("haventerrein", "Haventerrein "), "harderhaven/zeilschool": ("harderhaven/zeilschool", "Zeilschool "),
         "haven_boten": ("haven_boten", "haven_boten_0", "haven_boten_1"),
         "harderhaven/haven": ("harderhaven/haven", "harderhaven/haven_0", "harderhaven/haven_1")}      # was in twee stukken, met de pontons erin
 

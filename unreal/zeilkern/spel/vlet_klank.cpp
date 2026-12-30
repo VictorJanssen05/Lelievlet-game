@@ -116,6 +116,7 @@ void VletSpel::Binnen::luister(const Punt& oor, int dag) {
 	klank_hijs = staat;
 	s.wrikt = aan_stuur < 0 && !te_voet && ja(invoer["wrikstand"]) ? std::fabs(getal(invoer["wrik"])) : 0.0;
 	s.roeit = aan_stuur < 0 && !te_voet && roeier.klaar() && getal(invoer["roei"]) != 0.0 ? vlet.roei_diep ? 1.0 : 0.15 : 0.0;
+	if (const boten::Roeiboot* r = aan_stuur >= 0 ? motorboten[aan_stuur].boot->roeiboot() : nullptr; r && r->haalt()) s.roeit = maxf(0.15, maxf(r->diep(0), r->diep(1)));
 	s.hoost = aan_stuur < 0 && meters.hoost;
 	s.stootwillen = aan_stuur < 0 && meters.stootwillen;
 	s.klap = meters.klap_ms;

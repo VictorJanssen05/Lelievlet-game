@@ -37,7 +37,7 @@ double VletSpel::Binnen::Motorplek::tot(double x, double z) const {
 /// Terug op zijn ligplaats.
 void VletSpel::Binnen::leg_motorboot(Motorplek& m) {
 	const int nr = static_cast<int>(&m - motorboten.data());
-	langszij->los(Slepen::MOTOR + nr);
+	langszij->maak_vrij(Slepen::MOTOR + nr);
 	slepen->los(Slepen::MOTOR + nr);
 	slepen->laat_los(Slepen::MOTOR + nr);
 	if (slepen->stuurt(nr)) slepen->hulp.doet = Slepen::Hulp::WEG;
@@ -111,7 +111,7 @@ bool VletSpel::Binnen::uit_motorboot(double& x, double& z, double hoogstens, int
 void VletSpel::Binnen::laat_draaien(Motorplek& m) const {
 	const bool hand = m.sleutel == "rib";      // daar is gas wat je indrukt; bij de andere boten blijft de hendel zelf staan
 	m.door_gas = hand ? motor_in.gas : 0.0;
-	m.door = !m.boot->vast && absf(hand ? motor_in.gas : m.boot->gas()) > DRAAIT;
+	m.door = !m.boot->vast && m.boot->toeren() > 0.0 && absf(hand ? motor_in.gas : m.boot->gas()) > DRAAIT;
 }
 
 /// Meteen over in een andere boot: deze vaart door zoals hij voer.
@@ -150,10 +150,9 @@ void VletSpel::Binnen::uit_motorboot_stappen() {
 void VletSpel::neem_motorboot(int nr) {
 	if (nr < 0 || nr >= static_cast<int>(b->motorboten.size())) return;
 	const int id = Binnen::Slepen::MOTOR + nr;
-	const bool bij_ander = b->langszij->vast(id) && !b->samen->reken_ik(id);      // een ander heeft hem langszij: je stapt daar in
 	const Binnen::Motorplek& m = b->motorboten[nr];
 	const bool in_gebruik = !b->slepen->leeg(id) || b->slepen->achter_wie(id) >= 0 || b->langszij->vast(id) || (nr != b->aan_stuur && (m.door || m.boot->vaart() > UITGEVAREN));
-	if (!b->samen->schipper(nr) && !bij_ander && !in_gebruik) b->leg_motorboot(b->motorboten[nr]);      // vaart hij, of zit er een lijn aan, dan stap je in waar hij is
+	if (!b->samen->schipper(nr) && !in_gebruik) b->leg_motorboot(b->motorboten[nr]);      // vaart hij, of zit er een lijn aan, dan stap je in waar hij is
 	b->in_motorboot_stappen(nr);
 }
 
@@ -234,6 +233,8 @@ void VletSpel::Binnen::vaar_motorboot(const Invoer& in) {
 	if (boten::Wachtschip* w = b.wachtschip()) bestuur_avontuur(*w, in);
 	else if (in.vastmaken) meters.bericht = slepen->wissel(aan_stuur, false);
 	if (in.scouts) mee->wissel();
+	if (in.roeien) wissel_riemen(motorboten[aan_stuur]);
+	if (in.hijs_groot) wissel_zeilen(motorboten[aan_stuur]);
 	if (b.rechtgezet) meters.bericht = "Omgeslagen! De boot ligt weer rechtop";
 	b.rechtgezet = false;
 }

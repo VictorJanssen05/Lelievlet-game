@@ -32,14 +32,20 @@ int32 SVletMeters::OnPaint(const FPaintArgs& Args, const FGeometry& Vlak, const 
 
 	Vraag.les = Vlet->LesOpen();
 	Vraag.schuiven = Vlet->Bedienpaneel().aan();
-	Laag = TekenLijst(Vlet->NamenBeeld(), Vlet, S, Vlak, Uit, Laag);
+	// eerst alles met een vaste plek: daar blijven de spraakwolken vandaan
+	std::vector<std::vector<vletspel::MeterDing>> Vast;
+	if (!Vraag.pad_open) Vast.push_back(Vlet->Kaartje(Vraag.breed));
+	Vast.push_back(vletspel::meterbeeld(*M, Vraag));
+	Vast.push_back(Vlet->Bedienpaneel().beeld(*M));
+	Vast.push_back(vletspel::meetpaneel(Vlet->Uitleg(), Vraag.breed));
+	if (Vlet->LesOpen()) Vast.push_back(Vlet->LesBeeld());
+	Vast.push_back(Vlet->PadBeeld());
+	std::vector<vletspel::SchermVak> Bezet;
+	if (Vlet->IemandPraat()) for (const auto& Lijst : Vast) vletspel::bezet_door(Lijst, Vraag.breed, Bezet);
+	Laag = TekenLijst(Vlet->NamenBeeld(Bezet), Vlet, S, Vlak, Uit, Laag);
 	Laag = TekenLijst(Vlet->UitlegBeeld(), Vlet, S, Vlak, Uit, Laag);
-	if (!Vraag.pad_open) Laag = TekenLijst(Vlet->Kaartje(Vraag.breed), Vlet, S, Vlak, Uit, Laag);
-	Laag = TekenLijst(vletspel::meterbeeld(*M, Vraag), Vlet, S, Vlak, Uit, Laag);
-	Laag = TekenLijst(Vlet->Bedienpaneel().beeld(*M), Vlet, S, Vlak, Uit, Laag);
-	Laag = TekenLijst(vletspel::meetpaneel(Vlet->Uitleg(), Vraag.breed), Vlet, S, Vlak, Uit, Laag);
-	if (Vlet->LesOpen()) Laag = TekenLijst(Vlet->LesBeeld(), Vlet, S, Vlak, Uit, Laag);
-	return TekenLijst(Vlet->PadBeeld(), Vlet, S, Vlak, Uit, Laag);
+	for (const auto& Lijst : Vast) Laag = TekenLijst(Lijst, Vlet, S, Vlak, Uit, Laag);
+	return Laag;
 }
 
 bool SVletMeters::SupportsKeyboardFocus() const { return Vlet.IsValid() && Vlet->Typt(); }

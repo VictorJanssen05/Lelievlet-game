@@ -1,5 +1,5 @@
 // Samen zeilen: de Baldur van Anna langszij een schip dat leeg is, dat Bram vaart, of de zeilboot van Casper; iedereen ziet hetzelfde.
-//   test_samen_langszij <map van het spel> [leeg|bemand|vlet|over] [wifi]
+//   test_samen_langszij <map van het spel> [leeg|bemand|vlet|over|avontuur] [wifi]
 #include "test_samen_velen.h"
 
 using namespace velen;
@@ -60,7 +60,7 @@ void leeg() {
 	ernaast(motor(ANNA, THOR), 2.6);
 	w.kijk(s(ANNA).meters().kan_langs == "de Thor", "Anna kan langszij " + s(ANNA).meters().kan_langs);
 	tik(ANNA, &Invoer::vastmaken);
-	w.kijk(server(THOR).langs == BALDUR && server(THOR).rekent == server(BALDUR).rekent, "de server weet het, en Anna rekent ze allebei uit");
+	w.kijk(server(BALDUR).langs == THOR && server(THOR).rekent == server(BALDUR).rekent, "de server weet het, en Anna rekent ze allebei uit");
 	w.kijk(touwen(BRAM) >= 9 && touwen(CASPER) >= 9, "de anderen zien de lijnen, " + std::to_string(touwen(CASPER)) + " stukjes");
 	const Punt was = motor(CASPER, THOR).plek;
 	in(ANNA).gas = 1.0;
@@ -72,7 +72,7 @@ void leeg() {
 	w.kijk(server(THOR).rekent != server(BALDUR).rekent && s(BRAM).meters().langszij == "de Baldur" && s(ANNA).meters().langszij == "de Thor", "Bram pakt het stuur van de Thor en ligt vast aan " + s(BRAM).meters().langszij);
 	vaar(8.0, [](int i) { return motor(i, THOR); }, "daarna met Bram erin");
 	tik(ANNA, &Invoer::vastmaken);
-	w.kijk(server(THOR).langs < 0 && s(BRAM).meters().langszij.empty() && touwen(CASPER) < 9, "Anna gooit los, ook bij de anderen: " + s(ANNA).meters().bericht);
+	w.kijk(server(BALDUR).langs < 0 && s(BRAM).meters().langszij.empty() && touwen(CASPER) < 9, "Anna gooit los, ook bij de anderen: " + s(ANNA).meters().bericht);
 }
 
 void bemand() {
@@ -81,7 +81,7 @@ void bemand() {
 	if (s(BRAM).meters().motor_vast) tik(BRAM, &Invoer::vastmaken);
 	ernaast(motor(ANNA, AVONTUUR), 3.2);
 	tik(ANNA, &Invoer::vastmaken);
-	w.kijk(server(AVONTUUR).langs == BALDUR && s(BRAM).meters().langszij == "de Baldur", "Bram vaart de Avontuur, langszij " + s(BRAM).meters().langszij);
+	w.kijk(server(BALDUR).langs == AVONTUUR && s(BRAM).meters().langszij == "de Baldur", "Bram vaart de Avontuur, langszij " + s(BRAM).meters().langszij);
 	const Punt was = motor(CASPER, AVONTUUR).plek;
 	in(ANNA).gas = 1.0;
 	vaar(30.0, [](int i) { return motor(i, AVONTUUR); }, "Anna duwt de Avontuur van Bram", 4.4);
@@ -93,9 +93,9 @@ void bemand() {
 	vaar(20.0, [](int i) { return motor(i, AVONTUUR); }, "Bram neemt de Baldur mee", 4.4);
 	in(BRAM).gas = 0.0;
 	w.kijk(!s(ANNA).meters().langszij.empty() && s(BRAM).meters().vaart_ms > 1.0, "en vaart " + getal(s(BRAM).meters().vaart_ms) + " m/s");
-	in(BRAM).sleep = 3;      // uit het keuzewiel: vastmaken gooit op het schip nooit iets los
+	in(BRAM).sleep = 3;      // op de Avontuur zit het losgooien in het keuzewiel
 	w.loop(1.0);
-	w.kijk(server(AVONTUUR).langs < 0 && s(ANNA).meters().langszij.empty(), "Bram gooit zelf los: " + s(BRAM).meters().bericht);
+	w.kijk(server(BALDUR).langs < 0 && s(ANNA).meters().langszij.empty(), "Bram gooit zelf los: " + s(BRAM).meters().bericht);
 }
 
 Houding zeilboot(int bij, const char* van) {
@@ -146,6 +146,47 @@ void over() {
 	tik(CASPER, &Invoer::vastmaken);
 	w.kijk(s(CASPER).meters().langszij.empty() && touwen(BRAM) < 9, "en gooit hem los");
 }
+
+/// Bram vaart de Avontuur. Anna legt met de Baldur aan de ene kant aan en Casper met zijn vlet aan de andere, tegelijk.
+void avontuur() {
+	s(CASPER).zet_start(0.0, 60.0, 90.0);
+	tik(CASPER, &Invoer::hijs_groot, 0.1);
+	tik(CASPER, &Invoer::hijs_fok, 0.1);
+	w.loop(25.0);
+	const Houding c = s(CASPER).boot();
+	s(BRAM).leg_motorboot(AVONTUUR, c.plek.x + c.x.x * 2.0 + c.x.z * 3.6, c.plek.z + c.x.z * 2.0 - c.x.x * 3.6, std::atan2(c.x.x, -c.x.z) * GRADEN);
+	w.loop(1.0);
+	if (s(BRAM).meters().motor_vast) tik(BRAM, &Invoer::vastmaken);
+	tik(CASPER, &Invoer::vastmaken, 1.0);
+	w.kijk(s(CASPER).meters().langszij == "de Avontuur", "Casper legt zijn vlet aan: " + s(CASPER).meters().bericht);
+	ernaast(motor(ANNA, AVONTUUR), -3.4);
+	tik(ANNA, &Invoer::vastmaken);
+	w.kijk(s(ANNA).meters().langszij == "de Avontuur" && !s(CASPER).meters().langszij.empty() && !s(BRAM).meters().langszij.empty(), "Anna erbij met de Baldur, en Casper blijft liggen: " + s(ANNA).meters().bericht);
+	w.kijk(server(BALDUR).langs == AVONTUUR, "de server weet het");
+	const auto zien = [](int bij) {
+		int n = 0;
+		for (const Houding& h : s(bij).motorboten()[AVONTUUR].touwen) n += h.zichtbaar ? 1 : 0;
+		return n;
+	};
+	w.kijk(touwen(CASPER) >= 9 && zien(ANNA) >= 6 && zien(CASPER) >= 6, "iedereen ziet alle lijnen, " + std::to_string(touwen(CASPER)) + " en " + std::to_string(zien(ANNA)) + " stukjes");
+	const Punt was = motor(CASPER, AVONTUUR).plek;
+	in(BRAM).gas = 1.0;
+	double vlet = 0.0;
+	w.tot(2.0, [] { return false; });
+	vaar(25.0, [](int i) { return motor(i, AVONTUUR); }, "Bram neemt ze allebei mee", 4.6);
+	for (int i = 0; i < 3; i++) vlet = std::fmax(vlet, ver(zeilboot(i, "Casper").plek, motor(i, AVONTUUR).plek));
+	in(BRAM).gas = 0.0;
+	w.kijk(vlet < 5.8 && ver(was, motor(CASPER, AVONTUUR).plek) > 25.0, "ook de vlet ligt bij iedereen nog naast haar, " + getal(vlet) + " m van midden tot midden, na " + getal(ver(was, motor(CASPER, AVONTUUR).plek)) + " m");
+	tik(BRAM, &Invoer::vastmaken);
+	w.kijk(!s(ANNA).meters().langszij.empty() && !s(CASPER).meters().langszij.empty(), "de knop van de Avontuur gooit niemand los");
+	tik(ANNA, &Invoer::vastmaken);
+	w.kijk(s(ANNA).meters().langszij.empty() && !s(CASPER).meters().langszij.empty() && touwen(BRAM) < 9, "Anna gooit los, Casper ligt nog vast");
+	s(BRAM).neem_motorboot(0);
+	w.loop(1.5);
+	w.kijk(s(CASPER).meters().langszij == "de Avontuur" && server(AVONTUUR).schipper == 0, "Bram stapt over, Casper blijft aan de Avontuur liggen");
+	tik(CASPER, &Invoer::vastmaken);
+	w.kijk(s(CASPER).meters().langszij.empty() && zien(ANNA) < 6, "en gooit zelf los");
+}
 }
 
 int main(int argc, char** argv) {
@@ -154,10 +195,10 @@ int main(int argc, char** argv) {
 	w.map = argv[1];
 	const std::string deel = argc > 2 ? argv[2] : "leeg";
 	slecht = argc > 3;
-	w.kijk(w.open(48980 + (deel == "bemand" ? 1 : deel == "vlet" ? 2 : deel == "over" ? 3 : 0) + (slecht ? 4 : 0), false), "de server is open");
+	w.kijk(w.open(48980 + (deel == "bemand" ? 1 : deel == "vlet" ? 2 : deel == "over" ? 3 : deel == "avontuur" ? 80 : 0) + (slecht ? 4 : 0), false), "de server is open");
 	for (int i = 0; i < 3; i++) w.erbij(NAMEN[i]);
 	for (int i = 0; i < 3; i++) {
-		if (slecht) w.doe_mee(w.p[static_cast<size_t>(i)], 49050 + i + (deel == "bemand" ? 3 : deel == "vlet" ? 6 : 0), 0.05, 0.045);
+		if (slecht) w.doe_mee(w.p[static_cast<size_t>(i)], 49050 + i + (deel == "bemand" ? 3 : deel == "vlet" ? 6 : deel == "avontuur" ? 80 : 0), 0.05, 0.045);
 		else w.doe_mee(w.p[static_cast<size_t>(i)]);
 	}
 	w.kijk(w.tot(12.0, [] { for (int i = 0; i < 3; i++) if (!s(i).samen() || s(i).anderen().size() < 2) return false; return true; }), "drie spelers doen mee" + std::string(slecht ? " over slechte wifi" : ""));
@@ -166,6 +207,7 @@ int main(int argc, char** argv) {
 	if (deel == "bemand") bemand();
 	if (deel == "vlet") vlet();
 	if (deel == "over") over();
+	if (deel == "avontuur") avontuur();
 	w.p.clear();
 	std::printf("samen met velen: %d fout\n", w.mis);
 	return w.mis != 0;

@@ -47,10 +47,35 @@ float kracht = vl.x * vl.y;
 """
 
 
+# Hoe ver twee punten van het net daar uit elkaar liggen, m (gereedschap/export/water.gd: x = 55 t + 5000 t^6, in 220 stappen). Een golf die korter
+# is dan een paar vakken kan het net niet volgen: dan springt het water op en neer als het net met de boot meeglijdt. De spiegeling houdt hem wel.
+MAAS = """float2 ver2 = abs(p.xz), nt = min(ver2 / 55.0, pow(ver2 / 5000.0, float2(0.1667, 0.1667)));
+for (int ns = 0; ns < 3; ns++) {
+  float2 n5 = nt * nt * nt * nt * nt;
+  nt -= (55.0 * nt + 5000.0 * n5 * nt - ver2) / (55.0 + 30000.0 * n5);
+}
+float grof = max(nt.x, nt.y), maas = 0.25 + 136.4 * grof * grof * grof * grof * grof;
+"""
+
+
+def hek_code(plaat, hoek, deel):
+    """Telt een veld met de golven achter de boten op bij e: hoogte, helling en hoe glad het is; een punt per 0,25 m (Hekgolf::TEXEL)."""
+    return """{
+  float2 k = (p.xz - %(hoek)s) * 4.0;
+  if (all(k >= 0.0) && all(k < 287.0) && %(deel)s != 0.0) {
+    int2 k0 = int2(k);
+    float2 kf = k - float2(k0);
+    e += %(deel)s * lerp(lerp(%(plaat)s.Load(int3(k0, 0)), %(plaat)s.Load(int3(k0 + int2(1, 0), 0)), kf.x),
+      lerp(%(plaat)s.Load(int3(k0 + int2(0, 1), 0)), %(plaat)s.Load(int3(k0 + int2(1, 1), 0)), kf.x), kf.y);
+  }
+}
+""" % dict(plaat=plaat, hoek=hoek, deel=deel)
+
+
 def water_code(assen):
     """Dezelfde golven als in de berekening: shaders/plasgolven.gdshaderinc, met alle getallen uit VletSpel::golven.
 
-    P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het water.
+    P en Q: plek op het net zonder en met de golfslag, C: de camera, alles ten opzichte van het midden van het net.
     Veldplek = hoek van het plaatje Veld ten opzichte van het net. Plek = (x, z van het water op de kaart, sterkte van de rimpels), Tp = (eerste, laatste rij van Tabel, hoe steil een top moet zijn om wit te worden).
     """
     golven = """float2 w = clamp((p.xz - Veldplek.xy) / 18.75, 0.0, 126.999);
@@ -84,20 +109,14 @@ for (int i = 0; i < 48; i++) {
   zz -= c * u.y * g.y;
   xz -= c * u.x * g.y;
 }
-// de golf achter de boot, uit VletSpel::hekgolf
-float2 k = (p.xz - Hek.xy) / Hek.z;
+// de golven achter de boten: twee velden, elk voor een eigen tijd, en het beeld zit daar tussenin (zeilkern/spel/hekbeeld.h)
 float4 e = float4(0.0, 0.0, 0.0, 0.0);
-if (all(k >= 0.0) && all(k < 287.0)) {
-  int2 k0 = int2(k);
-  float2 kf = k - float2(k0);
-  e = lerp(lerp(Hekgolf.Load(int3(k0, 0)), Hekgolf.Load(int3(k0 + int2(1, 0), 0)), kf.x),
-    lerp(Hekgolf.Load(int3(k0 + int2(0, 1), 0)), Hekgolf.Load(int3(k0 + int2(1, 1), 0)), kf.x), kf.y);
-  d.y += e.x;
-  h += e.yz;
-}
+""" + hek_code("Hekgolf", "Hek.xy", "(1.0 - Hek.z)") + hek_code("Hekgolf2", "Hek2.xy", "Hek.z") + """d.y += e.x;
+h += e.yz;
 """
     kop = plek_code(assen) + "float3 stil = p;\n" + gebied_code() + golven
-    schuif = plek_code(assen) + "float3 stil = p;\n" + gebied_code(True) + golven + "return %s;" % assen.hlsl_naar_unreal("d")
+    kort = "  if (a <= 0.0) continue;\n"
+    schuif = plek_code(assen) + "float3 stil = p;\n" + MAAS + gebied_code(True) + golven.replace(kort, "  a *= 1.0 - smoothstep(1.5, 3.0, maas * g.w);\n" + kort) + "return %s;" % assen.hlsl_naar_unreal("d")
     # xyz: normaal, w: wit schuim
     normaal = RUIS + kop + LEES + """float2 wp = p.xz + Plek.xy;
 """ + HELLING + """float3 n = cross(float3(xz, h.y, zz), float3(xx, h.x, xz));
@@ -207,8 +226,18 @@ def water(assen):
     stil = knoop(m, unreal.MaterialExpressionWorldPosition, -900, 0,
                  world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     p = naar_lokaal(m, stil, 0)
-    q = naar_lokaal(m, knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100), 100)
-    c = naar_lokaal(m, knoop(m, unreal.MaterialExpressionCameraPositionWS, -900, 200), 200)
+    # Net: hoe ver het net van zijn model af ligt (VletWater.cpp). Het glijdt hiermee met de boot mee. Het model zelf verplaatsen mag niet elk beeld:
+    # dan denkt Unreal dat het water stroomt, en trekt het gladstrijken van de randen (TSR) het beeld een stukje mee
+    net = knoop(m, unreal.MaterialExpressionVectorParameter, -900, 50, parameter_name="Net", default_value=unreal.LinearColor(0.0, 0.0, 0.0, 0.0))
+
+    def met_net(soort, k, y):
+        uit = knoop(m, soort, -700, y)
+        if not (mel.connect_material_expressions(k, "", uit, "A") and mel.connect_material_expressions(net, "", uit, "B")):
+            zeg("LET OP: het net van het water is niet verbonden")
+        return uit
+
+    q = met_net(unreal.MaterialExpressionSubtract, naar_lokaal(m, knoop(m, unreal.MaterialExpressionWorldPosition, -900, 100), 100), 100)
+    c = met_net(unreal.MaterialExpressionSubtract, naar_lokaal(m, knoop(m, unreal.MaterialExpressionCameraPositionWS, -900, 200), 200), 200)
     romp = rompatlas()
 
     def beeld(naam, y):      # de C++-code vult deze plaatjes; tot die tijd staat er iets neutraals in
@@ -219,15 +248,16 @@ def water(assen):
 
     golf = [("P", p, ""), ("C", c, ""), ("Golven", beeld("Golven", 300), ""), ("Tabel", beeld("Tabel", 400), ""), ("Veld", beeld("Veld", 500), ""),
             ("Plek", drie("Plek", (0.0, 0.0, 0.0), 600), ""), ("Tp", drie("Tp", (0.5, 1.5, 10.0), 700), ""),
-            ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 1.0), 1400), ""),
+            ("Hekgolf", beeld("Hekgolf", 1300), ""), ("Hek", drie("Hek", (100000.0, 100000.0, 0.0), 1400), ""),
             ("Veldplek", drie("Veldplek", (-1190.625, -1190.625, 0.0), 1450), "")]
     golf += [(naam, drie(naam, w, 1500 + 50 * i), "RGBA" if len(w) == 4 else "") for i, (naam, w) in enumerate(INVOER)]
+    golf += [("Hekgolf2", beeld("Hekgolf2", 1350), ""), ("Hek2", drie("Hek2", (100000.0, 100000.0, 0.0), 1425), "")]
     boot = [("Q", q, ""), ("Plek", golf[5][1], ""), ("Droog", drie("Droog", (0.0, 0.0, 0.0), 1700), ""),
             ("Route", golf[9][1], ""), ("Oever", beeld("Oever", 1650), ""), ("OeverMaat", drie("OeverMaat", (0.0, 0.0, 0.0), 1750), "")]
     boot += [("Rompen", beeld("Rompen", 800), ""), ("RompAtlas", beeld("RompAtlas", 900), "")]
     schuif, normaal, masker = water_code(assen)
     float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
-    vast(hlsl(m, schuif, golf, float3, 0), "", MP.MP_WORLD_POSITION_OFFSET)
+    vast(met_net(unreal.MaterialExpressionAdd, hlsl(m, schuif, golf, float3, 0), 0), "", MP.MP_WORLD_POSITION_OFFSET)
     schroef = [("P", p, ""), ("C", c, ""), ("Plek", golf[5][1], ""), ("T", knoop(m, unreal.MaterialExpressionTime, -900, 1800), ""),
                ("Schroef", beeld("Schroef", 1850), ""), ("SchroefMaat", drie("SchroefMaat", (0.0, 0.0, 1.0, 0.0), 1900), "RGBA")]
     vlak = hlsl(m, normaal, golf + schroef[3:], unreal.CustomMaterialOutputType.CMOT_FLOAT4, 300)

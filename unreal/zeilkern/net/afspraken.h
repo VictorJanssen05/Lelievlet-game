@@ -9,7 +9,7 @@
 
 namespace net {
 
-constexpr int VERSIE = 12;
+constexpr int VERSIE = 13;
 constexpr const char* SPELVERSIE = "2";                  // hoger als de kaarten of de boten veranderen: dan passen de spelers niet meer bij elkaar
 // andere poorten dan het Godot-spel (48777 tot 48788), zodat allebei de servers op een computer kunnen draaien
 constexpr int POORT = 48800;                             // het vaste spel; eigen spellen van spelers op de poorten erna
@@ -69,7 +69,7 @@ constexpr int HELPERS_MEEST = 12, LOODSPLEKKEN = 3, SPUL_BAMI = 13;      // SPUL
 /// Een landvast van de Avontuur die vastzit, zoals boten::Trossen::Lijn. Plekken op de kaart.
 struct LijnStaat {
 	bool vast = false, bakboord = false, recht = false;      // recht: van de bolder aan die kant meteen over het boord
-	bool hand = false, sluis = false, om_paal = false, elders = false;
+	bool hand = false, sluis = false, om_paal = false, elders = false, zelf = false;      // zelf: de lengte is met de hand gezet
 	double wal[3] = {}, om[3] = {};      // om: de bolder op de kade, alleen in een sluis
 	double straal = 0.0, lengte = 0.0, spanning = 0.0, worp = 1.0;      // m, m, N
 };
@@ -167,13 +167,13 @@ struct Wens {
 	enum Soort { BOOT, WIND, MOTOR, LAAT_MOTOR, RACE_KEUS, RACE_START, RACE_OPNIEUW, VOORTGANG, SLUIS, MELD_NAAM, OEFEN, KAR, ROEP, LIJN, LIGT, ANKER, LANDVAST, RAAK, LANGS } soort = BOOT;
 	int nr = 0;                  // boot, motorboot, soort baan, volgende poort, sluis, of de speler van wie je de bootnaam meldt
 	double a = 0.0, b = 0.0;     // WIND: bft en graden; RACE_KEUS: aftellen en zelf_start; VOORTGANG: tijd (-1 onderweg, -2 gestopt) en meters tot het doel; SLUIS: tijd van de druk op de knop en de kant die opengaat; OEFEN: a = welke oefening bij ponton nr, of -1 als hij stopt; KAR: nr 1 pakken, 0 teruggeven, en a = waar hij dan op de rails staat; ROEP: nr = welke zin (spel/roepen.h); ANKER: motorboot nr; LIJN: achter Vaartuig nr hangt nu Vaartuig a (-1: los), b = m lijn, onder nul: aan zijn achterkant; LIGT: Vaartuig nr ligt stil
-	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien; RAAK: ik duw de lege boot nr weg en reken hem uit tot hij stilligt; LANGS: motorboot a (-1 los) ligt langszij Vaartuig nr
+	// BOOT: nr van de vloot, a = 1 als een andere ook goed is, b = 1 als hij er vanaf de kant in stapt; LANDVAST: de zeilboot van speler nr vastmaken of losgooien; RAAK: ik duw de lege boot nr weg en reken hem uit tot hij stilligt; LANGS: Vaartuig nr legt aan langszij Vaartuig a (-1 los)
 	int ronde = 0;               // bij VOORTGANG en LIJN
 };
 
 /// Iemand op het dek van een motorboot die een ander uitrekent: leg deze landvast, of gooi hem los.
 struct Tros {
-	enum Soort { LOS, PAAL, SLUIS, THUIS } soort = LOS;      // THUIS: aan de bolder van zijn eigen steiger
+	enum Soort { LOS, PAAL, SLUIS, THUIS, STRAKKER, LOSSER } soort = LOS;      // THUIS: aan de bolder van zijn eigen steiger; STRAKKER en LOSSER: even aan een vaste lijn trekken
 	int wie = 0, motor = 0, lijn = 0;      // wie: de server vult het in
 	double wal[3] = {}, om[3] = {}, straal = 0.0;
 };
@@ -195,7 +195,7 @@ struct Vaartuig {
 	int na = -1;                     // het Vaartuig dat er direct achter hangt. Elk heeft er hooguit een achter zich; aan een schip mogen wel meer sleepboten trekken
 	bool na_om = false;              // en dat hangt met zijn achterkant aan de lijn
 	double na_lang = 0.0;            // m lijn toen hij werd vastgemaakt
-	int langs = -1;                  // deze motorboot ligt langszij hem vast
+	int langs = -1;                  // hij ligt vast langszij dit Vaartuig
 };
 
 /// Van een sluis: welke kant opengaat en wanneer er op de knop gedrukt is; de rest volgt daaruit (route/sluizen.h).

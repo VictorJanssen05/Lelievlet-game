@@ -56,11 +56,11 @@ public:
 	bool LesSchermOpen() const { return bGeladen && Spel->scherm_open(); }
 	const std::vector<vletspel::MeterDing>& LesBeeld() const { return LesLijst; }
 	const std::vector<vletspel::MeterDing>& PadBeeld() const { return PadLijst; }      // VletPad.cpp
-	std::vector<vletspel::MeterDing> NamenBeeld() const;      // VletAnderen.cpp
+	std::vector<vletspel::MeterDing> NamenBeeld(const std::vector<vletspel::SchermVak>& Bezet) const;      // VletAnderen.cpp
 	std::vector<vletspel::MeterDing> UitlegBeeld() const;     // VletUitleg.cpp
 	const vletspel::BedienPaneel& Bedienpaneel() const { return Paneel; }
 	const vletspel::Uitleg& Uitleg() const { return Spel->uitleg(); }
-	std::vector<vletspel::MeterDing> Kaartje(double Breed) const { return Spel->kaartje(Breed); }
+	std::vector<vletspel::MeterDing> Kaartje(double Breed) const { return Spel->kaartje(Breed); } bool IemandPraat() const { return bGeladen && !Spel->wolken().empty(); }
 
 	// samen zeilen (VletSamen.cpp)
 	void OpenSamen();
@@ -140,7 +140,7 @@ private:
 	void WalFotos(float DeltaSeconds);
 	void MotorFotos(float DeltaSeconds);
 	void TekenTrossen(FMotorboot& Boot, const vletspel::MotorBeeld& M); void TekenStukjes(TObjectPtr<UInstancedStaticMeshComponent>& Deel, TArray<FTransform>& Was, const std::vector<vletspel::Houding>& Stukjes, const TCHAR* Model, USceneComponent* Aan);
-	void TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan);
+	void TekenLamp(FMotorboot& Boot, const vletspel::MotorBeeld& M, bool bAan); void TekenDoeken(FMotorboot& Boot, const vletspel::MotorBeeld& M);      // VletZeeschouw.cpp
 	void AvontuurFotos(float DeltaSeconds);
 	void MaakWater();
 	void LegOever();
@@ -217,7 +217,7 @@ private:
 	UPROPERTY() FVletKlappen Klappen; UPROPERTY() FVletKlanken Klanken;
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> MenuPlaatjes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spullen;      // boeien en steigers van de les, één component per model en plek
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> DoelPijl; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> KeusPijlen;      // klein, boven de andere palen die je kunt kiezen
 	UPROPERTY() TArray<FMotorboot> Motorboten; UPROPERTY() TArray<FMotorboot> Sloepen;                        // zelfde volgorde als Spel->motorboten()
 	UPROPERTY() TArray<FAndereVlet> Anderen;                          // blijven bestaan en gaan uit als je alleen vaart
 	UPROPERTY() TArray<FAndereVlet> Tweede; UPROPERTY() TArray<FAndereVlet> AanSteiger;      // de boot die je liet staan, hooguit een (VletLoods.cpp); de boten aan de steiger (VletSteiger.cpp)

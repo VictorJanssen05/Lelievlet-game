@@ -29,7 +29,7 @@ bool lees_vaartuigen(const Bytes& b, std::vector<Vaartuig>& lijst) {
 		v.bekend = vlag & 1;
 		v.na_om = vlag & 2;
 		v.langs = l.u8() - 1;
-		if (v.langs >= MOTORBOTEN) l.goed = false;
+		if (v.langs >= BOTEN) l.goed = false;
 		v.na_lang = v.na >= 0 ? l.u8() / LANG : 0.0;
 		if (v.bekend) lees(l, v.staat);
 	}
@@ -53,7 +53,7 @@ void pak_lijnen(Schrijver& s, const MotorStaat& v) {
 	s.u8(er);
 	for (const LijnStaat& q : v.lijnen) {
 		if (!q.vast) continue;
-		s.u8(int(q.bakboord) | q.recht << 1 | q.hand << 2 | q.sluis << 3 | q.om_paal << 4 | q.elders << 5);
+		s.u8(int(q.bakboord) | q.recht << 1 | q.hand << 2 | q.sluis << 3 | q.om_paal << 4 | q.elders << 5 | q.zelf << 6);
 		plek(s, q.wal);
 		if (q.sluis) plek(s, q.om);
 		s.u8(rond(q.straal * 100.0, 255.0)).u16(rond(q.lengte * 200.0, 65535.0)).u16(rond(q.spanning * 0.5, 65535.0)).u8(rond(q.worp * 255.0, 255.0));
@@ -74,6 +74,7 @@ void lees_lijnen(Lezer& l, MotorStaat& v) {
 		q.sluis = vlag & 8;
 		q.om_paal = vlag & 16;
 		q.elders = vlag & 32;
+		q.zelf = vlag & 64;
 		plek(l, q.wal);
 		if (q.sluis) plek(l, q.om);
 		q.straal = l.u8() / 100.0;
@@ -101,7 +102,7 @@ bool lees_tros(const Bytes& b, Tros& t) {
 	plek(l, t.wal);
 	plek(l, t.om);
 	t.straal = l.u8() / 100.0;
-	if (soort > Tros::THUIS || t.motor >= MOTORBOTEN || t.lijn >= TROSSEN) return false;
+	if (soort > Tros::LOSSER || t.motor >= MOTORBOTEN || t.lijn >= TROSSEN) return false;
 	t.soort = static_cast<Tros::Soort>(soort);
 	return l.goed && l.op();
 }
@@ -153,9 +154,9 @@ bool lees_anker(const Bytes& b, int& id, int& motorboot) {
 	return l.goed && l.op() && motorboot < MOTORBOTEN;
 }
 
-/// Hoe hard de motorboot van een speler duwt tegen het schip van een ander waar hij langszij aan ligt.
+/// Hoe hard de boten van een speler duwen tegen die van een ander: langszij eraan vast, of er gewoon tegenaan.
 constexpr double DUW_HARDST = 5.0e4, DRAAI_HARDST = 2.0e5;      // N en Nm
-constexpr size_t DUWEN = 2;
+constexpr size_t DUWEN = 4;
 void pak_duw(Schrijver& s, const Staat& v) {
 	const size_t n = std::min(v.duw.size(), DUWEN);
 	s.u8(static_cast<int>(n));

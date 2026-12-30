@@ -62,6 +62,13 @@ void VletSpel::Binnen::Slepen::verhuis(const std::map<int, int>& om) {
 		lijn(l.voor).links.push_back(l.link);
 		if (l.om) omgekeerd.insert(l.voor);
 	}
+	std::map<int, Langszij::Paar> paren;      // wat langszij ligt ook
+	for (auto& [wie, p] : b.langszij->paren) {
+		p.wie = nieuw(p.wie), p.id = nieuw(p.id);
+		paren[p.wie] = p;
+	}
+	b.langszij->paren = paren;
+	b.langszij->schimmen.clear();
 	const int was = b.sleper;
 	b.sleper = achter_wie(EIGEN);
 	if (was >= 0 && b.sleper < 0) {
@@ -73,13 +80,14 @@ void VletSpel::Binnen::Slepen::verhuis(const std::map<int, int>& om) {
 void VletSpel::Binnen::Slepen::eigen_weg() {
 	los_lijn(EIGEN);
 	laat_los(EIGEN);
-	b.langszij->los(EIGEN);
+	b.langszij->maak_vrij(EIGEN);
 	if (hulp.doet == Hulp::KOMT || hulp.doet == Hulp::SLEEPT) stop_hulp();
 }
 
 void VletSpel::Binnen::Slepen::vergeet_eigen() {
 	ontkoppel(EIGEN);
 	for (const int voor : slepers(EIGEN)) ontkoppel(voor);
+	std::erase_if(b.langszij->paren, [](const auto& q) { return q.first == EIGEN || q.second.id == EIGEN; });
 }
 
 int VletSpel::Binnen::Slepen::zoek_overnemer(int id) const {

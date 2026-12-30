@@ -57,6 +57,23 @@ void zwerver(Proef& p, const char* wie, const char* duwer) {
 	p.meld(lag && weg > 1.0 && p.diep < 0.05, "een lege boot op open water gaat opzij (m, m/s)", weg, hardst);
 	p.meld(z.vaart() < 0.5 * hardst, "en komt daarna tot rust (m/s, m)", z.vaart(), (z.plek() - was).length());
 }
+
+/// Vlak bij een paal, maar zonder landvasten: dan houdt niets hem. Aan zijn eigen steiger houden de lijnen hem wel.
+void bij_een_paal(Proef& p, const char* wie) {
+	const auto& mp = p.b.motorboten[static_cast<size_t>(p.nr(wie))];
+	p.leeg({{Vector2(4.0, -mp.breed - 1.0), Vector2(4.0, -mp.breed - 1.0), 0.15}}, 0.0, 270.0);
+	p.vlet(80.0, 80.0, 0.0, 0.0, false);
+	p.meld(mp.boot->vast && p.b.aan_lijnen(mp), "op zijn eigen plek houden landvasten hem", mp.boot->vast);
+	boten::Motorboot& z = p.motor(wie, 0.0, 0.0, 90.0);
+	p.b.aan_stuur = -1;
+	p.stap(1.0);
+	const bool lag = z.vast;
+	const Vector3 was = z.plek();
+	p.motor("baldur", -0.5, mp.breed + p.b.motorboten[static_cast<size_t>(p.nr("baldur"))].voor + 2.0, 0.0);
+	p.in.gas = 1.0;
+	p.stap(20.0);
+	p.meld(lag && (z.plek() - was).length() > 1.0, "vlak bij een paal zonder landvasten gaat hij opzij (m)", (z.plek() - was).length());
+}
 }  // namespace
 
 int test_duwen(VletSpel& s) {
@@ -68,5 +85,6 @@ int test_duwen(VletSpel& s) {
 	zwerver(p, "thor", "rib");
 	zwerver(p, "rib", "thor");
 	zwerver(p, "avontuur", "thor");
+	for (const char* wie : {"thor", "rib"}) bij_een_paal(p, wie);
 	return p.mis;
 }

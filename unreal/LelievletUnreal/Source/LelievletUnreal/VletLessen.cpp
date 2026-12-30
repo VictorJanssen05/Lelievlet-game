@@ -220,6 +220,25 @@ void AVletPawn::TekenSpullen()
 		DoelPijl->SetWorldScale3D(FVector(FMath::Clamp(Ver / 30.0, 1.0, 4.0)));
 	}
 	DoelPijl->SetVisibility(bDoel);
+	const std::vector<vletspel::Punt> Keuzes = Spel->keuzes();
+	while (KeusPijlen.Num() < static_cast<int32>(Keuzes.size()))
+	{
+		UStaticMeshComponent* Nieuw = MaakModel(TEXT("les_pijl"), false);
+		Nieuw->SetUsingAbsoluteLocation(true);
+		Nieuw->SetUsingAbsoluteRotation(true);
+		Nieuw->SetUsingAbsoluteScale(true);
+		Nieuw->SetWorldScale3D(FVector(0.3));
+		KeusPijlen.Add(Nieuw);
+	}
+	for (int32 Nr = 0; Nr < KeusPijlen.Num(); Nr++)
+	{
+		const bool bZie = Nr < static_cast<int32>(Keuzes.size());
+		KeusPijlen[Nr]->SetVisibility(bZie);
+		if (!bZie) continue;
+		vletspel::Punt Boven = Keuzes[Nr];
+		Boven.y += 0.6;
+		KeusPijlen[Nr]->SetWorldLocation(Plek(Boven));
+	}
 }
 
 /// -lesfoto: elk soort les en een parkoers een stukje laten voordoen. -bouwfoto: zelf een parkoers maken (VletBouw.cpp).

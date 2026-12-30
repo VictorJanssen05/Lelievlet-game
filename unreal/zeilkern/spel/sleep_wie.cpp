@@ -137,7 +137,7 @@ bool VletSpel::Binnen::Slepen::mag(int voor, int id) const {
 	if (voor < 0 || !leeg(voor) || in_sleep(id, voor) || telt(kop(voor)) + telt(id) > KETEN) return false;
 	const auto motor = [](int nr) { return nr >= MOTOR && nr < VRIJ; };
 	if (achter_wie(id) >= 0 && !(motor(id) && motor(voor) && achter_wie(voor) < 0 && slepers(id).size() < TREKKERS)) return false;
-	if (b.langszij->maat(id) >= 0 && kop(b.langszij->maat(id)) == kop(voor)) return false;      // wie langszij ligt gaat er niet ook achter
+	if (b.langszij->in_sleep(id, kop(voor))) return false;      // wie langszij ligt gaat er niet ook achter
 	if (id == EIGEN) return !b.helling->droog();
 	return id >= VRIJ || !stuurt(id - MOTOR);
 }

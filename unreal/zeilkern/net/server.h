@@ -138,7 +138,8 @@ private:
 	void zonder(int id);
 	void doe_lijn(Speler& s, const Wens& w);
 	void doe_langs(Speler& s, const Wens& w);
-	int maat(int nr) const;
+	std::vector<int> buren(int nr) const;
+	int buur_met_schipper(int nr) const;
 	bool is_er(int nr) const;
 	void geef_tros(const Speler& s, Tros t);
 	void ligt_stil(int id, int nr);

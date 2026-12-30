@@ -26,8 +26,8 @@ void VletSpel::Binnen::Slepen::bedien() {
 void VletSpel::Binnen::Slepen::wiel(int wat) {
 	std::string& zeg = b.meters.bericht;
 	const int id = ik();
-	if (wat == 3) {
-		if (!b.te_voet) zeg = b.langszij->vast(id) || id == EIGEN ? b.langszij->los(id) : b.langszij->maak_vast(b.aan_stuur, b.langszij->zoek(b.aan_stuur));
+	if (wat == 3) {      // langszij vast of los
+		if (!b.te_voet) zeg = b.langszij->wiel(b.aan_stuur >= 0 ? MOTOR + b.aan_stuur : static_cast<int>(EIGEN));
 		return;
 	}
 	if (id < 0) return;

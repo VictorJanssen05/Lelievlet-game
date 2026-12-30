@@ -131,8 +131,8 @@ void AVletPawn::TekenAnder(FAndereVlet& A, const vletspel::AndereBoot* Boot)
 	for (int32 Z = 0; Z < 4; Z++) VulDoek(A.Zeilen[Z], B.zeil[Z / 2], Z / 2, Z % 2, B.schouw, false, bVer);
 }
 
-/// De namen boven de andere boten en boven wie er loopt, en de spraakwolken, op een scherm van 1080 hoog.
-std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
+/// De namen boven de andere boten en boven wie er loopt, en de spraakwolken (buiten Bezet), op een scherm van 1080 hoog.
+std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld(const std::vector<vletspel::SchermVak>& Bezet) const
 {
 	std::vector<vletspel::MeterDing> Lijst;
 	const APlayerController* Speler = Cast<APlayerController>(GetController());
@@ -156,7 +156,7 @@ std::vector<vletspel::MeterDing> AVletPawn::NamenBeeld() const
 		FVector2D Op;
 		if (Speler->ProjectWorldLocationToScreen(Plek(W.plek), Op, true)) Zinnen.push_back({ W.tekst, Op.X * 1080.0 / Hoog, Op.Y * 1080.0 / Hoog, W.zicht });
 	}
-	const std::vector<vletspel::MeterDing> Zeggen = vletspel::spraakwolken(Zinnen, Breed * 1080.0 / Hoog);
+	const std::vector<vletspel::MeterDing> Zeggen = vletspel::spraakwolken(Zinnen, Breed * 1080.0 / Hoog, Bezet);
 	Lijst.insert(Lijst.end(), Zeggen.begin(), Zeggen.end());
 	return Lijst;
 }
