@@ -2,9 +2,11 @@
 // ligt. Na elke rekenstap gaan ze samen door boten::bots, met hun echte gewicht. Hoe dat rekent staat in boten/botsing.h.
 #pragma once
 #include <functional>
+#include <map>
 
 #include "../boten/botsing.h"
 #include "../boten/schipper.h"
+#include "../net/afspraken.h"
 #include "race_spel.h"
 #include "vlet_binnen.h"
 
@@ -29,6 +31,7 @@ struct VletSpel::Binnen::Botser {
 	/// Een zeilboot van de club die stilligt zonder dat hij ergens aan vastzit. Nee als er wal naast ligt en je alleen vaart: dan schuift hij in zijn landvasten.
 	bool losse(int nr, const Vector2& p, double yaw, bool schouw);
 	void kant_bij(boten::Lichaam& l) const;      // steigers, sluisdeuren en de oever waar hij op stuit
+	void van_ander(int id) { alle.back().van_ander = id, alle.back().l.ander = true; }      // de laatste
 	void telt(double& geduwd) { alle.back().geduwd = &geduwd; }      // van de laatste: s sinds iemand ertegenaan duwde
 	const boten::Romprand& zeilromp(bool schouw);
 
@@ -38,11 +41,19 @@ struct VletSpel::Binnen::Botser {
 	bool duwt = false;                     // ze staan nu te duwen
 	bool ligt_ergens() const { return stil_t > 3.0; }      // je motorboot ligt al even stil tegen iets aan
 
+	// duwen bij samen zeilen (samen_duwen.cpp)
+	void neem_duw();
+	void zeg_duw(std::vector<net::Staat::Duw>& uit) const;
+
 private:
+	struct Duw { Vector2 f; double n = 0.0; };      // N op de kaart en Nm naar stuurboord, over een kwart seconde
+	std::map<int, Duw> duwen;              // per boot van een ander (nummers van Slepen) wat mijn boten ertegen duwen
+	void meet_duw(int id, const boten::Lichaam& q);
 	struct Wie { boten::Lichaam l; Klaar klaar; int motor;
 		bool zwerft = false;               // ligt stil zonder schipper, maar nergens aan vast
 		int slot = -1;                     // samen zeilen: het Vaartuig dat niemand uitrekent; wie er het eerst tegenaan vaart doet dat
-		double* geduwd = nullptr; };
+		double* geduwd = nullptr;
+		int van_ander = -1; };             // nummer in Slepen, als een ander hem uitrekent en hij niet langszij mij ligt
 	Binnen& b;
 	std::vector<Wie> alle;
 	boten::Romprand romp[2];

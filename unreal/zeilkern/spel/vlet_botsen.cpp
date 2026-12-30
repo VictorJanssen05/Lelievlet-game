@@ -21,7 +21,6 @@ constexpr double LEEG = 750.0, SCHOUW_KG = 800.0;      // kg, een afgemeerde boo
 constexpr double LIJNEN = 5000.0;                // N die zijn landvasten houden
 constexpr double BIJ = 2.0;                      // m om een romp: wat verder weg is raakt hij deze stap niet
 constexpr double UIT_DE_KANT = 0.5, SMAL = 0.05;         // m uit de kant waar een punt van de romp stuit; langszij en in een smalle sloot minder, daar duwt zijn eigen berekening zacht terug
-constexpr double KANT_SCHIP = 4.0, KANT_BOOT = 2.5;      // m van zijn boord: zo ver reiken de landvasten (meerlijnen.cpp)
 constexpr double RUST = 0.3, HARD = 0.6, TIK = 0.05;   // s los, of zo hard (m/s): dan is het een nieuwe klap; zachter dan TIK telt niet
 }
 
@@ -165,13 +164,14 @@ void VletSpel::Binnen::Botser::motoren() {
 		Motorplek& m = b.motorboten[static_cast<size_t>(i)];
 		if (m.weg || b.langszij->sla_over(i)) continue;
 		Klaar klaar;
+		bool schim = false;
 		Lichaam l = m.boot->lichaam();
 		if (m.volgt) {      // een ander rekent zijn kant uit; hier telt alleen hoe zwaar hij is
 			l.rand = m.echt->lichaam().rand;
 			l.massa = m.echt->massa();
 			l.stroef = m.echt->stroef;
 			l.lijnen = 0.0;
-			b.langszij->zet_schim(Slepen::MOTOR + i, l, klaar);
+			schim = b.langszij->zet_schim(Slepen::MOTOR + i, l, klaar);
 		}
 		if (l.zwaar() && !m.volgt) {
 			if (l.naar.distance_to(m.vormen_bij) > 3.0) {
@@ -184,10 +184,11 @@ void VletSpel::Binnen::Botser::motoren() {
 			deuren_bij(l);
 			if (!m.boot->vast) oever_bij(l);
 		}
-		const bool zwerft = l.lijnen > 0.0 && !m.thuis(1.0) && !aan_kant(l, m.achter, m.voor, m.breed + (m.hut ? KANT_SCHIP : KANT_BOOT), m.vormen);
+		const bool zwerft = l.lijnen > 0.0 && !b.aan_lijnen(m);
 		if (zwerft) l.lijnen = 0.0;
 		erbij(std::move(l), std::move(klaar));
 		alle.back().motor = i;
+		if (m.volgt && !schim) van_ander(Slepen::MOTOR + i);
 		alle.back().zwerft = zwerft;
 		alle.back().slot = !m.volgt && m.boot->vast && !b.samen->reken_ik(Slepen::MOTOR + i) ? i : -1;
 		telt(m.geduwd);
@@ -255,6 +256,7 @@ void VletSpel::Binnen::Botser::reken() {
 		for (size_t k = 0; k < alle.size() && !nodig; k++) nodig = k != i && (l.los() || alle[k].l.los()) && l.naar.distance_to(alle[k].l.naar) < l.rand->ver() + alle[k].l.rand->ver() + BIJ;
 		if (!nodig) continue;
 		mee.push_back(l);
+		if (b.samen->doet_mee() && (alle[i].slot >= 0 || !l.los())) mee.back().ander = true;      // van niemand of vast: wat een ander daartegenaan vaart rekent hij zelf uit
 		wie.push_back(i);
 	}
 	if (vaart && klaar_wacht) {      // in de stap na een klap is hij compleet
@@ -278,6 +280,7 @@ void VletSpel::Binnen::Botser::reken() {
 	}
 	for (size_t k = 0; k < mee.size(); k++) {
 		const Wie& w = alle[wie[k]];
+		if (w.van_ander >= 0) meet_duw(w.van_ander, mee[k]);
 		if (!gaat_mee(w, mee[k], door_mij[wie[k]] != 0)) continue;
 		if (w.klaar) w.klaar(mee[k]);
 		if (w.motor < 0 || w.klaar) continue;

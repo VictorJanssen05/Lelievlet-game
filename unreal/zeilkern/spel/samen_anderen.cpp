@@ -114,8 +114,9 @@ void VletSpel::Binnen::Samen::hinder(Botser& bij) const {
 		l.koers_van = l.koers = -q.yaw;
 		l.massa = ZEILBOOT;
 		Botser::Klaar klaar;
-		b.langszij->zet_schim(Slepen::SPELER + a.id, l, klaar);
+		const bool schim = b.langszij->zet_schim(Slepen::SPELER + a.id, l, klaar);
 		bij.erbij(std::move(l), std::move(klaar));
+		if (!schim) bij.van_ander(Slepen::SPELER + a.id);
 	}
 }
 

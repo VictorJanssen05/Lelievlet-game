@@ -213,7 +213,7 @@ struct VletSpel::Binnen : Tuig {      // het tuig van de boot waar je nu in vaar
 	void meters_dek();
 	const boten::Ligging& ligging(const Motorplek& m) const;      // meerlijnen.cpp, tot en met lus
 	bool wal_langs(const Motorplek& m, const Vector2& van, const Vector2& r, double kijk, Vector3& uit, double& ver) const; bool wal_opzij(const Motorplek& m, double x, double kant, double kijk, Vector3& uit, double& ver) const; bool paal_bij(const Motorplek& m, Vector3& wal, double& straal) const;
-	void volg_riemen(size_t nr, double dt, const Stand3& st, double* w); void wissel_riemen(Motorplek& m); void wissel_zeilen(Motorplek& m); void maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
+	const std::vector<Meerlijnen::Lijn>& meerlijnen(const Motorplek& m) const; bool aan_lijnen(const Motorplek& m) const; void volg_riemen(size_t nr, double dt, const Stand3& st, double* w); void wissel_riemen(Motorplek& m); void wissel_zeilen(Motorplek& m); void maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const;
 	static void touw(std::vector<Houding>& uit, const Vector3& a, const Vector3& b, double hang, double r, int n); static void lus(std::vector<Houding>& uit, const Vector3& p, double straal, double r);
 	void bestuur_avontuur(boten::Wachtschip& w, const Invoer& in);
 	bool sluisbolders(const Vector3& p, const Vector3& voor, Vector3 rand[2], Vector3 bolder[2]) const;

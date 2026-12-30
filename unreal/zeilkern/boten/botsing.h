@@ -43,6 +43,7 @@ struct Lichaam {
 	// wat er door het botsen verandert
 	Vector2 d_vaart, d_plek;
 	double d_draait = 0.0, d_koers = 0.0;
+	bool ander = false;                  // iemand anders rekent hem uit: twee van zulke boten botsen hier niet met elkaar
 	bool los() const { return massa.langs > 0.0 && lijnen <= 0.0; }
 	bool zwaar() const { return massa.langs > 0.0; }
 };

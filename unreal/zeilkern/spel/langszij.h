@@ -54,7 +54,7 @@ struct VletSpel::Binnen::Langszij {
 	bool sla_over(int motor) const;
 
 private:
-	friend struct Slepen;
+	friend struct Slepen; friend struct Botser;
 	Binnen& b;
 	std::map<int, Paar> paren;                   // per motorboot
 	bool ligt(int id, boten::Ligt2& uit, Vector3* vaart = nullptr) const;

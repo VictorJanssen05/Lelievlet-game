@@ -149,9 +149,9 @@ bool lees_anker(const Bytes& b, int& id, int& motorboot) {
 	return l.goed && l.op() && motorboot < MOTORBOTEN;
 }
 
-/// Hoe hard de motorboot van een speler duwt tegen het schip van een ander waar hij langszij aan ligt.
+/// Hoe hard de boten van een speler duwen tegen die van een ander: langszij eraan vast, of er gewoon tegenaan.
 constexpr double DUW_HARDST = 5.0e4, DRAAI_HARDST = 2.0e5;      // N en Nm
-constexpr size_t DUWEN = 2;
+constexpr size_t DUWEN = 4;
 void pak_duw(Schrijver& s, const Staat& v) {
 	const size_t n = std::min(v.duw.size(), DUWEN);
 	s.u8(static_cast<int>(n));
