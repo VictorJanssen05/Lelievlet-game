@@ -76,7 +76,7 @@ const boten::Ligging& VletSpel::Binnen::ligging(const Motorplek& m) const {
 	const double k = m.boot->koers();
 	Meerlijnen& l = m.meer;
 	if (l.gezocht && std::hypot(p.x - l.plek.x, p.z - l.plek.z) < VERLEGD && absf(wrapf(k - l.koers, -GD_PI, GD_PI)) < GEDRAAID) return l.waar;
-	l.gezocht = true;
+	l.gezocht = l.oud = true;
 	l.plek = p;
 	l.koers = k;
 	Ligging& uit = l.waar = Ligging();
@@ -127,14 +127,29 @@ void VletSpel::Binnen::zoek_punten(const Motorplek& m, boten::Ligging& uit) cons
 void VletSpel::Binnen::maak_meerlijnen(const Motorplek& m, const Stand3& st, std::vector<Houding>& uit) const {
 	uit.clear();
 	if (!m.boot->vast) return;
+	const Basis terug = st.basis.inverse();
+	for (const Meerlijnen::Lijn& q : meerlijnen(m)) {
+		const Vector3 wal = terug * (q.wal - st.plek);
+		touw(uit, q.oog, wal, clampf(q.oog.distance_to(wal) * 0.05, 0.02, 0.12), TOUW, STUKJES);
+		lus(uit, wal, q.straal + TOUW, TOUW);
+	}
+}
+
+/// Ligt een vastgelegde boot ook echt ergens aan vast? Alleen lijnen die je ziet houden hem.
+bool VletSpel::Binnen::aan_lijnen(const Motorplek& m) const {
+	const boten::Wachtschip* w = m.wacht();
+	return w ? w->trossen.aantal_vast() > 0 : !meerlijnen(m).empty();
+}
+
+const std::vector<Meerlijnen::Lijn>& VletSpel::Binnen::meerlijnen(const Motorplek& m) const {
 	const Ogen* ogen = nullptr;
 	for (const Ogen& o : OGEN) if (m.sleutel == o.sleutel) ogen = &o;
-	if (!ogen) return;
-	const Vector3 was = m.meer.plek;
-	const bool oud = m.meer.gezocht;
+	const Ogen zelf{"", {m.voor - 0.3, 0.6, 0.1}, {m.achter + 0.3, 0.5, m.breed * 0.7}};
+	if (!ogen) ogen = &zelf;      // een nieuwe boot die nog niet in de lijst staat ligt aan zijn uiteinden vast
 	const double kant = ligging(m).kant;
 	Meerlijnen& l = m.meer;
-	if (!oud || was.distance_to(l.plek) > 0.0) {
+	if (l.oud) {
+		l.oud = false;
 		l.lijnen.clear();
 		const auto erbij = [&](const Vector3& oog, const Vector3& wal) {
 			Meerlijnen::Lijn q{oog, wal, 0.05};
@@ -158,12 +173,7 @@ void VletSpel::Binnen::maak_meerlijnen(const Motorplek& m, const Stand3& st, std
 			if (wal_langs(m, Vector2(oog.x, oog.z + zij * (boeg_eerst ? SPREID_BOEG : SPREID)), Vector2(boeg_eerst ? 1.0 : -1.0, 0.0), KIJK_BOOT, wal, ver)) erbij(oog, wal);
 		}
 	}
-	const Basis terug = st.basis.inverse();
-	for (const Meerlijnen::Lijn& q : l.lijnen) {
-		const Vector3 wal = terug * (q.wal - st.plek);
-		touw(uit, q.oog, wal, clampf(q.oog.distance_to(wal) * 0.05, 0.02, 0.12), TOUW, STUKJES);
-		lus(uit, wal, q.straal + TOUW, TOUW);
-	}
+	return l.lijnen;
 }
 
 /// Een touw van a naar b dat zoveel m doorhangt.

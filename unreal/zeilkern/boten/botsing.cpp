@@ -239,7 +239,7 @@ std::vector<Raak> bots(std::vector<Lichaam>& boten, double dt) {
 			const Lichaam& l = boten[static_cast<size_t>(a)];
 			for (int b = a + 1; b < static_cast<int>(boten.size()); b++) {
 				const Lichaam& m = boten[static_cast<size_t>(b)];
-				if (l.los() || m.los()) zoek(a, b, -1, loop[static_cast<size_t>(b)].vorm, 0.0);
+				if ((l.los() || m.los()) && !(l.ander && m.ander)) zoek(a, b, -1, loop[static_cast<size_t>(b)].vorm, 0.0);
 			}
 			const std::vector<Vorm>& muur = loop[static_cast<size_t>(a)].muur;
 			if (l.zwaar()) for (int k = 0; k < static_cast<int>(muur.size()); k++) zoek(a, -1, k, muur[static_cast<size_t>(k)], l.zacht);

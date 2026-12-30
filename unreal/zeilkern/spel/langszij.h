@@ -55,7 +55,7 @@ struct VletSpel::Binnen::Langszij {
 	bool sla_over(int id) const;
 
 private:
-	friend struct Slepen;
+	friend struct Slepen; friend struct Botser;
 	Binnen& b;
 	std::map<int, Paar> paren;                   // per boot die aanlegde
 	std::map<int, Schim> schimmen;               // per schip
